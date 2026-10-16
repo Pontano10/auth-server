@@ -1,0 +1,4 @@
+package-lock.json
+docs/audit/*.json
+dist
+node_modules

@@ -1,0 +1,9 @@
+{
+  "/auth-server/authorize": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/token": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/userinfo": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/jwks": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/revoke": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/admin/**": { "target": "http://localhost:8080", "changeOrigin": false },
+  "/auth-server/.well-known/**": { "target": "http://localhost:8080", "changeOrigin": false }
+}

@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: #050914;
+  color: #e6edf7;
+  font-family:
+    'Inter',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+.app-container {
+  height: 100%;
+  overflow: hidden;
+}
+
+a {
+  color: #7dc0ff;
+}
