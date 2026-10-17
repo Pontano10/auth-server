@@ -1,0 +1,18 @@
+{
+  "name": "@construk/auth-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pruebas end-to-end del conjunto auth-server + portal-admin + auth-rs-lib",
+  "engines": {
+    "node": ">=24.21.0 <25"
+  },
+  "scripts": {
+    "stack:up": "bash scripts/stack.sh up",
+    "stack:down": "bash scripts/stack.sh down",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.19.2"
+  }
+}

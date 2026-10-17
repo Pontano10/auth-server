@@ -1,0 +1,76 @@
+# End-to-end stack. scripts/stack.sh prepares .work/ (schema from the auth-server image and
+# the generated seed) and sets the image tags from versions.yml or the candidate under test.
+name: auth-e2e
+
+services:
+  db:
+    image: mariadb:11.8@sha256:f16d7a344413e519dff518f27bdb221388f84b0d274c97c4fb5f2cb0dc1b34fa
+    command:
+      - --innodb-buffer-pool-size=32M
+      - --performance-schema=OFF
+      - --skip-name-resolve
+      - --character-set-server=utf8mb4
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+      MARIADB_DATABASE: auth
+      MARIADB_USER: auth_server
+    env_file: .work/auth-server.env
+    volumes:
+      - ./.work/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/mysql
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  auth-server:
+    image: ghcr.io/construk/auth-server:${AUTH_SERVER_TAG:?set AUTH_SERVER_TAG}
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .work/auth-server.env
+    environment:
+      AUTH_DB_URL: jdbc:mariadb://db:3306/auth
+      AUTH_DB_USERNAME: auth_server
+      OIDC_ISSUER: http://localhost:8080/auth-server
+      OIDC_ALLOWED_ORIGINS: http://localhost:8080
+      OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
+      # Plain HTTP on loopback only: the browser reaches the stack as http://localhost:8080.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'
+      # No mail is delivered in e2e; the flows under test do not send any.
+      SMTP_HOST: smtp.invalid
+      SMTP_USERNAME: e2e
+      SMTP_PASSWORD: e2e
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Xss512k
+    mem_limit: 640m
+
+  portal-admin:
+    image: ghcr.io/construk/portal-admin:${PORTAL_ADMIN_TAG:?set PORTAL_ADMIN_TAG}
+    mem_limit: 32m
+
+  gateway:
+    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+    depends_on: [auth-server, portal-admin]
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - ${E2E_BIND:-127.0.0.1}:8080:8080
+    mem_limit: 32m
+
+  resource-server:
+    image: auth-e2e/demo-resource-server:local
+    build: ./resource-server
+    # Shares the gateway's network namespace so the issuer is the same loopback URL the
+    # browser uses (auth-rs-lib only allows plain HTTP on loopback).
+    network_mode: service:gateway
+    depends_on: [gateway]
+    env_file: .work/auth-server.env
+    environment:
+      AUTH_ISSUER: http://localhost:8080/auth-server
+      AUTH_CLIENT_ID: demo-api
+      AUTH_AUDIENCE: DEMO_API
+      PORT: '8081'
+    mem_limit: 320m
