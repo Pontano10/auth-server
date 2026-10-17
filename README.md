@@ -50,3 +50,13 @@ Una policy con authorities vacías deniega; no equivale a acceso público. Méto
 La biblioteca aplica políticas de rutas; el resource server debe configurar su autenticación bearer y verificar su propia audiencia. La introspección HTTP de Auth Server solo activa access tokens, para impedir que un refresh token se use como bearer. Los cambios en aplicaciones consumidoras externas no forman parte de esta revisión local.
 
 El cliente HTTP de políticas no sigue redirecciones. Un 3xx sin una política válida produce la misma denegación segura que una respuesta vacía o fallida, sujeto al TTL de la última política válida. Esto mantiene permisos y credenciales Basic en el endpoint configurado. El programa de pruebas ampliado está en `../auth-server/docs/security/SECURITY_PROGRAM.md`.
+
+## Publicación
+
+Coordenadas en Maven Central: `es.construk.security:auth-rs-lib`. La versión está en `<revision>` de `pom.xml` (`X.Y.Z-SNAPSHOT` mientras se desarrolla).
+
+1. Un PR fija `<revision>X.Y.Z</revision>` y añade la sección `## X.Y.Z — sin publicar` en `CHANGELOG.md`.
+2. Cuando Verify pasa en `main`, *Prepare release* deja un borrador de GitHub Release `vX.Y.Z` con los artefactos.
+3. Publicar ese borrador es la aprobación: *Publish to Maven Central* firma y publica exactamente ese commit, abre el PR a la siguiente `-SNAPSHOT` y avisa a `construk/auth-e2e` para validar la versión.
+
+Requiere en el repositorio el environment `maven-central` con los secretos `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY` y `GPG_PASSPHRASE`, y `AUTH_E2E_DISPATCH_TOKEN` para el aviso a auth-e2e.
