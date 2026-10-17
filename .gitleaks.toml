@@ -1,0 +1,8 @@
+title = "auth-rs-lib secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated files and local caches"
+paths = ['''(^|/)target/''', '''(^|/)\.m2/''', '''(^|/)\.tmp/''', '''(^|/)\.git/''']
