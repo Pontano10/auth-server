@@ -96,6 +96,8 @@ class BackchannelTransportTest {
                   .startsWith("application/x-www-form-urlencoded"));
           exchange.getResponseHeaders().add("Location", "https://metadata.invalid/latest");
           exchange.sendResponseHeaders(status.get(), 0);
+          // Since JDK 25 HttpServer buffers the headers until the body is written.
+          exchange.getResponseBody().flush();
           try {
             release.await(10, TimeUnit.SECONDS);
           } catch (InterruptedException ex) {
