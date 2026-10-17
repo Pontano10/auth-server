@@ -59,8 +59,9 @@ jobs:
           cache: npm
       - run: npm install --global npm@11.19.0
       - run: npm ci --ignore-scripts
-      # Installs Chromium and, through sudo apt, its system libraries when the runner image lacks them.
-      - run: npx --no-install playwright install --with-deps chromium
+      # The runner image ships Chromium's system libraries; --with-deps would always call sudo apt,
+      # which the hardened runner containers (no-new-privileges, no capabilities) reject.
+      - run: npx --no-install playwright install chromium
       - run: npm run verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
