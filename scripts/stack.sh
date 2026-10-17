@@ -35,7 +35,7 @@ case "${1:-}" in
     docker cp "$schema:/app/db/schema.sql" .work/initdb/01-schema.sql
     docker rm "$schema" > /dev/null
     node scripts/seed.mjs .work
-    (cd resource-server && ./mvnw --batch-mode --no-transfer-progress --quiet \
+    (cd resource-server && ./mvnw --batch-mode --no-transfer-progress --quiet --update-snapshots \
       "-Dauth-rs-lib.version=$AUTH_RS_LIB_VERSION" -DskipTests clean package)
     compose up --detach --build --wait --wait-timeout 240 db auth-server portal-admin gateway
     compose up --detach --build resource-server
