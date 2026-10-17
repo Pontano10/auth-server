@@ -34,7 +34,7 @@ El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía
 
 ## Requisitos
 
-- JDK 21 con un parche de seguridad vigente. El proyecto exige Java 21 o superior y compila para Java 21.
+- JDK 25 con un parche de seguridad vigente. El proyecto exige Java 25 o superior y compila para Java 25.
 - Maven Wrapper incluido: Maven 3.9.16, distribución verificada mediante checksum.
 - MariaDB con InnoDB. La integración se verifica con MariaDB 11.8; MySQL no se ha validado en esta revisión.
 - SMTP con STARTTLS obligatorio y verificación del certificado.
