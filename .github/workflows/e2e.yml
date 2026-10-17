@@ -1,0 +1,187 @@
+name: E2E
+
+# Reusable end-to-end run of the auth set: auth-server + MariaDB + portal-admin + a demo
+# resource server built with auth-rs-lib, driven by Playwright.
+#
+# Callers pass the candidate they want to validate; empty inputs fall back to the validated
+# combination in versions.yml. Example from auth-server:
+#
+#   e2e:
+#     uses: construk/auth-e2e/.github/workflows/e2e.yml@main
+#     with:
+#       auth-server: pr-${{ github.event.pull_request.number }}
+#
+# The caller's GITHUB_TOKEN cannot clone this private repository, so outside auth-e2e the
+# suite comes from the GHCR image ghcr.io/construk/auth-e2e:<suite> (published by Suite).
+# Callers must grant `packages: read`, and every GHCR package must list the calling
+# repository under "Manage Actions access". Run one at a time: give the calling job a
+# `concurrency` group (this workflow cannot hold the caller's group itself).
+
+on:
+  workflow_call:
+    inputs:
+      auth-server:
+        description: 'auth-server image tag (empty: versions.yml)'
+        type: string
+        default: ''
+      portal-admin:
+        description: 'portal-admin image tag (empty: versions.yml)'
+        type: string
+        default: ''
+      auth-rs-lib:
+        description: 'auth-rs-lib Maven version (empty: versions.yml)'
+        type: string
+        default: ''
+      suite:
+        description: 'Tag of the auth-e2e suite image used outside this repository'
+        type: string
+        default: main
+    outputs:
+      auth-server:
+        description: 'auth-server tag that was tested'
+        value: ${{ jobs.e2e.outputs.auth-server }}
+      portal-admin:
+        description: 'portal-admin tag that was tested'
+        value: ${{ jobs.e2e.outputs.portal-admin }}
+      auth-rs-lib:
+        description: 'auth-rs-lib version that was tested'
+        value: ${{ jobs.e2e.outputs.auth-rs-lib }}
+
+permissions:
+  contents: read
+  packages: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  e2e:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 30
+    outputs:
+      auth-server: ${{ steps.versions.outputs.auth-server }}
+      portal-admin: ${{ steps.versions.outputs.portal-admin }}
+      auth-rs-lib: ${{ steps.versions.outputs.auth-rs-lib }}
+    env:
+      E2E_DIR: ${{ github.workspace }}/auth-e2e
+      E2E_BIND: 0.0.0.0
+      CI: 'true'
+    steps:
+      - name: Sign in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.repository == 'construk/auth-e2e'
+        with:
+          path: auth-e2e
+          persist-credentials: false
+      - name: Extract the suite from GHCR
+        if: github.repository != 'construk/auth-e2e'
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          image="ghcr.io/construk/auth-e2e:$SUITE"
+          docker pull --quiet "$image"
+          id=$(docker create "$image")
+          mkdir -p "$E2E_DIR"
+          docker cp "$id:/suite/." "$E2E_DIR"
+          docker rm "$id" > /dev/null
+          echo "Suite: \`$image\` ($(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Resolve the combination under test
+        id: versions
+        working-directory: auth-e2e
+        env:
+          IN_AUTH_SERVER: ${{ inputs.auth-server }}
+          IN_PORTAL_ADMIN: ${{ inputs.portal-admin }}
+          IN_AUTH_RS_LIB: ${{ inputs.auth-rs-lib }}
+        run: |
+          pick() { if [ -n "$2" ]; then printf '%s' "$2"; else scripts/versions.sh "$1"; fi; }
+          auth_server=$(pick auth-server "$IN_AUTH_SERVER")
+          portal_admin=$(pick portal-admin "$IN_PORTAL_ADMIN")
+          auth_rs_lib=$(pick auth-rs-lib "$IN_AUTH_RS_LIB")
+          for value in "$auth_server" "$portal_admin" "$auth_rs_lib"; do
+            if [[ ! "$value" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+              echo "Invalid tag or version: '$value'"
+              exit 1
+            fi
+          done
+          {
+            echo "auth-server=$auth_server"
+            echo "portal-admin=$portal_admin"
+            echo "auth-rs-lib=$auth_rs_lib"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "| Componente | Versión |"
+            echo "| --- | --- |"
+            echo "| auth-server | \`$auth_server\` |"
+            echo "| portal-admin | \`$portal_admin\` |"
+            echo "| auth-rs-lib | \`$auth_rs_lib\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: auth-e2e/.node-version
+      - name: Install Playwright
+        working-directory: auth-e2e
+        # The runner image ships Chromium's system libraries; --with-deps would call sudo.
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install chromium
+      - name: Start the stack
+        working-directory: auth-e2e
+        env:
+          AUTH_SERVER_TAG: ${{ steps.versions.outputs.auth-server }}
+          PORTAL_ADMIN_TAG: ${{ steps.versions.outputs.portal-admin }}
+          AUTH_RS_LIB_VERSION: ${{ steps.versions.outputs.auth-rs-lib }}
+        run: |
+          # Published ports live on the Docker daemon (a sidecar on the self-hosted runners).
+          host=localhost
+          if [[ "${DOCKER_HOST:-}" =~ ^tcp://([^:/]+) ]]; then host="${BASH_REMATCH[1]}"; fi
+          echo "E2E_HOST=$host" >> "$GITHUB_ENV"
+          E2E_HOST=$host scripts/stack.sh up
+      - name: Run Playwright
+        working-directory: auth-e2e
+        run: |
+          if [ "$E2E_HOST" != localhost ]; then
+            node scripts/forward.mjs "$E2E_HOST" 8080 &
+            forwarder=$!
+            trap 'kill "$forwarder"' EXIT
+            for _ in $(seq 1 20); do
+              curl --silent --fail --output /dev/null http://localhost:8080/healthz && break
+              sleep 0.5
+            done
+          fi
+          npx --no-install playwright test
+      - name: Collect service logs
+        if: always()
+        working-directory: auth-e2e
+        env:
+          AUTH_SERVER_TAG: ${{ steps.versions.outputs.auth-server }}
+          PORTAL_ADMIN_TAG: ${{ steps.versions.outputs.portal-admin }}
+        run: |
+          mkdir -p test-results
+          scripts/stack.sh logs > test-results/services.log 2>&1 || true
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' > test-results/memory.txt 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: auth-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            auth-e2e/test-results/
+            auth-e2e/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Stop the stack
+        if: always()
+        working-directory: auth-e2e
+        env:
+          AUTH_SERVER_TAG: ${{ steps.versions.outputs.auth-server }}
+          PORTAL_ADMIN_TAG: ${{ steps.versions.outputs.portal-admin }}
+        run: |
+          scripts/stack.sh down
+          docker logout ghcr.io || true

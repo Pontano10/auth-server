@@ -1,0 +1,45 @@
+name: Suite
+
+# Publishes the e2e suite as ghcr.io/construk/auth-e2e:<tag> so the reusable E2E workflow
+# can run it from other private repositories (:main and :sha-<commit> on main).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suite-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/construk/auth-e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and push the suite image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          docker build --file suite.Dockerfile --build-arg "REVISION=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:main" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker push "$IMAGE:main"
+          echo "Published \`$IMAGE:main\` = \`sha-$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
