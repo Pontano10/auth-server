@@ -1,0 +1,3 @@
+*
+!target/auth-server.jar
+!db/schema.sql
