@@ -1,0 +1,43 @@
+{
+  "baseline": "docs/audit/identity-action-rec02-results-2026-10-16.json",
+  "evidence": "docs/audit/identity-action-rec03-results-2026-10-16.json",
+  "added": [
+    "auth-server\\e2e\\tests\\password-recovery.spec.cjs",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\PasswordRecoveryProperties.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\PasswordRecoveryController.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\PasswordRecoveryRequests.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\PasswordRecoveryService.java",
+    "auth-server\\src\\main\\resources\\static\\assets\\recover.js",
+    "auth-server\\src\\main\\resources\\static\\recover.html",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\PasswordRecoveryTest.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\config\\PasswordRecoveryConfigurationTest.java"
+  ],
+  "modified": [
+    "auth-server\\config\\oidc\\conformance-profile.json",
+    "auth-server\\db\\schema.sql",
+    "auth-server\\e2e\\start-server.cjs",
+    "auth-server\\scripts\\verify_mariadb.ps1",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\SecurityConfig.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\PasswordPolicyController.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\User.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\PasswordHistoryRepository.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserAppStateRepository.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\AccountSecurityService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\PasswordHistoryService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuthorizationRevocationService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\EmailIdentityService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\UserService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\mail\\IdentityMailService.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthenticationRateLimitFilter.java",
+    "auth-server\\src\\main\\resources\\application.yml",
+    "auth-server\\src\\main\\resources\\static\\assets\\login.js",
+    "auth-server\\src\\main\\resources\\static\\login.html",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\BrowserE2eServer.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\PasswordHistoryServiceTest.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\web\\AuthenticationRateLimitFilterTest.java"
+  ],
+  "removed": [],
+  "source_hashes_verified": 465,
+  "library_sources_unchanged": true,
+  "portal_sources_unchanged": true
+}

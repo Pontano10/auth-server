@@ -1,0 +1,1290 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "official_suite": "executed_locally",
+  "certification": "not_requested",
+  "review_required": true,
+  "tester_build": "Pinned upstream sources, documented build-only command; upstream unit tests not run",
+  "mongodb_image": "mongo@sha256:b415b12f638e2685d06c58ab7fb5943577c50fadec6d9340ef67d21aeac72070",
+  "static_client_exclusions": [
+    "oidcc-idtoken-signature",
+    "oidcc-idtoken-unsigned",
+    "oidcc-request-uri-unsigned-supported-correctly-or-rejected-as-unsupported"
+  ],
+  "runs": [
+    {
+      "revision": "bc8674283d8f78f5b8e7e5a9348eb4d44e1a49c9",
+      "access_token_format": "OPAQUE",
+      "started_at": "2026-10-16T00:12:22.472Z",
+      "finished_at": "2026-10-16T00:14:53.576Z",
+      "public_tls_verified": false,
+      "processes": {
+        "driver": 57668,
+        "suite": 46272,
+        "op": 10640
+      },
+      "raw_report_sha256": "c426894b17e6f1d7148f4031616fd44d2477f92a83e47997fe5bc581282544d9",
+      "suite_jar_sha256": "9519905dec1fce1291879321ab4fea6780798fb1797bd8d18c074e5ac45ecadb",
+      "plans": [
+        {
+          "name": "oidcc-config-certification-test-plan",
+          "id": "TYmi6fweCqrFG",
+          "variant": {
+            "server_metadata": "discovery",
+            "client_registration": "static_client"
+          },
+          "modules": [
+            {
+              "name": "oidcc-discovery-endpoint-verification",
+              "id": "r7ixS8xQOSLtZMF",
+              "variant": {
+                "server_metadata": "discovery",
+                "client_registration": "static_client"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "141bfa2a2da1ead7329dee1b0d0183baf687c2884e93ffbe2b079e3b8e8dd600",
+              "observations": [],
+              "browser_evidence": []
+            }
+          ],
+          "results": {
+            "PASSED": 1
+          }
+        },
+        {
+          "name": "oidcc-basic-certification-test-plan",
+          "id": "IPzuX3G5jYZrt",
+          "variant": {
+            "server_metadata": "discovery",
+            "client_registration": "static_client"
+          },
+          "modules": [
+            {
+              "name": "oidcc-server",
+              "id": "3u3ZKkyfdOdDiiN",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "810627ce003d9a163e42b2250dbff2d363570db6eda3abd9832d84b1c1a487dc",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-response-type-missing",
+              "id": "eZYR6PrKwgoxYYv",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "d82a3cbe26e8ddf2e5e6c94c17932d8a07d4a5c1917ecf309e4cacbd07c64bcd",
+              "observations": [
+                {
+                  "condition": "ExpectResponseTypeMissingErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-get",
+              "id": "V0Od7v1z0gQikxE",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "ad966ee349c555285c2c4371e71b1ad8061729a333deb29b3b3473d8405c435c",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-post-header",
+              "id": "3QBwQHsMJk72Gkg",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "465141856793028f75311a603118f5d52e11cd190d1158f7203018fc6df6176d",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-post-body",
+              "id": "uOLPrgoHeDG0h8E",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "c8460527509720ad2562b0dd534734e0da3880db59f0c913fd58ce01a7ab847e",
+              "observations": [
+                {
+                  "condition": "UserInfoEndpointWithAccessTokenInBodyNotSupported",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-without-nonce-succeeds-for-code-flow",
+              "id": "Xld6dVqhAO9zlim",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "173f184e1a8d7bc173b57be7e440aa548f307d3ac063bdd5f6ae3135af1dc27c",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-profile",
+              "id": "3ssmmXTORDFDy11",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "f30d915be6ae9c9c316e726fe9217e6b06c7dc91c2385854314a385516ccf662",
+              "observations": [
+                {
+                  "condition": "VerifyScopesReturnedInUserInfoClaims",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-email",
+              "id": "BWzeCVhcw2xFMpJ",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "00cf94a68d18f86d34051ea610234eb7a57289a511ee88a95b98b90894d7c172",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-address",
+              "id": "wGDur03zulm9kuf",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "201817dd17b95ec125f58b1389949d3c055aeef8c7b9837da310efd30c611474",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-address",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-phone",
+              "id": "Z0XwtHlV8GCWhck",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "8aeccfb2c6b07608f1915eaa9836965fd077cbb61a50599e27fbd21994ddabce",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-phone",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-all",
+              "id": "HXWffVlbZFvT8TJ",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "af18223114b44a8ded6115e6804dea02550d0eeba20a8f907f793e29cee75c20",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-all",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-alternate-happy-flow",
+              "id": "KqCgnWmGTEtBqEq",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "9a85a3f80a21758b7870d35e68af04449714ba52453c72ce4ac8b3b644c93616",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-display-page",
+              "id": "F4hACjBPBjkpQsW",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "46665fedb57ff243dd73f387a2de8e37ed517928ee985c1b057d16e8545d27f7",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-display-popup",
+              "id": "IF2XixYGtp25tdM",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "b0453418f2d1257dbb7682c44d83a1476ac687f7295e941362383d994cd707ba",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-prompt-login",
+              "id": "cgDP0jqmGXdozGu",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "b18a53c12432321f9538993097f67a8db651d555306612075b88ba7079f84634",
+              "observations": [
+                {
+                  "condition": "ExpectSecondLoginPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "e041c18d3a5a9ae4588ddfa0d07d1bd821fd0205c1a95c9b80f9302539b27c44",
+                  "screen": "login before credential entry",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-prompt-none-not-logged-in",
+              "id": "qkXN5HHfbAW6OFV",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "2a0d4892dca6306426d5550e44e76a0b7f02e71b6269efbc6e8ab3a745c3627b",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-prompt-none-logged-in",
+              "id": "Byw92hryW1ZK7mx",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "ad9f110eb870adf3f2bb7f10f0d86a825b8673827c00258aa0457d439111b135",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-max-age-1",
+              "id": "6Zug424uUooqwjV",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "165e2c622688df2cfa5371453f2cc0de227a2e1495a217d74b840c8f3e86e947",
+              "observations": [
+                {
+                  "condition": "ExpectSecondLoginPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "e041c18d3a5a9ae4588ddfa0d07d1bd821fd0205c1a95c9b80f9302539b27c44",
+                  "screen": "login before credential entry",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-max-age-10000",
+              "id": "ZcepDtzUAQhpD5I",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "79bde91cb8263d0bb7be0ac9dc5a7027eab4de4615e5236632cffec7186f553d",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-unknown-parameter-succeeds",
+              "id": "oXkdpQFIr2bVw1j",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "faf8a7ff9b468c1fbfc121d0e340ca8359b3ddbdb4df20fa44e559507b732bb8",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-id-token-hint",
+              "id": "1wzfLN43YJiRGi9",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "bc3d46299519eb4feaf14a799e54de4157178f91ef229d92d59d7776fa0b1141",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-login-hint",
+              "id": "JVsvbS0faTjgXcK",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "1b83f2642c791ac86732b20ef6f63f542d1ddbeaa86168066f2d7714c4472ed0",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ui-locales",
+              "id": "NQQwmdAIHcwmHIL",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "58826a0cd0d2f3c46494e64e2254cc28dd802be98f01d67728851a5680e06b46",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-claims-locales",
+              "id": "xBYczjUdwyO7Co3",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "0ee983cfbc45141c761796174dc8645ddfd73bee68258b46a9452293c83530b3",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-acr-values-succeeds",
+              "id": "d0fSnfaQQNYoR8r",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "1b08620efc29c0f6d324a01325fd4ef49b9f7a24a34c782d37cba858982114ad",
+              "observations": [
+                {
+                  "condition": "ValidateIdTokenACRClaimAgainstAcrValuesRequest",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-codereuse",
+              "id": "78oAKULpGUf6FNr",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "c0f158ec533e2d9432ecd7d97000aa3f592d812e190d0cd49d10247dfbb56554",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-codereuse-30seconds",
+              "id": "GvXvpgaVlI4G1WM",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "80eea70fa5f6fc64ec14b0e6886dcb6145378665cda3ab39a5cd3e9cd2267e56",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-registered-redirect-uri",
+              "id": "xyq4x7jbgysSVOU",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "c65746a53a482ca3483e5486671c7ddd38f782eb8c977677942db133d2a39daa",
+              "observations": [
+                {
+                  "condition": "ExpectRedirectUriErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "649b5f056abefb9c1dbefb1ba676df7846f3687a15810b4336b84762c9c506b1",
+                  "screen": "unregistered redirect rejected locally with HTTP 400",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-ensure-post-request-succeeds",
+              "id": "fJMBVWsCRQUuVUW",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "6717368a182380ce91a57e11e2002e908b09cd477163aefeec4eee4d3535068e",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-server-client-secret-post",
+              "id": "uMMnTtAuYW264an",
+              "variant": {
+                "client_auth_type": "client_secret_post",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "2e11411b1dda1bf66ebb91168934e43f9ad73975a84640a749df0c5d554ece9a",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-unsigned-request-object-supported-correctly-or-rejected-as-unsupported",
+              "id": "QBnV9Ucm2bupjWM",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "734c4fbabf2658f456b4292285ee893102f51fa724113d5ace4cb8434d9e20e8",
+              "observations": [
+                {
+                  "condition": "oidcc-unsigned-request-object-supported-correctly-or-rejected-as-unsupported",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-claims-essential",
+              "id": "pFpXSJgO0vd4qqE",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "9ec11ef2c6773640d1fd87afd1f464213d655fb73f0d8435e184acaff329d817",
+              "observations": [
+                {
+                  "condition": "EnsureUserInfoContainsName",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-object-with-redirect-uri",
+              "id": "myGHNQOjLbxgJfl",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "2a26dbe98de8bcf4c66653197ced73543733d2e987ca457fadc5e24991ca2df0",
+              "observations": [
+                {
+                  "condition": "ExpectRedirectUriErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "649b5f056abefb9c1dbefb1ba676df7846f3687a15810b4336b84762c9c506b1",
+                  "screen": "unregistered redirect rejected locally with HTTP 400",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-refresh-token",
+              "id": "4yOsafKC9Tl6Nam",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "8558489eb51dd4364fd0d26b8ed10490459cff0dbac0fd09a9a6a96174f1e6c8",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-valid-pkce-succeeds",
+              "id": "2BEFhnkMklaLx0t",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "51fd8506d246c497c59b848116417b477fa71048a6524ef1c0759dfe2b6b3b13",
+              "observations": [],
+              "browser_evidence": []
+            }
+          ],
+          "results": {
+            "PASSED": 23,
+            "WARNING": 4,
+            "SKIPPED": 4,
+            "REVIEW": 4
+          }
+        }
+      ]
+    },
+    {
+      "revision": "bc8674283d8f78f5b8e7e5a9348eb4d44e1a49c9",
+      "access_token_format": "JWT",
+      "started_at": "2026-10-16T00:14:55.073Z",
+      "finished_at": "2026-10-16T00:17:26.538Z",
+      "public_tls_verified": false,
+      "processes": {
+        "driver": 62292,
+        "suite": 60464,
+        "op": 55852
+      },
+      "raw_report_sha256": "865d281250f6b560710db2f7882e78d045ef7b43d65763d1172bd68f0773281b",
+      "suite_jar_sha256": "9519905dec1fce1291879321ab4fea6780798fb1797bd8d18c074e5ac45ecadb",
+      "plans": [
+        {
+          "name": "oidcc-config-certification-test-plan",
+          "id": "QLrGqlayyexYs",
+          "variant": {
+            "server_metadata": "discovery",
+            "client_registration": "static_client"
+          },
+          "modules": [
+            {
+              "name": "oidcc-discovery-endpoint-verification",
+              "id": "WClwhrltG5KERE6",
+              "variant": {
+                "server_metadata": "discovery",
+                "client_registration": "static_client"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "f570b1a8a1c6eb0cd5cee624e2050623e87edcc1eea455aef3085992ec29f243",
+              "observations": [],
+              "browser_evidence": []
+            }
+          ],
+          "results": {
+            "PASSED": 1
+          }
+        },
+        {
+          "name": "oidcc-basic-certification-test-plan",
+          "id": "Ojfvmv4uKVebT",
+          "variant": {
+            "server_metadata": "discovery",
+            "client_registration": "static_client"
+          },
+          "modules": [
+            {
+              "name": "oidcc-server",
+              "id": "97CXI24ewXdixs8",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "b2bdeb20b8962029a63943de8199da3a1b4603dc82424f272715fbe6593935ea",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-response-type-missing",
+              "id": "aoOnG1WZYYEgUuw",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "d3e38a70f287cd9b3e320ee4d1483a475811e8a71c41590f2fd20e72e8b2a841",
+              "observations": [
+                {
+                  "condition": "ExpectResponseTypeMissingErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-get",
+              "id": "kbSQ1WUX0EZOoJO",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "02bc86202089c2ce81ab336d757a7c4b921ae9377295bc1d4c8375a03b03b1a0",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-post-header",
+              "id": "kikGVOxEK7gVgql",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "c78c6d1bbd8c048ea96ca87f574628b3efbe23d3c1bcc1ca01a590b31cfd1d02",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-userinfo-post-body",
+              "id": "8cZPuYQrA21QCih",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "141639028684b156527eeadb4a16da04cda8d675e183cfb2461ff40f7ec81d5a",
+              "observations": [
+                {
+                  "condition": "UserInfoEndpointWithAccessTokenInBodyNotSupported",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-without-nonce-succeeds-for-code-flow",
+              "id": "3hqI6Kuy3zk8lSl",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "f199838c089ee8e8bc97e17e78fd338cf0bb9a78a57ebf27afcb3541242d6cf8",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-profile",
+              "id": "BqZAblaFQ3E94Qt",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "4bac6c8a1839ac4163536d9748a70151607af16086ad7c7b02d84427cafca893",
+              "observations": [
+                {
+                  "condition": "VerifyScopesReturnedInUserInfoClaims",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-email",
+              "id": "8XldPPaBomOdVh7",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "426310c53be658ed79cfcb64e3003c3923b9b238e895d0058d50cf7a6b9f7d51",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-address",
+              "id": "TM8CY3ueFX78y9i",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "8364de011f58442dccd2b4c3afbc7754f71dbb2ed0376a8e7a7ea6f6ed72a10e",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-address",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-phone",
+              "id": "Im1yWJPLSIpj2Vk",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "ab644339c477f4d60312d511255357759d77bb0de7ecf0fe4b09febfaba025c2",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-phone",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-scope-all",
+              "id": "SRHPSRaIIrs1tGv",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "ab257d1268fc70541679dd8bf381751b60340119a8846626f1f26f515101a7ef",
+              "observations": [
+                {
+                  "condition": "oidcc-scope-all",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-alternate-happy-flow",
+              "id": "JaREE8V2BgymCcZ",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "bd089bb20ff96af9a798d3cdfad90b3d8f263424249764e36ff0ae71fda1308e",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-display-page",
+              "id": "13SlUdZYU7Jjw5V",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "90e62e16237c5e0441aaba9c128aa00db0615d8e3a456377c5955e481bb48131",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-display-popup",
+              "id": "sR1P3hxffxQPJj9",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "afbd4ae807b55c18445a7494ec7a0432fe31fe0648e7431814ad1f097dc3f7fa",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-prompt-login",
+              "id": "zaEhxEXSKQtPrVf",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "9a3ecef9b2978b9efd359a277ec9cb88691829f2a4c30ff44306de0c5c951147",
+              "observations": [
+                {
+                  "condition": "ExpectSecondLoginPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "e041c18d3a5a9ae4588ddfa0d07d1bd821fd0205c1a95c9b80f9302539b27c44",
+                  "screen": "login before credential entry",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-prompt-none-not-logged-in",
+              "id": "kqaAAiUfxanD0KZ",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "f9dd836e5dead68a327fde445e3c0bae620acd3be7457c13fa49254046fa247d",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-prompt-none-logged-in",
+              "id": "uTwsT0DSOnV7Lvj",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "969be6ecb9e9a77f1df8ac038e3b3b21dfc45ac78df869b5d864ce526a1bb5c6",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-max-age-1",
+              "id": "zDNpgIB1SVrGrou",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "12d996a951b5dd4e171ce69de3b68ccc21354fe4cddbb0b2af5fc9e8e2759937",
+              "observations": [
+                {
+                  "condition": "ExpectSecondLoginPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "e041c18d3a5a9ae4588ddfa0d07d1bd821fd0205c1a95c9b80f9302539b27c44",
+                  "screen": "login before credential entry",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-max-age-10000",
+              "id": "lpPonomiQokO63e",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "c5b819debaa406423fd75425b89190597f83c584f024b86504c7dadfb95abcf0",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-unknown-parameter-succeeds",
+              "id": "KyfMn89q8T0Z1Km",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "d3d0eebc98aeb6b64492cc891db2a4a4321b88a1c7ac225afc3d9a9f636af075",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-id-token-hint",
+              "id": "2ujXqv3AUvqUGHW",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "5a6f81eecb235ea020b501161ff0c3d450c578b8247ca24649db81fbefcb4b24",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-login-hint",
+              "id": "rxuRJ9myAv80pIZ",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "483b1cce94d6aced00568b39f75c079eff602f6e2ede918ab2d758d8d2340294",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ui-locales",
+              "id": "5DoPFKTc8GJBCRC",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "30e9bbf3f2190b393fcdb338c2c12ca48e8ce904650388582d264fe62042f7cd",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-claims-locales",
+              "id": "R4HLZg1QcAy9EpH",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "06a5bce8f806b7b1ada3d38a73edd721528c66129239fce1ac8fb9271e42dc2a",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-acr-values-succeeds",
+              "id": "wqRSdASxabyZb1d",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "4915eb70c5053b7d59eb4002b84cf7dc1c89953402ae030de9b0a3457483bdbe",
+              "observations": [
+                {
+                  "condition": "ValidateIdTokenACRClaimAgainstAcrValuesRequest",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-codereuse",
+              "id": "98Z1vxpvvhiDeaM",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "3ec2ce285259cb9d05acf923863bbf9c2efc66fab0a8a0aafa58e4c42ca689cb",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-codereuse-30seconds",
+              "id": "vtnQfMZcNMYDVOj",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "d47b7a5ff6ca20d0e4a48a1f2a6bc58e9a364f53e68fc5680acf76fbbdbf98d8",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-registered-redirect-uri",
+              "id": "WAGYOqXQq4aVRMb",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "0bed7b44be913984e49a885b124269e1b0eb5d4fc0cb7d2f57c995ef81026e5b",
+              "observations": [
+                {
+                  "condition": "ExpectRedirectUriErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "649b5f056abefb9c1dbefb1ba676df7846f3687a15810b4336b84762c9c506b1",
+                  "screen": "unregistered redirect rejected locally with HTTP 400",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-ensure-post-request-succeeds",
+              "id": "WdUUnjrFjYpvOny",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "2e5c77757dc8e66678e71cd9f581fb992c164302e2ddafe76fda1320864e875b",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-server-client-secret-post",
+              "id": "l5aLfklxdiNui0Q",
+              "variant": {
+                "client_auth_type": "client_secret_post",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "f7a88398c1d1e956e23f003010a00519d6747aa4ca404e4deef36235665fb2f3",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-unsigned-request-object-supported-correctly-or-rejected-as-unsupported",
+              "id": "E1KVkb8tjTYMd7I",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "SKIPPED",
+              "events_sha256": "e44c389a7e885b240857d511ac3899fdbfda46382694171e88f107f521f42ebb",
+              "observations": [
+                {
+                  "condition": "oidcc-unsigned-request-object-supported-correctly-or-rejected-as-unsupported",
+                  "result": "SKIPPED"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-claims-essential",
+              "id": "2X1HHNSvABp0dTo",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "WARNING",
+              "events_sha256": "4269371717d1e855ebc133e9b465e264f4269387f534020df0c0ad496bbb5dc2",
+              "observations": [
+                {
+                  "condition": "EnsureUserInfoContainsName",
+                  "result": "WARNING"
+                }
+              ],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-object-with-redirect-uri",
+              "id": "oM6f6bAk2NuoZaG",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "REVIEW",
+              "events_sha256": "9ab167e9b0b3e420e0c219ad0cdcb93bab45a672049b1857e59f49ec79e6a2ed",
+              "observations": [
+                {
+                  "condition": "ExpectRedirectUriErrorPage",
+                  "result": "REVIEW"
+                }
+              ],
+              "browser_evidence": [
+                {
+                  "sha256": "649b5f056abefb9c1dbefb1ba676df7846f3687a15810b4336b84762c9c506b1",
+                  "screen": "unregistered redirect rejected locally with HTTP 400",
+                  "review": "required"
+                }
+              ]
+            },
+            {
+              "name": "oidcc-refresh-token",
+              "id": "3shnCjw3p8lpinU",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "ca4f6cf357f2de526c802bce9638f90e7426a5e81ab0c59633225417dbceef3f",
+              "observations": [],
+              "browser_evidence": []
+            },
+            {
+              "name": "oidcc-ensure-request-with-valid-pkce-succeeds",
+              "id": "MzhMJ1LQNSG0Ytk",
+              "variant": {
+                "client_auth_type": "client_secret_basic",
+                "response_type": "code",
+                "response_mode": "default"
+              },
+              "status": "FINISHED",
+              "result": "PASSED",
+              "events_sha256": "44ae598a59fe182711fce2a9dd6db7ac9ea80b1120a09af2bac916377a1be8eb",
+              "observations": [],
+              "browser_evidence": []
+            }
+          ],
+          "results": {
+            "PASSED": 23,
+            "WARNING": 4,
+            "SKIPPED": 4,
+            "REVIEW": 4
+          }
+        }
+      ]
+    }
+  ]
+}

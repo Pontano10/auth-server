@@ -1,0 +1,2536 @@
+{
+  "collected_at_utc": "2026-10-15T23:09:58.174689+00:00",
+  "projects": [
+    "C:\\Dev\\Proyectos\\Release\\auth-server",
+    "C:\\Dev\\Proyectos\\Release\\auth-rs-lib",
+    "C:\\Dev\\Proyectos\\Release\\portal-admin"
+  ],
+  "runner_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "evidence-collector-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-profile-catalogue",
+      "exit_code": 0
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-official",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-interop",
+      "exit_code": 0
+    },
+    {
+      "check": "server-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-portal-admin",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-typecheck",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-lint",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-contract",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-test",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-build",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server-jwt",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 0
+    }
+  ],
+  "runner_checks_file": "C:\\Dev\\Proyectos\\Release\\auth-server\\target\\security\\checks.json",
+  "runner_passed": true,
+  "server": {
+    "status": "passed",
+    "tests": 353,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.authserver.AdminApiIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.AuthorizationCodeReplayTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.config.ConfigurationBoundaryTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.controller.InteractiveFlowCoverageTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.jpa.entity.EntityIdentityTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.jpa.repository.UserSecurityLockTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcComplianceTest",
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcRobustnessTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.PersistentSessionModelTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.ProtocolPolicyTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.RevocationBarrierTest",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.AccountSecurityCoverageTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.AccountSecurityServiceTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.KeyEncryptionServiceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.PasswordHistoryServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.PasswordStrengthCoverageTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SecurityFlowTest",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AccessPolicyCoverageTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AccessTokenClaimsTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminAppCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminAudienceCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminManagementCoverageTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminUsersCoverageTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminUserServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AuthorizationBoundaryTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AuthorizationServiceTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.CoordinateCardCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.EndpointPolicyServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.GrantLifecycleServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.MfaChallengeCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.MfaServiceTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.OpSessionManagerTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.ProvisioningBoundaryTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.ProvisioningServiceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.SecurityPolicyCoverageTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.SigningKeyLifecycleTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenExchangeCoverageTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenPolicyTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenVisibilityTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionLifecycleTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionManagementApiTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.ClientAuthUtilsTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.PemAndJwtContractsTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.UtilityContractsTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.AuthenticationFiltersTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.AuthenticationRateLimitFilterTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.PreAuthContextTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 47
+  },
+  "mariadb": {
+    "status": "passed",
+    "tests": 177,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.authserver.AdminApiIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.AuthorizationCodeReplayTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcComplianceTest",
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcRobustnessTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.PersistentSessionModelTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.ProtocolPolicyTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.RevocationBarrierTest",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SecurityFlowTest",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionLifecycleTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionManagementApiTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 10
+  },
+  "library": {
+    "status": "passed",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.auth.rs.AuthPropertiesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.DynamicAuthConfigurerTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.EndpointPolicyClientTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.PolicyHttpTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 4
+  },
+  "server_browser": {
+    "status": "passed",
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 1
+  },
+  "independent_consumer": {
+    "status": "passed",
+    "tests": 11,
+    "passed": 11,
+    "independent_processes": true,
+    "validator": "oauth4webapi@3.8.8"
+  },
+  "oidc_interop": {
+    "status": "passed",
+    "runs": [
+      {
+        "status": "passed",
+        "format": "OPAQUE",
+        "cases": 31,
+        "independent_processes": true
+      },
+      {
+        "status": "passed",
+        "format": "JWT",
+        "cases": 31,
+        "independent_processes": true
+      }
+    ],
+    "cases": 62
+  },
+  "oidc_official": {
+    "status": "passed",
+    "runs": 2,
+    "modules": 72,
+    "results": {
+      "PASSED": 48,
+      "WARNING": 8,
+      "SKIPPED": 8,
+      "REVIEW": 8
+    },
+    "review_required": true,
+    "certified": false
+  },
+  "portal_unit": {
+    "status": "passed",
+    "passed": 43,
+    "total": 43
+  },
+  "portal_mock": {
+    "status": "passed",
+    "stats": {
+      "startTime": "2026-10-15T23:08:17.924Z",
+      "duration": 16037.13,
+      "expected": 32,
+      "skipped": 6,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "run_errors": 0
+  },
+  "portal_server": {
+    "status": "passed",
+    "stats": {
+      "startTime": "2026-10-15T23:08:34.598Z",
+      "duration": 34042.678,
+      "expected": 14,
+      "skipped": 24,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "run_errors": 0
+  },
+  "portal_server_jwt": {
+    "status": "passed",
+    "stats": {
+      "startTime": "2026-10-15T23:09:10.359Z",
+      "duration": 34288.325,
+      "expected": 14,
+      "skipped": 24,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "run_errors": 0
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "covered": 21013,
+      "missed": 1158,
+      "percent": 94.777
+    },
+    "BRANCH": {
+      "covered": 2170,
+      "missed": 230,
+      "percent": 90.417
+    },
+    "LINE": {
+      "covered": 4321,
+      "missed": 219,
+      "percent": 95.176
+    },
+    "COMPLEXITY": {
+      "covered": 1800,
+      "missed": 271,
+      "percent": 86.915
+    },
+    "METHOD": {
+      "covered": 796,
+      "missed": 68,
+      "percent": 92.13
+    },
+    "CLASS": {
+      "covered": 182,
+      "missed": 15,
+      "percent": 92.386
+    }
+  },
+  "coverage_requirement": {
+    "LINE": 90,
+    "BRANCH": 90
+  },
+  "spotbugs": {
+    "complete": true,
+    "total": 261,
+    "by_priority": {
+      "3": 176,
+      "2": 85
+    }
+  },
+  "osv": {
+    "server": {
+      "scanned_at": "2026-10-15T22:58:42.211703+00:00",
+      "source": "https://api.osv.dev/v1/querybatch",
+      "complete": true,
+      "packages_checked": 130,
+      "excluded_private_coordinates": [
+        [
+          "es.construk.security:authserver",
+          "0.0.0"
+        ]
+      ],
+      "findings": []
+    },
+    "library": {
+      "scanned_at": "2026-10-15T22:58:50.834938+00:00",
+      "source": "https://api.osv.dev/v1/querybatch",
+      "complete": true,
+      "packages_checked": 34,
+      "excluded_private_coordinates": [
+        [
+          "es.construk.security:auth-rs-lib",
+          "0.0.0"
+        ]
+      ],
+      "findings": []
+    },
+    "oidc-rp": {
+      "status": "passed",
+      "complete": true,
+      "ecosystem": "PyPI",
+      "scope": "locked RP test dependencies",
+      "packages": [
+        {
+          "name": "Authlib",
+          "version": "1.9.1",
+          "advisories": []
+        },
+        {
+          "name": "certifi",
+          "version": "2026.7.22",
+          "advisories": []
+        },
+        {
+          "name": "cffi",
+          "version": "2.1.1",
+          "advisories": []
+        },
+        {
+          "name": "charset-normalizer",
+          "version": "3.5.2",
+          "advisories": []
+        },
+        {
+          "name": "cryptography",
+          "version": "50.0.2",
+          "advisories": []
+        },
+        {
+          "name": "idna",
+          "version": "3.20",
+          "advisories": []
+        },
+        {
+          "name": "joserfc",
+          "version": "1.7.5",
+          "advisories": []
+        },
+        {
+          "name": "pycparser",
+          "version": "3.11",
+          "advisories": []
+        },
+        {
+          "name": "requests",
+          "version": "2.34.2",
+          "advisories": []
+        },
+        {
+          "name": "urllib3",
+          "version": "2.8.0",
+          "advisories": []
+        }
+      ]
+    }
+  },
+  "secrets": {
+    "auth-server": {
+      "status": "passed",
+      "findings": 0
+    },
+    "auth-rs-lib": {
+      "status": "passed",
+      "findings": 0
+    },
+    "portal-admin": {
+      "status": "passed",
+      "findings": 0
+    }
+  },
+  "source_files": [
+    {
+      "path": "auth-server\\config\\oidc\\conformance-profile.json",
+      "sha256": "0f50ae183f315f613b08769d637a62c87995900ac7bc27c2d75c865c6b65a08e"
+    },
+    {
+      "path": "auth-server\\config\\oidc\\conformance-suite.lock.json",
+      "sha256": "330e9d7c095f210f3dfb07694b331600e048c3623b161668f78aec6bf2bc8d80"
+    },
+    {
+      "path": "auth-server\\config\\oidc\\interop-cases.json",
+      "sha256": "010e1ee40e367d335838af51f660ae477c0c8bdff9fd7c248da8a3d395fbd88b"
+    },
+    {
+      "path": "auth-server\\config\\oidc\\suite-config.template.json",
+      "sha256": "b55704dbe2b930108dbc8579125cc8db5bf5795ec5fed05912465c0f503c175b"
+    },
+    {
+      "path": "auth-server\\config\\spotbugs-exclude.xml",
+      "sha256": "643c0ad4f878a0c2fc98fabfdef31f7cba026877661d8e2faaf2f00a0aceeefc"
+    },
+    {
+      "path": "auth-server\\db\\schema.sql",
+      "sha256": "f800a542e7e91063dafcb36e70dcc53c9949f3a555af90d17971003931031472"
+    },
+    {
+      "path": "auth-server\\e2e\\conformance\\run.mjs",
+      "sha256": "f4053cbc961af9dc6b69c2cd164fa0cbd9add887e6c54eeb4383d2116a17c8e3"
+    },
+    {
+      "path": "auth-server\\e2e\\conformance\\smoke.mjs",
+      "sha256": "6ebebc1c6da92e4a5379301d6e30b5d5b9ec89f2714b4681580ec79ac780599d"
+    },
+    {
+      "path": "auth-server\\e2e\\consumer\\README.md",
+      "sha256": "906da908d7eddecc35e9815b904556e8211cac476b116817a1b3776d962bd07e"
+    },
+    {
+      "path": "auth-server\\e2e\\consumer\\resource-server.mjs",
+      "sha256": "ca036fd6f0fe5c5b38e768532ddcf245682edf7b4850ed5d6fe8cc6a37b33528"
+    },
+    {
+      "path": "auth-server\\e2e\\interop\\run.mjs",
+      "sha256": "57d9bf1b5a88aadfef56481f5f513c165df1273f6e74cc1af77c9206bdd87e3b"
+    },
+    {
+      "path": "auth-server\\e2e\\package-lock.json",
+      "sha256": "a8e1052924ed215f3e49f2ad8b2bcc95b86bc27ae77c2fa2c28b405b978b7281"
+    },
+    {
+      "path": "auth-server\\e2e\\package.json",
+      "sha256": "70cc6f60680d8775100398053332b839628cd6ad0171e83197710a8d606e3ef0"
+    },
+    {
+      "path": "auth-server\\e2e\\playwright.config.cjs",
+      "sha256": "20e36224549206c6797a97d7af9d340364176ea49208b88064c862b67bad511e"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\faults.py",
+      "sha256": "08649ae0b39c12c9de5767377cd0b702c8115f5f6643c1c78adb82910bea19e6"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\provider.py",
+      "sha256": "eef88896f734eb174371669c5965ffdbfb06004c5366f8f9ea1c5abbf502e608"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\README.md",
+      "sha256": "afb060a4cf235031ddfdf7fce351fd76dad1bf1d769c466673a019f3aad1e3c7"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\requirements.lock",
+      "sha256": "c90ba67fcfc9eb5c71c5e7b4970e13b0c55f1591d7d9499733845ca1aadafa8f"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\server.py",
+      "sha256": "ac542a852277a4ad0405d8c46300f96f3a78a9a24d12940daee129ebed46a168"
+    },
+    {
+      "path": "auth-server\\e2e\\rp\\tests\\test_provider.py",
+      "sha256": "127f2675092a9031c7e4fb9925f667fc7d96a0de761037664d164f3e8247bb1e"
+    },
+    {
+      "path": "auth-server\\e2e\\start-server.cjs",
+      "sha256": "bf55351e0882da7bf074868363d65c478a7f481770e263272f01395e5d7b8a47"
+    },
+    {
+      "path": "auth-server\\e2e\\support\\consumer.cjs",
+      "sha256": "01f0ecf13fd2e1d551b608bea5814a712922dc7681090346be42ade08213c957"
+    },
+    {
+      "path": "auth-server\\e2e\\support\\oauth.cjs",
+      "sha256": "2b7ee4efc7a3b363d049c75c583f4b36ce51e294bc221512274bffbe4eecd5b8"
+    },
+    {
+      "path": "auth-server\\e2e\\tests\\authentication.spec.cjs",
+      "sha256": "f5469f84e2e9d02ea73fa68ef5e498bdfb7a47800dabc8a3be12916b37e84d51"
+    },
+    {
+      "path": "auth-server\\e2e\\tests\\consumer-revocation.spec.cjs",
+      "sha256": "fb5df756f750f3cc13a342cd668fccc73dfa08f2a67ccc12d55839ca909c903c"
+    },
+    {
+      "path": "auth-server\\pom.xml",
+      "sha256": "4dc861dd2e2e94b0fea771feec16097368506b05741dd9a2a70ee89f348fb819"
+    },
+    {
+      "path": "auth-server\\scripts\\audit_dependencies.py",
+      "sha256": "bddb0e16064e4791eef3caaae24747efc658a52d35094eea3f38d978eb18064a"
+    },
+    {
+      "path": "auth-server\\scripts\\audit_python_dependencies.py",
+      "sha256": "5fff05c28b0d9a5ef0b3ef1af2aa500dfe9ca7ee8e3becce96759fe17b7eb81a"
+    },
+    {
+      "path": "auth-server\\scripts\\build_security_catalog.py",
+      "sha256": "ff0c784d57467c8eec967fe632895c069b17db2bd9335ec302741517b6d89d4e"
+    },
+    {
+      "path": "auth-server\\scripts\\check_static_analysis.py",
+      "sha256": "f3ed95e1c729dd4244b0d19ce524c71b45c2ed96c7af991a8e28426b689538b4"
+    },
+    {
+      "path": "auth-server\\scripts\\collect_oidc_interop.py",
+      "sha256": "8aaa8ff19dc2845cafb288a932533167037616d19ca961fbe17fcc3d187dcfc0"
+    },
+    {
+      "path": "auth-server\\scripts\\collect_oidc_official.py",
+      "sha256": "b64cedde43b36680f4ab9ca9796671faf643d94161ff7003abb3398e7ccdb239"
+    },
+    {
+      "path": "auth-server\\scripts\\collect_security_evidence.py",
+      "sha256": "f301568d4e194a2808035c757561e0af5849f03ece2d233706628041ba6124da"
+    },
+    {
+      "path": "auth-server\\scripts\\prepare_oidc_conformance.py",
+      "sha256": "16cd08e88ea87b40cea39937591f98d33714335f61c156cab3e85a00080e26d1"
+    },
+    {
+      "path": "auth-server\\scripts\\start_oidc_conformance_lab.ps1",
+      "sha256": "9aee7ddcbac5f869cbde843a79a10340722587234221977eaceabb12e9ce5e1f"
+    },
+    {
+      "path": "auth-server\\scripts\\tests\\test_audit_python_dependencies.py",
+      "sha256": "98e76a2ecb441ea6bd78e0af5c3f1eae7179daab0612febd9e6c1a14a462f097"
+    },
+    {
+      "path": "auth-server\\scripts\\tests\\test_collect_oidc_official.py",
+      "sha256": "69c6c0f3e169713b45f9974c0f5ef77e6d1e194113081b50c7a39d879f179dc7"
+    },
+    {
+      "path": "auth-server\\scripts\\tests\\test_collect_security_evidence.py",
+      "sha256": "dd0061dbe1f94fea0d0c5d53c725700f380d6276e9c271da1039faef1cc67231"
+    },
+    {
+      "path": "auth-server\\scripts\\tests\\test_prepare_oidc_conformance.py",
+      "sha256": "8ab2cde857f063e7999b4ccaf5e6bc91a4e39d42784a8af9bd8f4438135cfba6"
+    },
+    {
+      "path": "auth-server\\scripts\\verify.ps1",
+      "sha256": "7393dbe0b3409482fc06bebd683cd5af98d840e7cb6981f825458f0cd530f92a"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_browser.ps1",
+      "sha256": "51e851341dd27d923378d03d7136b77c7761a4df415f867fb276dd309973a140"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_mariadb.ps1",
+      "sha256": "044d8290468ab69523452662bd5e15a5b9f3451952bcac231fd138bc206e63e2"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_oidc_conformance_lab.py",
+      "sha256": "d44bb8b6683665f552b8a1732669a7e6ad0aacc1e1763dcd2b8e48ca6df3f5cb"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_oidc_interop.ps1",
+      "sha256": "180ea3b3e284d8e13ae941577d3168cc41dab261004f9e40358daaf3bd2089c7"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_oidc_official.ps1",
+      "sha256": "61debb1b7881ffcc813a29d3d6132869fa7abb3ce2c08f825ae8780bd1b9d13c"
+    },
+    {
+      "path": "auth-server\\scripts\\verify_security.ps1",
+      "sha256": "a34e5fbb31c66619d36689773ab4af655d3f36d4c188399f1af26294dc8815ae"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\ClientAuthenticationProvider.java",
+      "sha256": "7702a8f58285dd5895ac7a5581b8629490203633c41ebd0093dc838e54f931a6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\CsrfCookieFilter.java",
+      "sha256": "dd7323761b1b47857254bc970f02a352bd272837e3bff4f83a2e2a61783b647b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\OidcProperties.java",
+      "sha256": "75636a9929ecb6d987b388a62d66ad5a5f7c5e257555eb3e0cc4289971613e62"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\OpaqueTokenIntrospectorCustom.java",
+      "sha256": "ed6edf4ca0ce52952fcd3edf547b2585c3355d2a30a6914f4c3bf81fee061c42"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\PortalAdminStaticConfig.java",
+      "sha256": "c031b940daab82e827782a428b53ee5669a4cac5a19ee5393b38083af8fcfc46"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\SecurityConfig.java",
+      "sha256": "e11fe3d56987b1da92ca7d283d459edb1ba807a324cb2677d885890d111884e1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\config\\SecurityUser.java",
+      "sha256": "063aa0d38886f195281c4909bcd30f8c25fd918fc36fc59504963ca70595fcec"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\Constants.java",
+      "sha256": "c9aba466a6f2bd2fb82aa95e65f9430e59bb19eafd16f47df32a6e058e1aa807"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminAppAdminController.java",
+      "sha256": "84d895f9a77cde1abe3cf6f1edcdb1934ce5097f45cf19ca626d97cf0c877b85"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminAppController.java",
+      "sha256": "5ecf0b371d879bae93195db2d1a2ddd4b31e875878451c16866b357dfbd5cc7a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminAudienceController.java",
+      "sha256": "14008ac5a331314e8925a88481e9271f05563db194c0b609c52b0fa71d250ed7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminClientController.java",
+      "sha256": "1970e299e4a75701e904a9decd29ac9d644c75203541d80dcf8d80db8a6ac96a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminCoordinateCardController.java",
+      "sha256": "83f33d914e167d114b865b011d5b284e67f6bb12a2d8d52ede7764b8f4a12cbd"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminKeyController.java",
+      "sha256": "5b27a069a2395fcb6da7796ffda7fc1a4f58f1b25232d4d8fde59adde3119102"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminMeController.java",
+      "sha256": "a5b9bc0938ad848d2be2bba9769eda77f644e1c2d068205aed477a86307e2c55"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminRoleController.java",
+      "sha256": "0463555364a9bc3cee189b29f4f75b0b6d0cd78c30ce10412c5a5f4f350c8629"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminSecurityPolicyController.java",
+      "sha256": "5aaa4b3b62ba2d6b332ca6b9fe6771e98931830e22ddde95d19f60ab35864331"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminUserController.java",
+      "sha256": "77ef0aa4f0fd5cc07d91d816f88b307ce82d11743e4963d8a0c4d57dd52cc65c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminUsersController.java",
+      "sha256": "a31e65b6ae29c1a3792ffa03a8bb51fcbf7c0f0d96e9a12bc93c1952efd8392d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AdminUserSelfController.java",
+      "sha256": "f0df3a06f7566cbacaee12f8a84676b11d5cb750dc461b2aec8d50a0c8ee3242"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AuthController.java",
+      "sha256": "efd1c0548b90b74f3cda79d7694c4c29d72b4ecd9346eda776490e61ba0d67c7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\ConsentController.java",
+      "sha256": "561f23b98ab32a4b04cef33ef72c4c8636af4a54c710e30d0bb55094db488e2a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\EndpointPolicyController.java",
+      "sha256": "c7997d6dd0e1aa32118a6beb5374a3e4ace7dfa05670759d87057b0bc19f01d9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\JwksController.java",
+      "sha256": "52b860dfab61310449c2bc0da2ed9661fb6580bb0940690ff85afc84aa6ebb7f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\LogoutController.java",
+      "sha256": "f3e4384442fbf339ab8be95a58acc04d2b6812a3245b26b00c904f34d2376a01"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\MfaController.java",
+      "sha256": "e9b0acd9bc59b36390c5ca0099a3089e93b4ee02da75ad8c37f824f4ac3765ed"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\OAuthExceptionHandler.java",
+      "sha256": "ae6fa03263405135823874f555a07dc0c4c5e9eb018541e1a35e9ce55fbd327a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\PasswordController.java",
+      "sha256": "ffea9088d9efb1d1ee29640edf401456a88bf9c2c0a5929df3cf59bad3f4151f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\PasswordPolicyController.java",
+      "sha256": "8372e439c81d26c09fb65c4dfcee34b184eb4a1a281994606f9e41ee3e94b3d4"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\ProvisioningController.java",
+      "sha256": "ac2c886fc1a6dd912af20b0e5f123de0136e4b8da632374dc6aeebcfb97a7e7d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\TokenMgmtController.java",
+      "sha256": "e4d7dc0a99753bc390c352e51ec0b1fa37b80aee086abff359ce33c4699ead0c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\UserInfoController.java",
+      "sha256": "dcc965ffb8ef3d84a8d068aaca8f8220e79c471dc673a71788ca8dff2adc3cfb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\internal\\AccessTokenFormat.java",
+      "sha256": "629c91bb7520fc441aa253ef30dbd9fdb72d929b3cf6cbf7d9947068e0f6c83a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\internal\\MfaMethod.java",
+      "sha256": "64564f48b40a2ba755c8c9a6754a3a2af19c2ed0322a898f0cfe4cd7b76601b3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\internal\\TokenIntrospectionResult.java",
+      "sha256": "fd8ca31a03bfc2735779e6543ae23621af34ae9e2e8d9302cf8ae0096ac27e08"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AdminUserCreateRequest.java",
+      "sha256": "4c7bf8bf64aa21740e2b82c02b12ef6c5a3bcd9e7a97e8fa5f44ec8282c6ab4e"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AdminUserUpdateRequest.java",
+      "sha256": "3fc9046995353f6354f2b96578e6c4685f348430750693218dabd9fa23952250"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AppAdminUsersUpdateRequest.java",
+      "sha256": "1c14dc222aaf94fec18375de092e5d1a08f46b9eb32f8fedf114359c2f84c260"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AppCreateRequest.java",
+      "sha256": "3479e2144b55068e2861e751c96c225a597646379b2a41f5872de97b0acc4df6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AppUpdateRequest.java",
+      "sha256": "8e4de08947aab69e68a9ea75ed31a38d46809d5d6b42f4dfb8a8b0e70c9048d7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AudienceCreateRequest.java",
+      "sha256": "bbf8bc70940c5371937fb5abc2e12196343f9455edd37ceaeea365d6b43ad6a0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\AuthorizeRequest.java",
+      "sha256": "a4d336d093c1821e03dcd02c22e9283e158cd82c621f2a0630726ec1e06df791"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\ClientAudiencesUpdateRequest.java",
+      "sha256": "809d5297edb90f90ef47c5868ffc85fdebed962a714546aaaf3da6b464000c78"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\ClientAudienceUpdateRequest.java",
+      "sha256": "c42828607e4ec0a0371a6a0094b8f1e133e89d0837dcea8326fd2943eac072c7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\ClientCreateRequest.java",
+      "sha256": "5393299eca443a38e6a51236a81bc4da28ba24a145fb259620104c7674bd7d42"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\ClientUpdateRequest.java",
+      "sha256": "bde7b0aa9e9baefa7cc735953f0e3a652ed2100be946d7a459d1379427a1663a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\CoordinateCardGenerateRequest.java",
+      "sha256": "2dd76541e0798650fa83b6cf5c775c9eeab34a9ac7b5f84f564783e4c2b4437c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\CoordinateCardPolicyUpdateRequest.java",
+      "sha256": "2e9efe46e86fe24139fcd91e39c38ae0407d13c8ec5f613e351ed408aebd52dc"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\EndpointPolicyRolesRequest.java",
+      "sha256": "591c0e996bf689fe113a228f9b5bf387c7d67a7f31bce3c2415ad5aabd4f31c2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\EndpointPolicyUpsertRequest.java",
+      "sha256": "3cb4012f6ad89af04b6f4e2b849fdecdaf51a506e61449dd760ee327da06b0ec"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\GlobalSecurityPolicyUpdateRequest.java",
+      "sha256": "ad3a257464321abb8048dddb60b1cd7e5f32e9362904ad9c02d5870e34192a5e"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\KeyCreateRequest.java",
+      "sha256": "cd113d8d612878eaf0b686032bc10ef9e866ec823340d176365695a774311d23"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\KeyPublishedUpdateRequest.java",
+      "sha256": "402dae017801d2446747ca826a008b6aedaa847b25da606b97ae689997104293"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\ProvisionUserRequest.java",
+      "sha256": "3e76fea1989c591edc23d66733681a772aba33fce5c15a8d195658f42832caa0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\RoleCreateRequest.java",
+      "sha256": "ac6e4381f9b013af5201386c3139b28c4d964d9534eab0f221f513f08c2e55c7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\SecurityPolicyConfigRequest.java",
+      "sha256": "613ec8eb7d21bc35e0c12ade9fe905cedfae48f6b6bfc73abc221d720bea7752"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\UserPasswordChangeRequest.java",
+      "sha256": "57df6106fc47ae0decb8c73dd692d7410d3486539563f52c80c52165adeac2fa"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\request\\UserRolesUpdateRequest.java",
+      "sha256": "0b8033edbf7c11f3cb17b04a271d4b711b15f2fbc53fad7e93bdf4c4f7719bb9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AdminMeResponse.java",
+      "sha256": "1428ed993e880de8851c13caf2be0dfb63c2a7a2db44e2f86d1d657c3402f1b2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AdminUserDetailsResponse.java",
+      "sha256": "20f6044f3eae57e1ee1bad10422b545fc32f5fde9594fe43ab3823b58dea0dbb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AppResponse.java",
+      "sha256": "e4c8a8521186d03440713a540f06c2a354cbb3c5d7a5f52cfb984ec23b334646"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AppRolesResponse.java",
+      "sha256": "3702dc12a0ce4d31dcf42f5ce0a60eec1bc65c70302a6363ba61d7b4f8de7fb2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AppSecurityPolicyViewResponse.java",
+      "sha256": "ae1ecdb6796c06a783701ef435663d7baf6940f2bfca0e29e0e9093f79d6c8ec"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\AudienceResponse.java",
+      "sha256": "92f689f9963e530e02e7c49381ecd75363443c00db12ddd00e4878758097af35"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\ClientResponse.java",
+      "sha256": "ab9e6a0032b14310b89f12ef4e8f1e9dfac1b1fd30e9cd18616f1f1f4ff26ff1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\ConsentResponse.java",
+      "sha256": "d1d16851de2eb5e8f1f27292429d231839742c85e1baeaca872b4d54a21e5a4f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\CoordinateCardGenerateResponse.java",
+      "sha256": "e0fe2a244d8b38f338748ed9b048005ee64ffa73add84b0414df2edba7b9de30"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\CoordinateCardPolicyResponse.java",
+      "sha256": "e61c0af420c2beb6ce5b08db6269ad5612a2129d3e01f8170b007eeef60283b3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\CoordinateCardStatusResponse.java",
+      "sha256": "7581092f05a02a9084c10d8c48fe0fe8c91cfdc462419a9e11edee2b6db885c1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\EndpointPolicyResponse.java",
+      "sha256": "9ef25c1bca99c42785a500658b29e68e4c56df42ea677fc6f95a0a8edb1978d7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\GlobalSecurityPolicyResponse.java",
+      "sha256": "7bbc50cf8d9fa2199607fafed689effbfcca95295451cbc3541769691b1441fc"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\KeyResponse.java",
+      "sha256": "91ba03bc62d08b8318fec39efcb369be487038acccdc0b10bd77b0a8539cab18"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\OpenIdConfigurationResponse.java",
+      "sha256": "30e4e22772529aa0e3449e4845bda2934ac7cd469628e9b08999c2e1752eb1b7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\OpSessionResponse.java",
+      "sha256": "d41e7a4c6fcfa5af3f5e41e05c10300df92adcf48fd2290fbe671a4c57cbc79a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\PagedResponse.java",
+      "sha256": "1d8439104f4885e6346ce71cb4742918b7bc1c34ea57bbbbff5e2314ef978f33"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\PasswordStrengthPolicyResponse.java",
+      "sha256": "641126e5b324310f732b6ec46b048abddafe8be7aca617bcfd0f5383d5db2ef1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\ProvisionUserDetailsResponse.java",
+      "sha256": "62beff40eb6a06b6bbd9010c118a07cb4407d036517cfd33de3198b38022d52c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\ProvisionUserResponse.java",
+      "sha256": "2a6164d7c299d3d116b167d173db80ab90d86c22759f7c717a4601513668d3cb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\ProvisionUserSummaryResponse.java",
+      "sha256": "7e16d5f293d41fdfaf2a30e6fc68c72d891a475f165bd44df085d57f507c21f5"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\RoleResponse.java",
+      "sha256": "c3c2e747c05711dfbca6373756987ab8bbda58254ac71273718f3879aeb0bf19"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\SecurityPolicyConfigResponse.java",
+      "sha256": "dc5521e0928b4134a19aff7b13ce01267fac56c65cb5ff528b5847f08479d485"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\SecurityRuleDto.java",
+      "sha256": "90aa5a639d7185966b572fe2135c90d1122763b9d412676647e83057c1d132e9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\SessionResponse.java",
+      "sha256": "bdcc6e1c1314419da950dd1b5d75e3cabdc8c878396ef15897b38513c1c7904a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\SessionRevocationResponse.java",
+      "sha256": "970a4051adcf93576586db0bcd49347e3d86f67db29a659b8d7eb656446de296"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\UserAppStateResponse.java",
+      "sha256": "10db14f1692ffc49ac86b51e1388d39a7e4f76bb36fa137d33588efe0422c4c9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\UserProfileResponse.java",
+      "sha256": "d7ebbab7f35d908342ff726335f6785cc1ae144790605507025551004c5ce5f2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\data\\response\\UserSummaryResponse.java",
+      "sha256": "8e3eabf82ab83a22cd12c28da8655e20776297b82fffd46f7341182d1b965236"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\AuthorizationCodeReuseException.java",
+      "sha256": "7e76559778c9f3c3b3c268920446080d9772099e6e8c7fb97281caad453bc5a7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\NotImplementedException.java",
+      "sha256": "edfe6c1cafe18746caf90d77a89b1e6639d319bcb2380153e15454c2c29c39d5"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\OAuthClientAuthException.java",
+      "sha256": "f9639fd97a7d5d06c57e5d2fd8c4b663cb7b90f16d20ea0564552fce98a93266"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\OAuthJsonException.java",
+      "sha256": "c837d46c5c02032d0bdfed8146042869cf03000ab215fabd7ea4677f1a7909f7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\OAuthRedirectException.java",
+      "sha256": "8ff0308659e33a26a0535a5f5e580559492a4b45ba06d6df4fbd261e8bf8a170"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\PasswordExpiredException.java",
+      "sha256": "36cb7eddd1d1bfa40eb48e96b101285eb0faf5267d096a0e11f7c0a0728e234c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\PasswordReuseNotAllowedException.java",
+      "sha256": "4b86b488e268cabd0f2bd2046df5574770a9ec27a6b4133177f06f8851f969d8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\RefreshTokenReuseException.java",
+      "sha256": "5901e6f018a3dfbe30935cd3bf634324bd5b115a70fdacec8640433ef8a91e0b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\UnknownClientException.java",
+      "sha256": "f8e400bde7da8f13a0061ac4b0c2eb36ef17cc775f366ef56f8f3fb4dd47ffe8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\UnsupportedResponseModeException.java",
+      "sha256": "3f44a4bb9c59ab1cd048d3c8aa33f6e055cfb5f8a4d39fc3abdabb635f32fca8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\App.java",
+      "sha256": "a8eab42923b7911cfa781f852c582d486c54f8082cb3ad21f7e26f2a69c0daaa"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AppAdminUser.java",
+      "sha256": "6660b26ebd8aac8716575aff1271b95d12b8ded06e4c6fa1e498d15cc265d4a9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AppAdminUserId.java",
+      "sha256": "b95d1b62e929c7b70c9b125befe0bf8b6e0609643ce5e03bc96a3ddffd5d4da6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Audience.java",
+      "sha256": "07a2078d6afa5dc263fbe473e63a5f57bf5812526709a73f3923e7a22d427aa3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuditLog.java",
+      "sha256": "eebc90ede10876147019b48499bd847986f412a7126a637d2bffd8f41a8a51ce"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuthCode.java",
+      "sha256": "39da4cdb385b514862ca49b4a752e57065727773c083520fea0e87392e0cfaa2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuthEventKind.java",
+      "sha256": "9b205f518a55003c0074359c9145bc659d308e15a59a1e659c70f5b19db25e15"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuthLoginEvent.java",
+      "sha256": "b1b289de3c3d64b03bf939495ca5b0f5e643a54377d03e237bf43d063d68730f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuthorizationGrant.java",
+      "sha256": "e50231edaf34773f70197f64270a68cea3a14b6b9cc3ae2b7549353e0a3dc884"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\AuthSuccessLogin.java",
+      "sha256": "eb7f246568b173e2bdbc6b73b6553de69c2d051b6ab0fd1e460bb1258b78f5f7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\client\\ClientGrantType.java",
+      "sha256": "abc060e8e2862e195e148848c2bb18a58a299dd16c94beccebd465dbc8d546da"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\client\\ClientPostLogoutRedirectUri.java",
+      "sha256": "86a8f093afcacbeda35a04a606ae16a98fef82485cb1613c42105da53a5e107d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\client\\ClientRedirectUri.java",
+      "sha256": "11fa8eb002b2ca3deaad5b7a7610c3aabc3e92344e20953c2f14bcc5d61747d9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\client\\ClientScope.java",
+      "sha256": "30daa768a331443360db051842ae09197864eacac0401db838cecd9cb636807f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Client.java",
+      "sha256": "eb53ce2d39f3112f4a91b3f76c73553b901fcf6d058353f3d1cc59201119da18"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\ClientAudience.java",
+      "sha256": "fd09de6078913fb57f797cdbdb0e93d081a9bd49cb277f3b1294e9e47dc40b47"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\ClientAudienceId.java",
+      "sha256": "18e7525fa1a7cd0ff957d3d46be2efadba96b8bf797d402f74ec3d688288c292"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Consent.java",
+      "sha256": "3954b0ada29a3435e55e45793888c8c4055e36d8f381c7ed4ad7e1060b2d98c7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\CoordinateCardMeta.java",
+      "sha256": "3c53167d77bc25f798a68988aa22aa44b38f2c5a9f59068897760bd04bea38c3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\CoordinateCardPolicy.java",
+      "sha256": "81b6eba8cb14b18dc96e7750b375ba3e126b4c4c5572683fe02986573365795c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\CoordinateCell.java",
+      "sha256": "5dbd6ae92b11e07304b7f273ef0541e5154af1c5d4a67126bd8ef9bb8d8cc62c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\EndpointPolicy.java",
+      "sha256": "6595f1af07389b8df8e6e4071f80610f11124975bf1dbe0281cb4149afecced3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\GlobalSecurityPolicyEntity.java",
+      "sha256": "d17bfd81063e58ef11a2d65be4cbff154d575a153d39d33a0d90fd11afb42fda"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\HttpMethodPolicy.java",
+      "sha256": "6aab5015bc4ee3ffe59331fbc8e83b9a86164f3fccdd5979dae6a7cfe1726403"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Key.java",
+      "sha256": "72c25529c918756565eb6f5e1b4c6269241b09cd3565ef7266b2da3c4d338a4f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\OpClientBinding.java",
+      "sha256": "5f5621c26ce2dd893c8a25f4e915c13019e916d13590896f5bd9ee1ccd43d15d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\OperationalLock.java",
+      "sha256": "6f0c76e10eeed001dbdf74b12845e7c3cac8a8b49cf7418e2051937e4dfd833b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\OpSession.java",
+      "sha256": "ed7899c637daa00f25b62798022b5268bf54f81bd231fdd8c10927d5e123e745"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\PasswordHistory.java",
+      "sha256": "73969a3570a8f02e557ac318d7b6648e6c0e3539783719bfa99a45fb3409577d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\RevocableEntity.java",
+      "sha256": "c9c6f1401d36212b3d48f85792edf19dc63d6ef469801141f71cbfa296d76bf0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Role.java",
+      "sha256": "a577545f049ee793c9ad336b589805eea1b8e44c8521e5e2d834cdbc18b5d971"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\RolePermission.java",
+      "sha256": "01bdb430022a5280407ed791e2fdb10cd8dceb8fbb4bd3ca62c5521e4a483b79"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\RolePermissionId.java",
+      "sha256": "e593d4a97757ed16bef0fda2623b3930254609040f31c16f7b44a3c571f70b0b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\SecurityPolicyEntity.java",
+      "sha256": "5528d9e6dbc03c65153af5ed19410e51e39ed022efef3a5b2cbca7c3fdba88c1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\Token.java",
+      "sha256": "d90fd5d2367bebd40b3623e999873b830f2325e56c9fa4a31cb8a65e8adebeb7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\TokenFamily.java",
+      "sha256": "882be05ee22aebac8e6b26c867b70cbb14e045dd7d0da54e14bc3bc498c60ce2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\User.java",
+      "sha256": "52eed09f3fb224c774a5df822da9e1b47f237379bff000a4d8e06966113537e6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\UserAppKey.java",
+      "sha256": "bed1ef1d561b5344e099d0e386c9aa08ad2df832f652c8897d14cf18af1b7dbe"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\UserAppState.java",
+      "sha256": "008345b8542d935f3c9c4ebf356d292a37ef0f38aa8e6aeac82a272f3442b1b6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\UserRole.java",
+      "sha256": "aae964393265cf5d26919d1cd7c1e40594034c5b91a09de1c582025b374d43c7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\entity\\UserRoleId.java",
+      "sha256": "2d349943ccc3a80327e0a6cb8808e68a9881602b179f1e65cb3c4c1cfa438ac8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AppAdminUserRepository.java",
+      "sha256": "b156154a30e40dc66bd7d8fa92011bd9e1e019dfe3e2ed4ea3781e0e295d6289"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AppRepository.java",
+      "sha256": "9e422a799ed2817f30b50fd7d670df6f6745904f72178917756d5afbb08fd74c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AudienceRepository.java",
+      "sha256": "ebc538aa66588e67625fb2ecc7d7e713aadf7d57549efc39bde191746a527367"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AuditLogRepository.java",
+      "sha256": "0ced3aad01ef9e7a1fe1a8e59481353e17679b1b9a37dff881befbf91e1b707b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AuthCodeRepository.java",
+      "sha256": "5b9097a1ac25c9dcf09d69e2a8e1539109c9cc936b180481241627417b53f655"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AuthLoginEventRepository.java",
+      "sha256": "09c5fc2ce5881f34caf29ad6ce67749db442896281764714967030c14e0b3ef0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AuthorizationGrantRepository.java",
+      "sha256": "98b8f88d5bc1a6b9ad7e61d69c663f9dee2f7667c51b9e41fdeb71d0be1dd1e2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\AuthSuccessLoginRepository.java",
+      "sha256": "56102d87e3f0cb0f801c9ecd250b3079a42dbc95e4bf85cc99fc82b7547646f1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\ClientAudienceRepository.java",
+      "sha256": "3b5d9bf39af77924b4629bec2a7602180b442038b13d43630398a06e769b3d4f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\ClientRepository.java",
+      "sha256": "c6429ca456acc5123f2673cb715e4e4644787d59d357db7c93b49d94d8759dbe"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\ConsentRepository.java",
+      "sha256": "984b91139cab28afd5b2abeefa785384c74800d2a0e73e0f1cda05798e303681"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\CoordinateCardMetaRepository.java",
+      "sha256": "2cfbaadd5df5edf6eea7fa94d6ae1a70e6e98bb3fec6e6b4c1e6864cadc8c166"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\CoordinateCardPolicyRepository.java",
+      "sha256": "8c420c69c7d16605ad628e9546b9bb2b07fcb7338cdff85cc59d26c541b171a6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\CoordinateCellRepository.java",
+      "sha256": "1d0d3f04f3caca5da31c9ac4a181f23dc01e09b19f51ae03e50a1eb66867ec6a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\EndpointPolicyRepository.java",
+      "sha256": "5afa8a885b5eb511d567e40e83bf1c09abb6305963861c3f058dafe45b9dd73d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\GlobalSecurityPolicyRepository.java",
+      "sha256": "878a604e255a8dffe2d5bfea626f7e6524f8f057944eba3a63c860fb0cedfc40"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\KeyRepository.java",
+      "sha256": "6007231d580f70194729905a82fd81a808f8f49f6eefe6c3d994b6b70a094d26"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\OpClientBindingRepository.java",
+      "sha256": "04bf3de872f4509be054a803fc5e3035b0f8d59007dcbda2660c0d8737535a0b"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\OperationalLockRepository.java",
+      "sha256": "e02316980881db818b7b279ca61d68926edcf31e52599bdfadb08fbe1397e501"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\OpSessionRepository.java",
+      "sha256": "cc4ac66941db46d8078a90e45b48f125784bd1e189a49a539627ea6697100f6c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\PasswordHistoryRepository.java",
+      "sha256": "bc55911f61353c0991729d5d003f05c1344d445d895f2df1ba7d21d3ef122397"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\RolePermissionRepository.java",
+      "sha256": "446bea602e21bbdc450d953f0d4ac8d35689e3d615d8662cc405f9019b575ed8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\RoleRepository.java",
+      "sha256": "cb765464e6d9429f928e44a9235d396302c802c89721257eafab1fc19ee18762"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\SecurityPolicyRepository.java",
+      "sha256": "31cd464457fb57d8b72e6a847b606eb0a741de91abfe00998b8abfbd1a8289be"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\TokenFamilyRepository.java",
+      "sha256": "06cbbdf07f58b93283be3ae404a18053c6c2a43f7a72a5318f8a404f78f8a9e7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\TokenRepository.java",
+      "sha256": "aab86f7ab8548a6a304a17ad69a53d8b41235f45d3722af8d00732d8f234c4af"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserAppStateRepository.java",
+      "sha256": "1ddd219b3ebee3964a992b24f6e3cae592c870e904a650139a741e35262ef9a3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserRepository.java",
+      "sha256": "2fd678b9e2d918c0272fd9dfaf6533f89fe366ce502df6aabd2ae40e5dbd8642"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserRoleRepository.java",
+      "sha256": "0df3ccc8eb0f8bea0af98f459b9922b580a71f7ed5b9a7b470620db1b048b9a4"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserSecurityLock.java",
+      "sha256": "3b274a67f97d6c70fe79cce9e17160b639384ffee4072fec55c1f0baeac68c17"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\jpa\\repository\\UserSecurityLockImpl.java",
+      "sha256": "f0594edcec242a22b99f3f238b0a35a34d1ffbbc5f35746fb7ee1818eb5278a7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\AccountSecurityService.java",
+      "sha256": "1c2ed0e65fa9813dde63399f08c24f4e69261b30a304f631401dd3bdb0ce9f9c"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\KeyEncryptionService.java",
+      "sha256": "36df83f1f8f9b7753df57982ecb8b0b7c44894be6517f9935062dd3f26015887"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\PasswordHistoryService.java",
+      "sha256": "306c805ae6785b236e77c28ebe10b300d930176773e0255e03119beaa9004c1d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\PasswordStrengthPolicy.java",
+      "sha256": "3b49bca0349834df1e4ac36bf3e4d863192b7b80f1b7b0892d5e111fc8e131e5"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\PasswordStrengthService.java",
+      "sha256": "f2ce08e39384f7bfea652f88f3328fdaacf41f683ca8313d1712ef9855e5c85a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\SecurityPolicy.java",
+      "sha256": "5b5570350a22857451542afa51d480af473ff0e3374446485cc0e335439ba4e3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\SecurityPolicyService.java",
+      "sha256": "5cb22f9122ddd58fb570490d11baa1dcde675782c6ee189b6493acc05ca02437"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\TemporaryPasswordSupport.java",
+      "sha256": "4d0d12050ba82f127b852707f07a603725e1702cf1418ecaedfda744568192bb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AccessTokenClaims.java",
+      "sha256": "f2ca83e12c1272b2f7c92cc0c714bb448fbd94fc8f63d45f17e59ff562acb415"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AccessTokenClaimsCustomizer.java",
+      "sha256": "9165e00666eefc88840635ae0489b47fbd10014bb630aa9e4d3d7cbbb1796d49"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminAppAdminService.java",
+      "sha256": "b7678be33758a991c0534891580fb783a00e4aa8280622caab7a32fa7cbf6b4f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminAppService.java",
+      "sha256": "ac0084c25313a3308ec0d5756616b32fa7e4e0e7a3a55035441f589718425955"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminAudienceService.java",
+      "sha256": "abdf5aa00093efcea638c43e0c20ac0cc014e276bf4a24aaafdfd2c0ab141abf"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminConsentService.java",
+      "sha256": "1f3c942fad7406ef7f95d2c6ca39777c3ca30ddb433181c20c938742749d80f9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminCoordinateCardService.java",
+      "sha256": "25ac54273572778fd960ba7d77bed36d4241bce30fed939f7145b057c1a6eb14"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminEndpointPolicyAudit.java",
+      "sha256": "6939ebd8982114b2c7d5337a584cfcb6a5bbd5f92a8d75a5019b5e5a2a7a4154"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminKeyService.java",
+      "sha256": "f5296582921b753ca078204ca610f80418d7a0675f5885ae40d948a5c6f91f7e"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminRoleService.java",
+      "sha256": "89334052e47b7b2df8e41e97ef3453fe25e7c50d67d5bba3d998cfa1c6a8adce"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminSecurityPolicyService.java",
+      "sha256": "d94f4569655753f16ba150a76f8fcdb21dc93b14326c1092062867b51dda7f34"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminSessionService.java",
+      "sha256": "74be2c47a360a4a0f61053507cba24a1a97f75c04aae4d05e1571d5215b837fc"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminUserQueryService.java",
+      "sha256": "f359acb8b23647068e6d2b1d8a888240ed39eaea4f3155226a1492ca03899bdb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminUserService.java",
+      "sha256": "fab40e85a99aad9d2601e8e8743d2544ec26839e10c0c37a05c04e03e6828a39"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AdminUsersService.java",
+      "sha256": "5dc17d9f37b80b2255aa7064882fe807f291c562b2fe860cb5c71ae7f4b1ea21"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\ApplicationAccessClaims.java",
+      "sha256": "7ecbf575af86b7dfe03b2fbaf417592204fad2c7197b01da782fd357854b5fe1"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AppManagementAccessService.java",
+      "sha256": "165fb5e0a848e0e5ef065e5d052b8864b5dab30ed5fa1a5b109308f3a0c457dd"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuditLogService.java",
+      "sha256": "7ebe1757320acffb270ace9219779e95fe35610d5627e73a38096383d9acd071"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuthLoginEventService.java",
+      "sha256": "11b4e54e867208de140405df7b572bbbd18dce739e62da8cfcc96f964bb4de8a"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuthorizationRevocationService.java",
+      "sha256": "daf5fc8f65c700cb720c7bed4604dc7ee929d0dff13b72d788274d273c7a0e6e"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuthorizationService.java",
+      "sha256": "9b98638daa4e6ff697db5aff0e50e647dc7920d40596839dbcb2aaf7916ec529"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\ConsentService.java",
+      "sha256": "f291df78bb80429f457fd440caee367d76f2756c4b22f5661874a4b6d7827c63"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\CoordinateCardPolicyService.java",
+      "sha256": "aa1ff611897fac6b3440ac29d9b153060fd29b3509820aa02a96b283ecfb5964"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\CoordinateCardService.java",
+      "sha256": "be829eaa486b9f6d8ac51ae9f6400ce8c9bdd29ce21bc924e8497ef6ac597688"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\DiscoveryService.java",
+      "sha256": "666d927b821a3f89a1b07eb5d46c25c0d5eca95c81cb844f80bc312ea1aae425"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\EndpointPolicyService.java",
+      "sha256": "58f121b089a4456600283aae05bf0bb3bad017277d4c1da10842998db41e6510"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\GrantLifecycleService.java",
+      "sha256": "17e8d580c9d0ec41739b6e4a22aab0f98060a6c0c44e643e3ee52c4583fd7126"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\IdentityClaims.java",
+      "sha256": "b6b6a11e28626caed92fb3263b9445dac3a7159b46e45a154da1c277fb55e864"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\IntrospectionService.java",
+      "sha256": "11331640ab76343a95546e9b53e903f4d272b0bf665c23a8a004ea500b8fc688"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\JpaUserDetailsService.java",
+      "sha256": "7bef343c01e7ce8b9ce2d1a2ad9e62cd0fbf93e569eaa793c177d241135ff3f2"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\JwtService.java",
+      "sha256": "22b6ce6fdecf1f007ac8905a8940bdf5c464ca53e74d01a037bbf64bbaf903a0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\mail\\MailNotifier.java",
+      "sha256": "1423101ee4c4d82072ad3f608a8e7953b8a65808b753cdc8fca3785fd378763e"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\MfaPolicyService.java",
+      "sha256": "808e548e3b240ad0eba9e59cce3c3dd17ef7ccea734494076b9b716b1a943ae9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\MfaService.java",
+      "sha256": "eeeb3adf5b51b1eb2ad679f39f8c20f00877dfbdbefed81eaebbbc80d61d2cc0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\OpSessionManager.java",
+      "sha256": "c3be83e026c14e0c966fa4d436e342f5ef9ce1a9d22baf2f61460face44ce8ba"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\ProvisioningAccessService.java",
+      "sha256": "c4061ff49403eb61f21ae520b322060aa7dcea0a60dd30e0a7c6d49f2888fca6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\ProvisioningService.java",
+      "sha256": "cdf93ea4de9c0c482a9c956856133a027df97fb753eacab54d350da2e23287ec"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\RevokeService.java",
+      "sha256": "9a9c3cb82dfb73da454dca0d5424428fa4aecab4105ab7c1ce7721e1d4019753"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\TokenIntrospectionService.java",
+      "sha256": "63a7802a7237ef00cdeb15bed03d20b16a1a4d44860a483ad0503bdfc67f23e8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\TokenPolicy.java",
+      "sha256": "ae0fd2c96a69183c9bc2db7b444606cb47bb2c0991cd1e284096a02d88db9823"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\TokenService.java",
+      "sha256": "3e5ce4bbe7ed38e57dc97bcf0532826c3e930d00911b194aa193a6fb49631a55"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\UserService.java",
+      "sha256": "e17d5a3fc39a302eb49bcdb1a58d419b055837b2f3a6df428ea8e600588ecde9"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\tool\\ArgonTool.java",
+      "sha256": "4d5b7b6e6b771c4dbdc5e4e1f6a1abd6d398228cb5abcb2065ce182e269898dc"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\AuthorizeRequests.java",
+      "sha256": "c15e508a044fb25565a1248ff93fd2a8eaa0401ff9abdb85b2b6588a7ff83baf"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\ClientAuthUtils.java",
+      "sha256": "9b2ba44a2e997cb460f0783cde94a82808382c385835b62f73fe0a6e8c19dc2f"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\OAuthParameters.java",
+      "sha256": "59492c19bc330266d122ee14d7ce29a6571de765c9958536ff7a5512a2c46a64"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\OAuthScopes.java",
+      "sha256": "b813022767b8e70e56826b8d751eed63d1933f39756eb6b80c882d6199c77543"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\OAuthUris.java",
+      "sha256": "8cffe3665d42275093071bc3aa68885e2516a1cb77dea45852ca3715b2967ec6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\PemUtils.java",
+      "sha256": "505a3342b7a8addab96ff32ddee34da3da2b112105da6a32aafa0b66c907f158"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\StringUtils.java",
+      "sha256": "e1dd56d133ef88c13ba57ab35ce1384f0a5e0cab13671774e111fadaaa4080a3"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\util\\TokenDigests.java",
+      "sha256": "06c0e12f6f040a12219a42fc57f7702e86f1f7c2449a8fc3f533433780b811eb"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthenticationEvidence.java",
+      "sha256": "f94e456f968b3ff24dab54e33ddf7c1d672b4d6d06b8a23933ae84509f193dc0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthenticationRateLimitFilter.java",
+      "sha256": "70e1b1be6f0cc98807e879d21288bc5852cae87596896b49b940c22e1f8479b8"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthHandlers.java",
+      "sha256": "6641d466c41f2895c4c7a43c6636d3846dcd4014e024e60db076f1b9d91b12c0"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthorizationErrors.java",
+      "sha256": "4e460f3f964b0ed5ee118f45b722b0b8bd0e31a78c1e823afecaeba19dbf5c08"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\BasicApiRequestFilter.java",
+      "sha256": "f56cbbc184c69d3e9a5845896eb615f665d39d46e4acc09af0c788c3d92e5d72"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\FlowSession.java",
+      "sha256": "be7742b1efb374d44bfafd12c537192b85a4a67b3809a1b37ceea2dd9917da69"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\LoginLockCheckFilter.java",
+      "sha256": "cdf4bbcefc3053c89d52589508c307e8fb7e44170022d4c31e13f6137f20a5a7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\LoginResponses.java",
+      "sha256": "9cb79853f0b743bf945c1a1eb5fdd26da393007b39b13b1baeb3fb0a9f84b0f6"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\OAuthParameterFilter.java",
+      "sha256": "89adffd0257657e01518ed6e835bd15e136b07b6ad05eb7a1b0144c0dbcc45b7"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\PreAuthContext.java",
+      "sha256": "778df1b544273127f710d0c28eef65cbb760b3305ff5680605d66b952e934474"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\SecurityHeadersFilter.java",
+      "sha256": "7737a72142d7a499a77ad8563373cc842f87df5aaee956f5134680089c9d745d"
+    },
+    {
+      "path": "auth-server\\src\\main\\java\\es\\construk\\AuthServerApplication.java",
+      "sha256": "c0d9f2983dd9e8a7b660a255578bc032a52d5d71275bcf8acaa9926799707ba4"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\application-local.yml",
+      "sha256": "8226e393147fd5df579da70c0f575f00576914088294316584ffbf3657ed3471"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\application.yml",
+      "sha256": "e23f0dd1a3bd674cf520f9a182396c1170a7572669b98d41de16b39d9b378390"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\filtered\\application-aws.yml",
+      "sha256": "dbf058e665d2eedae383a4acd0f74922b1514f817a669415b6ed03b7d82e5319"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\filtered\\log4j2.xml",
+      "sha256": "c047e8484d3dd3adf875d3ad3b10039b510cadf236d0a47fefa70a37dab63640"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\filtered\\project.properties",
+      "sha256": "837f4f604e6b3f148f232e810bc7c5cc39ed5b549ca107a81c9f35fffad6d312"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\auth.css",
+      "sha256": "0b3ac2cc780c2ed2f70c648a6da80fd9a72cea7fcd783a992d316be4cd499988"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\branding.js",
+      "sha256": "4c064831ec5be3602300a65365e6f84f051eecfd0a95a2fd61a50faedc9ac183"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\branding.json",
+      "sha256": "fb14af6f95d83b35c696160de1751f3b73593b327f8e0d62bb359ece47be4cea"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\consent.js",
+      "sha256": "72573313ff447a17952cd987d16e04f3e5db4f3d904d10adeade48b85648cdff"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\login.js",
+      "sha256": "bbbd72c21eb0efa74ce510ef94ca4d1aedc251734bd59812d8d6e9a429a5866c"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\mfa.js",
+      "sha256": "02da98eb1ccfff9144432d2ce2e32aa7590c096c09cb9223a7dbcd3dda455f67"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\assets\\password.js",
+      "sha256": "7b7b843e2e809d0419082612fc9d1156148abf825c27526cd844006dcb052d24"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\consent.html",
+      "sha256": "d89dba02be29cc076dbf5b7d1685f449e30a9210fab38255133d4ec8b3e25c6a"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\construk.svg",
+      "sha256": "d589eccd83ba1ef04b57943a35ba25e7fbaaeb23149516b5c159d2be5c14145a"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\login.html",
+      "sha256": "ff45adbbf8e4a773aa5a8c456941b1d3fd8f7be9016d56975a2fe3d3a817ae09"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\mfa.html",
+      "sha256": "39ec296da40a1efe444d4570b364df1e295d84b60bd4eee57867c1e377fb36ce"
+    },
+    {
+      "path": "auth-server\\src\\main\\resources\\static\\password.html",
+      "sha256": "55b93765a64adc89cc0ebbd4456ba3cf6fbf14b6fb15b81187dee064c4da86e5"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\AdminApiIntegrationTest.java",
+      "sha256": "7cc419d7d8395b20651ca082203839d67e43e2d43e0c0d4105c5c53021c9390b"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\AuthorizationCodeReplayTest.java",
+      "sha256": "35f26471ce8bb9cceed123bca7e5c1c764ef68cdb296dca22af77d2ab44e9382"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\BrowserE2eServer.java",
+      "sha256": "f6598765208b08c34aef8d0dc66fa63488a47b09faf481281f05ea752e0a1f3c"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\BrowserSessionTestSupport.java",
+      "sha256": "98ea3a4b18f215baf7e637705d5d08df3b7802ca975bfec19ffd68b2b26d9d0e"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\config\\ConfigurationBoundaryTest.java",
+      "sha256": "2068acbd6b1b3d4c647f1f1750efb8f09428cdbd518a6ec664e4b14019f098f8"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\ConformanceLabServer.java",
+      "sha256": "e41e47b6ae249fcc28272eff15d2a9d1bb180685dfb18036101f7b860151176d"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\controller\\InteractiveFlowCoverageTest.java",
+      "sha256": "48aad48c7690a0cf674b66735b75398fd2396eed7611f3b238d6042842444303"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\jpa\\entity\\EntityIdentityTest.java",
+      "sha256": "c55f51420f62a1ecf854e1047113ddccebe59f026db39eec62cdb85439c04d11"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\jpa\\repository\\UserSecurityLockTest.java",
+      "sha256": "8b5b8fd3b5d2411a75afc12cf68a1a994b21d50547dff341e9cbd8db424eff9a"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\OidcComplianceTest.java",
+      "sha256": "adef1feddfa0a7b6fe776beaa95b081be0d7cd19f3b5a55bbc4aabac657e73d9"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\OidcRobustnessTest.java",
+      "sha256": "a415e7d86ac60de232edb71bc6f093d7c908b69b05bce2886163f98de0c1d580"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\PersistentSessionModelTest.java",
+      "sha256": "b56416dc9489802193bb6b86e4bc2123fa54a6758558d0b32bd08b6f495155fd"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\PortalE2eServer.java",
+      "sha256": "e017287eb70546423c4af0380e43ae602d3d1c2502baeee9871a67f4931e655b"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\ProtocolPolicyTest.java",
+      "sha256": "d66c495498c0fbaaaceda323be97caa2b5d875988b85039caf0e5acae4a28b26"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\RevocationBarrierTest.java",
+      "sha256": "3cafa3eb90668c62034fb01f881000fd2f079479f05552a5969784ea4beeb062"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\AccountSecurityCoverageTest.java",
+      "sha256": "16d03bcecb30abd7c38db4512dd901d17b0c61a6af18f2ba8cd31c5f482d80fb"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\AccountSecurityServiceTest.java",
+      "sha256": "ccec910bdf58baeacb80186ac4d43235e7f2441959a0a3f31598c1b36ab506aa"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\KeyEncryptionServiceTest.java",
+      "sha256": "e0ab3c15495422d560576619722ab39ea0959a7ef4c3b34c89e0a7b50cfbdac7"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\PasswordHistoryServiceTest.java",
+      "sha256": "328f30682cf685e551b467da9e0f3d3ee4173ad47103c4e01b57547aafb3c49f"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\PasswordStrengthCoverageTest.java",
+      "sha256": "043dd9d88d4b27f6fc92a30717955c70dbaec5e47bf7a2945cd0dc5eac8cff65"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\SecurityFlowTest.java",
+      "sha256": "3696ad355fab09098d40295cde858aed1c7f9419c2c331a1e5909be500594184"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\SecurityFlowTestSupport.java",
+      "sha256": "1a378e4070c34b2cf4d3683596c8402cd2c42d3783fd75eaa501c48a0f353311"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AccessPolicyCoverageTest.java",
+      "sha256": "61eee8ad8f9df69611dc0d8be13792da63e3362676e6f62691501c34290b5ef7"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AccessTokenClaimsTest.java",
+      "sha256": "b2370b6a973ae9de18a553b3ceeee33f98062801946f3db45eebf5046098e518"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminAppCoverageTest.java",
+      "sha256": "75ebf4867f533fdb99c46a3f3a824cc8c03ff51e0feb101aafba7e2c3ae0414d"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminAudienceCoverageTest.java",
+      "sha256": "05284b3db1c5cc72cb6278eab33668ca97d2f232bc20f4b2f1d82352308369d1"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminManagementCoverageTest.java",
+      "sha256": "ab173c6643feba2d5d8dd6c8dc8ac7b6dba7c3d9a67899c2176cce58d5617941"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminServiceFixture.java",
+      "sha256": "0bc133aa477a05fbc5dcab80d3646233172523fe2af035fe67a9b260f66a7dea"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminUsersCoverageTest.java",
+      "sha256": "1dfe034b676453959b7f1c90e977732f656647474fe5f048cb802dd99ae8bbbc"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AdminUserServiceTest.java",
+      "sha256": "4a2a3a7b0f79d4d614c5b0fa321c27528683e2c6502b31af4a6084a48da86c0c"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AuthorizationBoundaryTest.java",
+      "sha256": "fa9283fac7118d50b89d4b3a3f3aa8eb1ab6af3ab46ccbff44a116864f06c705"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\AuthorizationServiceTest.java",
+      "sha256": "274fbbe0f66677fc29b1ea6ee311215e0c79d114241523f688166965f2f80925"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\CoordinateCardCoverageTest.java",
+      "sha256": "f4129fcb20646ffe155866dbf22fb8403452cf759566d31fe6acf29932f94c6e"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\EndpointPolicyServiceTest.java",
+      "sha256": "b0445787e9f85a52075521bb5d855bb4f99b53e984dcdf2e75ab2b208ec230e2"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\GrantLifecycleServiceTest.java",
+      "sha256": "0549c3df1a61ff6223a0b45b277919c544e28b6f4716b3253d3be057bbc13260"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\MfaChallengeCoverageTest.java",
+      "sha256": "cbe363fb9202f99567bd4dc25987925db9cc28a886369aa258433ea07f0920e9"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\MfaServiceTest.java",
+      "sha256": "980c3663f974c7ead2f67e56205ac0d8151bd0c8909939bd94ee8446e0da176a"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\OpSessionManagerTest.java",
+      "sha256": "509dc25c68b15bf6b199815ad3386b25a722464dc5f37a567cbf242b478d2c4d"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\ProvisioningBoundaryTest.java",
+      "sha256": "341a1486f1342e041b2f77eeef8d0d9208cae6051310e0b1666caac657a55470"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\ProvisioningServiceTest.java",
+      "sha256": "20db1a40d8b756fbf1b43a763c7e8f3bfb2033c36df3bf6f6871ab4562d65e81"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\SecurityPolicyCoverageTest.java",
+      "sha256": "d740a452aba360b166588109934890e15147a762a14278b61a5afd2ab35f8b72"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\SigningKeyLifecycleTest.java",
+      "sha256": "471611e68503fb32a100ed7cfb16c1b0eed8d98a1334c428640bc0e062e2f4bd"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\TokenExchangeCoverageTest.java",
+      "sha256": "13faa37f9e201252d3fcb622ed944cea9c7a1e9201691a57d03dbbaefc9b6686"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\TokenPolicyTest.java",
+      "sha256": "60b70f9dc5b35f6dece40faad7ff692c6c46baa44883dd95aef00bdf6fdd1a32"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\service\\TokenVisibilityTest.java",
+      "sha256": "df8ada09940f435cda75db86348ee188fe3efa24bcf5b8b55cf9ec145c549073"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\SessionLifecycleTest.java",
+      "sha256": "b369960587041e92ada424fe78cacf8cc0a5d5f18fa62c9214422ba7c9fca564"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\SessionManagementApiTest.java",
+      "sha256": "bad631ff021541e48e2225c2d1218b346ef55966cfd6297c93934de6cdc4d771"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\util\\ClientAuthUtilsTest.java",
+      "sha256": "65107b437fc67bff0211cb063e8d1c18b75812a736b9201fa21f01495a7b985d"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\util\\PemAndJwtContractsTest.java",
+      "sha256": "e1852ed3c646d77254b0f423c855b76b013fa2ba0e5119af7d6f05dd19466ebd"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\util\\UtilityContractsTest.java",
+      "sha256": "f84d984f78a5bf895d89e1096656163b66544d98b0698e6668161c13a0b62b7b"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\web\\AuthenticationFiltersTest.java",
+      "sha256": "25a5dba3536cc149a0cd7d90d4071f9e44e8d463d20ce254aeba233b6256f15e"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\web\\AuthenticationRateLimitFilterTest.java",
+      "sha256": "de47e706fd2e536a0e5c80a80a8548563a4dbc4f58ae132f1d27ebeda20b650d"
+    },
+    {
+      "path": "auth-server\\src\\test\\java\\es\\construk\\authserver\\web\\PreAuthContextTest.java",
+      "sha256": "1606904eada8e484da1e621e8f53ba947ffbcb2aefa7b3e47521fc301814d664"
+    },
+    {
+      "path": "auth-rs-lib\\pom.xml",
+      "sha256": "635862888269c3d502ca107512fa34623059ca09fe51fafa45ea0ce191c29bb6"
+    },
+    {
+      "path": "auth-rs-lib\\src\\main\\java\\es\\construk\\auth\\rs\\AuthProperties.java",
+      "sha256": "ad9f92951f755642456d52fcd1ef6b9992dbf60713c3cdbff66f10e467afe2c1"
+    },
+    {
+      "path": "auth-rs-lib\\src\\main\\java\\es\\construk\\auth\\rs\\AuthRsConfiguration.java",
+      "sha256": "c6d83a77ceed891b2e8f79927bc2585c7af663b8ace3b5577566d8d32163d040"
+    },
+    {
+      "path": "auth-rs-lib\\src\\main\\java\\es\\construk\\auth\\rs\\DynamicAuthConfigurer.java",
+      "sha256": "71a9db06d14eca13d1b24cba50b9a4219f28be4e452205d0b5acf42a45319311"
+    },
+    {
+      "path": "auth-rs-lib\\src\\main\\java\\es\\construk\\auth\\rs\\EndpointPolicyClient.java",
+      "sha256": "6ea4d54664676d5adf6c3fed4fd941f90f5ad2ba360b3a6074ead9958ceee6f2"
+    },
+    {
+      "path": "auth-rs-lib\\src\\main\\java\\es\\construk\\auth\\rs\\SecurityRuleDto.java",
+      "sha256": "2e2c46142ad6c0daa010ee192d4f3a38a8a3bc24b5a21a22d865942d9fa4f646"
+    },
+    {
+      "path": "auth-rs-lib\\src\\test\\java\\es\\construk\\auth\\rs\\AuthPropertiesTest.java",
+      "sha256": "4dda9986e114fa40ebffdb8f708af2fa66e0c2c75cc5e4c8aa9118a64efa7808"
+    },
+    {
+      "path": "auth-rs-lib\\src\\test\\java\\es\\construk\\auth\\rs\\DynamicAuthConfigurerTest.java",
+      "sha256": "e403dfae4ab548e862c3850a4646ca9aa503687cc20cddced38b5f79f7977562"
+    },
+    {
+      "path": "auth-rs-lib\\src\\test\\java\\es\\construk\\auth\\rs\\EndpointPolicyClientTest.java",
+      "sha256": "fcaf35e5eaa9d27e8cc69ab9aeca10cddfefbe7bd1122b0069a04bdb87aee596"
+    },
+    {
+      "path": "auth-rs-lib\\src\\test\\java\\es\\construk\\auth\\rs\\PolicyHttpTest.java",
+      "sha256": "22836325278d66596b4c8ccf6a953e747bff15ec2b2cdcdeec699ef4a7ac2172"
+    },
+    {
+      "path": "portal-admin\\e2e\\auth.spec.ts",
+      "sha256": "1451ce620be67e245c641aeb4cf24d114f7bdaf1a3735e4a4c8bfc310d4ddc11"
+    },
+    {
+      "path": "portal-admin\\package-lock.json",
+      "sha256": "9f0c30d150cfa86ee14b6d264ef05db90503e5d45d1b360763cb3c91378efb52"
+    },
+    {
+      "path": "portal-admin\\package.json",
+      "sha256": "1cbfb7ec536b54e80803b8039a2a07860a32df0d795247d0e9ddc7c472d81318"
+    },
+    {
+      "path": "portal-admin\\scripts\\check-contract.mjs",
+      "sha256": "c62afab232f4978d361f3c1e6a715fbb589644c17e4c61ec6d786f8ba611b4e2"
+    },
+    {
+      "path": "portal-admin\\scripts\\mock-oidc-server.mjs",
+      "sha256": "14355b007c960ebe5865398cf1d569aacf6b5a061f1506f6002c260c37485d77"
+    },
+    {
+      "path": "portal-admin\\scripts\\start-server-fixture.mjs",
+      "sha256": "73ff2ba639b92a8e28fe817c3f3158c8100610485369a85324af46bc29013881"
+    },
+    {
+      "path": "portal-admin\\scripts\\test-development.mjs",
+      "sha256": "cac32a171382f895c4c2eb384e4028259142e176e5bc4a0ef33a0e543b6d1897"
+    },
+    {
+      "path": "portal-admin\\scripts\\use-node.ps1",
+      "sha256": "bf05d5a18bed4cbf9e14fb404d9b65f8f572c2780dc6acf5ad980d8bdf89b9f7"
+    },
+    {
+      "path": "portal-admin\\scripts\\verify.ps1",
+      "sha256": "d4a968c47d6fe5606032afae0b67e9d24a9b32ed592aca6bebd169dcf801eab9"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.config.ts",
+      "sha256": "d57d576682fbe36b27e1062b1a0657176b03fe0cdd86f0a62a8babfc9828eda9"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.css",
+      "sha256": "78395183faba0b250c5d725c1a3be80c51b887bb11a62509ffdf4eecb2123191"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.html",
+      "sha256": "f41d75e34e402bb2e81713c2c7ccbac6649687a8b54cdacf11b480d7ec6d25c7"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.routes.ts",
+      "sha256": "6d71902e59723a1c9f5647edbe5179c2dfdfe22fe50bcc0290d71174635b8b07"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.spec.ts",
+      "sha256": "55e4c2658641b2b31cac9badd4231aa04ccf56c42f9b82c0721f66635073519b"
+    },
+    {
+      "path": "portal-admin\\src\\app\\app.ts",
+      "sha256": "bacbf1e7b7710001054526835d3754a75d338b9baf2b3f837625b50ca6841a12"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\api-base.interceptor.ts",
+      "sha256": "b8054fd712d8f7edd0b56ca7cffba037f1eedda750b7a38011b06c1955578aa3"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\auth.guard.ts",
+      "sha256": "9469a71aefbc30cb5631675aacfb91365a367a8681f3aac15250fadb318a0aef"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\auth.interceptor.spec.ts",
+      "sha256": "f989a2987dccbad6aabc3f0be8f027b5f70640d1d26bbf61254c2c8dfd6f804a"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\auth.interceptor.ts",
+      "sha256": "ab4c6d894dd79bb0f19f8768883bb69df348c5b99c03f87766c26631f6d39102"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\auth.service.spec.ts",
+      "sha256": "acb630cd6e3366b1da57ca0b4eac5c69cc7bec807d46ca3cccbef718cae7e481"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\auth.service.ts",
+      "sha256": "bc67dc151d8ff9eab042d236a561e2bc25f2f08ff114ed0ad0e21d89b02ef6dc"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\oidc-session.spec.ts",
+      "sha256": "edca34b90b1fdbce0e06c8f298eed65d326ff62a11d9cc00288d811bac8d541a"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\oidc-session.ts",
+      "sha256": "e301b01cebdef6242f32e295ea1d27c74aab66ab6c3e00217253ff0239f42dee"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\portal-config.spec.ts",
+      "sha256": "d40899ee0c50ff2d0a624842093a11bfbe1821464ea79e700e40c1fccc688752"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\portal-config.ts",
+      "sha256": "3a07961d8c9fc647bd64cbe8a0a1c3e4aa1db2169d7671a19333a790ea793b7f"
+    },
+    {
+      "path": "portal-admin\\src\\app\\auth\\session-storage.ts",
+      "sha256": "a78040975484441022e6846ac3a40d6b4ee24850a356bd05f147fe9feefc850e"
+    },
+    {
+      "path": "portal-admin\\src\\app\\core\\permissions.service.spec.ts",
+      "sha256": "6281fd21b7d50624bb3ed9820b2f2d871ba515865d1fb67fd822ad3ee3dffa8a"
+    },
+    {
+      "path": "portal-admin\\src\\app\\core\\permissions.service.ts",
+      "sha256": "dcba751c39e21c43995587f56b9790fd04416af169036b8fc5edddb7a0730bec"
+    },
+    {
+      "path": "portal-admin\\src\\app\\core\\role-guards.ts",
+      "sha256": "f9dece31396415b030857b5c2a3685b5fa99a373c909483934dc6b6ed5b8cb26"
+    },
+    {
+      "path": "portal-admin\\src\\app\\core\\shell.component.ts",
+      "sha256": "25eb905b55c1511c40a1b0eea4042feb37cd42dd4ae9d56bd3007fd969c9bdf5"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\app-detail-page.component.spec.ts",
+      "sha256": "7094be70a12eb2b195c2ea943245170aa53e7206c018b96254c1f06269396124"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\app-detail-page.component.ts",
+      "sha256": "0a0cfbfdc6c60991601688f3433ece846cfbdd5be018052fe71b9ae8b3fe2942"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\app-detail-shared.css",
+      "sha256": "ec15903af9cf5de16b549b79ea7eeb08183b1e486f722b013c68db677c4549ab"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\apps-page.component.ts",
+      "sha256": "5012a1eb6870190465f5369c55414fcd87c14e390c35a5a5093ab487d2fd6702"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-audiences.component.spec.ts",
+      "sha256": "30211bb4aee3b525697a1f603a2da734c6fe5119b5163e40ee3beea52827a5d9"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-audiences.component.ts",
+      "sha256": "e786a7ff3e99d292c6227865ad90bbc7c18caf1414919d1505ca855644fda976"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-clients.component.ts",
+      "sha256": "fce9ac17d5ddb0d4d8997b031449bc9cf6a103ec62a3935882494928dadadcac"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-roles.component.ts",
+      "sha256": "89033a457e818af9010755fe32d7e71e0083ea046d78dd903dcf86205763e530"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-security.component.ts",
+      "sha256": "45df239a58bd60485fe81c98690d5eb50a0046591f2dd724191a935240da06d3"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\apps\\sections\\app-detail-users.component.ts",
+      "sha256": "a1a51ded9d8979bcb3843e75c7b0f86516159dfff63bac0364661c4b082497d4"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\auth\\auth-callback.component.ts",
+      "sha256": "81fb5999fb234abc28e4e14e45a82c84a96a35315fe3980baaf6d5f1c0f4ae79"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\auth\\login-page.component.ts",
+      "sha256": "de1d60b6e571862592f2c9b1c66848d45d623e3eee53fe1a53bdde0e11d3a51b"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\home\\home-redirect.component.ts",
+      "sha256": "b4a96be37c399817eccb5dda4b7e4977588eec775cbeec6a535f72a405323646"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\security\\global-security-page.component.ts",
+      "sha256": "8854622ae25c53c8b3b66c991a49121cd61dc07105fefdc5b7de623c58895b17"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\coordinate-card.component.spec.ts",
+      "sha256": "4a9548b5f7a7139f0cac78f6eefd213262e37b87ea783a940f64df5eb3f68927"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\coordinate-card.component.ts",
+      "sha256": "37954ece17f7e4767fc0253b09fe68179505dd2bdf80e449713fb46298cf1162"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\password-change.component.spec.ts",
+      "sha256": "99b43c0e01b638468aea0671361319c9ba74051038837ba0427a683c5bbb6cc3"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\password-change.component.ts",
+      "sha256": "3ee4e541bd8145a6c66317123563df123ca23117c6bd93203889a397f5bf874c"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\user-sessions.component.spec.ts",
+      "sha256": "cd964f206b9c7e4906535d5144f5cf6e8f0e5f8069fef9e95d47723516afa956"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\shared\\user-sessions.component.ts",
+      "sha256": "945163938578aa9d5bd46cba11293bf1a513f8c2af1f9fee17297984c4972c4e"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\users\\user-self-page.component.ts",
+      "sha256": "946e923bd975a2cc288aeb1445f83caf0ba98c5fd5c83d7a4e79ee6b232cc4ba"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\users\\users-page.component.spec.ts",
+      "sha256": "eed55566ff1688e82937c9609516764cdadb14b792f83e464072c47758248ca8"
+    },
+    {
+      "path": "portal-admin\\src\\app\\pages\\users\\users-page.component.ts",
+      "sha256": "5243215f89a89e29417246da54bed62bc59e8a322779c1cf752aa8c0cabc38d6"
+    },
+    {
+      "path": "portal-admin\\src\\app\\services\\admin-api.service.spec.ts",
+      "sha256": "cb9c6a1bd17f5f5d66a3adb097b7e17fbdba26999ef673da7055fac9d53605d5"
+    },
+    {
+      "path": "portal-admin\\src\\app\\services\\admin-api.service.ts",
+      "sha256": "d86bcc94a562e1eae2265e9a8352aeae477735ecea348688ec260610ccdb0956"
+    },
+    {
+      "path": "portal-admin\\src\\app\\utils\\humanize-error.spec.ts",
+      "sha256": "5b3a6376e77238030202d4de7e1f8ae9eddee72d0d8c640bdb28cb105303a9b8"
+    },
+    {
+      "path": "portal-admin\\src\\app\\utils\\humanize-error.ts",
+      "sha256": "3bcfa339f713616ed71e1ee5fdd4dfa9801248a27ad1be44286174a54cb9dedc"
+    },
+    {
+      "path": "portal-admin\\src\\index.html",
+      "sha256": "7c3762e5c2a119e004f16f192a36b40dbbae0a58a1fc084ba89a293e05e54906"
+    },
+    {
+      "path": "portal-admin\\src\\main.ts",
+      "sha256": "ecc610fb7d56c95a01a8aa6c274a63210d45b2944dd6b9a88b2c8f70b6351037"
+    },
+    {
+      "path": "portal-admin\\src\\styles.css",
+      "sha256": "b52ece6d87e49e8a13e7a288153037b13a3c9b9f42d3ea2969a596f63f0674f9"
+    }
+  ],
+  "oidc_certified": false,
+  "deployed_system_verified": false,
+  "limitations": [
+    "Reports describe their own execution timestamps; source hashes identify collection time.",
+    "No committed-history scan is inferred from directory secret scans.",
+    "No official OIDC certification or deployed-system test was executed."
+  ],
+  "reports_complete": true,
+  "verification_passed": true
+}

@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local backups, generated caches, third-party installed packages and the pre-existing private database dump are excluded from first-party source scanning"
+paths = ['''(^|/)(\.tmp|target|\.git|node_modules|\.angular)/''', '''(^|/)db/script\.sql$''']
+
+[[allowlists]]
+description = "Computed SHA-256 digests in the historical source evidence manifest are not credentials"
+condition = "AND"
+paths = ['''(^|/)docs/security/evidence/source-hashes\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']

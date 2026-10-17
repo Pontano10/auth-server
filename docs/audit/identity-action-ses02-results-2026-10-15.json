@@ -1,0 +1,712 @@
+{
+  "collected_at_utc": "2026-10-15T08:59:48.239997+00:00",
+  "projects": [
+    "C:\\Dev\\Proyectos\\Release\\auth-server",
+    "C:\\Dev\\Proyectos\\Release\\auth-rs-lib",
+    "C:\\Dev\\Proyectos\\Release\\portal-admin"
+  ],
+  "runner_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 0
+    },
+    {
+      "check": "server-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-portal-admin",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-typecheck",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-lint",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-contract",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-test",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-build",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 0
+    }
+  ],
+  "runner_checks_file": "C:\\Dev\\Proyectos\\Release\\auth-server\\target\\security\\checks.json",
+  "runner_passed": true,
+  "server": {
+    "status": "passed",
+    "tests": 282,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.authserver.AdminApiIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.config.ConfigurationBoundaryTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.controller.InteractiveFlowCoverageTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.jpa.entity.EntityIdentityTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcComplianceTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcRobustnessTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.PersistentSessionModelTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.AccountSecurityCoverageTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.AccountSecurityServiceTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.KeyEncryptionServiceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.PasswordHistoryServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.security.PasswordStrengthCoverageTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SecurityFlowTest",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AccessPolicyCoverageTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminAppCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminAudienceCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminManagementCoverageTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminUsersCoverageTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AdminUserServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AuthorizationBoundaryTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.AuthorizationServiceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.CoordinateCardCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.EndpointPolicyServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.GrantLifecycleServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.MfaChallengeCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.MfaServiceTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.OpSessionManagerTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.ProvisioningBoundaryTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.ProvisioningServiceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.SecurityPolicyCoverageTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.SigningKeyLifecycleTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenExchangeCoverageTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenPolicyTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.service.TokenVisibilityTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionLifecycleTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.ClientAuthUtilsTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.PemAndJwtContractsTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.util.UtilityContractsTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.AuthenticationFiltersTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.AuthenticationRateLimitFilterTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.web.PreAuthContextTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 41
+  },
+  "mariadb": {
+    "status": "passed",
+    "tests": 122,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.authserver.AdminApiIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcComplianceTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.OidcRobustnessTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.PersistentSessionModelTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SecurityFlowTest",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.authserver.SessionLifecycleTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 6
+  },
+  "library": {
+    "status": "passed",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "es.construk.auth.rs.AuthPropertiesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.DynamicAuthConfigurerTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.EndpointPolicyClientTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "es.construk.auth.rs.PolicyHttpTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 4
+  },
+  "server_browser": {
+    "status": "passed",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "report_files": 1
+  },
+  "portal_unit": {
+    "status": "passed",
+    "passed": 37,
+    "total": 37
+  },
+  "portal_mock": {
+    "status": "passed",
+    "stats": {
+      "startTime": "2026-10-15T08:57:54.744Z",
+      "duration": 14496.912,
+      "expected": 31,
+      "skipped": 4,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "run_errors": 0
+  },
+  "portal_server": {
+    "status": "passed",
+    "stats": {
+      "startTime": "2026-10-15T08:58:09.880Z",
+      "duration": 31009.704999999998,
+      "expected": 12,
+      "skipped": 23,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "run_errors": 0
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "covered": 19706,
+      "missed": 1173,
+      "percent": 94.382
+    },
+    "BRANCH": {
+      "covered": 2021,
+      "missed": 215,
+      "percent": 90.385
+    },
+    "LINE": {
+      "covered": 4059,
+      "missed": 223,
+      "percent": 94.792
+    },
+    "COMPLEXITY": {
+      "covered": 1694,
+      "missed": 252,
+      "percent": 87.05
+    },
+    "METHOD": {
+      "covered": 756,
+      "missed": 65,
+      "percent": 92.083
+    },
+    "CLASS": {
+      "covered": 176,
+      "missed": 15,
+      "percent": 92.147
+    }
+  },
+  "coverage_requirement": {
+    "LINE": 90,
+    "BRANCH": 90
+  },
+  "spotbugs": {
+    "complete": true,
+    "total": 271,
+    "by_priority": {
+      "3": 186,
+      "2": 85
+    }
+  },
+  "osv": {
+    "server": {
+      "scanned_at": "2026-10-15T08:55:38.134909+00:00",
+      "source": "https://api.osv.dev/v1/querybatch",
+      "complete": true,
+      "packages_checked": 130,
+      "excluded_private_coordinates": [
+        [
+          "es.construk.security:authserver",
+          "0.0.0"
+        ]
+      ],
+      "findings": []
+    },
+    "library": {
+      "scanned_at": "2026-10-15T08:55:46.585160+00:00",
+      "source": "https://api.osv.dev/v1/querybatch",
+      "complete": true,
+      "packages_checked": 34,
+      "excluded_private_coordinates": [
+        [
+          "es.construk.security:auth-rs-lib",
+          "0.0.0"
+        ]
+      ],
+      "findings": []
+    }
+  },
+  "secrets": {
+    "auth-server": {
+      "status": "passed",
+      "findings": 0
+    },
+    "auth-rs-lib": {
+      "status": "passed",
+      "findings": 0
+    },
+    "portal-admin": {
+      "status": "passed",
+      "findings": 0
+    }
+  },
+  "oidc_certified": false,
+  "deployed_system_verified": false,
+  "limitations": [
+    "Reports describe their own execution timestamps; source hashes identify collection time.",
+    "No committed-history scan is inferred from directory secret scans.",
+    "No official OIDC certification or deployed-system test was executed."
+  ],
+  "reports_complete": true,
+  "verification_passed": true,
+  "increment": "SES-02",
+  "date": "2026-10-15",
+  "timezone": "Europe/Madrid",
+  "G1": "open",
+  "base_commit": "78cbe0859f021a7416953d371d08e6ce44d23a09",
+  "working_tree": "Se conserva el trabajo local anterior; no se crea commit ni despliegue.",
+  "previous_evidence": "docs/audit/identity-action-results-2026-10-15.json",
+  "full_log": ".tmp/ses02-verified.log",
+  "source_inventory": {
+    "files": 373,
+    "sha256_colon": "75:be:e6:00:62:9e:c7:ce:18:65:51:a7:7c:e7:a9:6c:c1:e5:67:9a:ae:91:f0:c5:d2:1a:14:5d:41:e7:4a:8e",
+    "manifest": ".tmp/ses02-inputs.json"
+  },
+  "collector_tests": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "runtime": {
+    "java": "21.0.2",
+    "node": "24.21.0",
+    "npm": "11.19.0"
+  },
+  "new_tables": [
+    "oidc_op_session",
+    "oidc_op_client_binding",
+    "oidc_authorization_grant",
+    "oidc_token_family"
+  ],
+  "removed_token_columns": [
+    "grant_scopes",
+    "authenticated_at",
+    "authentication_methods"
+  ],
+  "op_session_max_lifetime_seconds": {
+    "default": 43200,
+    "minimum": 60,
+    "maximum": 2592000
+  },
+  "intermediate_attempts": [
+    {
+      "log": ".tmp/ses02-model-tests.log",
+      "finding": "Cached family version changed while awaiting the user lock; fixed by refresh with PESSIMISTIC_WRITE."
+    },
+    {
+      "log": ".tmp/ses02-verification.log",
+      "checks": ".tmp/ses02-first-checks.json",
+      "finding": "MariaDB expiry fixture used a JDBC Timestamp with a different timezone mapping; now uses the production Instant mapping."
+    },
+    {
+      "log": ".tmp/ses02-final-verification.log",
+      "checks": ".tmp/ses02-compile-failed-checks.json",
+      "finding": "An added regression referenced UserService instead of AdminUserService; corrected before the final complete run."
+    }
+  ],
+  "remaining": [
+    "BAS-04: perfil objetivo y políticas de aceptación.",
+    "SES-03: completar ámbitos globales y la matriz de emisión/revocación de flujos interactivos.",
+    "SES-04: API de dispositivos, cierre global, actividad y paginación.",
+    "SES-05: outbox y Back-Channel Logout.",
+    "SES-06: ventanas de caché/JWT en consumidores y resto de carreras.",
+    "BAS-03: ejecución de pipeline en la forja remota."
+  ],
+  "final_directory_scans": [
+    {
+      "project": "auth-server",
+      "exit_code": 0,
+      "scanned_at_utc": "2026-10-15T09:01:29.8590804Z"
+    },
+    {
+      "project": "auth-rs-lib",
+      "exit_code": 0,
+      "scanned_at_utc": "2026-10-15T09:01:31.1258255Z"
+    },
+    {
+      "project": "portal-admin",
+      "exit_code": 0,
+      "scanned_at_utc": "2026-10-15T09:01:32.8053191Z"
+    }
+  ]
+}

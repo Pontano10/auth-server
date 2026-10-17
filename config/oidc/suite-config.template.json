@@ -1,0 +1,22 @@
+{
+  "alias": "${ALIAS}",
+  "description": "auth-server isolated OIDC Basic OP and Config OP preparation",
+  "server": {
+    "discoveryUrl": "${ISSUER}/.well-known/openid-configuration"
+  },
+  "client": {
+    "client_id": "${CLIENT_ID}",
+    "client_secret": "${CLIENT_SECRET}",
+    "scope": "openid profile email offline_access"
+  },
+  "client2": {
+    "client_id": "${CLIENT2_ID}",
+    "client_secret": "${CLIENT2_SECRET}",
+    "scope": "openid profile email offline_access"
+  },
+  "client_secret_post": {
+    "client_id": "${POST_CLIENT_ID}",
+    "client_secret": "${POST_CLIENT_SECRET}",
+    "scope": "openid profile email offline_access"
+  }
+}

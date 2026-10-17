@@ -1,0 +1,88 @@
+package es.construk.authserver.jpa.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+@Entity
+@Table(name = "oidc_global_security_policy")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class GlobalSecurityPolicyEntity {
+  @Id private Byte id;
+
+  @Column(name = "max_pwd_attempts", nullable = false)
+  @lombok.Builder.Default
+  private int maxPwdAttempts = 5;
+
+  @Column(name = "max_mfa_attempts", nullable = false)
+  @lombok.Builder.Default
+  private int maxMfaAttempts = 5;
+
+  @Column(name = "pwd_history_size", nullable = false)
+  @lombok.Builder.Default
+  private int pwdHistorySize = 5;
+
+  @Column(name = "pwd_max_age_days", nullable = false)
+  @lombok.Builder.Default
+  private int pwdMaxAgeDays = 180;
+
+  @Column(name = "lock_pwd_minutes", nullable = false)
+  @lombok.Builder.Default
+  private int lockPwdMinutes = 15;
+
+  @Column(name = "lock_mfa_minutes", nullable = false)
+  @lombok.Builder.Default
+  private int lockMfaMinutes = 15;
+
+  @Column(name = "contact_email", length = 255)
+  private String contactEmail;
+
+  @Column(name = "pwd_min_length", nullable = false)
+  @lombok.Builder.Default
+  private int pwdMinLength = 12;
+
+  @Column(name = "pwd_max_length", nullable = false)
+  @lombok.Builder.Default
+  private int pwdMaxLength = 128;
+
+  @Column(name = "pwd_require_upper", nullable = false)
+  @lombok.Builder.Default
+  private boolean pwdRequireUpper = true;
+
+  @Column(name = "pwd_require_lower", nullable = false)
+  @lombok.Builder.Default
+  private boolean pwdRequireLower = true;
+
+  @Column(name = "pwd_require_digit", nullable = false)
+  @lombok.Builder.Default
+  private boolean pwdRequireDigit = true;
+
+  @Column(name = "pwd_require_symbol", nullable = false)
+  @lombok.Builder.Default
+  private boolean pwdRequireSymbol = true;
+
+  @Column(name = "pwd_allowed_symbols", nullable = false, length = 64)
+  @lombok.Builder.Default
+  private String pwdAllowedSymbols = "!@#$%^&*()-_=+[]{};:,.?/\\\\|";
+
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false, nullable = false)
+  private Instant createdAt;
+
+  @UpdateTimestamp
+  @Column(name = "updated_at", nullable = false)
+  private Instant updatedAt;
+}

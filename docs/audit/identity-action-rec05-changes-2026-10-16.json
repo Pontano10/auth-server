@@ -1,0 +1,35 @@
+{
+  "baseline": "docs/audit/identity-action-rec04-results-2026-10-16.json",
+  "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+  "added": [
+    "auth-server\\e2e\\tests\\recovery-ux.spec.cjs",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\exception\\IdentityReauthenticationRequiredException.java"
+  ],
+  "modified": [
+    "auth-server\\config\\oidc\\conformance-profile.json",
+    "auth-server\\e2e\\playwright.config.cjs",
+    "auth-server\\e2e\\start-server.cjs",
+    "auth-server\\e2e\\support\\oauth.cjs",
+    "auth-server\\e2e\\tests\\password-recovery.spec.cjs",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\MfaController.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\OAuthExceptionHandler.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\RecentIdentityAuthentication.java",
+    "auth-server\\src\\main\\resources\\static\\assets\\auth.css",
+    "auth-server\\src\\main\\resources\\static\\assets\\mfa.js",
+    "auth-server\\src\\main\\resources\\static\\assets\\recover.js",
+    "auth-server\\src\\main\\resources\\static\\mfa.html",
+    "auth-server\\src\\main\\resources\\static\\recover.html",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\BrowserE2eServer.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\FactorRecoveryTest.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\controller\\InteractiveFlowCoverageTest.java",
+    "portal-admin\\e2e\\auth.spec.ts",
+    "portal-admin\\src\\app\\pages\\shared\\factor-recovery.component.spec.ts",
+    "portal-admin\\src\\app\\pages\\shared\\factor-recovery.component.ts",
+    "portal-admin\\src\\app\\pages\\users\\user-self-page.component.ts",
+    "portal-admin\\src\\app\\utils\\humanize-error.spec.ts",
+    "portal-admin\\src\\app\\utils\\humanize-error.ts"
+  ],
+  "removed": [],
+  "source_hashes_verified": 482,
+  "library_sources_unchanged": true
+}

@@ -1,0 +1,602 @@
+{
+  "scanned_at": "2026-10-07T12:04:10.592151+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "complete": true,
+  "packages_checked": 179,
+  "excluded_private_coordinates": [
+    [
+      "es.construk.security:authserver",
+      "0.0.0"
+    ],
+    [
+      "es.construk.sendmail:sendmail-core",
+      "0.0.0"
+    ],
+    [
+      "es.construk.sendmail:sendmail-smtp-jakarta",
+      "0.0.0"
+    ],
+    [
+      "es.construk.sendmail:sendmail-spring-boot4-starter",
+      "0.0.0"
+    ]
+  ],
+  "findings": [
+    {
+      "package": "ch.qos.logback:logback-core",
+      "version": "1.5.32",
+      "id": "GHSA-jhq6-gfmj-v8fx",
+      "url": "https://osv.dev/vulnerability/GHSA-jhq6-gfmj-v8fx"
+    },
+    {
+      "package": "ch.qos.logback:logback-core",
+      "version": "1.5.32",
+      "id": "GHSA-p47f-322f-whfh",
+      "url": "https://osv.dev/vulnerability/GHSA-p47f-322f-whfh"
+    },
+    {
+      "package": "io.netty:netty-codec-compression",
+      "version": "4.2.12.Final",
+      "id": "GHSA-558v-64gr-wgg4",
+      "url": "https://osv.dev/vulnerability/GHSA-558v-64gr-wgg4"
+    },
+    {
+      "package": "io.netty:netty-codec-compression",
+      "version": "4.2.12.Final",
+      "id": "GHSA-mj4r-2hfc-f8p6",
+      "url": "https://osv.dev/vulnerability/GHSA-mj4r-2hfc-f8p6"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-38f8-5428-x5cv",
+      "url": "https://osv.dev/vulnerability/GHSA-38f8-5428-x5cv"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-4mp9-239f-g9hg",
+      "url": "https://osv.dev/vulnerability/GHSA-4mp9-239f-g9hg"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-57rv-r2g8-2cj3",
+      "url": "https://osv.dev/vulnerability/GHSA-57rv-r2g8-2cj3"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-6cqp-g7gg-8hr5",
+      "url": "https://osv.dev/vulnerability/GHSA-6cqp-g7gg-8hr5"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-6jqx-86gh-f27w",
+      "url": "https://osv.dev/vulnerability/GHSA-6jqx-86gh-f27w"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-8c42-7qj2-3j46",
+      "url": "https://osv.dev/vulnerability/GHSA-8c42-7qj2-3j46"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-f6hv-jmp6-3vwv",
+      "url": "https://osv.dev/vulnerability/GHSA-f6hv-jmp6-3vwv"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-gcjf-9mgh-3p7g",
+      "url": "https://osv.dev/vulnerability/GHSA-gcjf-9mgh-3p7g"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-hvcg-qmg6-jm4c",
+      "url": "https://osv.dev/vulnerability/GHSA-hvcg-qmg6-jm4c"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-jppx-w49h-x2qq",
+      "url": "https://osv.dev/vulnerability/GHSA-jppx-w49h-x2qq"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-m4cv-j2px-7723",
+      "url": "https://osv.dev/vulnerability/GHSA-m4cv-j2px-7723"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-mvh2-crg5-v77c",
+      "url": "https://osv.dev/vulnerability/GHSA-mvh2-crg5-v77c"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-q4f6-jm68-57ww",
+      "url": "https://osv.dev/vulnerability/GHSA-q4f6-jm68-57ww"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-v8h7-rr48-vmmv",
+      "url": "https://osv.dev/vulnerability/GHSA-v8h7-rr48-vmmv"
+    },
+    {
+      "package": "io.netty:netty-codec-http",
+      "version": "4.2.12.Final",
+      "id": "GHSA-xxqh-mfjm-7mv9",
+      "url": "https://osv.dev/vulnerability/GHSA-xxqh-mfjm-7mv9"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-563q-j3cm-6jxm",
+      "url": "https://osv.dev/vulnerability/GHSA-563q-j3cm-6jxm"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-5x3r-wrvg-rp6q",
+      "url": "https://osv.dev/vulnerability/GHSA-5x3r-wrvg-rp6q"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-93wv-jw9v-4972",
+      "url": "https://osv.dev/vulnerability/GHSA-93wv-jw9v-4972"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-c2gf-v879-257j",
+      "url": "https://osv.dev/vulnerability/GHSA-c2gf-v879-257j"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-c69g-56f8-xwqj",
+      "url": "https://osv.dev/vulnerability/GHSA-c69g-56f8-xwqj"
+    },
+    {
+      "package": "io.netty:netty-codec-http2",
+      "version": "4.2.12.Final",
+      "id": "GHSA-f6hv-jmp6-3vwv",
+      "url": "https://osv.dev/vulnerability/GHSA-f6hv-jmp6-3vwv"
+    },
+    {
+      "package": "io.netty:netty-handler",
+      "version": "4.2.12.Final",
+      "id": "GHSA-3qp7-7mw8-wx86",
+      "url": "https://osv.dev/vulnerability/GHSA-3qp7-7mw8-wx86"
+    },
+    {
+      "package": "io.netty:netty-handler",
+      "version": "4.2.12.Final",
+      "id": "GHSA-c4c3-7fpv-j4q5",
+      "url": "https://osv.dev/vulnerability/GHSA-c4c3-7fpv-j4q5"
+    },
+    {
+      "package": "io.netty:netty-handler",
+      "version": "4.2.12.Final",
+      "id": "GHSA-c653-97m9-rcg9",
+      "url": "https://osv.dev/vulnerability/GHSA-c653-97m9-rcg9"
+    },
+    {
+      "package": "io.netty:netty-handler",
+      "version": "4.2.12.Final",
+      "id": "GHSA-fccg-mwvh-qqg4",
+      "url": "https://osv.dev/vulnerability/GHSA-fccg-mwvh-qqg4"
+    },
+    {
+      "package": "io.netty:netty-handler",
+      "version": "4.2.12.Final",
+      "id": "GHSA-x4gw-5cx5-pgmh",
+      "url": "https://osv.dev/vulnerability/GHSA-x4gw-5cx5-pgmh"
+    },
+    {
+      "package": "io.netty:netty-transport-classes-epoll",
+      "version": "4.2.12.Final",
+      "id": "GHSA-rwm7-x88c-3g2p",
+      "url": "https://osv.dev/vulnerability/GHSA-rwm7-x88c-3g2p"
+    },
+    {
+      "package": "org.apache.logging.log4j:log4j-api",
+      "version": "2.25.3",
+      "id": "GHSA-qv9r-c865-cp47",
+      "url": "https://osv.dev/vulnerability/GHSA-qv9r-c865-cp47"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-5m62-pw8w-7w9f",
+      "url": "https://osv.dev/vulnerability/GHSA-5m62-pw8w-7w9f"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-5mp6-jrq3-r938",
+      "url": "https://osv.dev/vulnerability/GHSA-5mp6-jrq3-r938"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-9m89-8frq-c98c",
+      "url": "https://osv.dev/vulnerability/GHSA-9m89-8frq-c98c"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-9xv2-5v5q-p794",
+      "url": "https://osv.dev/vulnerability/GHSA-9xv2-5v5q-p794"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-fv25-8xcx-gqjc",
+      "url": "https://osv.dev/vulnerability/GHSA-fv25-8xcx-gqjc"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-gcx9-497g-6cp6",
+      "url": "https://osv.dev/vulnerability/GHSA-gcx9-497g-6cp6"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-gx5v-xp9w-j4cg",
+      "url": "https://osv.dev/vulnerability/GHSA-gx5v-xp9w-j4cg"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-h3x4-894j-xpx5",
+      "url": "https://osv.dev/vulnerability/GHSA-h3x4-894j-xpx5"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-h6fc-48rj-7qqh",
+      "url": "https://osv.dev/vulnerability/GHSA-h6fc-48rj-7qqh"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-r29c-68gh-xp6x",
+      "url": "https://osv.dev/vulnerability/GHSA-r29c-68gh-xp6x"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-rv64-5gf8-9qq8",
+      "url": "https://osv.dev/vulnerability/GHSA-rv64-5gf8-9qq8"
+    },
+    {
+      "package": "org.apache.tomcat.embed:tomcat-embed-core",
+      "version": "11.0.20",
+      "id": "GHSA-x4m4-345f-5h5g",
+      "url": "https://osv.dev/vulnerability/GHSA-x4m4-345f-5h5g"
+    },
+    {
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "version": "3.3.3",
+      "id": "GHSA-g9jj-cgmh-9f38",
+      "url": "https://osv.dev/vulnerability/GHSA-g9jj-cgmh-9f38"
+    },
+    {
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "version": "3.3.3",
+      "id": "GHSA-qxvw-fvwx-5cp7",
+      "url": "https://osv.dev/vulnerability/GHSA-qxvw-fvwx-5cp7"
+    },
+    {
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "version": "3.3.3",
+      "id": "GHSA-wxmm-q36w-r9xj",
+      "url": "https://osv.dev/vulnerability/GHSA-wxmm-q36w-r9xj"
+    },
+    {
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "version": "3.3.3",
+      "id": "GHSA-xvr9-35cr-46v9",
+      "url": "https://osv.dev/vulnerability/GHSA-xvr9-35cr-46v9"
+    },
+    {
+      "package": "org.springframework.boot:spring-boot",
+      "version": "4.0.5",
+      "id": "GHSA-8v8j-3hxp-93wr",
+      "url": "https://osv.dev/vulnerability/GHSA-8v8j-3hxp-93wr"
+    },
+    {
+      "package": "org.springframework.boot:spring-boot",
+      "version": "4.0.5",
+      "id": "GHSA-wwpq-f5c3-7hvx",
+      "url": "https://osv.dev/vulnerability/GHSA-wwpq-f5c3-7hvx"
+    },
+    {
+      "package": "org.springframework.boot:spring-boot-autoconfigure",
+      "version": "4.0.5",
+      "id": "GHSA-ggg2-9786-hwc8",
+      "url": "https://osv.dev/vulnerability/GHSA-ggg2-9786-hwc8"
+    },
+    {
+      "package": "org.springframework.data:spring-data-commons",
+      "version": "4.0.4",
+      "id": "GHSA-5m4m-73w9-8433",
+      "url": "https://osv.dev/vulnerability/GHSA-5m4m-73w9-8433"
+    },
+    {
+      "package": "org.springframework.data:spring-data-commons",
+      "version": "4.0.4",
+      "id": "GHSA-5vpf-xvv7-c8vh",
+      "url": "https://osv.dev/vulnerability/GHSA-5vpf-xvv7-c8vh"
+    },
+    {
+      "package": "org.springframework.data:spring-data-commons",
+      "version": "4.0.4",
+      "id": "GHSA-88fw-v6x4-3f58",
+      "url": "https://osv.dev/vulnerability/GHSA-88fw-v6x4-3f58"
+    },
+    {
+      "package": "org.springframework.data:spring-data-commons",
+      "version": "4.0.4",
+      "id": "GHSA-9fw2-h3hf-293r",
+      "url": "https://osv.dev/vulnerability/GHSA-9fw2-h3hf-293r"
+    },
+    {
+      "package": "org.springframework.security:spring-security-config",
+      "version": "7.0.4",
+      "id": "GHSA-4vrc-j85c-598c",
+      "url": "https://osv.dev/vulnerability/GHSA-4vrc-j85c-598c"
+    },
+    {
+      "package": "org.springframework.security:spring-security-config",
+      "version": "7.0.4",
+      "id": "GHSA-4wrg-8wpc-h923",
+      "url": "https://osv.dev/vulnerability/GHSA-4wrg-8wpc-h923"
+    },
+    {
+      "package": "org.springframework.security:spring-security-core",
+      "version": "7.0.4",
+      "id": "GHSA-vxf7-qj7q-83fh",
+      "url": "https://osv.dev/vulnerability/GHSA-vxf7-qj7q-83fh"
+    },
+    {
+      "package": "org.springframework.security:spring-security-core",
+      "version": "7.0.4",
+      "id": "GHSA-x2wq-9x2f-fhj7",
+      "url": "https://osv.dev/vulnerability/GHSA-x2wq-9x2f-fhj7"
+    },
+    {
+      "package": "org.springframework.security:spring-security-oauth2-jose",
+      "version": "7.0.4",
+      "id": "GHSA-cvc6-q2cp-2xhw",
+      "url": "https://osv.dev/vulnerability/GHSA-cvc6-q2cp-2xhw"
+    },
+    {
+      "package": "org.springframework.security:spring-security-web",
+      "version": "7.0.4",
+      "id": "GHSA-2jrg-rf5x-568g",
+      "url": "https://osv.dev/vulnerability/GHSA-2jrg-rf5x-568g"
+    },
+    {
+      "package": "org.springframework.security:spring-security-web",
+      "version": "7.0.4",
+      "id": "GHSA-x2r2-rvhq-2mqv",
+      "url": "https://osv.dev/vulnerability/GHSA-x2r2-rvhq-2mqv"
+    },
+    {
+      "package": "org.springframework:spring-core",
+      "version": "7.0.6",
+      "id": "GHSA-659m-px2c-25wj",
+      "url": "https://osv.dev/vulnerability/GHSA-659m-px2c-25wj"
+    },
+    {
+      "package": "org.springframework:spring-expression",
+      "version": "7.0.6",
+      "id": "GHSA-9f52-rjqv-25qv",
+      "url": "https://osv.dev/vulnerability/GHSA-9f52-rjqv-25qv"
+    },
+    {
+      "package": "org.springframework:spring-expression",
+      "version": "7.0.6",
+      "id": "GHSA-r5w3-xv2f-j59q",
+      "url": "https://osv.dev/vulnerability/GHSA-r5w3-xv2f-j59q"
+    },
+    {
+      "package": "org.springframework:spring-expression",
+      "version": "7.0.6",
+      "id": "GHSA-wxpp-56q6-5pcg",
+      "url": "https://osv.dev/vulnerability/GHSA-wxpp-56q6-5pcg"
+    },
+    {
+      "package": "org.springframework:spring-web",
+      "version": "7.0.6",
+      "id": "GHSA-7m2p-62gw-p8qq",
+      "url": "https://osv.dev/vulnerability/GHSA-7m2p-62gw-p8qq"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-3chg-m5w7-qfv5",
+      "url": "https://osv.dev/vulnerability/GHSA-3chg-m5w7-qfv5"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-6p4f-wcwh-5vvm",
+      "url": "https://osv.dev/vulnerability/GHSA-6p4f-wcwh-5vvm"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-72pg-x5f8-j25j",
+      "url": "https://osv.dev/vulnerability/GHSA-72pg-x5f8-j25j"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-957g-f97v-vppc",
+      "url": "https://osv.dev/vulnerability/GHSA-957g-f97v-vppc"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-cjpg-rgq5-fr37",
+      "url": "https://osv.dev/vulnerability/GHSA-cjpg-rgq5-fr37"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-h3qp-gqrc-q736",
+      "url": "https://osv.dev/vulnerability/GHSA-h3qp-gqrc-q736"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-mq64-j8f9-9gcj",
+      "url": "https://osv.dev/vulnerability/GHSA-mq64-j8f9-9gcj"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-pc63-qcmh-9cmg",
+      "url": "https://osv.dev/vulnerability/GHSA-pc63-qcmh-9cmg"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-wg35-8jpf-2xv3",
+      "url": "https://osv.dev/vulnerability/GHSA-wg35-8jpf-2xv3"
+    },
+    {
+      "package": "org.springframework:spring-webmvc",
+      "version": "7.0.6",
+      "id": "GHSA-x23c-287f-qqv5",
+      "url": "https://osv.dev/vulnerability/GHSA-x23c-287f-qqv5"
+    },
+    {
+      "package": "tools.jackson.core:jackson-core",
+      "version": "3.1.0",
+      "id": "GHSA-2m67-wjpj-xhg9",
+      "url": "https://osv.dev/vulnerability/GHSA-2m67-wjpj-xhg9"
+    },
+    {
+      "package": "tools.jackson.core:jackson-core",
+      "version": "3.1.0",
+      "id": "GHSA-7hhh-6rmp-j9qf",
+      "url": "https://osv.dev/vulnerability/GHSA-7hhh-6rmp-j9qf"
+    },
+    {
+      "package": "tools.jackson.core:jackson-core",
+      "version": "3.1.0",
+      "id": "GHSA-p6pp-m3f8-5c89",
+      "url": "https://osv.dev/vulnerability/GHSA-p6pp-m3f8-5c89"
+    },
+    {
+      "package": "tools.jackson.core:jackson-core",
+      "version": "3.1.0",
+      "id": "GHSA-r7wm-3cxj-wff9",
+      "url": "https://osv.dev/vulnerability/GHSA-r7wm-3cxj-wff9"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-3pjw-73gf-8qr5",
+      "url": "https://osv.dev/vulnerability/GHSA-3pjw-73gf-8qr5"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-5gvw-p9qm-jgwh",
+      "url": "https://osv.dev/vulnerability/GHSA-5gvw-p9qm-jgwh"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-5hh8-q8hv-fr38",
+      "url": "https://osv.dev/vulnerability/GHSA-5hh8-q8hv-fr38"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-5jmj-h7xm-6q6v",
+      "url": "https://osv.dev/vulnerability/GHSA-5jmj-h7xm-6q6v"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-9fxm-vc8v-hj55",
+      "url": "https://osv.dev/vulnerability/GHSA-9fxm-vc8v-hj55"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-cxp5-3px4-pw24",
+      "url": "https://osv.dev/vulnerability/GHSA-cxp5-3px4-pw24"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-gx83-3vf8-gh7j",
+      "url": "https://osv.dev/vulnerability/GHSA-gx83-3vf8-gh7j"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-hgj6-7826-r7m5",
+      "url": "https://osv.dev/vulnerability/GHSA-hgj6-7826-r7m5"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-j3rv-43j4-c7qm",
+      "url": "https://osv.dev/vulnerability/GHSA-j3rv-43j4-c7qm"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-q4xh-88c3-wmh7",
+      "url": "https://osv.dev/vulnerability/GHSA-q4xh-88c3-wmh7"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-rcqc-6cw3-h962",
+      "url": "https://osv.dev/vulnerability/GHSA-rcqc-6cw3-h962"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-rmj7-2vxq-3g9f",
+      "url": "https://osv.dev/vulnerability/GHSA-rmj7-2vxq-3g9f"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-vvgp-rfg2-7rr6",
+      "url": "https://osv.dev/vulnerability/GHSA-vvgp-rfg2-7rr6"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-wjgm-6hv5-3cvf",
+      "url": "https://osv.dev/vulnerability/GHSA-wjgm-6hv5-3cvf"
+    },
+    {
+      "package": "tools.jackson.core:jackson-databind",
+      "version": "3.1.0",
+      "id": "GHSA-wv8q-qhhj-9h54",
+      "url": "https://osv.dev/vulnerability/GHSA-wv8q-qhhj-9h54"
+    }
+  ]
+}

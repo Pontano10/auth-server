@@ -1,0 +1,17 @@
+{
+  "collected_from": "auth-server\\target\\security\\osv-library.json",
+  "report_modified_at": "2026-10-07T21:53:48.385488+00:00",
+  "data": {
+    "scanned_at": "2026-10-07T21:53:48.384488+00:00",
+    "source": "https://api.osv.dev/v1/querybatch",
+    "complete": true,
+    "packages_checked": 34,
+    "excluded_private_coordinates": [
+      [
+        "es.construk.security:auth-rs-lib",
+        "0.0.0"
+      ]
+    ],
+    "findings": []
+  }
+}

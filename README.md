@@ -1,0 +1,140 @@
+# Auth Server
+
+El [avance REC-05](docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa la [UX y aceptación de recuperación](docs/RECOVERY_UX.md): errores accesibles, recencia explícita, tratamiento de respuestas perdidas, limpieza de secretos y pruebas con contexto/marca personalizados.
+
+Servidor OAuth 2.0 / OpenID Connect con Authorization Code + PKCE, MFA, consentimiento, access tokens opacos o JWT y administración de aplicaciones, usuarios y políticas.
+
+El [avance REC-04](docs/PLAN_ACCION_AVANCE_REC04_2026-10-16.md) incorpora [recuperación de factores](docs/FACTOR_RECOVERY.md): respaldos de un uso, reposición con MFA reciente y doble aprobación administrativa para tarjeta o correo. Las rutas antiguas de edición y alta no sustituyen ese procedimiento.
+
+El [avance REC-03](docs/PLAN_ACCION_AVANCE_REC03_2026-10-16.md) incorpora [recuperación segura de contraseña](docs/PASSWORD_RECOVERY.md): respuesta pública genérica, intención y correo cifrados, prueba de un uso, límites configurables y revocación global con MFA conservado. Corrige además la lectura de retos concurrentes y el historial deshabilitado.
+
+El [avance REC-02](docs/PLAN_ACCION_AVANCE_REC02_2026-10-16.md) incorpora [verificación del correo actual](docs/EMAIL_VERIFICATION.md), límites persistentes, reautenticación y cambio de dirección con revocación común desde portal-admin. `email_verified` refleja una prueba consumida para la versión vigente, con OPAQUE y JWT.
+
+La [configuración OIDC](docs/OIDC_CONFIGURATION.md) describe las correcciones de interoperabilidad, el formato de access token por cliente/aplicación y el flujo de autenticación mediante transacciones explícitas.
+
+La [revisión final y correcciones del 8 de octubre](docs/OIDC_HARDENING_2026-10-08.md) compara el perfil implementado con el estándar y conserva la validación de esa fecha con `portal-admin`. La [revisión ampliada anterior](docs/OIDC_DEEP_REVIEW_2026-10-08.md) conserva la reproducción inicial de los seis hallazgos ya corregidos. La [revisión tras las correcciones anteriores](docs/OIDC_REVIEW_2026-10-08_UPDATED.md) conserva la evidencia de esa ejecución.
+
+El [plan de acción del 15 de octubre](docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md) organiza la implementación de sesiones, recuperación, conformidad, passkeys, BFF, integración de APIs y operación. Su [primer avance](docs/PLAN_ACCION_AVANCE_2026-10-15.md) corrige el listado y la revocación de concesiones renovables. El [backlog estructurado](docs/plan/identity-action-backlog-2026-10-15.json) distingue tareas completadas, parciales y pendientes.
+
+El [avance OID-01](docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md) prepara los perfiles oficiales Basic OP y Config OP con un catálogo versionado, fuentes fijadas y laboratorio HTTPS aislado. La [guía de conformidad](docs/OIDC_CONFORMANCE.md) permite reproducir su preparación y la posterior ejecución local de la suite oficial.
+
+El [avance OID-02](docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md) valida login, renovación, UserInfo, rotación JWKS y logout con un RP servidor Authlib y una API oauth4webapi, en procesos separados del OP. Sus 62 escenarios OPAQUE/JWT se integran en `verify_security.ps1 -Browser`; no equivalen a certificación oficial.
+
+El [avance OID-03](docs/PLAN_ACCION_AVANCE_OID03_2026-10-16.md) corrige la revocación de tokens derivados de un código reutilizado y ejecuta la suite oficial local con OPAQUE y JWT: 72 módulos, sin fallos, conservando avisos, omisiones y revisiones visuales. El [análisis OIDC actualizado](docs/OIDC_ANALISIS_2026-10-16.md) compara coincidencias, diferencias y ampliaciones; esta evidencia no constituye certificación OpenID.
+
+El [segundo avance, SES-02](docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md) separa la sesión OP, el binding de cliente, la concesión y la familia de credenciales. El [ADR 0002](docs/adr/0002-persistencia-sesiones-concesiones.md) documenta el esquema nuevo, los bloqueos y los límites. `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS` configura la vida absoluta de la sesión OP; por defecto son 12 horas, acotadas además por la inactividad de HttpSession.
+
+El [avance BAS-04](docs/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md) fija el [perfil OIDC y sus políticas](docs/adr/0003-perfil-oidc-politicas-y-limites.md). El JWT de acceso dura como máximo 300 segundos por defecto (`OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS`, rango 60–3.600); conserva un TTL de cliente más corto. Las extensiones de claims no pueden sobrescribirse entre sí ni fabricar evidencia de autenticación. La revocación inmediata exige validación online en la API consumidora.
+
+El [avance SES-03](docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md) añade épocas de seguridad y recibos de consentimiento, e implementa el núcleo de cierre por OP y global. El [ADR 0004](docs/adr/0004-barreras-revocacion-y-aislamiento.md) define la barrera persistida y el requisito READ_COMMITTED, configurado explícitamente en Hikari. Las nuevas acciones de API y portal se entregan en SES-04.
+
+La revisión del 7 de octubre de 2026 está documentada en [el informe de seguridad y calidad](docs/SECURITY_REVIEW_2026-10-07.md). Los cambios de configuración y el procedimiento de actualización están en [la guía de operación](docs/OPERATIONS.md).
+
+El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía esa revisión a `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0, 148 escenarios, mitigaciones locales y pendientes de aceptación. El runner `scripts/verify_security.ps1` mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 todavía está pendiente de verificación.
+
+## Requisitos
+
+- JDK 21 con un parche de seguridad vigente. El proyecto exige Java 21 o superior y compila para Java 21.
+- Maven Wrapper incluido: Maven 3.9.16, distribución verificada mediante checksum.
+- MariaDB con InnoDB. La integración se verifica con MariaDB 11.8; MySQL no se ha validado en esta revisión.
+- SMTP con STARTTLS obligatorio y verificación del certificado.
+- Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de MariaDB y Gitleaks.
+
+Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter:0.1.0`. No se requiere CodeArtifact para compilarla.
+
+## Configuración
+
+Los valores de `.env.example` deben exportarse al entorno del proceso. Spring Boot **no carga automáticamente archivos `.env`**. La aplicación exige credenciales de base de datos y correo, `AUTH_AUDIT_PEPPER` de al menos 32 caracteres y `AUTH_KEY_ENCRYPTION_KEY` con 32 bytes aleatorios codificados en Base64. Estos dos secretos deben ser diferentes y mantenerse fuera de la base de datos y del repositorio.
+
+No hay perfil local activado por defecto. En producción se usan cookies `Secure`, `HttpOnly` y `SameSite=Lax`. El perfil `local` permite HTTP en loopback y mantiene `HttpOnly`.
+
+```powershell
+# Después de exportar las variables indicadas en .env.example:
+.\mvnw.cmd -B -ntp verify
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
+```
+
+La URL local es `http://localhost:8080/auth-server`. El issuer debe coincidir con la URL pública real, sin barra final. Los orígenes CORS son explícitos y no incluyen rutas. Las páginas de autenticación usan rutas relativas al contexto. Para cambiar el prefijo, ajustar `server.servlet.context-path`, el issuer público, las URIs registradas y el `base-href` del portal; no hace falta editar login/password/MFA/consentimiento.
+
+## Base de datos
+
+Para una instalación nueva, [db/schema.sql](db/schema.sql) contiene el esquema, sin usuarios, tokens, contraseñas ni claves privadas. Incluye únicamente la fila técnica que serializa las operaciones sobre claves de firma. La configuración inicial de aplicaciones, roles, clientes y administrador debe realizarse como operación de bootstrap de confianza; no existe un alta pública de superadministradores.
+
+El proyecto está en preproducción: usar el esquema final en una base vacía. No se soporta la lectura de credenciales antiguas en texto plano ni se requieren migraciones de datos. Los SQL de auditorías anteriores se conservan como evidencia histórica. Hibernate valida el esquema y no lo modifica.
+
+`db/script.sql` es un volcado local anterior con datos privados y está excluido de Git. No se debe emplear como fixture público ni incorporarlo al artefacto.
+
+## Verificación
+
+```powershell
+# Suite normal:
+.\mvnw.cmd -B -ntp clean verify
+
+# Cobertura, análisis estático, MariaDB y E2E en Chromium:
+.\scripts\verify.ps1 -MariaDb -Browser
+
+# Solo navegador (requiere JDK 21 y Node.js >=20):
+.\scripts\verify_browser.ps1
+# Si el Node de PATH es antiguo, seleccionar una instalación existente:
+.\scripts\verify_browser.ps1 -NodeDirectory 'C:\ruta\a\node'
+
+# Suite completa, con MariaDB, navegador, dependencias, secretos y biblioteca asociada:
+.\scripts\verify.ps1 -MariaDb -Browser -Dependencies -Secrets -Library
+
+# Incluye portal, biblioteca y los navegadores del servidor y del portal real:
+.\scripts\verify_security.ps1 -MariaDb -Secrets -Frontend -Browser -NodeDirectory 'C:\ruta\a\node'
+# -PortalDirectory permite seleccionar otra ubicación de portal-admin.
+
+# Recolector actual; el log permite extraer el número de tests Angular ejecutados:
+python -m unittest discover -s scripts/tests
+python scripts/collect_security_evidence.py --portal-test-log 'ruta\al\log-del-runner.log'
+# Una verificación por etapas puede indicar --runner-checks sin sobrescribir el intento original.
+```
+
+`verify_mariadb.ps1` crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql`, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/mariadb-reports/`. No conecta a la base de datos de la aplicación.
+
+`verify_security.ps1 -Browser` añade Chromium del servidor y, con `-Frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
+
+Los recursos administrativos `/admin/user/{userId}/sessions` y `/op-sessions` devuelven páginas `{items,total,page,size}` de accesos autorizados y navegadores OP. El acceso conserva su ID de familia al renovar y sigue visible mientras pueda usarse o renovarse. Se puede revocar la familia, cerrar un navegador con todos sus accesos asociados o cerrar todas las sesiones del usuario. El [contrato de sesiones y portal](docs/adr/0005-api-sesiones-y-portal.md) documenta campos, permisos y límites de estas APIs propias.
+
+JaCoCo mide todo el código Java de producción compilado, sin exclusiones adicionales: `verify` exige **90% de líneas y 90% de ramas**. El informe navegable queda en `target/site/jacoco/index.html` y el XML en `target/site/jacoco/jacoco.xml`. Usar `clean verify` evita acumular cobertura de ejecuciones anteriores. El porcentaje de ramas mide decisiones ejecutadas; las comprobaciones de comportamiento validan además sus resultados.
+
+La suite Java incluye pruebas unitarias, integración HTTP/persistencia con H2, aislamiento por usuario/aplicación, CSRF, credenciales, expiración, revocación, PKCE, MFA y rotación de claves. Las suites de seguridad, administración, cumplimiento OIDC y regresiones se verifican con MariaDB real mediante `-MariaDb`. Las pruebas concurrentes verifican que un código de autorización y un reto MFA solo tengan un ganador, que la activación deje una sola clave activa y que los intentos de contraseña no se pierdan.
+
+Los E2E usan Playwright y Chromium con perfiles de navegador separados, el servidor real en un puerto aleatorio de loopback y una base H2 efímera. Cubren las páginas de autenticación, MFA con coordenadas, contraseña temporal, consentimiento, logout, CSRF, cookies, acceso con bearer real, aislamiento y canje simultáneo/rotación de tokens. `BrowserE2eServer` está en el classpath de test y no se distribuye en el JAR; solo el adaptador de correo se sustituye. No requieren el build de otro frontend. El script instala las dependencias fijadas en `e2e/package-lock.json` y el Chromium correspondiente. Los informes HTML/JUnit quedan en `target/e2e/`; los fallos conservan traza y captura de pantalla.
+
+El perfil `security-audit` genera el SBOM CycloneDX en `target/sbom/bom.json` y `bom.xml`. SpotBugs + FindSecBugs escriben `target/spotbugsXml.xml`; `check_static_analysis.py` rechaza avisos de prioridad alta no revisados y análisis incompletos. Las excepciones CSRF están acotadas y justificadas en `config/spotbugs-exclude.xml`.
+
+El análisis OSV consulta coordenadas públicas resueltas, incluidos los componentes públicos de SendMail. Los grupos privados se excluyen salvo autorización explícita mediante `--include-owned-public-group`. Un fallo de red o una respuesta incompleta produce un error de verificación. Un resultado sin coincidencias describe la consulta de ese momento; no certifica ausencia de vulnerabilidades.
+
+La biblioteca de resource servers se encuentra en `../auth-rs-lib` y dispone de su propio Wrapper, pruebas y README. Para políticas que deban actualizarse en ejecución se debe usar su nuevo overload de `DynamicAuthConfigurer.applyRules(authz, endpointPolicyClient)`.
+
+## API principal
+
+Todos los endpoints usan el prefijo `/auth-server`.
+
+| Endpoint | Uso |
+| --- | --- |
+| `GET /.well-known/openid-configuration` | Descubrimiento OIDC |
+| `GET /authorize`, `POST /authorize` | Authorization Code, scopes permitidos, PKCE S256, MFA y consentimiento |
+| `POST /token` | Canje de código o rotación de refresh token |
+| `GET /userinfo`, `POST /userinfo` | Claims mediante access token con scope `openid` |
+| `GET /jwks` | Claves públicas publicadas |
+| `POST /introspect` | Introspección de access tokens para clientes confidenciales autorizados |
+| `POST /revoke` | Revocación con autenticación de cliente |
+| `GET /logout`, `POST /logout` | Confirmación de cierre y cierre con CSRF, respectivamente |
+| `POST /session/logout` | Cierre de sesión web con CSRF, sin redirect a cliente |
+| `/mfa/**`, `/consent/**`, `/password/change` | Operaciones de sesión protegidas con CSRF |
+| `/admin/**` | API administrativa con bearer de audiencia `GLOBAL_ADMIN` por defecto |
+| `/audiences/{aud}/endpoint-policies` | Políticas de una aplicación, con credenciales de cliente de esa aplicación |
+| `/provision/apps/{appCode}/**` | Provisión autorizada y limitada a la aplicación correspondiente |
+
+Los endpoints OAuth aceptan `client_secret_basic` o `client_secret_post` para clientes confidenciales. Los clientes públicos no envían secreto y requieren PKCE. La introspección HTTP no activa refresh tokens; estos se canjean únicamente en `/token`.
+
+Cada cliente puede tener varias audiencias permitidas. La autorización selecciona un único recurso mediante `resource`; si hay varias audiencias y no se selecciona ninguna, el canje falla con `invalid_target`. La rotación de refresh tokens conserva la caducidad absoluta de la concesión; reutilizar uno ya rotado revoca su familia de tokens.
+
+## Operación
+
+Construir con `verify` y desplegar `target/auth-server.jar` mediante el mecanismo del entorno. El repositorio conserva las eliminaciones previas de Dockerfile y CI: los scripts de comprobación no despliegan ni publican.
+
+El límite de intentos por IP protege cada instancia. Un despliegue con varias instancias necesita límites compartidos en el proxy y una estrategia de sesiones. Los headers reenviados se ignoran por defecto; su confianza debe configurarse en la capa de proxy del entorno. Ver [OPERATIONS.md](docs/OPERATIONS.md) para secretos, cifrado de claves existentes, rollback y comprobaciones posteriores al despliegue.

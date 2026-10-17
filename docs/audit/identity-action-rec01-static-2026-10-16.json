@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "scope": "Two MFA copy lines aligned with asynchronous mail acceptance after the full runner; no HTML element or attribute changes. Resource packaging only; no Java compilation or test gate changes.",
+  "html_structure_unchanged": true,
+  "java_class_files_unchanged": 286,
+  "jacoco_report_unchanged": true,
+  "packaged_resource_matches_source": true,
+  "resource_sha256": "27bfc95223c5213e5e9b4f6cfb199decec20024750bf687d6b9c98ed70cbb7a2",
+  "jar_sha256": "62d544b3902e8289b15f38d6d8567f2d4a1aa3fb55d49b46c50c5a2fb48d1b4c",
+  "packaged_classes_match_verified_bytecode": true
+}

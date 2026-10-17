@@ -1,0 +1,10 @@
+<FindBugsFilter>
+    <!-- CSRF remains enabled for session flows. These three chains require explicit bearer or Basic credentials.
+         BasicApiRequestFilter rejects cross-site requests and form writes, including browsers that cache Basic credentials.
+         Keep this exception scoped to these methods; do not exclude the web/session chain. -->
+    <Match>
+        <Class name="es.construk.authserver.config.SecurityConfig"/>
+        <Method name="~lambda\$(adminApi|audiencePolicies|userinfo)\$[0-9]+"/>
+        <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+    </Match>
+</FindBugsFilter>

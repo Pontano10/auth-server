@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-08",
+  "profile": "OIDC Authorization Code with PKCE S256 and preconfigured clients",
+  "scope": "Current dirty workspace; disposable H2, mocked mail, Angular tests and real RS256 signatures with local test JWKS; no production deployment or official certification",
+  "production_code_modified_in_review": false,
+  "server_baseline": { "command": "mvnw.cmd -B -ntp verify", "tests": 235, "failures": 0, "errors": 0, "skipped": 0, "build": "success" },
+  "coverage_percent": { "line": 94.359, "branch": 90.676, "required_minimum_each": 90 },
+  "frontend_baseline": { "command": "npx vitest run --config shared/data-access/vite.config.mts", "tests": 31, "passed": 31, "failed": 0 },
+  "server_diagnostics": {
+    "source": "docs/audit/OidcSecondReviewProbe.java",
+    "selector": "OidcSecondReviewProbe#review*",
+    "tests": 6, "passed": 2, "failures": 4, "errors": 0,
+    "cases": [
+      { "test": "reviewMissingGrantTypeIsInvalidRequest", "status": "failed", "finding": "S1", "expected": "400 invalid_request", "actual": "400 unsupported_grant_type" },
+      { "test": "reviewMissingResponseTypeUsesTrustedErrorRedirect", "status": "failed", "finding": "S2", "expected": "302 to validated client redirect with invalid_request and original state", "actual": "400 local JSON" },
+      { "test": "reviewUnsupportedResponseModeDoesNotIssueCode", "status": "failed", "finding": "S3", "expected": "400 without an OAuth redirect", "actual": "302 issuing a code in query" },
+      { "test": "reviewIdTokenHintForOtherSubjectCannotSilentlyAuthorizeCurrentUser", "status": "failed", "finding": "S4", "expected": "login_required for hint identifying another user of the same client", "actual": "hint ignored; code issued for current session user" },
+      { "test": "reviewLocalesDisplayAndAcrMeetMinimumTolerance", "status": "passed", "actual": "Display/locales/acr_values tolerated without error; no assurance negotiation established" },
+      { "test": "reviewUserInfoRejectsInvalidBearerWithStandardChallenge", "status": "passed", "actual": "401 with Bearer invalid_token challenge" }
+    ]
+  },
+  "frontend_diagnostics": {
+    "source": "docs/audit/oidc-refresh-review.spec.ts",
+    "tests": 2, "passed": 0, "failures": 2,
+    "signature_validation": "Real RS256 signature and claims verification; only remote JWKS retrieval replaced with a local test JWKS",
+    "cases": [
+      { "test": "preserves the session after reloading following a refresh without a new ID token", "status": "failed", "finding": "C1", "expected": "new access token and original verified subject remain usable after restoration", "actual": "restoration returns null; original ID token at_hash is checked against the new access token" },
+      { "test": "rejects a refresh ID token whose nonce differs from the original authentication", "status": "failed", "finding": "C2", "expected": "reject inconsistent nonce", "actual": "refresh succeeds and returns the new access token" }
+    ]
+  },
+  "preceding_update_checks_not_repeated": { "reference": "docs/audit/oidc-corrections-results.json", "mariadb_tests": 89, "chromium_tests": 7, "typescript_compile": "passed", "static_findings": 272, "static_high_priority_findings": 0 },
+  "limits": [ "Diagnostics are selected scenarios, not a conformance percentage", "No official OpenID conformance suite executed", "No production DB, TLS/proxy or distributed session validation", "No external provider or complete external RP tested", "Temporary copies of diagnostic sources removed from normal test trees" ]
+}

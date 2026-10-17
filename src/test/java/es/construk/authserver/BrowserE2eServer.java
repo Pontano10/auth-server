@@ -1,0 +1,320 @@
+package es.construk.authserver;
+
+import es.construk.AuthServerApplication;
+import es.construk.authserver.data.request.KeyCreateRequest;
+import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.entity.client.*;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.authserver.security.TemporaryPasswordSupport;
+import es.construk.authserver.service.AdminCoordinateCardService;
+import es.construk.authserver.service.AdminKeyService;
+import es.construk.sendmail.EmailClient;
+import java.nio.file.*;
+import java.time.Instant;
+import java.util.*;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.ObjectMapper;
+
+/** Runs only on the test classpath, against an isolated in-memory DB and a mocked mail adapter. */
+public final class BrowserE2eServer {
+  @TestConfiguration(proxyBeanMethods = false)
+  public static class TestMail {
+    @Bean
+    @Primary
+    EmailClient browserFixtureEmail(
+        @org.springframework.beans.factory.annotation.Value("${browser-fixture.output}")
+            String directory) {
+      var client = org.mockito.Mockito.mock(EmailClient.class);
+      org.mockito.Mockito.when(client.send(org.mockito.ArgumentMatchers.any()))
+          .thenAnswer(
+              invocation -> {
+                es.construk.sendmail.EmailRequest request = invocation.getArgument(0);
+                if (request.getBody() instanceof es.construk.sendmail.body.HtmlBody body) {
+                  var match =
+                      java.util.regex.Pattern.compile(
+                              "<code>([a-f0-9-]{36}[.][A-Za-z0-9_-]{43})</code>")
+                          .matcher(body.getHtml());
+                  if (match.find()) {
+                    String recipient = request.getTo().getFirst();
+                    if (recipient.equals("recovery@example.test")
+                        || recipient.equals("recovery-mfa@example.test"))
+                      Files.writeString(
+                          Path.of(directory)
+                              .resolve(
+                                  "mail-"
+                                      + recipient.substring(0, recipient.indexOf('@'))
+                                      + ".txt"),
+                          match.group(1));
+                  }
+                }
+                return es.construk.sendmail.EmailResult.success("fixture", "accepted");
+              });
+      return client;
+    }
+  }
+
+  public static void main(String[] args) throws Exception {
+    int port = Integer.parseInt(args[0]);
+    Path output = Path.of(args[1]).toAbsolutePath().normalize();
+    Path bundle = output.resolve("static");
+    Files.createDirectories(bundle);
+    String origin = "http://127.0.0.1:" + port;
+    String contextPath = System.getenv().getOrDefault("AUTH_E2E_CONTEXT", "/auth-server");
+    if (!contextPath.matches("(/[A-Za-z0-9_-]+)+"))
+      throw new IllegalArgumentException("Invalid fixture context");
+    String issuer = origin + contextPath;
+    Map<String, String> properties =
+        Map.ofEntries(
+            Map.entry("server.address", "127.0.0.1"),
+            Map.entry("server.servlet.context-path", contextPath),
+            Map.entry(
+                "spring.web.resources.static-locations", bundle.toUri() + ",classpath:/static/"),
+            Map.entry("browser-fixture.output", output.toString()),
+            Map.entry("server.port", "" + port),
+            Map.entry("server.servlet.session.cookie.secure", "false"),
+            Map.entry(
+                "spring.datasource.url",
+                "jdbc:h2:mem:browser-e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"),
+            Map.entry("spring.datasource.driver-class-name", "org.h2.Driver"),
+            Map.entry("spring.datasource.username", "sa"),
+            Map.entry("spring.datasource.password", "fixture-only"),
+            Map.entry("spring.jpa.hibernate.ddl-auto", "create-drop"),
+            Map.entry("app.pepper", "browser-e2e-test-only-pepper-32-characters"),
+            Map.entry("app.key-encryption-key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+            Map.entry("oidc.issuer", issuer),
+            Map.entry("oidc.allowed-origins", origin),
+            Map.entry("portal-admin.static-location", bundle.toUri().toString()),
+            Map.entry("sendmail.smtp.host", "127.0.0.1"),
+            Map.entry("sendmail.smtp.port", "1"),
+            Map.entry("sendmail.smtp.username", "fixture"),
+            Map.entry("sendmail.smtp.password", "fixture"),
+            Map.entry("logging.level.root", "WARN"));
+    properties.forEach(System::setProperty);
+    var context = new SpringApplicationBuilder(AuthServerApplication.class, TestMail.class).run();
+    if (!context
+        .getEnvironment()
+        .getRequiredProperty("spring.datasource.url")
+        .startsWith("jdbc:h2:mem:browser-e2e")) {
+      context.close();
+      throw new IllegalStateException("Browser fixture requires its own ephemeral database");
+    }
+    Map<String, Object> fixture = new LinkedHashMap<>();
+    fixture.put("issuer", issuer);
+    fixture.put("processId", ProcessHandle.current().pid());
+    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+        .executeWithoutResult(
+            status -> {
+              App app = new App();
+              app.setCode("GLOBAL");
+              app.setName("Browser fixture");
+              context.getBean(AppRepository.class).save(app);
+              Role role = new Role();
+              role.setApp(app);
+              role.setName("user");
+              context.getBean(RoleRepository.class).save(role);
+              var passwordEncoder = context.getBean(PasswordEncoder.class);
+              for (String name :
+                  List.of(
+                      "alice",
+                      "bob",
+                      "mfa",
+                      "temporary",
+                      "denied",
+                      "race",
+                      "csrf",
+                      "recovery",
+                      "recovery-mfa",
+                      "factor-backup",
+                      "factor-admin-a",
+                      "factor-admin-b",
+                      "factor-target")) {
+                User user = new User();
+                user.setUsername(name);
+                user.setEmail(name + "@example.test");
+                user.setPasswordHash(passwordEncoder.encode("BrowserE2e!2026"));
+                user.setPasswordChangedAt(
+                    name.equals("temporary")
+                        ? TemporaryPasswordSupport.changedAtFor(true)
+                        : Instant.now());
+                if (name.startsWith("recovery") || name.startsWith("factor-")) {
+                  user.setVerifiedEmailVersion(user.getEmailVersion());
+                  user.setEmailVerifiedAt(Instant.now());
+                }
+                user.setRequireMfa(
+                    name.equals("mfa")
+                        || name.equals("recovery-mfa")
+                        || name.startsWith("factor-"));
+                user.setMfaMethod(user.isRequireMfa() ? "COORDINATE_CARD" : null);
+                context.getBean(UserRepository.class).save(user);
+                UserRole link = new UserRole();
+                link.setId(new UserRoleId(user.getUserId(), role.getId()));
+                link.setUser(user);
+                link.setRole(role);
+                context.getBean(UserRoleRepository.class).save(link);
+                if (name.startsWith("factor-admin")) {
+                  var adminRole =
+                      context
+                          .getBean(RoleRepository.class)
+                          .findByAppCodeAndName("GLOBAL", "superadmin")
+                          .orElseGet(
+                              () -> {
+                                var a = new Role();
+                                a.setApp(app);
+                                a.setName("superadmin");
+                                return context.getBean(RoleRepository.class).save(a);
+                              });
+                  var adminLink = new UserRole();
+                  adminLink.setId(new UserRoleId(user.getUserId(), adminRole.getId()));
+                  adminLink.setUser(user);
+                  adminLink.setRole(adminRole);
+                  context.getBean(UserRoleRepository.class).save(adminLink);
+                }
+                Map<String, Object> identity = new LinkedHashMap<>();
+                identity.put("userId", user.getUserId());
+                if (user.isRequireMfa())
+                  identity.put(
+                      "cells",
+                      context
+                          .getBean(AdminCoordinateCardService.class)
+                          .generateOrRotate(user.getUserId(), false, "fixture")
+                          .cells());
+                fixture.put(name, identity);
+              }
+              Client client = new Client("browser-spa");
+              client.setApp(app);
+              client.setRequirePkce(true);
+              client.setAccessTokenTtl(300);
+              for (String path : List.of("e2e-callback.html")) {
+                ClientRedirectUri redirect = new ClientRedirectUri();
+                redirect.setClient(client);
+                redirect.setUri(issuer + "/portal-admin/" + path);
+                client.getRedirectUris().add(redirect);
+              }
+              ClientPostLogoutRedirectUri logout = new ClientPostLogoutRedirectUri();
+              logout.setClient(client);
+              logout.setUri(issuer + "/portal-admin/logged-out.html");
+              client.getPostLogoutRedirectUris().add(logout);
+              for (String name : List.of("openid", "profile", "email", "offline_access")) {
+                ClientScope scope = new ClientScope();
+                scope.setClient(client);
+                scope.setScope(name);
+                client.getAllowedScopes().add(scope);
+              }
+              for (String name : List.of("authorization_code", "refresh_token")) {
+                ClientGrantType grant = new ClientGrantType();
+                grant.setClient(client);
+                grant.setGrantType(name);
+                client.getAllowedGrantTypes().add(grant);
+              }
+              context.getBean(ClientRepository.class).save(client);
+              Audience audience = new Audience();
+              audience.setApp(app);
+              audience.setAud("GLOBAL_ADMIN");
+              context.getBean(AudienceRepository.class).save(audience);
+              ClientAudience binding = new ClientAudience();
+              binding.setId(new ClientAudienceId(client.getClientId(), audience.getId()));
+              binding.setClient(client);
+              binding.setAudience(audience);
+              context.getBean(ClientAudienceRepository.class).save(binding);
+              // Independent resource-server fixture, with an application audience of its own.
+              App resourceApp = new App();
+              resourceApp.setCode("CONSUMER");
+              resourceApp.setName("Consumer fixture");
+              context.getBean(AppRepository.class).save(resourceApp);
+              Audience resourceAudience = new Audience();
+              resourceAudience.setApp(resourceApp);
+              resourceAudience.setAud("CONSUMER_API");
+              context.getBean(AudienceRepository.class).save(resourceAudience);
+              Role reader = new Role();
+              reader.setApp(resourceApp);
+              reader.setName("reader");
+              context.getBean(RoleRepository.class).save(reader);
+              var alice =
+                  context.getBean(UserRepository.class).findByUsername("alice").orElseThrow();
+              UserRole resourceRole = new UserRole();
+              resourceRole.setUser(alice);
+              resourceRole.setRole(reader);
+              resourceRole.setId(new UserRoleId(alice.getUserId(), reader.getId()));
+              context.getBean(UserRoleRepository.class).save(resourceRole);
+              for (String id :
+                  List.of(
+                      "consumer-opaque",
+                      "consumer-jwt",
+                      "consumer-opaque-short",
+                      "consumer-jwt-short",
+                      "consumer-introspection")) {
+                Client resourceClient = new Client(id);
+                resourceClient.setApp(resourceApp);
+                resourceClient.setRequirePkce(true);
+                resourceClient.setAccessTokenFormat(
+                    id.contains("jwt")
+                        ? es.construk.authserver.data.internal.AccessTokenFormat.JWT
+                        : es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE);
+                resourceClient.setAccessTokenTtl(id.endsWith("short") ? 3 : 1200);
+                resourceClient.setRefreshTokenTtl(600);
+                if (id.equals("consumer-introspection")) {
+                  resourceClient.setConfidential(true);
+                  resourceClient.setClientSecretHash(
+                      passwordEncoder.encode("ConsumerFixture!2026"));
+                }
+                ClientRedirectUri uri = new ClientRedirectUri();
+                uri.setClient(resourceClient);
+                uri.setUri(issuer + "/portal-admin/e2e-callback.html");
+                resourceClient.getRedirectUris().add(uri);
+                for (String name : List.of("openid", "profile", "email", "offline_access")) {
+                  ClientScope scope = new ClientScope();
+                  scope.setClient(resourceClient);
+                  scope.setScope(name);
+                  resourceClient.getAllowedScopes().add(scope);
+                }
+                for (String name : List.of("authorization_code", "refresh_token")) {
+                  ClientGrantType grant = new ClientGrantType();
+                  grant.setClient(resourceClient);
+                  grant.setGrantType(name);
+                  resourceClient.getAllowedGrantTypes().add(grant);
+                }
+                context.getBean(ClientRepository.class).save(resourceClient);
+                ClientAudience resourceBinding = new ClientAudience();
+                resourceBinding.setClient(resourceClient);
+                resourceBinding.setAudience(resourceAudience);
+                resourceBinding.setId(
+                    new ClientAudienceId(resourceClient.getClientId(), resourceAudience.getId()));
+                context.getBean(ClientAudienceRepository.class).save(resourceBinding);
+              }
+              context
+                  .getBean(OperationalLockRepository.class)
+                  .save(new OperationalLock("signing_keys"));
+              context
+                  .getBean(AdminKeyService.class)
+                  .create(new KeyCreateRequest("RS256", true, true));
+            });
+    Files.writeString(
+        output.resolve("fixture.json"),
+        context.getBean(ObjectMapper.class).writeValueAsString(fixture));
+    String brand = System.getenv("AUTH_E2E_BRAND");
+    if (brand != null) {
+      Files.createDirectories(bundle.resolve("assets"));
+      Files.writeString(
+          bundle.resolve("assets/branding.json"),
+          context
+              .getBean(ObjectMapper.class)
+              .writeValueAsString(Map.of("name", brand, "logo", "construk.svg")));
+    }
+    Files.writeString(
+        bundle.resolve("index.html"), "<!doctype html><title>E2E</title><h1>Browser fixture</h1>");
+    Files.writeString(
+        bundle.resolve("logged-out.html"),
+        "<!doctype html><title>Logged out</title><h1>Sesión cerrada</h1>");
+    // Creating the callback last signals to Playwright that all database fixtures are ready.
+    Files.writeString(
+        bundle.resolve("e2e-callback.html"),
+        "<!doctype html><title>OAuth callback</title><h1>OAuth callback</h1>");
+    System.out.println("BROWSER_E2E_READY " + issuer);
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "reviewed_at_utc": "2026-10-08T11:24:59.537766+00:00",
+  "scope": {
+    "auth_server": "C:\\Dev\\Proyectos\\Release\\auth-server",
+    "portal_admin": "C:\\Dev\\Proyectos\\Release\\portal-admin",
+    "auth_rs_lib": "C:\\Dev\\Proyectos\\Release\\auth-rs-lib",
+    "profile": "preconfigured web clients, Authorization Code, PKCE S256, query"
+  },
+  "resolved_previous_findings": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "C2"
+  ],
+  "C1": "Historical e3-front persistence case does not apply; current portal refresh without a new ID token, including expired previous ID token, is covered.",
+  "additional_corrections": [
+    "unambiguous state echoed on malformed requests",
+    "preserve endpoint query parameters",
+    "root issuer path",
+    "optional revocation/end session",
+    "runtime portal configuration",
+    "relative auth UI paths and external branding",
+    "token-format selectors",
+    "single provisioning configuration",
+    "removed unused authorize entry point"
+  ],
+  "checks": {
+    "server": {
+      "tests": 247,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "mariadb": {
+      "tests": 101,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "auth_rs_lib": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "jacoco": {
+      "branch": {
+        "covered": 1913,
+        "missed": 199,
+        "percent": 90.578
+      },
+      "line": {
+        "covered": 3852,
+        "missed": 207,
+        "percent": 94.9
+      }
+    },
+    "spotbugs_baseline": {
+      "reported_findings": 272,
+      "unreviewed_high_priority": []
+    },
+    "portal_unit_tests": 29,
+    "portal_browser": {
+      "mock": {
+        "startTime": "2026-10-08T11:18:44.969Z",
+        "duration": 15776.678,
+        "expected": 30,
+        "skipped": 3,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "server": {
+        "startTime": "2026-10-08T11:22:47.322Z",
+        "duration": 30796.441,
+        "expected": 11,
+        "skipped": 22,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "server_browser_passed": 7,
+    "portal_typecheck": "passed",
+    "portal_lint": "passed",
+    "portal_format": "passed",
+    "portal_build": "passed",
+    "portal_contract_endpoints": 65,
+    "npm_audit_vulnerabilities": 0,
+    "git_diff_check": "passed",
+    "sbom_components": 98
+  },
+  "limitations": [
+    "Official OpenID certification suite not run",
+    "No independent external RP or production TLS/proxy deployment test",
+    "Local HTTP sessions and per-IP limits; no multi-node deployment tested",
+    "Native variable loopback port, PAR/JAR, pairwise, JWE, DPoP/mTLS and distributed logout not implemented",
+    "Compatibility alias and one initial login continuation remain"
+  ],
+  "reproducibility": {
+    "server_log_directory": "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp",
+    "server_reports": "C:\\Dev\\Proyectos\\Release\\auth-server\\target\\surefire-reports",
+    "mariadb_reports": "C:\\Dev\\Proyectos\\Release\\auth-server\\target\\mariadb-reports",
+    "portal_log_directory": "C:\\Dev\\Proyectos\\Release\\portal-admin\\.tmp",
+    "source_sha256": [
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AuthController.java",
+        "sha256": "3bdf2fc0801d8fe52d300f666cfba40501471d30302fd85844f7a23bf2829393"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthorizationErrors.java",
+        "sha256": "ee6d0e1fb632962d6449ee094517a8f931071aa3b2b54a9e3762f39827c8e1e5"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\JwtService.java",
+        "sha256": "22b6ce6fdecf1f007ac8905a8940bdf5c464ca53e74d01a037bbf64bbaf903a0"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\ProvisioningAccessService.java",
+        "sha256": "c4061ff49403eb61f21ae520b322060aa7dcea0a60dd30e0a7c6d49f2888fca6"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\test\\java\\es\\construk\\authserver\\OidcComplianceTest.java",
+        "sha256": "713285dc18961547230603656a7f1d5c7516ea79820625b9d34291aae3063e19"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\src\\app\\auth\\oidc-session.ts",
+        "sha256": "ccc9933eadcf439dc664791a5fd4396cc7ec7f8e385599e3ac6c1087876b2029"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\src\\app\\auth\\portal-config.ts",
+        "sha256": "3a07961d8c9fc647bd64cbe8a0a1c3e4aa1db2169d7671a19333a790ea793b7f"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\src\\app\\services\\admin-api.service.ts",
+        "sha256": "6cee99f5bc87ba47cb2b5c870f36c41e221525cd5913811192411df6e4b5cfe0"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\public\\portal-config.js",
+        "sha256": "58c4234864b05c4a65862c676021499f8123e836280f895c116c33ed1966a9cf"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+        "sha256": "70c8d49bd0db743217ff8ef669656cbb80b301aa0511d0211b29d1d49b7d5225"
+      }
+    ]
+  }
+}

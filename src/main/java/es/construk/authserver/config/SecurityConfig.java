@@ -1,0 +1,287 @@
+package es.construk.authserver.config;
+
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.service.EndpointPolicyService;
+import es.construk.authserver.web.AuthHandlers;
+import es.construk.authserver.web.LoginLockCheckFilter;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
+import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+@Slf4j
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+  private final OidcProperties oidcProperties;
+
+  public SecurityConfig(OidcProperties oidcProperties) {
+    this.oidcProperties = oidcProperties;
+  }
+
+  @Bean
+  AuthenticationManager clientAuthManager(ClientRepository repo, PasswordEncoder enc) {
+    return new ProviderManager(new ClientAuthenticationProvider(repo, enc));
+  }
+
+  @Bean
+  @Order(0)
+  SecurityFilterChain adminApi(
+      HttpSecurity http,
+      OpaqueTokenIntrospector introspector,
+      EndpointPolicyService endpointPolicyService)
+      throws Exception {
+    http.securityMatcher("/admin/**")
+        .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+        .csrf(csrf -> csrf.disable()) // bearer stateless
+        .authorizeHttpRequests(
+            auth -> {
+              auth.requestMatchers(HttpMethod.OPTIONS, "/admin/**").permitAll();
+              auth.requestMatchers("/admin/superadmin/**").hasAuthority("ROLE_GLOBAL_superadmin");
+              auth.requestMatchers("/admin/apps/**", "/admin/clients/**")
+                  .hasAnyAuthority("ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin");
+              auth.requestMatchers("/admin/user/**")
+                  .hasAnyAuthority(
+                      "ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin", "ROLE_GLOBAL_user");
+              auth.requestMatchers("/admin/users", "/admin/users/**", "/admin/me")
+                  .hasAnyAuthority("ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin");
+              auth.anyRequest()
+                  .access(
+                      (authentication, context) ->
+                          new org.springframework.security.authorization.AuthorizationDecision(
+                              endpointPolicyService.allows(
+                                  oidcProperties.getAdminAudience(),
+                                  context.getRequest(),
+                                  authentication.get())));
+            })
+        .oauth2ResourceServer(
+            oauth ->
+                oauth.opaqueToken(
+                    ot ->
+                        ot.introspector(
+                            token -> {
+                              var principal = introspector.introspect(token);
+                              if (!oidcProperties
+                                  .getAdminAudience()
+                                  .equals(principal.getAttribute("aud"))) {
+                                throw new BadOpaqueTokenException("Invalid admin audience");
+                              }
+                              return principal;
+                            })))
+        .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+    return http.build();
+  }
+
+  @Bean
+  @Order(1)
+  SecurityFilterChain audiencePolicies(HttpSecurity http, AuthenticationManager clientAuthManager)
+      throws Exception {
+    http.securityMatcher("/audiences/**", "/provision/**")
+        .authenticationManager(clientAuthManager)
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .httpBasic(Customizer.withDefaults())
+        .addFilterBefore(
+            new es.construk.authserver.web.BasicApiRequestFilter(), BasicAuthenticationFilter.class)
+        .authorizeHttpRequests(a -> a.anyRequest().authenticated());
+    return http.build();
+  }
+
+  // === Cadena 2: /userinfo protegido por BEARER ===
+  @Bean
+  @Order(2)
+  SecurityFilterChain userinfo(HttpSecurity http, OpaqueTokenIntrospector introspector)
+      throws Exception {
+    http.securityMatcher("/userinfo")
+        .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+        .authorizeHttpRequests(
+            a ->
+                a.requestMatchers(HttpMethod.OPTIONS, "/userinfo")
+                    .permitAll()
+                    .anyRequest()
+                    .hasAuthority("SCOPE_openid"))
+        .oauth2ResourceServer(
+            oauth2 -> oauth2.opaqueToken(opaque -> opaque.introspector(introspector)))
+        .exceptionHandling(
+            e ->
+                e.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                    .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .csrf(csrf -> csrf.disable());
+
+    return http.build();
+  }
+
+  // === Cadena 3: web (login por formulario + /authorize) ===
+  @Bean
+  @Order(3)
+  SecurityFilterChain web(
+      HttpSecurity http,
+      LoginLockCheckFilter loginLockCheckFilter,
+      AuthHandlers authHandlers,
+      org.springframework.security.core.userdetails.UserDetailsService userDetailsService,
+      PasswordEncoder encoder,
+      org.springframework.core.env.Environment environment)
+      throws Exception {
+    LoginUrlAuthenticationEntryPoint loginEntry =
+        new LoginUrlAuthenticationEntryPoint("/login.html");
+
+    // --- REPO COOKIE + ATRIBUTO + SAMESITE/PATH ---
+    CookieCsrfTokenRepository repo = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    repo.setCookieName("XSRF-TOKEN");
+    repo.setCookiePath(environment.getProperty("server.servlet.context-path", "/"));
+    repo.setCookieCustomizer(
+        c -> {
+          c.sameSite("Lax"); // Lax suele ser suficiente en mismo sitio
+          c.secure(
+              environment.getProperty("server.servlet.session.cookie.secure", Boolean.class, true));
+          c.httpOnly(false);
+        });
+
+    var requestHandler = new CsrfTokenRequestAttributeHandler();
+    requestHandler.setCsrfRequestAttributeName(CsrfToken.class.getName()); // fuerza el atributo
+
+    var userProvider =
+        new org.springframework.security.authentication.dao.DaoAuthenticationProvider(
+            userDetailsService);
+    userProvider.setPasswordEncoder(encoder);
+
+    http.authenticationManager(new ProviderManager(userProvider))
+        .cors(Customizer.withDefaults())
+        .requestCache(
+            c ->
+                c.requestCache(
+                    new org.springframework.security.web.savedrequest.NullRequestCache()))
+        .csrf(
+            csrf ->
+                csrf.csrfTokenRepository(repo)
+                    .csrfTokenRequestHandler(requestHandler)
+                    .ignoringRequestMatchers("/authorize", "/token", "/introspect", "/revoke"))
+        .authorizeHttpRequests(
+            auth ->
+                auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)
+                    .permitAll()
+                    .requestMatchers(
+                        "/login",
+                        "/login.html",
+                        "/assets/**",
+                        "/portal-admin",
+                        "/portal-admin/**",
+                        "/recover.html",
+                        "/password/recovery/request",
+                        "/password/recovery/confirm",
+                        "/password/recovery/policy",
+                        "/.well-known/**",
+                        "/jwks",
+                        "/token",
+                        "/introspect",
+                        "/revoke",
+                        "/construk.svg")
+                    .permitAll()
+                    .requestMatchers("/logout")
+                    .permitAll()
+                    .requestMatchers("/authorize")
+                    .permitAll()
+                    .requestMatchers(
+                        "/password.html",
+                        "/password/change",
+                        "/password/policy",
+                        "/mfa",
+                        "/mfa/**",
+                        "/consent",
+                        "/consent/**",
+                        "/mfa.html",
+                        "/consent.html")
+                    .authenticated()
+                    .anyRequest()
+                    .denyAll())
+        .exceptionHandling(e -> e.authenticationEntryPoint(loginEntry))
+        .formLogin(
+            form ->
+                form.loginPage("/login.html")
+                    .loginProcessingUrl("/login") // POST capturado por el filtro
+                    .successHandler(authHandlers)
+                    .failureHandler(authHandlers)
+                    .usernameParameter("username")
+                    .passwordParameter("password")
+                    .permitAll())
+        .logout(l -> l.logoutUrl("/session/logout").logoutSuccessUrl("/login.html?logout"))
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+        .addFilterAfter(
+            new CsrfCookieFilter(), BasicAuthenticationFilter.class) // 👈 fuerza emisión de cookie
+        .addFilterBefore(loginLockCheckFilter, UsernamePasswordAuthenticationFilter.class);
+
+    return http.build();
+  }
+
+  @Bean
+  org.springframework.boot.web.servlet.FilterRegistrationBean<LoginLockCheckFilter>
+      loginLockFilterRegistration(LoginLockCheckFilter filter) {
+    var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    registration.setEnabled(false); // run once, inside the Spring Security chain
+    return registration;
+  }
+
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration config = new CorsConfiguration();
+
+    // Para desarrollo: origen Angular
+    config.setAllowedOrigins(oidcProperties.getAllowedOrigins());
+    // Si usas https o dominio diferente en algún momento, añade más aquí
+
+    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    config.setAllowedHeaders(
+        List.of(
+            "Authorization",
+            "Content-Type",
+            "X-Requested-With",
+            "Accept",
+            "Origin",
+            "X-XSRF-TOKEN"));
+    config.setAllowCredentials(false); // en este flujo no necesitas cookies
+
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    // Aplica CORS a todos los endpoints del AS
+    source.registerCorsConfiguration("/**", config);
+    return source;
+  }
+
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    int saltLength = 16; // 16 bytes
+    int hashLength = 32; // 32 bytes
+    int parallelism = 1; // single thread
+    int memory = 65536; // 64MB
+    int iterations = 3; // number of iterations
+
+    return new Argon2PasswordEncoder(saltLength, hashLength, parallelism, memory, iterations);
+  }
+}

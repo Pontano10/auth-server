@@ -1,0 +1,13 @@
+{
+  "scanned_at": "2026-10-07T13:06:39.926756+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "complete": true,
+  "packages_checked": 130,
+  "excluded_private_coordinates": [
+    [
+      "es.construk.security:authserver",
+      "0.0.0"
+    ]
+  ],
+  "findings": []
+}

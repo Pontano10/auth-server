@@ -1,0 +1,52 @@
+package es.construk.authserver.service;
+
+import es.construk.authserver.data.internal.MfaMethod;
+import es.construk.authserver.exception.NotImplementedException;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.UserRepository;
+import java.util.Locale;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class MfaPolicyService {
+  private final UserRepository userRepo;
+  private final ClientRepository clientRepo;
+
+  public boolean isMfaRequired(String userId, String clientId) {
+    var user = userRepo.getReferenceById(userId);
+    var client = clientRepo.getReferenceById(clientId);
+    return user.isRequireMfa() || client.isRequireMfa();
+  }
+
+  public MfaMethod preferredMethod(String userId, String clientId) {
+    var user = userRepo.getReferenceById(userId);
+    var client = clientRepo.getReferenceById(clientId);
+    String method =
+        client.getMfaMethod() != null
+            ? client.getMfaMethod()
+            : user.getMfaMethod() != null ? user.getMfaMethod() : null;
+    if (method == null || "NONE".equalsIgnoreCase(method)) {
+      if (user.isRequireMfa() || client.isRequireMfa()) {
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT, "MFA requerido sin método configurado");
+      }
+      return MfaMethod.NONE;
+    }
+    try {
+      return MfaMethod.valueOf(method.toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException e) {
+      throw new NotImplementedException("MFA no soportado: " + method);
+    }
+  }
+
+  public String getEmail(String userId) {
+    var user = userRepo.getReferenceById(userId);
+    return user.getEmail();
+  }
+}

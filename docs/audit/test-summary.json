@@ -1,0 +1,89 @@
+{
+  "server_suites": [
+    {
+      "name": "es.construk.authserver.security.AccountSecurityServiceTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.security.KeyEncryptionServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.security.PasswordHistoryServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.SecurityFlowTest",
+      "tests": "22",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.service.AdminUserServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.service.AuthorizationServiceTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.service.EndpointPolicyServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.service.MfaServiceTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.service.ProvisioningServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.util.ClientAuthUtilsTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "es.construk.authserver.web.PreAuthContextTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "server_tests": 63,
+  "mariadb_integration_tests": 22,
+  "library_tests": 15,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "log": ".tmp/portal-clean-verify.log",
+  "mariadb_log": ".tmp/portal-final-mariadb.log"
+}

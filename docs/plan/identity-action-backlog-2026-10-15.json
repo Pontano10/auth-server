@@ -1,0 +1,1908 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "timezone": "Europe/Madrid",
+  "status": "in_progress",
+  "scope": [
+    "auth-server",
+    "auth-rs-lib",
+    "portal-admin"
+  ],
+  "baseline": {
+    "report": "docs/audit/oidc-hardening-results.json",
+    "report_date": "2026-10-08",
+    "source_files_compared": 343,
+    "source_files_changed": 0,
+    "tests_rerun_for_this_plan": false,
+    "historical_tests": {
+      "server": 243,
+      "mariadb": 95,
+      "library": 16,
+      "portal": 37
+    },
+    "context": "Historical reference used to prepare the plan; current execution is recorded separately."
+  },
+  "constraints": [
+    "Preproducción: se permiten cambios incompatibles y se mantiene un esquema canónico para instalación nueva.",
+    "Se conservan las extensiones compatibles con OIDC y la resolución del formato cliente → aplicación → global.",
+    "Las entidades, endpoints y claves futuros siguen siendo propuestas, salvo los contratos implementados y verificados expresamente en el informe de avance.",
+    "El plan no autoriza ni ejecuta despliegues, cambios de bases reales, envíos a terceros ni certificaciones externas."
+  ],
+  "phases": [
+    {
+      "id": "F0",
+      "name": "Base de trabajo y contratos",
+      "owner": "Backend, QA y plataforma",
+      "priority": "P0"
+    },
+    {
+      "id": "F1",
+      "name": "Sesiones, concesiones y revocación",
+      "owner": "Backend y portal",
+      "priority": "P0"
+    },
+    {
+      "id": "F2",
+      "name": "Conformidad e interoperabilidad",
+      "owner": "IAM y QA",
+      "priority": "P0"
+    },
+    {
+      "id": "F3",
+      "name": "Recuperación y verificación de identidad",
+      "owner": "Backend y portal",
+      "priority": "P1"
+    },
+    {
+      "id": "F4",
+      "name": "Passkeys y autenticación adicional",
+      "owner": "IAM y portal",
+      "priority": "P1"
+    },
+    {
+      "id": "F5",
+      "name": "BFF del portal administrativo",
+      "owner": "Backend y portal",
+      "priority": "P1"
+    },
+    {
+      "id": "F6",
+      "name": "Integración de APIs consumidoras",
+      "owner": "Biblioteca y QA",
+      "priority": "P1"
+    },
+    {
+      "id": "F7",
+      "name": "Operación y aceptación de despliegue",
+      "owner": "Plataforma, backend y QA",
+      "priority": "P1"
+    },
+    {
+      "id": "F8",
+      "name": "Varias instancias",
+      "owner": "Plataforma y backend",
+      "priority": "P2"
+    },
+    {
+      "id": "F9",
+      "name": "Ampliaciones por caso de uso",
+      "owner": "IAM e integraciones",
+      "priority": "P2/P3"
+    }
+  ],
+  "effort_scale": {
+    "S": "Cambio acotado con regresiones específicas.",
+    "M": "Cambio de un subsistema o integración con varios componentes.",
+    "L": "Cambio transversal con persistencia, seguridad o interfaz; dividir antes de implementar."
+  },
+  "start_batch": [
+    "BAS-01",
+    "BAS-02",
+    "BAS-03",
+    "BAS-04",
+    "SES-01",
+    "SES-02",
+    "SES-03",
+    "SES-04",
+    "SES-06"
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "name": "Sesiones coherentes",
+      "requires": [
+        "BAS-01",
+        "BAS-02",
+        "BAS-03",
+        "BAS-04",
+        "SES-01",
+        "SES-02",
+        "SES-03",
+        "SES-04",
+        "SES-06"
+      ],
+      "status": "open",
+      "evaluated_on": "2026-10-15"
+    },
+    {
+      "id": "G2",
+      "name": "Identidad y administración reforzadas",
+      "requires": [
+        "SES-05",
+        "OID-03",
+        "REC-05",
+        "MFA-04",
+        "BFF-04",
+        "SDK-04"
+      ],
+      "status": "open",
+      "evaluated_on": "2026-10-15"
+    },
+    {
+      "id": "G3",
+      "name": "Candidato para una instancia",
+      "requires": [
+        "G1",
+        "G2",
+        "OPS-06"
+      ],
+      "status": "open",
+      "evaluated_on": "2026-10-15"
+    },
+    {
+      "id": "G4",
+      "name": "Candidato para varias instancias",
+      "requires": [
+        "G3",
+        "CLU-03"
+      ],
+      "status": "open",
+      "evaluated_on": "2026-10-15"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "BAS-01",
+      "phase": "F0",
+      "title": "Capturar una base de trabajo y reejecutar verificaciones",
+      "priority": "P0",
+      "effort": "S",
+      "status": "completed",
+      "depends_on": [],
+      "components": [
+        "auth-server/scripts/verify_security.ps1",
+        "auth-server/scripts/verify_browser.ps1",
+        "auth-rs-lib",
+        "portal-admin"
+      ],
+      "deliverables": [
+        "Inventario de fuentes y cambios locales preservados.",
+        "Informe nuevo con versiones, fechas, resultados y límites."
+      ],
+      "acceptance": [
+        "Java, MariaDB aislada, biblioteca, portal y navegador se ejecutan sobre una revisión identificable.",
+        "Los resultados del 8 de octubre se conservan como históricos; errores, omisiones y comprobaciones no ejecutadas permanecen visibles."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "delivered": "Snapshot, new baseline and current local verification with MariaDB and both browser suites.",
+        "remaining": []
+      }
+    },
+    {
+      "id": "BAS-02",
+      "phase": "F0",
+      "title": "Documentar arquitectura, entidades y fronteras de confianza",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "BAS-01"
+      ],
+      "components": [
+        "auth-server/docs",
+        "auth-server/db/schema.sql",
+        "auth-server/src/main/java/es/construk/authserver"
+      ],
+      "deliverables": [
+        "ADR sobre núcleo OIDC, políticas, factores, sesión OP, sesión RP y autorización de APIs.",
+        "Contratos de modelos, endpoints y matriz de permisos para usuario, app admin, superadmin y cliente."
+      ],
+      "acceptance": [
+        "Se distingue sesión SSO, transacción de autorización, concesión, familia y sesión del portal.",
+        "Se conserva inicialmente el motor actual; una sustitución se evalúa por equivalencia de comportamiento y no bloquea la corrección de sesiones."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "delivered": "ADR 0001: OP/RP boundaries, model contracts, permissions and grant endpoint semantics.",
+        "remaining": []
+      }
+    },
+    {
+      "id": "BAS-03",
+      "phase": "F0",
+      "title": "Coordinar CI y evidencias de los tres proyectos",
+      "priority": "P0",
+      "effort": "M",
+      "status": "in_progress",
+      "depends_on": [
+        "BAS-01"
+      ],
+      "components": [
+        "auth-server/scripts",
+        "auth-server/pom.xml",
+        "auth-rs-lib/pom.xml",
+        "portal-admin/.github",
+        "portal-admin/package.json"
+      ],
+      "deliverables": [
+        "Pipeline coordinado en la forja real, reutilizando el pipeline del portal que exista.",
+        "Artefactos de tests, cobertura, SBOM y análisis; comprobación de contratos entre revisiones."
+      ],
+      "acceptance": [
+        "Se mantienen gates de 90% de líneas y ramas y análisis de seguridad completos.",
+        "El build no compila simultáneamente el mismo target Maven; usa runtimes declarados y no registra secretos."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "delivered": "Sequential local runner including both browsers; collected staged evidence.",
+        "remaining": [
+          "Run coordinated pipeline in the actual forge."
+        ]
+      },
+      "execution_history": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+          "scope": "Local runner now has 25 gates, both real portal token formats and independent-consumer evidence checks. Execution in the actual forge remains pending."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+          "scope": "Added offline OIDC preparation catalogue check (26 checks with all runner switches) and tracked config inputs. Only the affected checks were run in this increment; actual forge execution remains pending."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+          "scope": "27 coordinated local gates passed; final scoped reruns require 62 interop scenarios, specific rejection reasons and Python dependency evidence. Actual forge execution remains pending."
+        }
+      ]
+    },
+    {
+      "id": "BAS-04",
+      "phase": "F0",
+      "title": "Fijar invariantes de protocolo y resolución de políticas",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "BAS-02"
+      ],
+      "components": [
+        "auth-server/docs/OIDC_CONFIGURATION.md",
+        "auth-server/src/main/java/es/construk/authserver/service/TokenPolicy.java",
+        "auth-server/src/main/java/es/construk/authserver/config/OidcProperties.java"
+      ],
+      "deliverables": [
+        "Catálogo de capacidades, políticas e invariantes que una personalización no puede rebajar.",
+        "Decisión sobre latencia de revocación, acciones privilegiadas, límites y perfil OIDC objetivo."
+      ],
+      "acceptance": [
+        "Se conserva cliente → aplicación → global para formato de access token; ID token JWT firmado y refresh opaco.",
+        "Discovery solo anuncia capacidades activas y verificadas; recuperación global y permisos por aplicación tienen límites explícitos."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
+        "evidence": "docs/audit/identity-action-bas04-results-2026-10-15.json",
+        "delivered": "ADR 0003 fixes target profile, capability catalogue, invariants, revocation latency and privileged-action policy. JWT lifetime cap and extension collision protection implemented and verified.",
+        "remaining": []
+      },
+      "execution_history": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "delivered": "Preserved protocol and token-format invariants; documented local JWT revocation limits.",
+          "remaining": [
+            "Close target conformance profile, latency and privileged-action policies."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SES-01",
+      "phase": "F1",
+      "title": "Reproducir las limitaciones de listado y revocación",
+      "priority": "P0",
+      "effort": "S",
+      "status": "completed",
+      "depends_on": [
+        "BAS-01"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/AdminSessionService.java",
+        "auth-server/src/test/java/es/construk/authserver",
+        "portal-admin/e2e"
+      ],
+      "deliverables": [
+        "Regresiones de access caducado con refresh vigente, rotación y revocación desde autoservicio.",
+        "Contrato observable para cerrar concesión, dispositivo o todas las sesiones."
+      ],
+      "acceptance": [
+        "Las pruebas demuestran la vida efectiva del grant y los descendientes de una familia.",
+        "Se comprueba emisión y mutación además del estado HTTP; se incluyen controles positivos y aislamiento entre aplicaciones."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "delivered": "Six failing regressions before the fix, sixteen passing lifecycle cases and browser/API isolation checks.",
+        "remaining": []
+      }
+    },
+    {
+      "id": "SES-02",
+      "phase": "F1",
+      "title": "Introducir agregados persistidos de sesión y concesión",
+      "priority": "P0",
+      "effort": "L",
+      "status": "completed",
+      "depends_on": [
+        "BAS-02",
+        "SES-01"
+      ],
+      "components": [
+        "auth-server/db/schema.sql",
+        "auth-server/src/main/java/es/construk/authserver/jpa",
+        "auth-server/src/main/java/es/construk/authserver/web/PreAuthContext.java"
+      ],
+      "deliverables": [
+        "Sesión OP, binding OP/cliente, concesión y raíz de familia con expiración, estado y versión.",
+        "FKs, índices y esquema canónico para instalación vacía; fixtures actualizados."
+      ],
+      "acceptance": [
+        "La familia conserva su propia vida y bloqueo, independientemente de la fila de access token inicial.",
+        "Un dispositivo es una etiqueta asociada a una sesión emitida por el servidor, nunca una identidad autorizada por un header del cliente."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+        "evidence": "docs/audit/identity-action-ses02-results-2026-10-15.json",
+        "delivered": "Sesión OP, binding OP/cliente, concesión y familia persistidos con FKs, unicidad, versiones, expiración, razón de revocación y fixtures. La familia tiene identidad y bloqueo independientes de Token.",
+        "remaining": []
+      }
+    },
+    {
+      "id": "SES-03",
+      "phase": "F1",
+      "title": "Unificar revocación y estado efectivo de autorización",
+      "priority": "P0",
+      "effort": "L",
+      "status": "completed",
+      "depends_on": [
+        "SES-02",
+        "BAS-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/TokenService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/RevokeService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/TokenIntrospectionService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/AdminConsentService.java"
+      ],
+      "deliverables": [
+        "Servicio único de revocación para protocolo, administración, consentimiento, recuperación y logout.",
+        "Estado de sesión/concesión, razón de revocación y orden de bloqueo compartido."
+      ],
+      "acceptance": [
+        "Una revocación confirmada impide nuevos refresh y reentrada SSO desde la sesión revocada; las carreras no resucitan grants.",
+        "Introspección observa la revocación tras commit. Para JWT local se declara y prueba la ventana hasta expiración o consulta adicional."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+        "evidence": "docs/audit/identity-action-ses03-results-2026-10-15.json",
+        "delivered": "Persistent subject epochs and consent receipts, coordinated consent/OP/global/credential revocation, final issuance and exchange revalidation, current-state subject locking, explicit READ_COMMITTED and controlled failure. Offline JWT emitter bounds and online revocation preserved.",
+        "remaining": []
+      },
+      "execution_history": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "delivered": "Individual family revocation serializes with refresh and invalidates descendants.",
+          "remaining": [
+            "Unified revocation service and persistent barriers for consent, recovery, logout, SSO and global revocation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SES-04",
+      "phase": "F1",
+      "title": "Exponer sesiones y dispositivos en API y portal",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/AdminUserSelfController.java",
+        "auth-server/src/main/java/es/construk/authserver/data/response/SessionResponse.java",
+        "portal-admin/src",
+        "portal-admin/scripts/check-contract.mjs"
+      ],
+      "deliverables": [
+        "Listado paginado de sesiones y concesiones con última actividad, expiración efectiva y estado.",
+        "Acciones de cierre por concesión, dispositivo y todas las sesiones, con confirmación y auditoría."
+      ],
+      "acceptance": [
+        "El listado conserva grants renovables aunque haya caducado su access token y no duplica dispositivos por rotación.",
+        "Un app admin solo opera sobre su ámbito; el usuario propio y superadmin tienen contratos diferenciados."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+        "evidence": "docs/audit/identity-action-ses04-results-2026-10-15.json",
+        "delivered": "Database-paginated family/OP APIs, explicit activity/lifetimes/states, shared portal controls with confirmation, transactional auditing, owner/superadmin isolation and current-session cleanup.",
+        "remaining": []
+      },
+      "execution_history": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+          "scope": "Backend OP/global revocation core is available; API, pagination and portal are still pending."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "delivered": "Stable renewable-grant listing, explicit lifetimes and family revocation in API and portal.",
+          "remaining": [
+            "Pagination, activity, device/OP session and all-session actions."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SES-05",
+      "phase": "F1",
+      "title": "Coordinar logout mediante outbox y Back-Channel Logout",
+      "priority": "P1",
+      "effort": "L",
+      "status": "completed",
+      "depends_on": [
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/LogoutController.java",
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/db/schema.sql",
+        "auth-server/src/main/java/es/construk/authserver/service/DiscoveryService.java",
+        "portal-admin/src/app/services/admin-api.service.ts",
+        "portal-admin/src/app/pages/apps/sections/app-detail-clients.component.ts",
+        "auth-server/e2e/rp",
+        "auth-server/e2e/interop"
+      ],
+      "deliverables": [
+        "Outbox transaccional reutilizable y entrega idempotente con reintentos limitados y alertas.",
+        "Bindings de sid por cliente, registro de destinos y Logout Tokens según el perfil."
+      ],
+      "acceptance": [
+        "Una caída del RP no revierte la revocación local ni mantiene bloqueada su transacción SQL.",
+        "Se prueban firma, issuer, audiencia, eventos, sid/sub, tiempos, jti y duplicados; los destinos y redirects cumplen la política de salida de red."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-ses05-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-ses05-official-2026-10-16.json",
+        "delivered": "Transactional reusable outbox, atomic leases and completion fencing, bounded retries and visible dead letters. OIDC Back-Channel Logout with per-client/session sid, signed short-lived tokens, registration/discovery and portal fields. Explicit pinned HTTPS egress and real TLS/deadline tests. Full 28-gate verification: 387 Java, 201 MariaDB, 70 independent scenarios and 72 local official Basic/Config modules with no failures.",
+        "remaining": [],
+        "limitations": [
+          "At-least-once delivery: RPs must tolerate repeated session closure; newly issued JWTs have distinct jti values.",
+          "Portal registration is implemented; the portal logout receiver remains BFF-04. Silent HTTP session expiration relies on RP timeouts.",
+          "Back-Channel product and independent-RP acceptance is not official Logout OP certification; Basic/Config retains warnings, visual reviews and justified skips.",
+          "Deployment retention, metrics and external alerting remain OPS-01/OPS-04; no real RP, SMTP, public staging or host trust changes."
+        ]
+      }
+    },
+    {
+      "id": "SES-06",
+      "phase": "F1",
+      "title": "Cerrar la matriz de revocación y concurrencia",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "SES-03",
+        "SES-04"
+      ],
+      "components": [
+        "auth-server/src/test/java/es/construk/authserver",
+        "auth-server/scripts/verify_mariadb.ps1",
+        "auth-server/e2e",
+        "portal-admin/e2e"
+      ],
+      "deliverables": [
+        "Matriz OPAQUE/JWT, grants con/sin refresh, múltiples clientes y sesiones simultáneas.",
+        "Pruebas deterministas de revocar/renovar y revocar/continuar autorización."
+      ],
+      "acceptance": [
+        "MariaDB y navegador confirman que solo sobreviven los grants no alcanzados por la operación.",
+        "Se verifica la ventana de caché/JWT acordada y se conservan PKCE, nonce, state, CSRF y aislamiento."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+        "evidence": "docs/audit/identity-action-ses06-results-2026-10-15.json",
+        "delivered": "Independent-process HTTP JWT/introspection/cache validation, exact TTL/clock-tolerance boundaries, real expiration cases and full real portal matrix for OPAQUE/JWT. Earlier MariaDB/concurrency regressions rerun successfully.",
+        "remaining": []
+      },
+      "execution_history": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+          "scope": "Added 28 integration cases including both code issuance/revocation orders by consent/device/global, unbound exchange/global races, stale JPA state, unsupported-isolation rollback and new-subject transactions. Browser UI and independent-consumer/cache matrix remain pending."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+          "scope": "Added OP/global HTTP matrix for OPAQUE/JWT on H2 and MariaDB, plus real portal device/global/current-session closure and fresh-login checks. Consumer/cache window acceptance remains open."
+        },
+        {
+          "date": "2026-10-15",
+          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "delivered": "OPAQUE/JWT, refresh/no-refresh, isolation and both refresh/revoke orders on H2 and MariaDB; browser selective revocation.",
+          "remaining": [
+            "Independent consumer validation of the agreed JWT/cache revocation window and any remaining cross-format consumer/browser cases."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "OID-01",
+      "phase": "F2",
+      "title": "Preparar la suite oficial y fijar el perfil objetivo",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "BAS-04"
+      ],
+      "components": [
+        "auth-server/docs",
+        "auth-server/scripts",
+        "auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
+        "auth-server/config/oidc",
+        "auth-server/e2e/conformance",
+        "auth-server/src/test/java/es/construk/authserver/ConformanceLabServer.java"
+      ],
+      "deliverables": [
+        "Configuración versionada de la suite oficial y catálogo de requisitos aplicables.",
+        "Issuer y clientes de staging aislados, sin credenciales reales en evidencias."
+      ],
+      "acceptance": [
+        "Los requisitos del perfil se revisan antes de solicitar certificación, incluyendo los modos y metadatos exigidos.",
+        "Un test no ejecutado o un servicio externo no disponible no se presenta como aprobado."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+        "delivered": "Pinned official Basic OP/Config OP configuration and requirement catalogue; isolated loopback HTTPS issuer and clients; OPAQUE/JWT lab acceptance. Preparation only, official suite not run.",
+        "remaining": [],
+        "acceptance_limits": [
+          "Public staging remains OPS-01. Official suite execution/results and corrections remain OID-03/OID-04."
+        ]
+      }
+    },
+    {
+      "id": "OID-02",
+      "phase": "F2",
+      "title": "Probar RPs y resource servers independientes",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "OID-01",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/test",
+        "auth-server/docs",
+        "portal-admin/e2e",
+        "auth-rs-lib/src/test",
+        "auth-server/e2e/rp",
+        "auth-server/e2e/interop",
+        "auth-server/e2e/consumer",
+        "auth-server/config/oidc/interop-cases.json",
+        "auth-server/scripts"
+      ],
+      "deliverables": [
+        "RP servidor y consumidor de otra implementación sin reutilizar validadores del OP.",
+        "API externa de pruebas que valida audiencia, tipo de token y permisos."
+      ],
+      "acceptance": [
+        "Se prueban login, renovación, UserInfo, rotación JWKS y logout fuera de los fixtures compartidos.",
+        "Se rechazan issuer, audiencia, firma, nonce, state, expiración y sujetos manipulados."
+      ],
+      "execution": {
+        "date": "2026-10-15",
+        "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+        "delivered": "Separate Authlib/joserfc HTTPS server RP and oauth4webapi resource-server processes. Both OPAQUE/JWT matrices validate login, refresh, UserInfo, warm-JWKS rotation, logout, explicit revoke and adversarial identity/permission cases; 62 scenarios passed.",
+        "remaining": [],
+        "acceptance_limits": [
+          "Local acceptance fixtures only. Official suite is OID-03/OID-04; production BFF/SDK, public staging and multi-instance acceptance retain their tasks."
+        ]
+      }
+    },
+    {
+      "id": "OID-03",
+      "phase": "F2",
+      "title": "Corregir desviaciones y mantener capacidades coherentes",
+      "priority": "P0",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "OID-01",
+        "SES-06"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller",
+        "auth-server/src/main/java/es/construk/authserver/service/DiscoveryService.java",
+        "auth-server/docs/OIDC_CONFIGURATION.md"
+      ],
+      "deliverables": [
+        "Correcciones derivadas de pruebas oficiales con regresiones por requisito.",
+        "Discovery y registro alineados con los modos, algoritmos y extensiones realmente activos."
+      ],
+      "acceptance": [
+        "No se habilita una capacidad solo para que aparezca en metadata; implementación y tests cierran su contrato.",
+        "Se actualiza el análisis OIDC con requisitos aplicables, resultados e incompatibilidades precisas."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-oid03-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-oid03-official-2026-10-16.json",
+        "delivered": "Revocacion persistida de la familia derivada de un codigo reutilizado, con aislamiento de cliente/redirect/PKCE y concurrencia. Recarga centralizada con rechazo OAuth ante borrado concurrente; errores tipados y regresion Chromium alineada. Suite oficial fijada y sin modificar, Basic/Config completos con OPAQUE/JWT, 72 modulos, 0 fallos; 28 gates finales aprobados, con avisos, omisiones y revision visual conservados.",
+        "remaining": [],
+        "limitations": [
+          "Local RS256 profile, ephemeral HTTPS/H2/MongoDB and mocked mail; no public staging or public TLS chain acceptance.",
+          "Four WARNING, four REVIEW and four SKIPPED modules per format remain explicit. No OpenID certification requested.",
+          "Final revalidation after BFF/SDK remains OID-04; Back-Channel Logout remains SES-05; algorithm/claims negotiation remains EXT-06."
+        ]
+      }
+    },
+    {
+      "id": "OID-04",
+      "phase": "F2",
+      "title": "Revalidar el perfil de la entrega final",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OID-02",
+        "OID-03",
+        "BFF-04",
+        "SDK-04"
+      ],
+      "components": [
+        "auth-server/docs/audit",
+        "auth-server/scripts",
+        "portal-admin/docs/audit"
+      ],
+      "deliverables": [
+        "Evidencias finales de conformidad e interoperabilidad vinculadas al artefacto entregable.",
+        "Expediente de certificación si se decide solicitarla."
+      ],
+      "acceptance": [
+        "Se repiten los tests afectados después de cambiar autenticación, sesión y BFF.",
+        "Solo se declara certificación tras completar el procedimiento externo; pasar tests locales no activa esa etiqueta."
+      ]
+    },
+    {
+      "id": "REC-01",
+      "phase": "F3",
+      "title": "Entregar notificaciones seguras de identidad",
+      "priority": "P1",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "SES-05"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/mail/MailNotifier.java",
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/db/schema.sql",
+        "auth-server/src/main/java/es/construk/authserver/security",
+        "auth-server/src/main/java/es/construk/authserver/config/NotificationSessionLifecycle.java",
+        "auth-server/src/main/resources/static/mfa.html"
+      ],
+      "deliverables": [
+        "Entrega de correo mediante outbox con expiración e idempotencia.",
+        "Protección de payloads sensibles y observabilidad sin tokens, OTP ni enlaces secretos en logs."
+      ],
+      "acceptance": [
+        "Los reintentos no prolongan la vida de una credencial ni entregan un reto ya consumido o expirado.",
+        "Las pruebas usan correo simulado; la entrega SMTP real se valida después en un buzón de pruebas autorizado."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-rec01-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-rec01-official-2026-10-16.json",
+        "static_evidence": "docs/audit/identity-action-rec01-static-2026-10-16.json",
+        "delivered": "MFA and lock alerts use the transactional outbox with authenticated encryption, terminal payload erasure, bounded retries and explicit SendMail results. Persistent HMAC-bound MFA challenges preserve expiry, single use and attempt limits; retries recheck identity and lifecycle. Real servlet cleanup and SQL/network separation tested. Shared worker configuration is identity.outbox. Full 28-gate verification: 420 Java, 229 MariaDB, 70 independent scenarios and 72 local official modules; final MFA copy packaged without changing any verified Java class.",
+        "remaining": [],
+        "limitations": [
+          "SMTP is at least once; duplicate acceptance and delayed mailbox delivery cannot be revoked. Eligibility is rechecked immediately before handoff.",
+          "No real SMTP acceptance mailbox was used. REC-02/REC-03 retain email verification and password recovery.",
+          "Session contexts remain local; retention, external alerting, keyring rotation, HA, public staging and actual forge CI retain their own roadmap tasks.",
+          "Local official Basic/Config results preserve warnings, visual reviews and skips; no OpenID certification requested."
+        ]
+      }
+    },
+    {
+      "id": "REC-02",
+      "phase": "F3",
+      "title": "Verificar correo y mantener su estado real",
+      "priority": "P1",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "REC-01",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/jpa/entity/User.java",
+        "auth-server/src/main/java/es/construk/authserver/service/IdentityClaims.java",
+        "auth-server/src/main/java/es/construk/authserver/controller",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Estado de verificación vinculado al correo vigente, con fecha y versión de identidad.",
+        "Solicitud, reenvío y confirmación mediante reto de un solo uso."
+      ],
+      "acceptance": [
+        "email_verified solo pasa a true con evidencia válida para el correo actual.",
+        "Cambiar correo invalida los retos anteriores y exige la autenticación reciente y permisos definidos."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-rec02-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-rec02-official-2026-10-16.json",
+        "changes_evidence": "docs/audit/identity-action-rec02-changes-2026-10-16.json",
+        "delivered": "Current-address proof/version/date, owner-only request/resend/confirmation, persistent quotas and attempts, isolated purpose and encrypted outbox eligibility. Persisted recent human authentication, common address-change revocation and provisioning boundary. Portal workflow and shared profile/credential helpers. Final 28 gates: 460 Java, 248 MariaDB, 49 portal unit, 83 Chromium, 70 independent scenarios and 72 local official modules.",
+        "remaining": [],
+        "limitations": [
+          "SMTP acceptance mailbox remains an operational acceptance task; transport is mocked.",
+          "Password recovery remains REC-03; action-specific phishing-resistant step-up remains MFA-03.",
+          "JWT local validation/cache windows, retention, HA, BFF, SDK final, public staging and actual forge CI retain their roadmap acceptance.",
+          "Local official results preserve warnings, reviews and skips; not OpenID certification."
+        ]
+      }
+    },
+    {
+      "id": "REC-03",
+      "phase": "F3",
+      "title": "Implementar recuperación segura de contraseña",
+      "priority": "P1",
+      "effort": "L",
+      "status": "completed",
+      "depends_on": [
+        "REC-02",
+        "BAS-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/PasswordRecoveryController.java",
+        "auth-server/src/main/java/es/construk/authserver/config/PasswordRecoveryProperties.java",
+        "auth-server/src/main/java/es/construk/authserver/service/PasswordRecoveryRequests.java",
+        "auth-server/src/main/java/es/construk/authserver/service/PasswordRecoveryService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/mail/IdentityMailService.java",
+        "auth-server/src/main/java/es/construk/authserver/security/PasswordHistoryService.java",
+        "auth-server/src/main/resources/static/recover.html",
+        "auth-server/src/main/resources/static/assets/recover.js",
+        "auth-server/src/test/java/es/construk/authserver/PasswordRecoveryTest.java",
+        "auth-server/e2e/tests/password-recovery.spec.cjs",
+        "auth-server/db/schema.sql"
+      ],
+      "deliverables": [
+        "Solicitud y confirmación de recuperación con secreto aleatorio, digest, propósito, expiración y consumo atómico.",
+        "Política de contraseña global, historial, revocación e identificación de sesión comprometida."
+      ],
+      "acceptance": [
+        "La respuesta pública no revela si existe la cuenta; hay límites por cuenta y origen y controles de abuso de correo.",
+        "El reset válido invalida credenciales y sesiones alcanzadas por la política, y no elimina ni sustituye silenciosamente el MFA."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-rec03-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-rec03-official-2026-10-16.json",
+        "changes_evidence": "docs/audit/identity-action-rec03-changes-2026-10-16.json",
+        "delivered": "Generic public request queues an encrypted expiring intent without resolving accounts. Purpose-bound 256-bit reset proof, verified current mail, persistent quotas, origin limits, immutable expiry, global policy/history and atomic consumption. Shared credential refresh fixes lost attempts and cancelled-proof races. Recovery revokes all sessions/credentials including offline, preserves MFA and unrelated identities, records epoch-change time and sends an alert. Browser flow uses body-only secrets and an existing transaction. Final 28 gates: 494 Java, 271 MariaDB, 85 Chromium, 70 independent scenarios and 72 local official modules.",
+        "remaining": [],
+        "limitations": [
+          "SMTP transport is mocked; mailbox acceptance remains an operational task.",
+          "MFA recovery remains REC-04; broader recovery UX remains REC-05; phishing-resistant action step-up remains MFA-03.",
+          "Origin limits and HTTP contexts remain local. HA, retention, external alerting, BFF, SDK final, public staging and actual forge CI retain their roadmap tasks.",
+          "JWT local/cache revocation windows remain. Local official suite results preserve warnings, reviews and skips; no OpenID certification."
+        ]
+      }
+    },
+    {
+      "id": "REC-04",
+      "phase": "F3",
+      "title": "Recuperar factores sin rebajar su garantía",
+      "priority": "P1",
+      "effort": "L",
+      "status": "completed",
+      "depends_on": [
+        "REC-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/FactorRecoveryService.java",
+        "auth-server/src/main/java/es/construk/authserver/controller/FactorRecoveryController.java",
+        "auth-server/src/main/java/es/construk/authserver/controller/MfaController.java",
+        "auth-server/src/main/java/es/construk/authserver/service/EmailIdentityService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/IdentityFactorChanges.java",
+        "auth-server/src/main/java/es/construk/authserver/security/RecoveryCodeProofs.java",
+        "auth-server/db/schema.sql",
+        "portal-admin/src/app/pages/shared/factor-recovery.component.ts",
+        "portal-admin/src/app/pages/users/users-page.component.ts",
+        "auth-server/src/test/java/es/construk/authserver/FactorRecoveryTest.java",
+        "auth-server/e2e/tests/factor-recovery.spec.cjs"
+      ],
+      "deliverables": [
+        "Códigos de recuperación de un solo uso y reposición de factores auditada.",
+        "Procedimiento administrativo de recuperación con permisos y comprobaciones diferenciados."
+      ],
+      "acceptance": [
+        "Regenerar códigos invalida el lote anterior y no los expone de nuevo después del alta.",
+        "Un correo o un admin de otra aplicación no autorizan por sí solos a retirar un factor de una identidad compartida."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-rec04-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-rec04-official-2026-10-16.json",
+        "changes_evidence": "docs/audit/identity-action-rec04-changes-2026-10-16.json",
+        "delivered": "One-use expiring backup codes with bound HMAC, persistent attempts and recent human password/MFA proof. Atomic replacement of card/email factors with common revocation, notices and no factor removal. Dual distinct superadmins, fixed target/expiry/evidence and actor permission/epoch checks. Legacy edit/provision/card paths cannot bypass recovery; client-only email MFA has persistent evidence. Portal clears secrets and requires review. Final 28 gates: 525 Java, 297 MariaDB, 87 Chromium, 70 independent scenarios, 72 official local modules.",
+        "remaining": [],
+        "limitations": [
+          "Two identities do not establish two independent humans; operators need an external identity/evidence/delivery procedure.",
+          "SMTP acceptance is mocked. HA, observability, BFF/SDK, forge CI and public staging retain their tasks.",
+          "Passkeys and broader enrolment/action-specific phishing-resistant step-up remain MFA-01/02/03; recovery UX acceptance continues REC-05.",
+          "JWT local/cache windows remain; local official warnings/reviews/skips are preserved, not OpenID certification."
+        ]
+      }
+    },
+    {
+      "id": "REC-05",
+      "phase": "F3",
+      "title": "Cerrar UX y pruebas de recuperación",
+      "priority": "P1",
+      "effort": "M",
+      "status": "completed",
+      "depends_on": [
+        "REC-02",
+        "REC-03",
+        "REC-04"
+      ],
+      "components": [
+        "auth-server/src/main/resources/static/recover.html",
+        "auth-server/src/main/resources/static/assets/recover.js",
+        "auth-server/src/main/resources/static/assets/mfa.js",
+        "auth-server/src/main/resources/static/assets/auth.css",
+        "auth-server/src/main/java/es/construk/authserver/service/RecentIdentityAuthentication.java",
+        "auth-server/src/main/java/es/construk/authserver/exception/IdentityReauthenticationRequiredException.java",
+        "portal-admin/src/app/pages/shared/factor-recovery.component.ts",
+        "portal-admin/src/app/pages/users/user-self-page.component.ts",
+        "auth-server/e2e/tests/recovery-ux.spec.cjs",
+        "portal-admin/e2e/auth.spec.ts"
+      ],
+      "deliverables": [
+        "Pantallas, mensajes accesibles y contratos de error de recuperación.",
+        "Tests de expiración, doble uso, identidad/correo cambiados, bloqueo, concurrencia y fallo SMTP."
+      ],
+      "acceptance": [
+        "Un error no cambia contraseña, correo, factores, roles ni grants ajenos.",
+        "El flujo positivo funciona con contexto y marca configurables y sin secretos persistidos en JavaScript."
+      ],
+      "execution": {
+        "date": "2026-10-16",
+        "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
+        "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+        "official_evidence": "docs/audit/identity-action-rec05-official-2026-10-16.json",
+        "custom_context_evidence": "docs/audit/identity-action-rec05-custom-context-2026-10-16.json",
+        "changes_evidence": "docs/audit/identity-action-rec05-changes-2026-10-16.json",
+        "delivered": "Accessible recovery outcomes and focus, stable recent-authentication API error, no automatic mutation replay after lost response, clearing secrets and stale responses, renewed review after administrative attempts, expired/locked MFA UX, responsive layout and hidden-state corrections. Final 28 checks: 526 Java, 297 MariaDB, 95 standard Chromium plus 2 actual nested-context/custom-brand flows, 70 independent scenarios and 72 official local modules.",
+        "remaining": [],
+        "limitations": [
+          "SMTP, forge CI, staging/proxy, operations and HA retain separate acceptance.",
+          "Keyboard/focus checks and mobile screenshots do not establish full accessibility certification.",
+          "External verification and independent human operators remain organizational responsibilities.",
+          "Passkeys and phishing-resistant action-specific step-up continue MFA-01/02/03/04; JWT/cache windows remain."
+        ]
+      }
+    },
+    {
+      "id": "MFA-01",
+      "phase": "F4",
+      "title": "Seleccionar soporte WebAuthn y contrato de factores",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BAS-02",
+        "REC-02"
+      ],
+      "components": [
+        "auth-server/pom.xml",
+        "auth-server/src/main/java/es/construk/authserver/service/MfaService.java",
+        "auth-server/docs"
+      ],
+      "deliverables": [
+        "Evaluación de biblioteca mantenida, licencia, advisories y compatibilidad de plataformas.",
+        "Registro de proveedores de factor y reglas de user presence/user verification por operación."
+      ],
+      "acceptance": [
+        "La implementación valida el protocolo mediante una biblioteca especializada.",
+        "Se documentan RP ID, orígenes exactos, credenciales sincronizadas y recuperación."
+      ]
+    },
+    {
+      "id": "MFA-02",
+      "phase": "F4",
+      "title": "Enrolar y autenticar con passkeys",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "MFA-01",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/MfaController.java",
+        "auth-server/src/main/java/es/construk/authserver/jpa",
+        "auth-server/src/main/resources/static",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Registro de credenciales y challenges ligados a usuario, sesión y propósito.",
+        "Autenticación, listado y retirada de passkeys con controles de propietario."
+      ],
+      "acceptance": [
+        "Challenges expirados, repetidos, de otro usuario/origen/RP ID son rechazados sin mutación.",
+        "Se manejan correctamente signCount cero, credenciales sincronizadas y flags de backup; no se presume garantía hardware sin evidencia."
+      ]
+    },
+    {
+      "id": "MFA-03",
+      "phase": "F4",
+      "title": "Aplicar autenticación reciente a operaciones privilegiadas",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "MFA-02",
+        "REC-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/security",
+        "auth-server/src/main/java/es/construk/authserver/controller/AdminKeyController.java",
+        "auth-server/src/main/java/es/construk/authserver/controller/AdminRoleController.java",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Políticas de step-up para claves, privilegios, secretos y reposición de factores.",
+        "Evidencia ligada al sujeto, sesión, acción, nivel de garantía, versión de política y caducidad."
+      ],
+      "acceptance": [
+        "Un token antiguo o un amr suministrado por el navegador no satisfacen step-up.",
+        "auth_time/amr/acr describen evidencia real; se verifica el catálogo aplicable antes de emitir valores de método o garantía."
+      ]
+    },
+    {
+      "id": "MFA-04",
+      "phase": "F4",
+      "title": "Validar passkeys, recuperación y acciones privilegiadas",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "MFA-03",
+        "REC-05"
+      ],
+      "components": [
+        "auth-server/src/test",
+        "auth-server/e2e",
+        "portal-admin/e2e"
+      ],
+      "deliverables": [
+        "E2E con autenticadores virtuales y matriz de pruebas manuales para dispositivos reales.",
+        "Casos de pérdida de factor, concurrencia, user verification y caducidad de step-up."
+      ],
+      "acceptance": [
+        "Una verificación previa de otro usuario, cliente o sesión no eleva la operación.",
+        "Las pruebas virtuales y las pruebas con dispositivos físicos se registran separadamente."
+      ]
+    },
+    {
+      "id": "BFF-01",
+      "phase": "F5",
+      "title": "Diseñar la sesión RP y el cliente backend del portal",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BAS-02",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/config/SecurityConfig.java",
+        "auth-server/db/schema.sql",
+        "portal-admin/src/app/auth",
+        "auth-server/docs"
+      ],
+      "deliverables": [
+        "ADR de BFF con sesión RP separada de la sesión SSO del OP.",
+        "Cliente confidencial backend con Code+PKCE y secretos fuera del bundle; cookie y rutas definidas."
+      ],
+      "acceptance": [
+        "Issuer, redirects, scopes y audiencia siguen registrados de forma explícita.",
+        "No se reutiliza automáticamente la cookie SSO como autorización administrativa ni se crea un proxy de destino arbitrario."
+      ]
+    },
+    {
+      "id": "BFF-02",
+      "phase": "F5",
+      "title": "Implementar login, sesión y proxy del BFF",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "BFF-01"
+      ],
+      "components": [
+        "auth-server/pom.xml",
+        "auth-server/src/main/java/es/construk/authserver/config",
+        "auth-server/src/main/java/es/construk/authserver/controller",
+        "auth-server/src/main/java/es/construk/authserver/service"
+      ],
+      "deliverables": [
+        "Cliente OIDC backend con validación estándar de state, nonce, firma y claims.",
+        "Endpoints de sesión y proxy con allowlist de destinos, métodos y headers; serialización de refresh."
+      ],
+      "acceptance": [
+        "Access y refresh tokens permanecen en servidor; no aparecen en JSON de sesión, URLs propias, logs ni headers añadidos por JavaScript.",
+        "Cookie Secure/HttpOnly/SameSite acorde al flujo, CSRF y validación de origen protegen las operaciones que cambian estado."
+      ]
+    },
+    {
+      "id": "BFF-03",
+      "phase": "F5",
+      "title": "Adaptar el portal y retirar el manejo de bearer propio",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BFF-02",
+        "MFA-03"
+      ],
+      "components": [
+        "portal-admin/src/app/auth",
+        "portal-admin/src",
+        "portal-admin/e2e",
+        "portal-admin/scripts/check-contract.mjs"
+      ],
+      "deliverables": [
+        "Servicios y guards basados en sesión BFF, con permisos y UX existentes.",
+        "Retirada de almacenamiento, refresh e interceptores de bearer innecesarios en el portal administrativo."
+      ],
+      "acceptance": [
+        "Recarga y pestañas consultan la sesión backend y toleran fallos de storage o BroadcastChannel.",
+        "Se conservan branding, prefijos de despliegue, accesibilidad, móvil y administración por aplicación."
+      ]
+    },
+    {
+      "id": "BFF-04",
+      "phase": "F5",
+      "title": "Validar logout, callbacks y carreras del portal",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BFF-03",
+        "SES-05",
+        "MFA-04"
+      ],
+      "components": [
+        "auth-server/src/test",
+        "portal-admin/e2e",
+        "portal-admin/src/app/auth"
+      ],
+      "deliverables": [
+        "Recepción de Back-Channel Logout y binding sid → sesión BFF.",
+        "Pruebas de CSRF, callbacks manipulados, sesión fijada, refresh/logout simultáneos y fallo del OP."
+      ],
+      "acceptance": [
+        "Un callback o refresh tardío no restaura una sesión cerrada; la notificación duplicada es idempotente.",
+        "El RP-Initiated Logout conserva sus protecciones; un id_token_hint estándar no se registra ni se confunde con access token."
+      ]
+    },
+    {
+      "id": "SDK-01",
+      "phase": "F6",
+      "title": "Definir modos bearer y contratos de integración",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BAS-04",
+        "SES-03"
+      ],
+      "components": [
+        "auth-rs-lib/src/main",
+        "auth-rs-lib/README.md",
+        "auth-rs-lib/pom.xml"
+      ],
+      "deliverables": [
+        "Configuración validada de introspección o JWT local y audiencia esperada.",
+        "Separación explícita entre validar bearer, obtener políticas y comprobar propiedad del recurso."
+      ],
+      "acceptance": [
+        "Introspección puede validar ambos formatos; JWT local acepta exclusivamente su perfil configurado.",
+        "Se conserva el baseline Java/Spring declarado por la biblioteca y se documenta su matriz de compatibilidad."
+      ]
+    },
+    {
+      "id": "SDK-02",
+      "phase": "F6",
+      "title": "Implementar validación bearer segura",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "SDK-01"
+      ],
+      "components": [
+        "auth-rs-lib/src/main",
+        "auth-rs-lib/src/test"
+      ],
+      "deliverables": [
+        "Autoconfiguración para issuer, audiencia, firma/algoritmo, expiración y tipo at+jwt.",
+        "Introspección con credenciales, límites, timeouts, caché acotada y rechazo de redirects."
+      ],
+      "acceptance": [
+        "No se aceptan ID tokens, refresh tokens ni tokens de otra audiencia como bearer.",
+        "Una rotación JWKS válida funciona; entradas malformadas o errores de infraestructura no generan grants por defecto."
+      ]
+    },
+    {
+      "id": "SDK-03",
+      "phase": "F6",
+      "title": "Resolver authorities y cachés sin ampliar permisos",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "SDK-02"
+      ],
+      "components": [
+        "auth-rs-lib/src/main/java/es/construk/auth/rs/EndpointPolicyClient.java",
+        "auth-rs-lib/src/main/java/es/construk/auth/rs/DynamicAuthConfigurer.java",
+        "auth-rs-lib/src/test"
+      ],
+      "deliverables": [
+        "Mapeo de scopes y roles de aplicación con límites de audiencia.",
+        "Políticas de caché de permisos y estado de token independientes y observables."
+      ],
+      "acceptance": [
+        "Una política vacía o expirada no conserva un grant; las caídas respetan el contrato fail-closed.",
+        "El retraso máximo de revocación/cambio de roles se configura y se comprueba sin reactivar permisos GLOBAL ajenos."
+      ]
+    },
+    {
+      "id": "SDK-04",
+      "phase": "F6",
+      "title": "Publicar ejemplos y pruebas de consumo independientes",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "SDK-03",
+        "OID-02"
+      ],
+      "components": [
+        "auth-rs-lib/README.md",
+        "auth-rs-lib/src/test",
+        "auth-server/docs"
+      ],
+      "deliverables": [
+        "API de ejemplo con JWT local y API con introspección, consumidas fuera del proceso OP.",
+        "Guía de integración y contrato versionado entre servidor, biblioteca y clientes."
+      ],
+      "acceptance": [
+        "Los ejemplos prueban revocación, audiencias, scopes, roles, políticas y fallos de red con credenciales de fixture.",
+        "No se presenta un Resource Server alojado dentro del propio auth-server como única prueba independiente."
+      ]
+    },
+    {
+      "id": "OPS-01",
+      "phase": "F7",
+      "title": "Preparar despliegue reproducible de staging",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BAS-03",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/scripts",
+        "auth-server/docs/OPERATIONS.md",
+        "portal-admin/scripts",
+        "portal-admin/README.md"
+      ],
+      "deliverables": [
+        "Empaquetado de servidor, portal y configuración con hashes y procedencia.",
+        "Infraestructura de referencia para issuer público, HTTPS, DB y proxy confiable."
+      ],
+      "acceptance": [
+        "La configuración se valida al inicio y las credenciales están fuera de Git y bundle.",
+        "No se restaura ni publica automáticamente una configuración de CI o infraestructura antigua sin adaptarla al entorno elegido."
+      ]
+    },
+    {
+      "id": "OPS-02",
+      "phase": "F7",
+      "title": "Añadir métricas, alertas y auditoría operativa",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OPS-01"
+      ],
+      "components": [
+        "auth-server/pom.xml",
+        "auth-server/src/main",
+        "auth-server/docs/OPERATIONS.md"
+      ],
+      "deliverables": [
+        "Readiness/liveness y métricas de login, tokens, MFA, refresh reuse, outbox y dependencias.",
+        "Auditoría con permisos de escritura acotados, exportación y correlación sin credenciales."
+      ],
+      "acceptance": [
+        "Las alertas se disparan mediante fallos simulados y no exponen payloads sensibles.",
+        "Los endpoints de operación están restringidos y su cardinalidad no crece por usuario/token arbitrario."
+      ]
+    },
+    {
+      "id": "OPS-03",
+      "phase": "F7",
+      "title": "Rotar claves, secretos y material de cifrado",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OPS-01"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/security/KeyEncryptionService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/AdminKeyService.java",
+        "auth-server/db/schema.sql",
+        "auth-server/docs/OPERATIONS.md"
+      ],
+      "deliverables": [
+        "Versionado de clave de cifrado, recifrado controlado y adaptador de gestor de secretos.",
+        "Rotación de firma, publicación solapada JWKS y retirada con evidencia de tokens pendientes."
+      ],
+      "acceptance": [
+        "Rotar o recuperar una clave no deja ilegibles registros vigentes ni retira prematuramente una clave pública necesaria.",
+        "Se prueban fallos parciales, acceso denegado y restauración; no se afirma inmutabilidad de auditoría sin un anclaje externo real."
+      ]
+    },
+    {
+      "id": "OPS-04",
+      "phase": "F7",
+      "title": "Implementar limpieza y retención seguras",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OPS-03",
+        "SES-02"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/jpa",
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/docs/OPERATIONS.md"
+      ],
+      "deliverables": [
+        "Trabajos por lotes e índices de expiración para códigos, retos, sesiones, tokens y outbox.",
+        "Retención de auditoría, tombstones y evidencia de reutilización según propósito."
+      ],
+      "acceptance": [
+        "Nunca se elimina la raíz/estado de una familia mientras deba coordinar una renovación o detectar reuse.",
+        "La limpieza concurrente con refresh/revocación es segura y tiene métricas, límites y reintento idempotente."
+      ]
+    },
+    {
+      "id": "OPS-05",
+      "phase": "F7",
+      "title": "Validar entorno, carga, contingencias y restauración",
+      "priority": "P1",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OPS-01",
+        "REC-05",
+        "BFF-04",
+        "SDK-04"
+      ],
+      "components": [
+        "auth-server/docs/OPERATIONS.md",
+        "auth-server/scripts",
+        "portal-admin/e2e"
+      ],
+      "deliverables": [
+        "Pruebas de HTTPS, proxy, cookies, DB TLS, SMTP de prueba y límites de recursos.",
+        "Carga Argon2/DB, fallos de red, backups y restauración con claves y configuración."
+      ],
+      "acceptance": [
+        "Se miden p95/p99 y capacidad bajo un perfil de carga acordado; se registran objetivos y resultados de recuperación.",
+        "El SMTP real usa un buzón autorizado; restaurar datos no resucita sesiones revocadas ni pierde su garantía de revocación definida."
+      ]
+    },
+    {
+      "id": "OPS-06",
+      "phase": "F7",
+      "title": "Cerrar aceptación y actualizar documentación viva",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OPS-02",
+        "OPS-03",
+        "OPS-04",
+        "OPS-05",
+        "OID-04"
+      ],
+      "components": [
+        "auth-server/docs",
+        "auth-server/docs/security",
+        "auth-rs-lib/README.md",
+        "portal-admin/docs"
+      ],
+      "deliverables": [
+        "Triage SAST con decisión/evidencia, aplicabilidad ASVS y riesgos residuales.",
+        "Runbooks y dossier de versión con límites, propietario, resultados y procedimiento de despliegue."
+      ],
+      "acceptance": [
+        "Se distinguen auditorías históricas y backlog actual; no reaparecen como activos los problemas Nx/npm ya resueltos.",
+        "Una entrega no se considera aceptada por el mero porcentaje de cobertura o por escáneres sin resultados."
+      ]
+    },
+    {
+      "id": "CLU-01",
+      "phase": "F8",
+      "title": "Compartir sesiones y límites con aislamiento",
+      "priority": "P2",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OPS-01",
+        "SES-02",
+        "BFF-02"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/config",
+        "auth-server/src/main/java/es/construk/authserver/web",
+        "auth-server/docs/OPERATIONS.md"
+      ],
+      "deliverables": [
+        "Repositorio compartido para sesiones OP/BFF y límites por cuenta/cliente/origen.",
+        "Configuración de red, TLS, permisos, expiración y versión de serialización."
+      ],
+      "acceptance": [
+        "La afinidad de sesión no es condición de corrección del perfil con varias instancias.",
+        "La caída de la infraestructura compartida se gestiona sin fallback local que amplíe permisos."
+      ]
+    },
+    {
+      "id": "CLU-02",
+      "phase": "F8",
+      "title": "Hacer atómicos los pasos de autorización entre nodos",
+      "priority": "P2",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "CLU-01",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/web/PreAuthContext.java",
+        "auth-server/src/main/java/es/construk/authserver/controller",
+        "auth-server/src/main/java/es/construk/authserver/service"
+      ],
+      "deliverables": [
+        "Versionado/CAS o transacciones persistidas para continuación, MFA, consentimiento y step-up.",
+        "Leases/idempotencia de consumidores outbox y un orden de locks documentado."
+      ],
+      "acceptance": [
+        "Dos nodos solo pueden consumir una vez un código, reto o continuación.",
+        "Los synchronized de una JVM no se usan como garantía de exclusión distribuida; se prueban timeouts, conflictos y relojes."
+      ]
+    },
+    {
+      "id": "CLU-03",
+      "phase": "F8",
+      "title": "Ejecutar pruebas de dos nodos y pérdida de instancia",
+      "priority": "P2",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "CLU-02",
+        "MFA-04",
+        "BFF-04",
+        "OPS-05"
+      ],
+      "components": [
+        "auth-server/scripts",
+        "auth-server/src/test",
+        "portal-admin/e2e",
+        "auth-server/docs/OPERATIONS.md"
+      ],
+      "deliverables": [
+        "Topología reproducible con dos instancias, proxy, DB y repositorio compartidos.",
+        "Carreras, pérdida de nodo, particiones, caché caída, rotación de claves y despliegue controlado."
+      ],
+      "acceptance": [
+        "No hay doble emisión, resurrección de sesión ni bypass de límites al alternar nodos.",
+        "Los objetivos de disponibilidad/recuperación y la latencia de revocación se cumplen o quedan como aceptación fallida explícita."
+      ]
+    },
+    {
+      "id": "EXT-01",
+      "phase": "F9",
+      "title": "Añadir client_credentials para identidades de servicio",
+      "priority": "P2",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "SDK-02"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/jpa",
+        "auth-server/src/main/java/es/construk/authserver/service/TokenService.java",
+        "auth-server/src/main/java/es/construk/authserver/controller/AdminClientController.java"
+      ],
+      "deliverables": [
+        "Principal de cliente distinto del usuario y modelo de grants compatible.",
+        "Permisos, audiencias y scopes de máquina administrables por ámbito."
+      ],
+      "acceptance": [
+        "No se crea un usuario ficticio, no se emite ID token y no se heredan roles personales del administrador que creó el cliente.",
+        "El grant solo se habilita para clientes y recursos expresamente autorizados."
+      ]
+    },
+    {
+      "id": "EXT-02",
+      "phase": "F9",
+      "title": "Autenticar clientes con private_key_jwt",
+      "priority": "P2",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "OPS-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/util/ClientAuthUtils.java",
+        "auth-server/src/main/java/es/construk/authserver/jpa/entity/Client.java",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Claves públicas registradas y verificación de assertions con biblioteca JOSE.",
+        "Caducidad corta, audiencia exacta y jti de un solo uso por cliente."
+      ],
+      "acceptance": [
+        "Se rechazan assertions repetidas, de otro endpoint/cliente, algoritmo o clave.",
+        "El método se fija por cliente sin downgrade silencioso y sin consultar URLs de claves suministradas libremente en el JWT."
+      ]
+    },
+    {
+      "id": "EXT-03",
+      "phase": "F9",
+      "title": "Incorporar Pushed Authorization Requests",
+      "priority": "P2",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "EXT-02",
+        "OID-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/AuthController.java",
+        "auth-server/src/main/java/es/construk/authserver/service/DiscoveryService.java",
+        "auth-server/db/schema.sql"
+      ],
+      "deliverables": [
+        "Endpoint PAR y request_uri opaco emitido por el servidor, con TTL y binding al cliente.",
+        "Integración con autorización, PKCE y el catálogo de capacidades."
+      ],
+      "acceptance": [
+        "No se fusionan parámetros de forma que amplíen permisos ni se permiten URIs remotas arbitrarias.",
+        "El endpoint, errores y metadata cumplen el perfil RFC 9126 seleccionado y tienen pruebas independientes."
+      ]
+    },
+    {
+      "id": "EXT-04",
+      "phase": "F9",
+      "title": "Ofrecer subjects pairwise por sector",
+      "priority": "P2",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "SES-05"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/IdentityClaims.java",
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/db/schema.sql",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Política de subject y sector registrada, con mapeo estable y gestión de secretos.",
+        "Consistencia de sub/sid en ID token, UserInfo, refresh, logout y APIs propias."
+      ],
+      "acceptance": [
+        "No se correlacionan clientes de sectores distintos mediante aliases de identidad interna.",
+        "Las APIs dejan de asumir que sub equivale al ID interno; se prueba estabilidad, aislamiento y ciclo de vida del mapeo."
+      ]
+    },
+    {
+      "id": "EXT-05",
+      "phase": "F9",
+      "title": "Formalizar Resource Indicators para consumidores externos",
+      "priority": "P2",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "SDK-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/AuthorizationService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/TokenService.java",
+        "auth-server/docs/OIDC_CONFIGURATION.md"
+      ],
+      "deliverables": [
+        "Audiencias e indicadores de recurso con sintaxis y semántica de un perfil RFC 8707 definido.",
+        "Selección explícita de recurso y restricciones coherentes en refresh."
+      ],
+      "acceptance": [
+        "No se confunden IDs internos con soporte completo de un estándar.",
+        "El perfil de uno o varios recursos solo se anuncia tras probar registro, autorización, canje, errores y límites de audiencia."
+      ]
+    },
+    {
+      "id": "EXT-06",
+      "phase": "F9",
+      "title": "Negociar algoritmo y claims adicionales por cliente",
+      "priority": "P2",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "OPS-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service/DiscoveryService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/AdminKeyService.java",
+        "auth-server/src/main/java/es/construk/authserver/jpa/entity/Client.java"
+      ],
+      "deliverables": [
+        "Registro validado de algoritmo y catálogo de claims solicitables.",
+        "Disponibilidad de claves por algoritmo y política explícita de consentimiento y minimización."
+      ],
+      "acceptance": [
+        "No se sustituye un algoritmo solicitado por otro sin acuerdo ni se habilitan algoritmos inseguros.",
+        "Una petición de claims no permite reemplazar identidad, audiencia, tiempos, scopes o evidencia de autenticación."
+      ]
+    },
+    {
+      "id": "EXT-07",
+      "phase": "F9",
+      "title": "Evaluar e implementar DPoP para un consumidor definido",
+      "priority": "P3",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "OID-03",
+        "SDK-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-rs-lib/src/main",
+        "auth-server/docs"
+      ],
+      "deliverables": [
+        "Caso de amenaza documentado, binding de token a clave y validación del proof en ambos extremos.",
+        "Gestión de nonces/replay y contrato de renovación para el perfil elegido."
+      ],
+      "acceptance": [
+        "Se rechazan proofs de otro método, URL, token o clave y se comprueba replay entre nodos si se usa HA.",
+        "Un consumidor sin soporte no recibe tokens DPoP como si fueran bearer; la metadata declara su capacidad real."
+      ]
+    },
+    {
+      "id": "EXT-08",
+      "phase": "F9",
+      "title": "Federar autenticación con proveedores empresariales",
+      "priority": "P3",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "REC-05",
+        "MFA-03",
+        "OID-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/src/main/java/es/construk/authserver/jpa",
+        "portal-admin/src"
+      ],
+      "deliverables": [
+        "Adaptador OIDC externo y reglas explícitas de vinculación/desvinculación.",
+        "SAML se incorpora únicamente cuando un proveedor concreto lo requiera."
+      ],
+      "acceptance": [
+        "Un correo coincidente no vincula cuentas por sí solo y los providers/orígenes son de confianza registrados.",
+        "Se documenta qué garantías remotas se aceptan y cuándo sigue siendo obligatorio el step-up local."
+      ]
+    },
+    {
+      "id": "EXT-09",
+      "phase": "F9",
+      "title": "Provisionar usuarios y grupos mediante SCIM",
+      "priority": "P3",
+      "effort": "L",
+      "status": "planned",
+      "depends_on": [
+        "EXT-01",
+        "REC-02",
+        "SES-03"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/controller/ProvisioningController.java",
+        "auth-server/src/main/java/es/construk/authserver/service",
+        "auth-server/db/schema.sql"
+      ],
+      "deliverables": [
+        "Perfil SCIM y contrato de mapeo para un directorio consumidor identificado.",
+        "Límites de provisión, bajas, grupos, concurrencia e idempotencia."
+      ],
+      "acceptance": [
+        "Dar de baja en una aplicación u organización no elimina una identidad global compartida ni otras membresías.",
+        "Si el producto necesita tenants, se define ese modelo antes de SCIM; una aplicación no se considera automáticamente un tenant."
+      ]
+    }
+  ],
+  "execution": {
+    "date": "2026-10-16",
+    "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
+    "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+    "summary": {
+      "completed": 17,
+      "in_progress": 1,
+      "planned": 31
+    },
+    "next_task": "BAS-03",
+    "next_implementation_task": "MFA-01",
+    "G1": "open"
+  },
+  "execution_history": [
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-results-2026-10-15.json",
+      "summary": {
+        "completed": 3,
+        "in_progress": 5,
+        "planned": 41
+      },
+      "next_task": "SES-02",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-ses02-results-2026-10-15.json",
+      "summary": {
+        "completed": 4,
+        "in_progress": 5,
+        "planned": 40
+      },
+      "next_task": "BAS-04",
+      "next_implementation_task": "SES-03",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-bas04-results-2026-10-15.json",
+      "summary": {
+        "completed": 5,
+        "in_progress": 4,
+        "planned": 40
+      },
+      "next_task": "SES-03",
+      "next_implementation_task": "SES-03",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-ses03-results-2026-10-15.json",
+      "summary": {
+        "completed": 6,
+        "in_progress": 3,
+        "planned": 40
+      },
+      "next_task": "SES-04",
+      "next_implementation_task": "SES-04",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-ses04-results-2026-10-15.json",
+      "summary": {
+        "completed": 7,
+        "in_progress": 2,
+        "planned": 40
+      },
+      "next_task": "SES-06",
+      "next_implementation_task": "SES-06",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-ses06-results-2026-10-15.json",
+      "summary": {
+        "completed": 8,
+        "in_progress": 1,
+        "planned": 40
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "OID-01",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-oid01-results-2026-10-15.json",
+      "summary": {
+        "completed": 9,
+        "in_progress": 1,
+        "planned": 39
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "OID-02",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-15",
+      "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+      "evidence": "docs/audit/identity-action-oid02-results-2026-10-15.json",
+      "summary": {
+        "completed": 10,
+        "in_progress": 1,
+        "planned": 38
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "OID-03",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-oid03-results-2026-10-16.json",
+      "summary": {
+        "completed": 11,
+        "in_progress": 1,
+        "planned": 37
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "SES-05",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-ses05-results-2026-10-16.json",
+      "summary": {
+        "completed": 12,
+        "in_progress": 1,
+        "planned": 36
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "REC-01",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-rec01-results-2026-10-16.json",
+      "summary": {
+        "completed": 13,
+        "in_progress": 1,
+        "planned": 35
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "REC-02",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-rec02-results-2026-10-16.json",
+      "summary": {
+        "completed": 14,
+        "in_progress": 1,
+        "planned": 34
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "REC-03",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-rec03-results-2026-10-16.json",
+      "summary": {
+        "completed": 15,
+        "in_progress": 1,
+        "planned": 33
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "REC-04",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-rec04-results-2026-10-16.json",
+      "summary": {
+        "completed": 16,
+        "in_progress": 1,
+        "planned": 32
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "REC-05",
+      "G1": "open"
+    }
+  ]
+}

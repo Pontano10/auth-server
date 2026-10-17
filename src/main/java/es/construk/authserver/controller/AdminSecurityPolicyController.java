@@ -1,0 +1,52 @@
+package es.construk.authserver.controller;
+
+import es.construk.authserver.data.request.GlobalSecurityPolicyUpdateRequest;
+import es.construk.authserver.data.request.SecurityPolicyConfigRequest;
+import es.construk.authserver.data.response.AppSecurityPolicyViewResponse;
+import es.construk.authserver.data.response.GlobalSecurityPolicyResponse;
+import es.construk.authserver.service.AdminSecurityPolicyService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/admin")
+@RequiredArgsConstructor
+@PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
+public class AdminSecurityPolicyController {
+    private final AdminSecurityPolicyService adminSecurityPolicyService;
+
+    @GetMapping("/superadmin/security-policy")
+    public GlobalSecurityPolicyResponse getGlobalPolicy() {
+        return adminSecurityPolicyService.getGlobalPolicy();
+    }
+
+    @PutMapping("/superadmin/security-policy")
+    public GlobalSecurityPolicyResponse updateGlobalPolicy(@Valid @RequestBody GlobalSecurityPolicyUpdateRequest request) {
+        return adminSecurityPolicyService.updateGlobalPolicy(request);
+    }
+
+    @GetMapping("/superadmin/apps/{appCode}/security-policy")
+    public AppSecurityPolicyViewResponse getAppPolicy(@PathVariable String appCode) {
+        return adminSecurityPolicyService.getAppPolicy(appCode);
+    }
+
+    @PutMapping("/superadmin/apps/{appCode}/security-policy")
+    public AppSecurityPolicyViewResponse upsertAppOverride(@PathVariable String appCode,
+                                                           @Valid @RequestBody SecurityPolicyConfigRequest request) {
+        return adminSecurityPolicyService.upsertAppOverride(appCode, request);
+    }
+
+    @DeleteMapping("/superadmin/apps/{appCode}/security-policy")
+    public void deleteAppOverride(@PathVariable String appCode) {
+        adminSecurityPolicyService.deleteAppOverride(appCode);
+    }
+}
+

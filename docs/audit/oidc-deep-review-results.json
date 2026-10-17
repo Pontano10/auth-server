@@ -1,0 +1,311 @@
+{
+  "generated_at_utc": "2026-10-08T15:01:47.737699+00:00",
+  "scope": [
+    "C:\\Dev\\Proyectos\\Release\\auth-server",
+    "C:\\Dev\\Proyectos\\Release\\auth-rs-lib",
+    "C:\\Dev\\Proyectos\\Release\\portal-admin"
+  ],
+  "review_profile": "OIDC Authorization Code, PKCE S256, static clients, query response mode",
+  "production_implementation_changed": false,
+  "findings": [
+    {
+      "id": "R1",
+      "priority": "P1",
+      "kind": "security",
+      "title": "Form client_id overrides validated saved client for password accounting"
+    },
+    {
+      "id": "R2",
+      "priority": "P2",
+      "kind": "exception_handling",
+      "title": "Unknown client causes uncaught exceptions in login filter/failure handler"
+    },
+    {
+      "id": "R3",
+      "priority": "P2",
+      "kind": "oauth_conformance",
+      "title": "Empty token endpoint parameters are not treated as omitted"
+    },
+    {
+      "id": "R4",
+      "priority": "P2",
+      "kind": "oauth_conformance",
+      "title": "Authorization scope parser accepts tabs and newlines"
+    },
+    {
+      "id": "R5",
+      "priority": "P2",
+      "kind": "fault_tolerance",
+      "title": "Simulated BroadcastChannel failures interrupt bootstrap/logout",
+      "fault_injected": true
+    },
+    {
+      "id": "R6",
+      "priority": "P2",
+      "kind": "maintenance",
+      "title": "Security runner still targets e3-front and old Nx/Rspack commands",
+      "evidence": "source_inspection"
+    }
+  ],
+  "current_validation": {
+    "server_verify": {
+      "tests": 247,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 36
+    },
+    "library_test": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 4,
+      "report_directory": "C:\\Dev\\Proyectos\\Release\\auth-rs-lib\\target\\surefire-reports"
+    },
+    "portal_baseline": {
+      "tests": 29,
+      "passed": 29,
+      "files": 11,
+      "exit_code": 0
+    },
+    "server_diagnostics": {
+      "tests": 14,
+      "failures": 7,
+      "errors": 2,
+      "skipped": 0,
+      "suites": 1,
+      "cases": [
+        {
+          "case": "deepEmptyIntrospectionTokenIsInactiveControl",
+          "finding": null,
+          "result": "passed",
+          "message": null
+        },
+        {
+          "case": "deepValidLoginWithRealServletPathIsControlled",
+          "finding": null,
+          "result": "passed",
+          "message": null
+        },
+        {
+          "case": "deepUnknownClientAndUnknownUserDoNotEscapeTheFailureHandler",
+          "finding": "R2",
+          "result": "exception",
+          "message": "Cliente no encontrado: missing-audit-client"
+        },
+        {
+          "case": "deepEmptyRefreshTokenIsEquivalentToOmittedRefreshToken",
+          "finding": "R3",
+          "result": "failed_assertion",
+          "message": "JSON path \"$.error\" expected:<invalid_request> but was:<invalid_grant>"
+        },
+        {
+          "case": "deepEmptyRedirectUriIsEquivalentToOmittedRedirectUri",
+          "finding": "R3",
+          "result": "failed_assertion",
+          "message": "JSON path \"$.error\" expected:<invalid_request> but was:<invalid_grant>"
+        },
+        {
+          "case": "deepEmptyCodeIsEquivalentToOmittedCode",
+          "finding": "R3",
+          "result": "failed_assertion",
+          "message": "JSON path \"$.error\" expected:<invalid_request> but was:<invalid_grant>"
+        },
+        {
+          "case": "deepEmptyOptionalRefreshScopeIsEquivalentToOmittedScope",
+          "finding": "R3",
+          "result": "failed_assertion",
+          "message": "Status expected:<200> but was:<400>"
+        },
+        {
+          "case": "deepScopeUsesOnlyAsciiSpaceAsSeparator(String)[1]",
+          "finding": "R4",
+          "result": "failed_assertion",
+          "message": "Response header 'Location'\nExpected: a string containing \"error=invalid_scope\"\n     but: was \"https://client.test/cb?code=[fixture-redacted]&state=deep-review-state\""
+        },
+        {
+          "case": "deepScopeUsesOnlyAsciiSpaceAsSeparator(String)[2]",
+          "finding": "R4",
+          "result": "failed_assertion",
+          "message": "Response header 'Location'\nExpected: a string containing \"error=invalid_scope\"\n     but: was \"https://client.test/cb?code=[fixture-redacted]&state=deep-review-state\""
+        },
+        {
+          "case": "deepMissingCodeIsInvalidRequestControl",
+          "finding": null,
+          "result": "passed",
+          "message": null
+        },
+        {
+          "case": "deepEmptyRevocationTokenIsAnUnknownTokenControl",
+          "finding": null,
+          "result": "passed",
+          "message": null
+        },
+        {
+          "case": "deepValidAsciiSpaceScopeControl",
+          "finding": null,
+          "result": "passed",
+          "message": null
+        },
+        {
+          "case": "deepLoginCannotOverrideTheValidatedSavedClient",
+          "finding": "R1",
+          "result": "failed_assertion",
+          "message": "Attempt must belong to the validated authorization target; target=0, supplied=1 ==> expected: <1> but was: <0>"
+        },
+        {
+          "case": "deepUnknownClientAndExistingUserDoNotEscapeTheLoginFilter",
+          "finding": "R2",
+          "result": "exception",
+          "message": "Cliente no encontrado: missing-audit-client"
+        }
+      ],
+      "exit_code": 1
+    },
+    "portal_diagnostics": {
+      "tests": 3,
+      "passed": 1,
+      "failed": 2,
+      "exit_code": 1,
+      "fault_injected": true,
+      "cases": [
+        {
+          "case": "BroadcastChannel absent",
+          "result": "passed"
+        },
+        {
+          "case": "BroadcastChannel constructor throws SecurityError",
+          "result": "failed_assertion",
+          "finding": "R5"
+        },
+        {
+          "case": "postMessage throws InvalidStateError before logout",
+          "result": "failed_assertion",
+          "finding": "R5"
+        }
+      ]
+    },
+    "isolated_tomcat_http": {
+      "isolated_h2": true,
+      "cases": [
+        {
+          "case": "unknown_client_existing_user",
+          "status": 302,
+          "location": "http://127.0.0.1:51047/auth-server/login.html"
+        },
+        {
+          "case": "unknown_client_unknown_user",
+          "status": 302,
+          "location": "http://127.0.0.1:51047/auth-server/login.html"
+        }
+      ],
+      "unhandled_exceptions_logged": 2
+    },
+    "spotbugs": {
+      "reported_findings": 272,
+      "priority_1": 0,
+      "priority_2": 89,
+      "priority_3": 183,
+      "gate_exit_code": 0,
+      "gate_scope": "Only priority 1 and analyzer incompleteness fail the gate; other findings not individually cleared"
+    },
+    "source_comparison": {
+      "prior_files_compared": 315,
+      "changed_files": []
+    },
+    "artifact_checks": {
+      "git_diff_check": "passed",
+      "json_parse": "passed",
+      "diagnostic_and_report_format": "passed",
+      "temporary_portal_probe_removed": true
+    }
+  },
+  "reproducibility": {
+    "logs": [
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-baseline.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-library-baseline.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-portal-baseline.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-probes-final.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-portal-probes.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-http\\server.log",
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\oidc-deep-review-spotbugs.log"
+    ],
+    "source_sha256": [
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\RequestCacheUtils.java",
+        "sha256": "310480d80d60b72ba50c216547b43e21a6e4a1c756580ea2ed14998bd0387b2d"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\LoginLockCheckFilter.java",
+        "sha256": "dee6be351127bfa9aef79510db69af786d8a1739b6d8a822cc63e534f8fd5ae4"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\web\\AuthHandlers.java",
+        "sha256": "0b33f8a0a0870fbbc43f559625be2437ee66de94ec2336612331642fc34c51da"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\SecurityPolicyService.java",
+        "sha256": "f04bf0025ac3018b0c27770aafd647e6bc3ee061a48cb439eca7185b8d0d7ea0"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\AuthController.java",
+        "sha256": "3bdf2fc0801d8fe52d300f666cfba40501471d30302fd85844f7a23bf2829393"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\AuthorizationService.java",
+        "sha256": "e1f74685eb22d0fd3d65f1d58ddd558080aa85bbda6378b52c0811dfdd07e554"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\TokenService.java",
+        "sha256": "573d3377a045de92613e15c81e11b70348ab3f00194afeeb1b79ef4c9f5a6570"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\TokenPolicy.java",
+        "sha256": "65a9540043a97092a4f2b2ed149a6adf29c957d7877372631aa9347e47e00ab7"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\scripts\\verify_security.ps1",
+        "sha256": "bb187d86e2b6165f67c95c016db5dec6e466a1510eb2187a00c8bf2309e48c2b"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\docs\\audit\\OidcDeepReviewProbe.java",
+        "sha256": "200d46c5f0858fd0fc3f8a6a6d969c641550c4ebbcce73af03523920ac2f7dbb"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\docs\\audit\\PortalAuthDeepReviewProbe.spec.ts",
+        "sha256": "97b62b9affb9cccfd928226d96573ba3d84631543c379cac5eaf5608fe07b5a0"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\auth-server\\docs\\audit\\OidcLoginHttpProbe.cjs",
+        "sha256": "95e4f8bfcbb4581ee6c05ba3be8c73de817cba48f08674d73b5eacf7afe9c2f9"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\src\\app\\auth\\auth.service.ts",
+        "sha256": "328c2bd81a5e1a3d5448c19b75c3733300b21736c18d125d72fe614a95909f32"
+      },
+      {
+        "path": "C:\\Dev\\Proyectos\\Release\\portal-admin\\src\\app\\auth\\oidc-session.ts",
+        "sha256": "ccc9933eadcf439dc664791a5fd4396cc7ec7f8e385599e3ac6c1087876b2029"
+      }
+    ],
+    "commands": [
+      "./mvnw.cmd -B -ntp -Dtest.reports.directory=target/oidc-deep-review-baseline verify",
+      "Compile docs/audit/OidcDeepReviewProbe.java with javac against target/test-classes, target/classes and target/e2e-classpath.txt; then run ./mvnw.cmd -B -ntp -Dtest=OidcDeepReviewProbe#deep* -Dtest.reports.directory=target/oidc-deep-review-probes-final surefire:test",
+      "In auth-rs-lib: ../auth-server/mvnw.cmd -B -ntp -Djacoco.skip=true -Dtest.reports.directory=target/oidc-deep-review-baseline test",
+      "In portal-admin with pinned Node 24.21.0: node node_modules/@angular/cli/bin/ng.js test --watch=false",
+      "Temporarily copy docs/audit/PortalAuthDeepReviewProbe.spec.ts to portal-admin/src/app/auth/auth.deep-review.spec.ts, run ng test --watch=false --include=src/app/auth/auth.deep-review.spec.ts, then remove that diagnostic copy",
+      "node docs/audit/OidcLoginHttpProbe.cjs (requires a fresh .tmp/oidc-deep-review-http directory; isolated H2 fixture)",
+      "./mvnw.cmd -B -ntp -Psecurity-audit spotbugs:spotbugs; python scripts/check_static_analysis.py target/spotbugsXml.xml"
+    ]
+  },
+  "limitations": [
+    "No official OpenID conformance/certification suite",
+    "No independent external RP, production TLS/proxy or multi-node test in this execution",
+    "Previous MariaDB and complete Chromium suites were not rerun",
+    "Fault-injected portal failures do not establish failures in a normal browser",
+    "Diagnostic count represents failing cases, not independent protocol requirements or distinct defects",
+    "Empty revocation/introspection inputs were reclassified as controls after RFC review; final server diagnostic results supersede exploratory assertions",
+    "No production-code corrections in this review"
+  ]
+}

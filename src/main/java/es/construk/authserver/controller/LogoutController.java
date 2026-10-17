@@ -1,0 +1,137 @@
+package es.construk.authserver.controller;
+
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.util.OAuthUris;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.HtmlUtils;
+
+@Controller
+@RequiredArgsConstructor
+public class LogoutController {
+
+  private final ClientRepository clientRepository;
+  private final es.construk.authserver.service.AuthorizationRevocationService revocations;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  private es.construk.authserver.service.JwtService jwtService;
+
+  public ResponseEntity<String> confirmation(
+      String clientId, String redirectUri, String state, HttpServletRequest request) {
+    return confirmation(clientId, redirectUri, state, null, request);
+  }
+
+  public ResponseEntity<Void> logout(
+      String clientId,
+      String redirectUri,
+      String state,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    return logout(clientId, redirectUri, state, null, request, response);
+  }
+
+  @GetMapping("/logout")
+  public ResponseEntity<String> confirmation(
+      @RequestParam(value = "client_id", required = false) String clientId,
+      @RequestParam(value = "post_logout_redirect_uri", required = false) String redirectUri,
+      @RequestParam(required = false) String state,
+      @RequestParam(value = "id_token_hint", required = false) String hint,
+      HttpServletRequest request) {
+    clientId = resolveClient(clientId, hint);
+    if ((redirectUri != null && !isAllowed(clientId, redirectUri))
+        || (state != null && state.length() > 128)) return ResponseEntity.badRequest().build();
+    var csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+    String html =
+        "<!doctype html><html lang=\"es\"><meta charset=\"UTF-8\"><title>Cerrar"
+            + " sesión</title><h1>Cerrar sesión</h1><p>Se cerrará la sesión en este servidor de"
+            + " autenticación.</p><form method=\"post\" action=\""
+            + escape(request.getContextPath() + "/logout")
+            + "\">"
+            + hidden("client_id", clientId)
+            + hidden("id_token_hint", hint)
+            + hidden("post_logout_redirect_uri", redirectUri)
+            + hidden("state", state == null ? "" : state)
+            + hidden(csrf.getParameterName(), csrf.getToken())
+            + "<button type=\"submit\">Cerrar sesión</button></form></html>";
+    return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(html);
+  }
+
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(
+      @RequestParam(value = "client_id", required = false) String clientId,
+      @RequestParam(value = "post_logout_redirect_uri", required = false) String redirectUri,
+      @RequestParam(required = false) String state,
+      @RequestParam(value = "id_token_hint", required = false) String hint,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    clientId = resolveClient(clientId, hint);
+    if ((redirectUri != null && !isAllowed(clientId, redirectUri))
+        || (state != null && state.length() > 128)) {
+      return ResponseEntity.badRequest().build();
+    }
+    var browser = request.getSession(false);
+    if (browser != null) {
+      synchronized (browser) {
+        boolean valid = true;
+        try {
+          browser.getCreationTime();
+        } catch (IllegalStateException ex) {
+          valid = false;
+        }
+        if (valid) {
+          revocations.logout(browser);
+          new SecurityContextLogoutHandler().logout(request, response, null);
+        }
+      }
+    } else new SecurityContextLogoutHandler().logout(request, response, null);
+    if (redirectUri == null) return ResponseEntity.noContent().build();
+    URI target =
+        state == null || state.isEmpty()
+            ? URI.create(redirectUri)
+            : OAuthUris.response(redirectUri, "state", state, null);
+    return ResponseEntity.status(302).location(target).build();
+  }
+
+  private String resolveClient(String clientId, String hint) {
+    if (hint == null || hint.isBlank()) return clientId;
+    var authentication =
+        org.springframework.security.core.context.SecurityContextHolder.getContext()
+            .getAuthentication();
+    String subject =
+        authentication != null
+                && authentication.getPrincipal()
+                    instanceof es.construk.authserver.config.SecurityUser user
+            ? user.getUserId()
+            : null;
+    var claims = jwtService.validateLogoutHint(hint, subject);
+    String hintedClient = claims.getAudience().getFirst();
+    if ((clientId != null && !clientId.equals(hintedClient))
+        || !clientRepository.existsById(hintedClient))
+      throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+    return hintedClient;
+  }
+
+  private boolean isAllowed(String clientId, String uri) {
+    return OAuthUris.isSafeRedirect(uri)
+        && clientRepository.findPostLogoutRedirectUris(clientId).stream().anyMatch(uri::equals);
+  }
+
+  private static String escape(String value) {
+    return HtmlUtils.htmlEscape(value == null ? "" : value);
+  }
+
+  private static String hidden(String name, String value) {
+    if (value == null) return "";
+    return "<input type=\"hidden\" name=\"" + escape(name) + "\" value=\"" + escape(value) + "\">";
+  }
+}

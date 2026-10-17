@@ -1,0 +1,289 @@
+:root {
+    --bg: #0b1220;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --ring: #3b82f6;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --shadow: 0 10px 25px rgba(2, 6, 23, .15);
+    --radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0b1220;
+        --card: #0f172a;
+        --text: #e5e7eb;
+        --muted: #94a3b8;
+        --ring: #60a5fa;
+        --shadow: 0 10px 25px rgba(0, 0, 0, .35);
+    }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+
+body {
+    height: auto;
+    min-height: 100%;
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background:
+            radial-gradient(1200px 600px at 10% -10%, #1e3a8a33 0%, transparent 70%),
+            radial-gradient(1000px 500px at 110% 10%, #0ea5e933 0%, transparent 70%),
+            linear-gradient(180deg, #0b1220 0%, #0b1220 100%);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border: 1px solid color-mix(in oklab, var(--card), #000 12%);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.header {
+    padding: 28px 28px 12px 28px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.brand img {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.brand-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: clamp(20px, 2.6vw, 24px);
+    margin: 0 0 8px 0;
+    letter-spacing: .2px;
+}
+
+.sub {
+    margin: 0 0 10px 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.section {
+    padding: 0 28px 28px 28px;
+}
+
+.field { margin-top: 14px; }
+
+.label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.label .req {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.control {
+    position: relative;
+}
+
+.control svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    opacity: .7;
+    pointer-events: none;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="email"],
+input[type="tel"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in oklab, var(--card), #000 16%);
+    background: color-mix(in oklab, var(--card), #000 4%);
+    color: var(--text);
+    outline: none;
+    transition: box-shadow .15s, border-color .15s, background .15s;
+    font-size: 15px;
+}
+
+.with-icon input {
+    padding-left: 42px;
+}
+
+input::placeholder { color: color-mix(in oklab, var(--muted), transparent 30%); }
+input:focus {
+    border-color: color-mix(in oklab, var(--ring), #000 10%);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring), transparent 80%);
+    background: color-mix(in oklab, var(--card), #000 0%);
+}
+
+.toggle-pass {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--muted);
+}
+
+.toggle-pass:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.actions {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 0;
+    cursor: pointer;
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: .2px;
+    font-size: 15px;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, .35);
+    transition: transform .05s ease, filter .15s ease, background .15s ease;
+    text-decoration: none;
+}
+
+.btn.secondary {
+    background: color-mix(in oklab, var(--card), #000 10%);
+    color: var(--text);
+    border: 1px solid color-mix(in oklab, var(--card), #000 16%);
+    box-shadow: none;
+}
+
+.btn.danger {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--danger), transparent 0%), color-mix(in oklab, var(--danger), #000 10%));
+    box-shadow: 0 6px 16px rgba(239, 68, 68, .28);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.helper {
+    padding: 0 28px 24px 28px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.footer {
+    padding: 12px 28px 24px;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+a { color: inherit; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.alert {
+    margin: 0 28px;
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    border: 1px solid color-mix(in oklab, var(--muted), transparent 60%);
+    background: color-mix(in oklab, var(--muted), transparent 82%);
+    color: color-mix(in oklab, var(--text), var(--muted) 30%);
+}
+
+.alert.error {
+    background: color-mix(in oklab, var(--danger), transparent 82%);
+    color: color-mix(in oklab, var(--danger), #000 10%);
+    border: 1px solid color-mix(in oklab, var(--danger), transparent 60%);
+}
+
+.alert.success {
+    background: color-mix(in oklab, var(--success), transparent 84%);
+    color: color-mix(in oklab, var(--success), #000 16%);
+    border: 1px solid color-mix(in oklab, var(--success), transparent 55%);
+}
+
+.muted { color: var(--muted); }
+
+.scope-list h3 {
+    margin: 0 0 6px 0;
+    font-size: 15px;
+}
+
+.scope-list ul {
+    margin: 0 0 0 18px;
+    padding: 0;
+    color: var(--text);
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ring), transparent 85%);
+    border: 1px solid color-mix(in oklab, var(--ring), transparent 60%);
+    font-size: 12px;
+    color: var(--text);
+}

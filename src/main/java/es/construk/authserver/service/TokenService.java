@@ -1,0 +1,441 @@
+package es.construk.authserver.service;
+
+import es.construk.authserver.exception.AuthorizationCodeReuseException;
+import es.construk.authserver.exception.OAuthJsonException;
+import es.construk.authserver.exception.RefreshTokenReuseException;
+import es.construk.authserver.jpa.entity.AuthCode;
+import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.entity.Token;
+import es.construk.authserver.jpa.repository.AudienceRepository;
+import es.construk.authserver.jpa.repository.AuthCodeRepository;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.TokenRepository;
+import es.construk.authserver.security.AccountSecurityService;
+import es.construk.authserver.util.ClientAuthUtils;
+import es.construk.authserver.util.OAuthParameters;
+import es.construk.authserver.util.OAuthScopes;
+import es.construk.authserver.util.TokenDigests;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class TokenService {
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+  private final TokenPolicy tokenPolicy;
+  private final List<AccessTokenClaimsCustomizer> accessTokenCustomizers;
+
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private final AuthCodeRepository codeRepo;
+  private final TokenRepository tokenRepo;
+  private final JwtService jwtService; // firma id_token (Nimbus, etc.)
+  private final PasswordEncoder passwordEncoder;
+  private final AuthorizationService authorizationService;
+  private final AudienceRepository audienceRepository;
+  private final ClientRepository clientRepository;
+  private final AccountSecurityService accountSecurityService;
+  private final GrantLifecycleService grants;
+  private final es.construk.authserver.jpa.repository.UserRepository users;
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = AuthorizationCodeReuseException.class)
+  public Map<String, Object> exchangeCodeForTokens(
+      String authorization,
+      String code,
+      String redirectUri,
+      String clientId,
+      String clientSecret,
+      String codeVerifier) {
+    OAuthParameters.required(code);
+    OAuthParameters.required(redirectUri);
+    Client authenticated =
+        ClientAuthUtils.authenticateClient(
+            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
+    if (!TokenDigests.isCredential(code)) throw oauth("invalid_grant");
+    AuthCode candidateCode =
+        codeRepo
+            .findById(TokenDigests.digest(code))
+            .filter(c -> c.getClient().getClientId().equals(authenticated.getClientId()))
+            .orElseThrow(() -> oauth("invalid_grant"));
+    if (users
+        .findByUserIdForUpdate(candidateCode.getUser().getUserId())
+        .filter(es.construk.authserver.jpa.entity.User::isEnabled)
+        .isEmpty()) throw oauth("invalid_grant");
+    // A concurrent first redemption may have committed while waiting for the user lock.
+    // Refresh before locating the family; always lock family before its credentials/code.
+    refreshCode(candidateCode);
+    var issuedFamily = candidateCode.getFamily();
+    if (issuedFamily != null)
+      issuedFamily = grants.lock(issuedFamily.getId()).orElseThrow(() -> oauth("invalid_grant"));
+    AuthCode ac =
+        codeRepo
+            .findByCodeForUpdate(TokenDigests.digest(code))
+            .filter(c -> TokenDigests.matches(code, c.getCode()))
+            .orElseThrow(() -> oauth("invalid_grant"));
+    refreshCode(ac);
+    if (!ac.getClient().getClientId().equals(authenticated.getClientId())
+        || !ac.getRedirectUri().equals(redirectUri)) {
+      throw oauth("invalid_grant");
+    }
+
+    Client client = ac.getClient();
+
+    // PKCE
+    if (!pkceMatches(
+        ac.getCodeChallengeMethod(),
+        ac.getCodeChallenge(),
+        codeVerifier,
+        client.isRequirePkce() || !client.isConfidential())) {
+      throw oauth("invalid_grant"); // PKCE mismatch
+    }
+
+    // Check ownership, redirect and PKCE before allowing replay to revoke anything.
+    // Used codes remain replay evidence even after their short redemption expiry.
+    if (ac.isUsed()) {
+      if (issuedFamily != null) {
+        grants.revokeLocked(issuedFamily, "AUTHORIZATION_CODE_REUSE");
+        throw new AuthorizationCodeReuseException();
+      }
+      throw oauth("invalid_grant");
+    }
+    if (!ac.getExpiresAt().isAfter(Instant.now()) || !ac.getUser().isEnabled())
+      throw oauth("invalid_grant");
+    authorizationService.validateGrant(client, "authorization_code");
+    authorizationService.validateCodeState(ac);
+    enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
+
+    // Mark code used
+    ac.setUsed(true);
+    codeRepo.save(ac);
+
+    // Emitir tokens
+    Instant now = Instant.now();
+    String userId = ac.getUser().getUserId();
+    boolean wantsOffline = OAuthScopes.parse(ac.getScopes()).contains("offline_access");
+
+    String audience = resolveAudience(client, ac.getResource());
+    var format = tokenPolicy.format(client);
+    long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
+    Instant atExp = now.plusSeconds(accessTtl);
+    String accessToken = accessToken(client, userId, ac.getScopes(), audience, now, atExp, format);
+    String refreshToken = wantsOffline ? randomUrlSafe(64) : null;
+
+    String idToken =
+        signIdentity(
+            accessToken,
+            client,
+            userId,
+            now,
+            ac.getNonce(),
+            ac.getAuthenticatedAt(),
+            ac.getAuthenticationMethods(),
+            ac.getBinding());
+
+    Token t = new Token();
+    t.setCreatedAt(now);
+    t.setAccessToken(TokenDigests.digest(accessToken));
+    t.setIdToken(idToken);
+    t.setClient(ac.getClient());
+    t.setUser(ac.getUser());
+    t.setScopes(ac.getScopes());
+    t.setAccessTokenFormat(format);
+    t.setExpiresAt(atExp);
+    t.setRevoked(false);
+    t.setAudience(audience);
+    if (wantsOffline) {
+      t.setRefreshToken(TokenDigests.digest(refreshToken));
+      Instant rtExp = now.plusSeconds(client.getRefreshTokenTtl());
+      t.setRefreshExpiresAt(rtExp);
+    }
+    t.setFamily(grants.create(ac, now, atExp, t.getRefreshExpiresAt(), audience));
+    ac.setFamily(t.getFamily());
+    tokenRepo.save(t);
+
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("token_type", "Bearer");
+    body.put("expires_in", accessTtl);
+    body.put("access_token", accessToken);
+    body.put("scope", t.getScopes());
+    body.put("id_token", idToken);
+    if (wantsOffline) {
+      body.put("refresh_token", refreshToken);
+    }
+    return body;
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = RefreshTokenReuseException.class)
+  public Map<String, Object> exchangeRefreshToken(
+      String authorization, String refreshToken, String clientId, String clientSecret) {
+    return exchangeRefreshToken(authorization, refreshToken, clientId, clientSecret, null);
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = RefreshTokenReuseException.class)
+  public Map<String, Object> exchangeRefreshToken(
+      String authorization,
+      String refreshToken,
+      String clientId,
+      String clientSecret,
+      String requestedScope) {
+    OAuthParameters.required(refreshToken);
+    Client authenticated =
+        ClientAuthUtils.authenticateClient(
+            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
+    if (!TokenDigests.isCredential(refreshToken)) throw oauth("invalid_grant");
+    // Lock the independent family before the credential, including ancestor reuse.
+    Token candidate =
+        tokenRepo
+            .findByRefreshToken(TokenDigests.digest(refreshToken))
+            .orElseThrow(() -> oauth("invalid_grant"));
+    if (candidate.getFamilyId() == null
+        || !candidate.getClient().getClientId().equals(authenticated.getClientId()))
+      throw oauth("invalid_grant");
+    if (users
+        .findByUserIdForUpdate(candidate.getUser().getUserId())
+        .filter(es.construk.authserver.jpa.entity.User::isEnabled)
+        .isEmpty()) throw oauth("invalid_grant");
+    grants.lock(candidate.getFamilyId()).orElseThrow(() -> oauth("invalid_grant"));
+    // Preliminary lookup may precede a concurrent commit; discard its cached credential state.
+    if (entityManager != null) entityManager.refresh(candidate);
+    Token old =
+        tokenRepo
+            .findByRefreshTokenForUpdate(TokenDigests.digest(refreshToken))
+            .filter(t -> TokenDigests.matches(refreshToken, t.getRefreshToken()))
+            .orElseThrow(() -> oauth("invalid_grant"));
+
+    // Rechaza tokens de otros clientes
+    if (!old.getClient().getClientId().equals(authenticated.getClientId())) {
+      throw oauth("invalid_grant");
+    }
+
+    Client client = old.getClient();
+    var family = old.getFamily();
+    if (family == null || !OAuthScopes.isValid(family.getGrant().getScopes()))
+      throw oauth("invalid_grant");
+    authorizationService.validateGrant(client, "refresh_token");
+    if (old.getReplacedByRefreshId() != null || old.isReuseDetected()) {
+      old.setReuseDetected(true);
+      tokenRepo.saveAndFlush(old);
+      family.setReuseDetected(true);
+      grants.revokeLocked(family, "REFRESH_REUSE");
+      throw new RefreshTokenReuseException();
+    }
+    if (!old.getUser().isEnabled()) throw oauth("invalid_grant");
+    enforceUserSecurity(old.getUser().getUserId(), client.getClientId());
+
+    // Caducidad o revocación
+    Instant now = Instant.now();
+    if (!GrantLifecycleService.active(old, now)
+        || old.isRevoked()
+        || old.getRefreshExpiresAt() == null
+        || !old.getRefreshExpiresAt().isAfter(now)) {
+      throw oauth("invalid_grant");
+    }
+
+    // Rotación: crear nuevo par tokens
+    String grantedScope = family.getGrant().getScopes();
+    String effectiveScope = effectiveScope(grantedScope, requestedScope);
+    String audience = old.getAudience() != null ? old.getAudience() : resolveAudience(client);
+    var format = tokenPolicy.format(client);
+    long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
+    Instant atExp = now.plusSeconds(accessTtl);
+    String newAccess =
+        accessToken(
+            client, old.getUser().getUserId(), effectiveScope, audience, now, atExp, format);
+    String newRefresh = randomUrlSafe(64);
+
+    Token neo = new Token();
+    neo.setCreatedAt(now);
+    neo.setAccessToken(TokenDigests.digest(newAccess));
+    neo.setIdToken(
+        signIdentity(
+            newAccess,
+            client,
+            old.getUser().getUserId(),
+            now,
+            null,
+            family.getGrant().getAuthenticatedAt(),
+            family.getGrant().getAuthenticationMethods(),
+            family.getGrant().getBinding()));
+    neo.setRefreshToken(TokenDigests.digest(newRefresh));
+    neo.setClient(client);
+    neo.setUser(old.getUser());
+    neo.setScopes(effectiveScope);
+    neo.setFamily(family);
+    neo.setAccessTokenFormat(format);
+    neo.setExpiresAt(atExp);
+    neo.setRefreshExpiresAt(
+        family.getRefreshExpiresAt()); // rotation must not extend the original grant indefinitely
+    neo.setRevoked(false);
+    neo.setParentRefreshId(old.getId()); // encadenado
+    neo.setAudience(audience);
+    tokenRepo.save(neo);
+
+    // Marcar viejo como rotado/revocado
+    old.setRevoked(true);
+    old.setReplacedByRefreshId(neo.getId());
+    tokenRepo.save(old);
+    grants.rotated(family, now, neo.getExpiresAt());
+
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("token_type", "Bearer");
+    body.put("expires_in", accessTtl);
+    body.put("access_token", newAccess);
+    body.put("scope", effectiveScope);
+    body.put("id_token", neo.getIdToken());
+    body.put("refresh_token", newRefresh);
+    return body;
+  }
+
+  private String accessToken(
+      Client client,
+      String subject,
+      String scope,
+      String audience,
+      Instant now,
+      Instant expiresAt,
+      es.construk.authserver.data.internal.AccessTokenFormat format) {
+    if (format == es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE)
+      return randomUrlSafe(64);
+    return jwtService.signAccessToken(
+        b -> {
+          AccessTokenClaims.merge(accessTokenCustomizers, client, subject, scope, audience)
+              .forEach(b::claim);
+          b.issuer(jwtService.getIssuer())
+              .subject(subject)
+              .audience(audience)
+              .issueTime(Date.from(now))
+              .expirationTime(Date.from(expiresAt))
+              .jwtID(UUID.randomUUID().toString())
+              .claim("client_id", client.getClientId())
+              .claim("scope", scope);
+        });
+  }
+
+  private String signIdentity(
+      String access,
+      Client client,
+      String subject,
+      Instant now,
+      String nonce,
+      Instant authenticatedAt,
+      String methods,
+      es.construk.authserver.jpa.entity.OpClientBinding binding) {
+    return jwtService.signIdToken(
+        access,
+        b -> {
+          b.issuer(jwtService.getIssuer())
+              .subject(subject)
+              .audience(client.getClientId())
+              .issueTime(Date.from(now))
+              .expirationTime(Date.from(now.plusSeconds(client.getIdTokenTtl())));
+          if (nonce != null && !nonce.isBlank()) b.claim("nonce", nonce);
+          if (authenticatedAt != null) b.claim("auth_time", authenticatedAt.getEpochSecond());
+          if (methods != null && !methods.isBlank()) b.claim("amr", List.of(methods.split("\\s+")));
+          if (binding != null) b.claim("sid", binding.getId());
+        });
+  }
+
+  private static String effectiveScope(String granted, String requested) {
+    if (OAuthParameters.optional(requested) == null) return OAuthScopes.canonical(granted);
+    var scopes = OAuthScopes.parse(requested);
+    if (!OAuthScopes.parse(granted).containsAll(scopes)) throw oauth("invalid_scope");
+    return String.join(" ", scopes);
+  }
+
+  private static boolean pkceMatches(
+      String method, String storedChallenge, String verifier, boolean required) {
+    if (storedChallenge == null || storedChallenge.isBlank())
+      return !required && (verifier == null || verifier.isBlank());
+    if (verifier == null || !verifier.matches("[A-Za-z0-9._~-]{43,128}")) return false;
+    if ("S256".equals(method)) {
+      String computed = base64UrlSha256(verifier);
+      return constantEq(storedChallenge, computed);
+    }
+    return false;
+  }
+
+  private static String base64UrlSha256(String s) {
+    try {
+      MessageDigest md = MessageDigest.getInstance("SHA-256");
+      byte[] digest = md.digest(s.getBytes(StandardCharsets.US_ASCII));
+      return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static boolean constantEq(String a, String b) {
+    if (a == null || b == null) return false;
+    if (a.length() != b.length()) return false;
+    int r = 0;
+    for (int i = 0; i < a.length(); i++) r |= a.charAt(i) ^ b.charAt(i);
+    return r == 0;
+  }
+
+  private void refreshCode(AuthCode code) {
+    if (entityManager == null) return;
+    try {
+      entityManager.refresh(code);
+    } catch (jakarta.persistence.EntityNotFoundException deletedConcurrently) {
+      throw oauth("invalid_grant");
+    }
+  }
+
+  private static OAuthJsonException oauth(String code) {
+    return new OAuthJsonException(code); // tu @ControllerAdvice → {"error": code}
+  }
+
+  private static String randomUrlSafe(int bytes) {
+    byte[] b = new byte[bytes];
+    RANDOM.nextBytes(b);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+  }
+
+  private String resolveAudience(Client client) {
+    return resolveAudience(client, null);
+  }
+
+  private String resolveAudience(Client client, String resource) {
+    List<String> audValues = audienceRepository.findAudValuesByClientId(client.getClientId());
+    if (resource != null) {
+      if (!audValues.contains(resource)) throw oauth("invalid_target");
+      return resource;
+    }
+    if (audValues.size() > 1)
+      throw oauth(
+          "invalid_target"); // this server issues tokens for one resource audience per client
+    if (!audValues.isEmpty()) {
+      return audValues.get(0);
+    }
+    if (client.getApp() != null && client.getApp().getCode() != null) {
+      return client.getApp().getCode();
+    }
+    return client.getClientId();
+  }
+
+  private void enforceUserSecurity(String userId, String clientId) {
+    if (!accountSecurityService.isPwdAllowed(userId, clientId)
+        || !accountSecurityService.isMfaAllowed(userId, clientId)) {
+      throw oauth("invalid_grant");
+    }
+    try {
+      accountSecurityService.enforcePasswordAgeOrThrow(userId, clientId);
+    } catch (es.construk.authserver.exception.PasswordExpiredException ex) {
+      throw oauth("invalid_grant");
+    }
+  }
+}

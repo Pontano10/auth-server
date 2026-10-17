@@ -1,0 +1,70 @@
+[
+  {
+    "check": "server-verify",
+    "exit_code": 1
+  },
+  {
+    "check": "server-sast",
+    "exit_code": 0
+  },
+  {
+    "check": "sast-gate",
+    "exit_code": 0
+  },
+  {
+    "check": "server-dependency-tree",
+    "exit_code": 0
+  },
+  {
+    "check": "server-osv",
+    "exit_code": 0
+  },
+  {
+    "check": "library-verify",
+    "exit_code": 0
+  },
+  {
+    "check": "library-dependency-tree",
+    "exit_code": 0
+  },
+  {
+    "check": "library-osv",
+    "exit_code": 0
+  },
+  {
+    "check": "mariadb",
+    "exit_code": 1
+  },
+  {
+    "check": "secrets-auth-server",
+    "exit_code": 0
+  },
+  {
+    "check": "secrets-auth-rs-lib",
+    "exit_code": 0
+  },
+  {
+    "check": "secrets-e3-front",
+    "exit_code": 0
+  },
+  {
+    "check": "frontend-security-tests",
+    "exit_code": 0
+  },
+  {
+    "check": "portal-tests",
+    "exit_code": 0
+  },
+  {
+    "check": "portal-production-build",
+    "exit_code": 0
+  },
+  {
+    "check": "frontend-runtime-advisories",
+    "exit_code": 0
+  },
+  {
+    "check": "frontend-all-advisories",
+    "exit_code": 1
+  }
+]

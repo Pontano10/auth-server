@@ -1,0 +1,191 @@
+{
+  "collected_at": "2026-10-07T21:57:58.873582+00:00",
+  "scope": [
+    "auth-server",
+    "auth-rs-lib",
+    "portal-admin and shared auth"
+  ],
+  "release_accepted": false,
+  "asvs_l3_verified": false,
+  "runner_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 1
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 1
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-e3-front",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-security-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-production-build",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 1
+    }
+  ],
+  "test_runs": {
+    "server_previous_successful": {
+      "log": "auth-server\\.tmp\\pentest\\final-server.log",
+      "modified_at": "2026-10-07T21:38:02.806467+00:00",
+      "last_test_summary": {
+        "tests": 73,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "build_success": true,
+      "compile_failure": false,
+      "coverage_gate_failure": false
+    },
+    "mariadb_previous_successful": {
+      "log": "auth-server\\.tmp\\pentest\\mariadb.log",
+      "modified_at": "2026-10-07T21:35:37.559966+00:00",
+      "last_test_summary": {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "build_success": true,
+      "compile_failure": false,
+      "coverage_gate_failure": false
+    },
+    "server_latest_acceptance": {
+      "log": "auth-server\\.tmp\\pentest\\acceptance-latest.log",
+      "modified_at": "2026-10-07T21:57:09.543233+00:00",
+      "last_test_summary": {
+        "tests": 142,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "build_success": false,
+      "compile_failure": false,
+      "coverage_gate_failure": true
+    },
+    "mariadb_latest_retest": {
+      "log": "auth-server\\.tmp\\pentest\\mariadb-latest.log",
+      "modified_at": "2026-10-07T21:58:23.175732+00:00",
+      "last_test_summary": {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "build_success": true,
+      "compile_failure": false,
+      "coverage_gate_failure": false
+    }
+  },
+  "frontend": {
+    "security_tests_passed": 28,
+    "portal_smoke_tests_passed": 1,
+    "production_build_passed": true,
+    "typescript_spec_check_passed": true,
+    "node": "24.19.0",
+    "runtime_matches": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "all_inventory_matches": {
+      "info": 0,
+      "low": 1,
+      "moderate": 22,
+      "high": 45,
+      "critical": 3,
+      "total": 71
+    }
+  },
+  "library_tests_passed": 16,
+  "osv_server_packages": 130,
+  "osv_library_packages": 34,
+  "static_findings": 250,
+  "latest_available_coverage_report": {
+    "INSTRUCTION": 0.8181968295904888,
+    "BRANCH": 0.6885428253615128,
+    "LINE": 0.8368621064060804,
+    "COMPLEXITY": 0.6765799256505576,
+    "METHOD": 0.8206214689265536,
+    "CLASS": 0.8771929824561403
+  },
+  "coverage_requirement": {
+    "LINE": 0.9,
+    "BRANCH": 0.9
+  },
+  "secrets": {
+    "current_source_scans_passed": [
+      "server",
+      "library",
+      "frontend"
+    ],
+    "server_history_commits": 75,
+    "server_history_findings_reviewed": 2,
+    "frontend_history_commits": 95,
+    "frontend_history_findings": 0,
+    "library_history_commits": 0,
+    "library_history_status": "No committed history available"
+  },
+  "limitations": [
+    "Concurrent changes added tests and a coverage gate during the audit; prior successful runs are timestamped separately",
+    "Source hashes identify the collected working tree, not a certification that every prior run used that exact tree",
+    "No deployed-system pentest, OIDC certification or independent audit was executed"
+  ]
+}

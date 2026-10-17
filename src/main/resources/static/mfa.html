@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verificación en dos pasos</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" aria-labelledby="mfaTitle">
+      <header class="header">
+        <div class="brand">
+          <img src="construk.svg" alt="construk.es" />
+          <div class="brand-name">construk.es</div>
+        </div>
+        <h1 id="mfaTitle">Verificación en dos pasos</h1>
+        <p class="sub">
+          Introduce el código recibido por correo o el valor de tu tarjeta de
+          coordenadas.
+        </p>
+      </header>
+
+      <div
+        id="err"
+        class="alert error"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        tabindex="-1"
+        style="display: none"
+      >
+        Código incorrecto o caducado. Inténtalo de nuevo.
+      </div>
+      <p
+        id="msg-email"
+        class="section muted"
+        style="display: none; padding-bottom: 8px"
+      >
+        Hemos solicitado el envío de un código de 6 dígitos a
+        <strong id="mask">****</strong>. Introduce el código cuando lo recibas:
+      </p>
+      <p
+        id="msg-card"
+        class="section muted"
+        style="display: none; padding-bottom: 8px"
+      >
+        Introduce el <strong>valor</strong> de la casilla
+        <strong id="cell">A1</strong> de tu tarjeta de coordenadas.
+      </p>
+      <p class="section muted" style="padding-top: 0">
+        Usa un reto vigente. Los intentos están limitados; reenviar invalida el
+        reto anterior.
+      </p>
+      <p
+        class="section muted"
+        id="countdown"
+        role="timer"
+        aria-live="off"
+        style="display: none; padding-top: 0"
+      ></p>
+
+      <form class="section" method="post" action="mfa/verify">
+        <label class="label" id="label" for="code">Código</label>
+        <div class="field">
+          <div class="control with-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 1a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-8a2 2 0 0 1 2-2h1V6a5 5 0 0 1 5-5m3 8V6a3 3 0 0 0-6 0v3z"
+              />
+            </svg>
+            <input
+              id="code"
+              aria-describedby="err countdown"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              required
+            />
+          </div>
+        </div>
+        <input type="hidden" name="_csrf" id="csrfToken" />
+        <div class="actions">
+          <button class="btn" type="submit">Confirmar</button>
+        </div>
+      </form>
+
+      <details id="backupRecovery" class="section">
+        <summary>He perdido el factor: usar un código de respaldo</summary>
+        <p>
+          Necesitas un código guardado previamente. No sirve el código de correo
+          ni la credencial para cambiar la contraseña.
+        </p>
+        <form method="post" action="mfa/recovery/verify">
+          <label for="recoveryCode">Código de respaldo</label>
+          <input
+            id="recoveryCode"
+            aria-describedby="err"
+            autocapitalize="off"
+            spellcheck="false"
+            name="code"
+            autocomplete="off"
+            maxlength="59"
+            required
+          />
+          <input type="hidden" name="_csrf" id="recoveryCsrfToken" />
+          <button class="btn secondary" type="submit">Usar respaldo</button>
+        </form>
+      </details>
+      <div class="section" style="padding-top: 0">
+        <div class="actions" style="gap: 10px">
+          <button id="resend" class="btn secondary" type="button">
+            Reenviar / nuevo reto
+          </button>
+          <form method="post" action="mfa/cancel">
+            <input type="hidden" name="_csrf" id="cancelCsrfToken" />
+            <button class="btn secondary" type="submit">Cancelar</button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <script src="assets/mfa.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recuperar contraseña</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" aria-labelledby="recoveryTitle">
+      <header class="header">
+        <div class="brand">
+          <img src="construk.svg" alt="construk.es" />
+          <div class="brand-name">construk.es</div>
+        </div>
+        <h1 id="recoveryTitle">Recuperar contraseña</h1>
+        <p class="sub">
+          Utiliza el correo que ya verificaste en tu perfil. Tus factores MFA se
+          mantienen.
+        </p>
+      </header>
+      <div
+        id="recoveryMessage"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        tabindex="-1"
+      ></div>
+      <button id="recoveryReload" class="btn secondary" type="button" hidden>
+        Recargar página
+      </button>
+      <form
+        id="requestRecovery"
+        class="section"
+        method="post"
+        action="password/recovery/request"
+      >
+        <div class="field">
+          <label class="label" for="recoveryUsername">Usuario</label>
+          <div class="control">
+            <input
+              id="recoveryUsername"
+              type="text"
+              name="username"
+              autocomplete="username"
+              maxlength="255"
+              required
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <input type="hidden" name="_csrf" />
+        <div class="actions">
+          <button class="btn" type="submit">Solicitar recuperación</button>
+        </div>
+      </form>
+      <form
+        id="confirmRecovery"
+        class="section"
+        method="post"
+        action="password/recovery/confirm"
+      >
+        <h2>Establecer una contraseña nueva</h2>
+        <div class="field">
+          <label class="label" for="recoveryCredential"
+            >Credencial recibida por correo</label
+          >
+          <div class="control">
+            <input
+              id="recoveryCredential"
+              type="password"
+              aria-describedby="recoveryMessage"
+              name="credential"
+              autocomplete="off"
+              maxlength="80"
+              required
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <p id="recoveryPolicy" class="helper"></p>
+        <div class="field">
+          <label class="label" for="recoveryPassword">Nueva contraseña</label>
+          <div class="control">
+            <input
+              id="recoveryPassword"
+              aria-describedby="recoveryPolicy recoveryMessage"
+              name="newPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="recoveryConfirmation"
+            >Repetir nueva contraseña</label
+          >
+          <div class="control">
+            <input
+              id="recoveryConfirmation"
+              aria-describedby="recoveryMessage"
+              name="confirmPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+            />
+          </div>
+        </div>
+        <input type="hidden" name="_csrf" />
+        <p class="helper">
+          Al confirmar se cierran todas las sesiones anteriores. Vuelve a entrar
+          con tu contraseña nueva y tus factores habituales.
+        </p>
+        <div class="actions">
+          <button class="btn" type="submit">Restablecer contraseña</button>
+        </div>
+      </form>
+      <div class="helper">
+        <a id="recoveryLogin" href="login.html">Volver al inicio de sesión</a>
+      </div>
+      <p class="helper">
+        Si no tienes acceso al correo verificado o no recuerdas tu usuario,
+        contacta con el administrador por un canal conocido.
+      </p>
+    </main>
+    <script src="assets/recover.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

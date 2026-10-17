@@ -1,0 +1,45 @@
+package es.construk.authserver.jpa.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "oidc_auth_success_login",
+        indexes = {
+                @Index(name = "idx_success_user_client_time", columnList = "user_id, client_id, at")
+        })
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class AuthSuccessLogin {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name="user_id", length = 64, nullable = false)
+    private String userId;
+
+    @Column(name="client_id", length = 128, nullable = false)
+    private String clientId;
+
+    @CreationTimestamp
+    @Column(name="at", nullable = false, updatable = false)
+    private Instant at;
+
+    @Column(name="device_id_hash", columnDefinition = "varbinary(32)")
+    private byte[] deviceIdHash;
+
+    @Column(name="imei_hash", columnDefinition = "varbinary(32)")
+    private byte[] imeiHash;
+
+    @Column(name="app_version", length = 64)
+    private String appVersion;
+
+    @Column(name="ip_hash", columnDefinition = "varbinary(32)")
+    private byte[] ipHash;
+
+    @Column(name="ua_hash", columnDefinition = "varbinary(32)")
+    private byte[] uaHash;
+}

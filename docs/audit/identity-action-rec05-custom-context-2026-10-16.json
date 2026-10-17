@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "tests": 2,
+  "context": "/identidad/recuperacion",
+  "brand": "Portal personalizado REC-05",
+  "server": "real Spring, isolated H2",
+  "mail": "mocked SMTP",
+  "source_freeze_sha256": "25bae461710a5a469c32c14e79e13d772e3225f990b44b65edafa2d2c5f604dc",
+  "junit_sha256": "a2f3d0eef467c9a4d08d354c08d5e35992e9c8aeeeefecddb582d426ad0b0c0c",
+  "screenshot_sha256": "494c8cfaf069a9db09e0b89efd6db310e6a78d7e2ccf601b5b39be9290383299",
+  "test_names": [
+    "recuperar contraseña cierra las credenciales anteriores y continúa el login sin guardar secretos",
+    "recuperar contraseña no omite ni sustituye el factor MFA existente"
+  ],
+  "limitations": [
+    "No live mailbox, deployed proxy, or accessibility certification."
+  ],
+  "mobile_flow": "recuperar contraseña cierra las credenciales anteriores y continúa el login sin guardar secretos",
+  "screenshot_viewport": {
+    "width": 390,
+    "height": 844
+  }
+}

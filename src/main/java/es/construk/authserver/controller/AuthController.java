@@ -1,0 +1,274 @@
+package es.construk.authserver.controller;
+
+import static es.construk.authserver.web.AuthHandlers.ip;
+import static es.construk.authserver.web.AuthHandlers.ua;
+
+import es.construk.authserver.Constants;
+import es.construk.authserver.data.request.AuthorizeRequest;
+import es.construk.authserver.data.response.OpenIdConfigurationResponse;
+import es.construk.authserver.exception.OAuthRedirectException;
+import es.construk.authserver.exception.PasswordExpiredException;
+import es.construk.authserver.security.AccountSecurityService;
+import es.construk.authserver.service.*;
+import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.web.PreAuthContext;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@RestController
+public class AuthController {
+  private final DiscoveryService discoveryService;
+  private final AuthorizationService authorizationService;
+  private final TokenService tokenService;
+  private final ConsentService consentService;
+  private final MfaPolicyService mfaPolicyService;
+  private final AuthLoginEventService authLoginEventService;
+  private final AccountSecurityService accountSecurityService;
+  private final OpSessionManager opSessions;
+
+  public AuthController(
+      DiscoveryService discoveryService,
+      AuthorizationService authorizationService,
+      TokenService tokenService,
+      ConsentService consentService,
+      MfaPolicyService mfaPolicyService,
+      AuthLoginEventService authLoginEventService,
+      AccountSecurityService accountSecurityService,
+      OpSessionManager opSessions) {
+    this.discoveryService = discoveryService;
+    this.authorizationService = authorizationService;
+    this.tokenService = tokenService;
+    this.consentService = consentService;
+    this.mfaPolicyService = mfaPolicyService;
+    this.authLoginEventService = authLoginEventService;
+    this.accountSecurityService = accountSecurityService;
+    this.opSessions = opSessions;
+  }
+
+  @GetMapping(
+      value = Constants.AuthServer.WELL_KNOWN_OPENID_CONFIGURATION,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<OpenIdConfigurationResponse> wellKnownOpenIdConfiguration() {
+    return ResponseEntity.ok(discoveryService.discovery());
+  }
+
+  @PostMapping(
+      value = Constants.AuthServer.AUTHORIZE,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<Void> authorizePost(HttpServletRequest request) {
+    return authorize(
+        es.construk.authserver.util.AuthorizeRequests.from(request.getParameterMap()), request);
+  }
+
+  @GetMapping(value = Constants.AuthServer.AUTHORIZE)
+  public ResponseEntity<Void> authorizeGet(HttpServletRequest request) {
+    return authorize(
+        es.construk.authserver.util.AuthorizeRequests.from(request.getParameterMap()), request);
+  }
+
+  private ResponseEntity<Void> authorize(AuthorizeRequest req, HttpServletRequest httpReq) {
+    String clientId = req.getClientId(), redirectUri = req.getRedirectUri();
+    String scope = req.getScope(), state = req.getState();
+    Long maxAge = req.getMaxAge();
+
+    // 1) Validaciones sintácticas
+    String hintedSubject = authorizationService.validateAuthorizeParams(req);
+
+    var session = httpReq.getSession(true);
+    synchronized (session) {
+      try {
+        session.getCreationTime();
+      } catch (IllegalStateException ex) {
+        throw new OAuthRedirectException("login_required", redirectUri, state);
+      }
+      var auth =
+          org.springframework.security.core.context.SecurityContextHolder.getContext()
+              .getAuthentication();
+      var evidence = es.construk.authserver.web.AuthenticationEvidence.get(session);
+      boolean authenticated =
+          auth != null
+              && auth.isAuthenticated()
+              && !(auth
+                  instanceof
+                  org.springframework.security.authentication.AnonymousAuthenticationToken);
+      String userId;
+      try {
+        userId = authenticated ? authorizationService.getLoggedUserIdOrThrow() : null;
+      } catch (es.construk.authserver.exception.OAuthJsonException ex) {
+        throw new OAuthRedirectException(ex.getCode(), redirectUri, state);
+      }
+      String opSessionId = authenticated ? opSessions.current(session, userId, evidence) : null;
+      if (authenticated && opSessionId == null) {
+        authenticated = false;
+        userId = null;
+        evidence = null;
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        session.removeAttribute("SPRING_SECURITY_CONTEXT");
+        PreAuthContext.requireFreshAuthentication(session);
+      }
+      boolean differentIdentity =
+          authenticated && hintedSubject != null && !hintedSubject.equals(userId);
+      String[] transaction = httpReq.getParameterValues("transaction_id");
+      var ctx = transaction == null ? null : PreAuthContext.get(httpReq);
+      if (transaction != null && (ctx == null || !ctx.getReq().equals(req)))
+        throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+      boolean justReauthenticated = ctx != null && ctx.isReauthenticated();
+      boolean tooOld =
+          maxAge != null
+              && (evidence == null
+                  || maxAge == 0
+                  || java.time.Duration.between(evidence.authenticatedAt(), java.time.Instant.now())
+                          .getSeconds()
+                      > maxAge);
+      if (!authenticated
+          || (ctx != null && ctx.isPasswordRequired())
+          || (!justReauthenticated
+              && (req.hasPrompt("login")
+                  || req.hasPrompt("select_account")
+                  || tooOld
+                  || differentIdentity))) {
+        if (req.hasPrompt("none"))
+          throw new OAuthRedirectException("login_required", redirectUri, state);
+        if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
+        ctx.requirePassword();
+        return ResponseEntity.status(HttpStatus.FOUND)
+            .location(java.net.URI.create(httpReq.getContextPath() + ctx.page("login.html")))
+            .build();
+      }
+
+      // 2) Usuario (ya autenticado por la cadena web)
+      if (differentIdentity
+          || (ctx != null && ctx.getUserId() != null && !ctx.getUserId().equals(userId)))
+        throw new OAuthRedirectException("login_required", redirectUri, state);
+      if (!accountSecurityService.isPwdAllowed(userId, clientId)
+          || !accountSecurityService.isMfaAllowed(userId, clientId)) {
+        throw new OAuthRedirectException("access_denied", redirectUri, state);
+      }
+      try {
+        accountSecurityService.enforcePasswordAgeOrThrow(userId, clientId);
+      } catch (PasswordExpiredException ex) {
+        if (req.hasPrompt("none"))
+          throw new OAuthRedirectException("interaction_required", redirectUri, state);
+        // Preserve the validated client for the password-change form.
+        if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
+        return ResponseEntity.status(HttpStatus.FOUND)
+            .location(
+                java.net.URI.create(
+                    httpReq.getContextPath() + ctx.page("password.html") + "&expired"))
+            .build();
+      }
+
+      // 3) Cargar/crear contexto de flujo
+      if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
+
+      // 4) Decidir si hace falta MFA y/o consentimiento
+      boolean needMfa = mfaPolicyService.isMfaRequired(userId, clientId) && !ctx.isMfaOk();
+      if (ctx.isConsentOk()
+          && !consentService.isCurrentReceipt(userId, clientId, scope, ctx.getConsentId()))
+        ctx.clearConsent();
+      boolean needConsent =
+          (!consentService.isConsentSatisfied(userId, clientId, scope) || req.hasPrompt("consent"))
+              && !ctx.isConsentOk();
+
+      // prompt=none: si hace falta interacción → error
+      if (req.hasPrompt("none") && (needMfa || needConsent)) {
+        PreAuthContext.complete(session, ctx);
+        String err = needConsent ? "consent_required" : "interaction_required";
+        var loc = OAuthUris.response(redirectUri, "error", err, state);
+        return ResponseEntity.status(HttpStatus.FOUND).location(loc).build();
+      }
+
+      // 5) Gateos
+      String ctxPath = httpReq.getContextPath() != null ? httpReq.getContextPath() : "";
+      if (needMfa) {
+        var loc =
+            UriComponentsBuilder.fromPath(ctxPath + "/mfa")
+                .queryParam("transaction_id", ctx.getTransactionId())
+                .build(true)
+                .toUri();
+        return ResponseEntity.status(HttpStatus.FOUND).location(loc).build();
+      }
+      if (needConsent) {
+        var loc =
+            UriComponentsBuilder.fromPath(ctxPath + "/consent")
+                .queryParam("transaction_id", ctx.getTransactionId())
+                .build(true)
+                .toUri();
+        return ResponseEntity.status(HttpStatus.FOUND).location(loc).build();
+      }
+
+      // 6) Emitir code (todo satisfecho)
+      String code =
+          authorizationService.issueAuthorizationCode(
+              req, userId, evidence, opSessionId, ctx.getConsentId());
+
+      // Login completo: registra éxito global para este client (incluye casos sin MFA y/o sin
+      // consentimiento).
+      authLoginEventService.logSuccessLogin(
+          userId,
+          clientId,
+          ip(httpReq),
+          ua(httpReq),
+          httpReq.getHeader("X-Device-Id"),
+          httpReq.getHeader("X-IMEI"),
+          httpReq.getHeader("X-App-Version"));
+      var location = OAuthUris.response(redirectUri, "code", code, state);
+
+      // limpiar contexto
+      PreAuthContext.complete(session, ctx);
+      return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
+    }
+  }
+
+  @PostMapping(
+      value = Constants.AuthServer.TOKEN,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE,
+      params = "grant_type=authorization_code")
+  public ResponseEntity<Map<String, Object>> tokenAuthCode(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @RequestParam("grant_type") String grantType,
+      @RequestParam("code") String code,
+      @RequestParam("redirect_uri") String redirectUri,
+      @RequestParam(value = "client_id", required = false) String clientId,
+      @RequestParam(value = "client_secret", required = false) String clientSecret,
+      @RequestParam(value = "code_verifier", required = false) String codeVerifier) {
+    Map<String, Object> body =
+        tokenService.exchangeCodeForTokens(
+            authorization, code, redirectUri, clientId, clientSecret, codeVerifier);
+    return ResponseEntity.ok(body);
+  }
+
+  // Refresh Token
+  @PostMapping(
+      value = Constants.AuthServer.TOKEN,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE,
+      params = "grant_type=refresh_token")
+  public ResponseEntity<Map<String, Object>> tokenRefresh(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @RequestParam("grant_type") String grantType,
+      @RequestParam("refresh_token") String refreshToken,
+      @RequestParam(value = "client_id", required = false) String clientId,
+      @RequestParam(value = "client_secret", required = false) String clientSecret,
+      @RequestParam(value = "scope", required = false) String scope) {
+    Map<String, Object> body =
+        tokenService.exchangeRefreshToken(
+            authorization, refreshToken, clientId, clientSecret, scope);
+    return ResponseEntity.ok(body);
+  }
+
+  @PostMapping(
+      value = Constants.AuthServer.TOKEN,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<Map<String, Object>> unsupportedGrant(
+      @RequestParam(value = "grant_type", required = false) String grantType) {
+    throw new es.construk.authserver.exception.OAuthJsonException(
+        grantType == null || grantType.isEmpty() ? "invalid_request" : "unsupported_grant_type");
+  }
+}

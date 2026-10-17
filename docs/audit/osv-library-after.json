@@ -1,0 +1,13 @@
+{
+  "scanned_at": "2026-10-07T13:10:38.657668+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "complete": true,
+  "packages_checked": 34,
+  "excluded_private_coordinates": [
+    [
+      "es.construk.security:auth-rs-lib",
+      "0.0.0"
+    ]
+  ],
+  "findings": []
+}

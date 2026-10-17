@@ -1,0 +1,577 @@
+{
+  "schema_version": 1,
+  "repository": "https://gitlab.com/openid/conformance-suite.git",
+  "revision": "bc8674283d8f78f5b8e7e5a9348eb4d44e1a49c9",
+  "retrieved_at": "2026-10-15",
+  "hash_normalization": "CRLF to LF",
+  "plans": [
+    {
+      "name": "oidcc-basic-certification-test-plan",
+      "source": "src/main/java/net/openid/conformance/openid/OIDCCBasicTestPlan.java",
+      "modules": [
+        {
+          "class": "OIDCCServerTest",
+          "name": "oidcc-server",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCServerTest.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCResponseTypeMissing",
+          "name": "oidcc-response-type-missing",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCResponseTypeMissing.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCIdTokenSignature",
+          "name": "oidcc-idtoken-signature",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenSignature.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCIdTokenUnsigned",
+          "name": "oidcc-idtoken-unsigned",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenUnsigned.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCUserInfoGet",
+          "name": "oidcc-userinfo-get",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoGet.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCUserInfoPostHeader",
+          "name": "oidcc-userinfo-post-header",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoPostHeader.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCUserInfoPostBody",
+          "name": "oidcc-userinfo-post-body",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoPostBody.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRequestWithoutNonceSucceedsForCodeFlow",
+          "name": "oidcc-ensure-request-without-nonce-succeeds-for-code-flow",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithoutNonceSucceedsForCodeFlow.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCScopeProfile",
+          "name": "oidcc-scope-profile",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCScopeProfile.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCScopeEmail",
+          "name": "oidcc-scope-email",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCScopeEmail.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCScopeAddress",
+          "name": "oidcc-scope-address",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCScopeAddress.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCScopePhone",
+          "name": "oidcc-scope-phone",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCScopePhone.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCScopeAll",
+          "name": "oidcc-scope-all",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCScopeAll.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCAlternateHappyFlow",
+          "name": "oidcc-alternate-happy-flow",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCAlternateHappyFlow.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCDisplayPage",
+          "name": "oidcc-display-page",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCDisplayPage.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCDisplayPopup",
+          "name": "oidcc-display-popup",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCDisplayPopup.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCPromptLogin",
+          "name": "oidcc-prompt-login",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCPromptLogin.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCPromptNoneNotLoggedIn",
+          "name": "oidcc-prompt-none-not-logged-in",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCPromptNoneNotLoggedIn.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCPromptNoneLoggedIn",
+          "name": "oidcc-prompt-none-logged-in",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCPromptNoneLoggedIn.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCMaxAge1",
+          "name": "oidcc-max-age-1",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCMaxAge1.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCMaxAge10000",
+          "name": "oidcc-max-age-10000",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCMaxAge10000.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRequestWithUnknownParameterSucceeds",
+          "name": "oidcc-ensure-request-with-unknown-parameter-succeeds",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithUnknownParameterSucceeds.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCIdTokenHint",
+          "name": "oidcc-id-token-hint",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenHint.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCLoginHint",
+          "name": "oidcc-login-hint",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCLoginHint.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCUiLocales",
+          "name": "oidcc-ui-locales",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCUiLocales.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCClaimsLocales",
+          "name": "oidcc-claims-locales",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCClaimsLocales.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRequestWithAcrValuesSucceeds",
+          "name": "oidcc-ensure-request-with-acr-values-succeeds",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithAcrValuesSucceeds.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCAuthCodeReuse",
+          "name": "oidcc-codereuse",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCAuthCodeReuse.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCAuthCodeReuseAfter30Seconds",
+          "name": "oidcc-codereuse-30seconds",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCAuthCodeReuseAfter30Seconds.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRegisteredRedirectUri",
+          "name": "oidcc-ensure-registered-redirect-uri",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRegisteredRedirectUri.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsurePostRequestSucceeds",
+          "name": "oidcc-ensure-post-request-succeeds",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsurePostRequestSucceeds.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCServerTestClientSecretPost",
+          "name": "oidcc-server-client-secret-post",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCServerTestClientSecretPost.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_post"
+          }
+        },
+        {
+          "class": "OIDCCRequestUriUnsignedSupportedCorrectlyOrRejectedAsUnsupported",
+          "name": "oidcc-request-uri-unsigned-supported-correctly-or-rejected-as-unsupported",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCRequestUriUnsignedSupportedCorrectlyOrRejectedAsUnsupported.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCUnsignedRequestObjectSupportedCorrectlyOrRejectedAsUnsupported",
+          "name": "oidcc-unsigned-request-object-supported-correctly-or-rejected-as-unsupported",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCUnsignedRequestObjectSupportedCorrectlyOrRejectedAsUnsupported.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCClaimsEssential",
+          "name": "oidcc-claims-essential",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCClaimsEssential.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRequestObjectWithRedirectUri",
+          "name": "oidcc-ensure-request-object-with-redirect-uri",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestObjectWithRedirectUri.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCRefreshToken",
+          "name": "oidcc-refresh-token",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCRefreshToken.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        },
+        {
+          "class": "OIDCCEnsureRequestWithValidPkceSucceeds",
+          "name": "oidcc-ensure-request-with-valid-pkce-succeeds",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithValidPkceSucceeds.java",
+          "fixed_variant": {
+            "response_type": "code",
+            "response_mode": "default",
+            "client_auth_type": "client_secret_basic"
+          }
+        }
+      ]
+    },
+    {
+      "name": "oidcc-config-certification-test-plan",
+      "source": "src/main/java/net/openid/conformance/openid/OIDCCConfigTestPlan.java",
+      "modules": [
+        {
+          "class": "OIDCCDiscoveryEndpointVerification",
+          "name": "oidcc-discovery-endpoint-verification",
+          "source": "src/main/java/net/openid/conformance/openid/OIDCCDiscoveryEndpointVerification.java",
+          "fixed_variant": {}
+        }
+      ],
+      "plan_fixed_variant": {
+        "server_metadata": "discovery",
+        "client_registration": "static_client"
+      }
+    }
+  ],
+  "source_files": [
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCServerTest.java",
+      "sha256_lf": "e0b8474972651f01e97f6bce536ef7cacd6445797dfc90c425f64a1249709b1e"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCResponseTypeMissing.java",
+      "sha256_lf": "fa35466bf392e9eea35d8d30b43d06fe9d0f8525fea193158c42b45bb921c8ca"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenSignature.java",
+      "sha256_lf": "3b296978eb6977db1577bec6afa689e95c7dc4f7e0b7b4dfdde98ba2227feeb8"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenUnsigned.java",
+      "sha256_lf": "3d8f989a781006daf8fcb024f90d94bf36c5d33cc983c3a8b2bf614311fe531d"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoGet.java",
+      "sha256_lf": "4dcc79f4154815b2d56faa0c4b87072358071a7a8e96b57a5dc08bab74f27c3e"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoPostHeader.java",
+      "sha256_lf": "7af626eaa9c8a512a40381338e03cec812b3892d6b24b4d66e5545f9030a8946"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCUserInfoPostBody.java",
+      "sha256_lf": "cee744404b78602fd6b781c9836120a3dba10592e357773b3fb7931c41320209"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithoutNonceSucceedsForCodeFlow.java",
+      "sha256_lf": "a9458dd29b5e9b2c280fad572cf54f00fc36c2388ea05a5c3be1866bcedd27cb"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCScopeProfile.java",
+      "sha256_lf": "ad1998f5c266303ea49ba05b80eba1c3b37cc05a9da5f049a54074f36afc449f"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCScopeEmail.java",
+      "sha256_lf": "3e0b997e44c06653744bd3d4a3c1fae92b46bf434975d632a0acb3216105c19e"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCScopeAddress.java",
+      "sha256_lf": "78aedb9e418a8762362a497bcd9a09156f770e1ce53fe1359304394565dc48c5"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCScopePhone.java",
+      "sha256_lf": "9e64883b05203c1f1aa6d64fcde5a4e8e1c0e962026d50f9ac383471fc2bb630"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCScopeAll.java",
+      "sha256_lf": "e5e208396031ab2e5608cd76d6faa01e29e4f55702db29f5c04eeb7ba16ad272"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCAlternateHappyFlow.java",
+      "sha256_lf": "beb52b2f76c4ece126923c52181ee897e148d0bfc73aca88a8916e7597f6a5f8"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCDisplayPage.java",
+      "sha256_lf": "f014910113b9defc1f1b34a3012186e4ca3f1c5559ba68a8d6c6c1616a628474"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCDisplayPopup.java",
+      "sha256_lf": "882277bb315bf04707d0d03c8d91e9a51723c83a12f64e6e623d96e01229929a"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCPromptLogin.java",
+      "sha256_lf": "2591f4c7a5a97ebd4383600b59a901fca8f33115d56442c337c4ded77795d46b"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCPromptNoneNotLoggedIn.java",
+      "sha256_lf": "1af58473a57eb97bfa6729635d77134e6967210155153d15735444045d8a8e78"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCPromptNoneLoggedIn.java",
+      "sha256_lf": "c767d3fe6f547cee309d79c205fbaa3b130cdb844cb4cdbb430268c15d90bb46"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCMaxAge1.java",
+      "sha256_lf": "e273bec9a30ff0a088bff2eb9d25abb713502cc61723c71c3edf745195eb6619"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCMaxAge10000.java",
+      "sha256_lf": "e4753880d2150be54bc8f0638fa691c2c7fe33d066e1594505c4b44457335a06"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithUnknownParameterSucceeds.java",
+      "sha256_lf": "52603e5a0ef4bda13db84ae536b3b456d1c943e37389817b57d2bc4312a37e17"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCIdTokenHint.java",
+      "sha256_lf": "32117b4df7f698a70fe085b3a69f08efd3e2d92c767155c3e2406b3d582c9d72"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCLoginHint.java",
+      "sha256_lf": "7133858b52c8ef262543ac2458cbf57b0a9eead8da11c8bbc024a451c38840cb"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCUiLocales.java",
+      "sha256_lf": "33ccc3a6d62c2e053710a5a5a47eea78bcf5bc09e7bb65af42b0ee43cd8c6ab1"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCClaimsLocales.java",
+      "sha256_lf": "d623940e11e3f540c52126099a01cdc97ff20375a5fdc62ba5c55df584ed77d2"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithAcrValuesSucceeds.java",
+      "sha256_lf": "2e26b6aa73250808139b0d6b00a4308069ed784c3e00fd3136471e9195a622f8"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCAuthCodeReuse.java",
+      "sha256_lf": "095eb2f1fbca56fa06939bd68b67e0ca2099f17a1f03def46f223113e870546e"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCAuthCodeReuseAfter30Seconds.java",
+      "sha256_lf": "257d42c2234867f7bb9825e88b3225f8161a964edff943ee10b71fa9073662ae"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRegisteredRedirectUri.java",
+      "sha256_lf": "ce32dbcfdd29b1b1bcedcdd8b8d80ef713d865132c6c3ee52b8aae6fc7eabca2"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsurePostRequestSucceeds.java",
+      "sha256_lf": "4d8874715adffe158b993ecda273c57b48c182e05bb6c97899a98c53706c53ef"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCServerTestClientSecretPost.java",
+      "sha256_lf": "2ed9328fd9c33b353dbd2cd34fd97744adc99865a96972ddb976c84d5163b0e2"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCRequestUriUnsignedSupportedCorrectlyOrRejectedAsUnsupported.java",
+      "sha256_lf": "58629333c4a766234086631fce9ed9c73f1a97a666443d162cc21bb5931e2911"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCUnsignedRequestObjectSupportedCorrectlyOrRejectedAsUnsupported.java",
+      "sha256_lf": "b6ce761024cb176e1d4c2bb2645eb59c29987bdae6a626ea8617c00826678720"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCClaimsEssential.java",
+      "sha256_lf": "8b31ca177cab7d72b00f3f07d14bde8f729af0400ec20c783ba329ba438c5ca8"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestObjectWithRedirectUri.java",
+      "sha256_lf": "b867374a94d810ceef942871f0a0a0d268eefcd45679bb5e3fe1f8d398fe20b6"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCRefreshToken.java",
+      "sha256_lf": "dceab79b30b5d343a0622f8a3a96ab74a5b60fb3520b0f08d06bd9398d7df6d6"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCEnsureRequestWithValidPkceSucceeds.java",
+      "sha256_lf": "844b9c506e8125d173d1ab1cdd591f63e66bbbb1df1a56e0febed7165cce4e96"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCBasicTestPlan.java",
+      "sha256_lf": "3633b091fd8d27893e10330f2b9d0cecd9c1e55dcdaba2289dfed74fa4d65eef"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCDiscoveryEndpointVerification.java",
+      "sha256_lf": "471ebbd43e1ddbb1c4daab12ade57bde842af49572b0d53a31be044113cfef02"
+    },
+    {
+      "path": "src/main/java/net/openid/conformance/openid/OIDCCConfigTestPlan.java",
+      "sha256_lf": "f08e6c313dc4dbca360a694ae2833bdbf0183c63c453ab5a33d09372664f27b7"
+    }
+  ]
+}

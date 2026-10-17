@@ -1,0 +1,2249 @@
+{
+  "collected_from": "e3-front\\.tmp\\pentest\\npm-audit-delivered.json",
+  "report_modified_at": "2026-10-07T21:48:37.910858+00:00",
+  "data": {
+    "auditReportVersion": 2,
+    "vulnerabilities": {
+      "@analogjs/vite-plugin-angular": {
+        "name": "@analogjs/vite-plugin-angular",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@angular-devkit/build-angular",
+          "ts-morph"
+        ],
+        "effects": [],
+        "range": "<=0.2.12 || 0.2.30-beta.0 - 2.7.0-beta.19 || 2.8.1-beta.1 - 3.0.0-alpha.7",
+        "nodes": [
+          "node_modules/@analogjs/vite-plugin-angular"
+        ],
+        "fixAvailable": {
+          "name": "@analogjs/vite-plugin-angular",
+          "version": "2.8.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@angular-devkit/build-angular": {
+        "name": "@angular-devkit/build-angular",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@angular-devkit/build-webpack",
+          "@angular/build",
+          "fast-glob",
+          "http-proxy-middleware",
+          "webpack-dev-middleware",
+          "webpack-dev-server"
+        ],
+        "effects": [
+          "@analogjs/vite-plugin-angular",
+          "@nx/angular"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/@angular-devkit/build-angular"
+        ],
+        "fixAvailable": {
+          "name": "@angular-devkit/build-angular",
+          "version": "22.2.2",
+          "isSemVerMajor": true
+        }
+      },
+      "@angular-devkit/build-webpack": {
+        "name": "@angular-devkit/build-webpack",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "webpack-dev-server"
+        ],
+        "effects": [
+          "@angular-devkit/build-angular"
+        ],
+        "range": "<=0.2202.0-rc.0",
+        "nodes": [
+          "node_modules/@angular-devkit/build-webpack"
+        ],
+        "fixAvailable": {
+          "name": "@angular-devkit/build-angular",
+          "version": "22.2.2",
+          "isSemVerMajor": true
+        }
+      },
+      "@angular/build": {
+        "name": "@angular/build",
+        "severity": "moderate",
+        "isDirect": true,
+        "via": [
+          "vitest"
+        ],
+        "effects": [
+          "@angular-devkit/build-angular"
+        ],
+        "range": "20.0.0-next.0 - 21.0.0-rc.6",
+        "nodes": [
+          "node_modules/@angular/build"
+        ],
+        "fixAvailable": {
+          "name": "@angular/build",
+          "version": "22.2.2",
+          "isSemVerMajor": true
+        }
+      },
+      "@babel/core": {
+        "name": "@babel/core",
+        "severity": "low",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1123528,
+            "name": "@babel/core",
+            "dependency": "@babel/core",
+            "title": "@babel/core: Arbitrary File Read via sourceMappingURL Comment",
+            "url": "https://github.com/advisories/GHSA-4x5r-pxfx-6jf8",
+            "severity": "low",
+            "cwe": [
+              "CWE-22",
+              "CWE-200"
+            ],
+            "cvss": {
+              "score": 3.2,
+              "vectorString": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:C/C:L/I:N/A:N"
+            },
+            "range": "<=7.29.0"
+          }
+        ],
+        "effects": [
+          "@nx/angular-rspack"
+        ],
+        "range": "<=7.29.0",
+        "nodes": [
+          "node_modules/@nx/angular-rspack/node_modules/@babel/core"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular-rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@module-federation/cli": {
+        "name": "@module-federation/cli",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@module-federation/dts-plugin"
+        ],
+        "effects": [
+          "@module-federation/enhanced"
+        ],
+        "range": "<=2.8.0",
+        "nodes": [
+          "node_modules/@module-federation/cli"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@module-federation/dts-plugin": {
+        "name": "@module-federation/dts-plugin",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "adm-zip",
+          "koa",
+          "ws"
+        ],
+        "effects": [
+          "@module-federation/cli",
+          "@module-federation/enhanced",
+          "@module-federation/manifest",
+          "@module-federation/rspack"
+        ],
+        "range": "<=2.8.0",
+        "nodes": [
+          "node_modules/@module-federation/dts-plugin"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@module-federation/enhanced": {
+        "name": "@module-federation/enhanced",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@module-federation/cli",
+          "@module-federation/dts-plugin",
+          "@module-federation/manifest",
+          "@module-federation/rspack"
+        ],
+        "effects": [
+          "@nx/module-federation",
+          "@nx/rspack"
+        ],
+        "range": "<=0.0.1-rc.0 || 0.1.3 - 2.8.0",
+        "nodes": [
+          "node_modules/@module-federation/enhanced"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@module-federation/manifest": {
+        "name": "@module-federation/manifest",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@module-federation/dts-plugin"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-research-issue-4085-20251016232757 || 0.1.3 - 2.8.0",
+        "nodes": [
+          "node_modules/@module-federation/manifest"
+        ],
+        "fixAvailable": true
+      },
+      "@module-federation/rspack": {
+        "name": "@module-federation/rspack",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@module-federation/dts-plugin",
+          "@module-federation/manifest"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-research-issue-4085-20251016232757 || 0.1.3 - 2.8.0",
+        "nodes": [
+          "node_modules/@module-federation/rspack"
+        ],
+        "fixAvailable": true
+      },
+      "@nx/angular": {
+        "name": "@nx/angular",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@angular-devkit/build-angular",
+          "@nx/devkit",
+          "@nx/eslint",
+          "@nx/js",
+          "@nx/module-federation",
+          "@nx/rspack",
+          "@nx/web",
+          "@nx/webpack",
+          "@nx/workspace",
+          "picomatch"
+        ],
+        "effects": [],
+        "range": "<=22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/angular"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/angular-rspack": {
+        "name": "@nx/angular-rspack",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@babel/core",
+          "@nx/devkit",
+          "piscina",
+          "postcss"
+        ],
+        "effects": [],
+        "range": "<=23.3.0-pr.37068.f95e11e",
+        "nodes": [
+          "node_modules/@nx/angular-rspack"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular-rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/devkit": {
+        "name": "@nx/devkit",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "minimatch",
+          "nx"
+        ],
+        "effects": [
+          "@nx/angular",
+          "@nx/angular-rspack",
+          "@nx/eslint",
+          "@nx/eslint-plugin",
+          "@nx/js",
+          "@nx/module-federation",
+          "@nx/playwright",
+          "@nx/rspack",
+          "@nx/vite",
+          "@nx/web",
+          "@nx/webpack",
+          "@nx/workspace"
+        ],
+        "range": "<=0.0.0-pr-34082-9d57132 || 18.4.0-canary.20240417-801a22b - 22.4.0-canary.20260121-1b12e1f",
+        "nodes": [
+          "node_modules/@nx/angular-rspack/node_modules/@nx/devkit",
+          "node_modules/@nx/devkit",
+          "node_modules/@nx/eslint-plugin/node_modules/@nx/devkit",
+          "node_modules/@nx/js/node_modules/@nx/devkit",
+          "node_modules/@nx/playwright/node_modules/@nx/devkit",
+          "node_modules/@nx/rspack/node_modules/@nx/devkit",
+          "node_modules/@nx/vite/node_modules/@nx/devkit",
+          "node_modules/@nx/web/node_modules/@nx/devkit",
+          "node_modules/@nx/workspace/node_modules/@nx/devkit"
+        ],
+        "fixAvailable": {
+          "name": "@nx/devkit",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/eslint": {
+        "name": "@nx/eslint",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/js"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-pr-34253-d811c6c || 18.4.0-canary.20240417-801a22b - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/eslint",
+          "node_modules/@nx/playwright/node_modules/@nx/eslint"
+        ],
+        "fixAvailable": {
+          "name": "@nx/eslint",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/eslint-plugin": {
+        "name": "@nx/eslint-plugin",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/js"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-pr-34253-d811c6c || 18.4.0-canary.20240417-801a22b - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/eslint-plugin"
+        ],
+        "fixAvailable": {
+          "name": "@nx/eslint-plugin",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/js": {
+        "name": "@nx/js",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/workspace",
+          "picomatch"
+        ],
+        "effects": [
+          "@nx/angular",
+          "@nx/eslint",
+          "@nx/eslint-plugin",
+          "@nx/module-federation",
+          "@nx/playwright",
+          "@nx/rspack",
+          "@nx/vite",
+          "@nx/web",
+          "@nx/webpack"
+        ],
+        "range": "<=0.0.0-pr-34253-d811c6c || 18.4.0-canary.20240417-801a22b - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/angular/node_modules/@nx/js",
+          "node_modules/@nx/eslint-plugin/node_modules/@nx/js",
+          "node_modules/@nx/eslint/node_modules/@nx/js",
+          "node_modules/@nx/js",
+          "node_modules/@nx/module-federation/node_modules/@nx/js",
+          "node_modules/@nx/playwright/node_modules/@nx/js",
+          "node_modules/@nx/vite/node_modules/@nx/js",
+          "node_modules/@nx/webpack/node_modules/@nx/js"
+        ],
+        "fixAvailable": {
+          "name": "@nx/js",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/module-federation": {
+        "name": "@nx/module-federation",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@module-federation/enhanced",
+          "@nx/devkit",
+          "@nx/js",
+          "@nx/web",
+          "http-proxy-middleware"
+        ],
+        "effects": [
+          "@nx/angular",
+          "@nx/rspack"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/@nx/module-federation",
+          "node_modules/@nx/rspack/node_modules/@nx/module-federation"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/playwright": {
+        "name": "@nx/playwright",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/eslint",
+          "@nx/js",
+          "minimatch"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-pr-34253-d811c6c || 17.0.4 - 17.0.5 || 17.3.0-beta.1 - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/playwright"
+        ],
+        "fixAvailable": {
+          "name": "@nx/playwright",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/rspack": {
+        "name": "@nx/rspack",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@module-federation/enhanced",
+          "@nx/devkit",
+          "@nx/js",
+          "@nx/module-federation",
+          "@nx/web",
+          "@rspack/dev-server",
+          "http-proxy-middleware",
+          "ts-checker-rspack-plugin"
+        ],
+        "effects": [
+          "@nx/angular"
+        ],
+        "range": "<=0.0.0-pr-34253-d811c6c || >=19.2.0-beta.1",
+        "nodes": [
+          "node_modules/@nx/angular/node_modules/@nx/rspack",
+          "node_modules/@nx/rspack"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/vite": {
+        "name": "@nx/vite",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/js",
+          "picomatch"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-pr-34253-d811c6c || 18.4.0-canary.20240417-801a22b - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/vite"
+        ],
+        "fixAvailable": {
+          "name": "@nx/vite",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/web": {
+        "name": "@nx/web",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "@nx/js"
+        ],
+        "effects": [
+          "@nx/rspack"
+        ],
+        "range": "<=0.0.0-pr-34253-d811c6c || 18.4.0-canary.20240417-801a22b - 22.6.3 || 22.7.0-beta.0 - 22.7.0-rc.2",
+        "nodes": [
+          "node_modules/@nx/angular/node_modules/@nx/web",
+          "node_modules/@nx/module-federation/node_modules/@nx/web",
+          "node_modules/@nx/web"
+        ],
+        "fixAvailable": {
+          "name": "@nx/web",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@nx/webpack": {
+        "name": "@nx/webpack",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@nx/devkit",
+          "@nx/js",
+          "copy-webpack-plugin",
+          "css-minimizer-webpack-plugin",
+          "fork-ts-checker-webpack-plugin",
+          "webpack-dev-server"
+        ],
+        "effects": [],
+        "range": "*",
+        "nodes": [
+          "node_modules/@nx/webpack"
+        ],
+        "fixAvailable": true
+      },
+      "@nx/workspace": {
+        "name": "@nx/workspace",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@nx/devkit",
+          "nx",
+          "picomatch"
+        ],
+        "effects": [
+          "@nx/angular",
+          "@nx/js"
+        ],
+        "range": "<=0.0.0-pr-34253-d811c6c || 17.0.4 - 22.7.1",
+        "nodes": [
+          "node_modules/@nx/angular/node_modules/@nx/workspace",
+          "node_modules/@nx/eslint/node_modules/@nx/workspace",
+          "node_modules/@nx/js/node_modules/@nx/workspace",
+          "node_modules/@nx/module-federation/node_modules/@nx/workspace",
+          "node_modules/@nx/webpack/node_modules/@nx/workspace",
+          "node_modules/@nx/workspace"
+        ],
+        "fixAvailable": {
+          "name": "@nx/workspace",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@rspack/cli": {
+        "name": "@rspack/cli",
+        "severity": "moderate",
+        "isDirect": true,
+        "via": [
+          "@rspack/dev-server"
+        ],
+        "effects": [],
+        "range": "<=0.0.0-ff9366411-20230221070252 || 0.0.8 - 1.0.0-rc.2 || 1.0.2 - 2.0.0-rc.3",
+        "nodes": [
+          "node_modules/@rspack/cli"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "@rspack/dev-server": {
+        "name": "@rspack/dev-server",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "chokidar",
+          "http-proxy-middleware",
+          "selfsigned",
+          "sockjs",
+          "webpack-dev-server"
+        ],
+        "effects": [
+          "@nx/rspack",
+          "@rspack/cli"
+        ],
+        "range": "<=0.0.0-ff9366411-20230221070252 || 0.0.8 - 2.0.0-rc.3",
+        "nodes": [
+          "node_modules/@rspack/cli/node_modules/@rspack/dev-server",
+          "node_modules/@rspack/dev-server"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/dev-server",
+          "version": "2.2.1",
+          "isSemVerMajor": true
+        }
+      },
+      "@ts-morph/common": {
+        "name": "@ts-morph/common",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "fast-glob"
+        ],
+        "effects": [
+          "ts-morph"
+        ],
+        "range": "0.2.0 - 0.24.0 || 0.26.0 - 0.27.0",
+        "nodes": [
+          "node_modules/@ts-morph/common"
+        ],
+        "fixAvailable": {
+          "name": "@analogjs/vite-plugin-angular",
+          "version": "2.8.0",
+          "isSemVerMajor": true
+        }
+      },
+      "@vitest/coverage-v8": {
+        "name": "@vitest/coverage-v8",
+        "severity": "moderate",
+        "isDirect": true,
+        "via": [
+          "vitest"
+        ],
+        "effects": [],
+        "range": "2.1.0-beta.1 - 4.1.10",
+        "nodes": [
+          "node_modules/@vitest/coverage-v8"
+        ],
+        "fixAvailable": {
+          "name": "@vitest/coverage-v8",
+          "version": "5.0.3",
+          "isSemVerMajor": true
+        }
+      },
+      "@vitest/mocker": {
+        "name": "@vitest/mocker",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1193684,
+            "name": "@vitest/mocker",
+            "dependency": "@vitest/mocker",
+            "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+            "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-22"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+            },
+            "range": ">=2.1.0 <4.1.11"
+          }
+        ],
+        "effects": [
+          "vitest"
+        ],
+        "range": "2.1.0 - 4.1.10",
+        "nodes": [
+          "node_modules/@vitest/mocker"
+        ],
+        "fixAvailable": {
+          "name": "vitest",
+          "version": "5.0.3",
+          "isSemVerMajor": true
+        }
+      },
+      "@vitest/ui": {
+        "name": "@vitest/ui",
+        "severity": "moderate",
+        "isDirect": true,
+        "via": [
+          "vitest"
+        ],
+        "effects": [],
+        "range": "2.1.0-beta.1 - 4.1.10",
+        "nodes": [
+          "node_modules/@vitest/ui"
+        ],
+        "fixAvailable": {
+          "name": "@vitest/ui",
+          "version": "5.0.3",
+          "isSemVerMajor": true
+        }
+      },
+      "@yarnpkg/parsers": {
+        "name": "@yarnpkg/parsers",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "js-yaml"
+        ],
+        "effects": [
+          "nx"
+        ],
+        "range": "<=3.0.3",
+        "nodes": [
+          "node_modules/@yarnpkg/parsers"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "adm-zip": {
+        "name": "adm-zip",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1123686,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: Crafted ZIP file triggers 4GB memory allocation",
+            "url": "https://github.com/advisories/GHSA-xcpc-8h2w-3j85",
+            "severity": "high",
+            "cwe": [
+              "CWE-400",
+              "CWE-789"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<0.6.0"
+          },
+          {
+            "source": 1193734,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip extraction follows destination symlinks, allowing arbitrary file overwrite",
+            "url": "https://github.com/advisories/GHSA-vwc7-r8mq-g2x9",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-59"
+            ],
+            "cvss": {
+              "score": 6.5,
+              "vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:N"
+            },
+            "range": ">=0.5.9 <=0.6.0"
+          },
+          {
+            "source": 1239030,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: Uncontrolled memory allocation via the declared uncompressed size (DoS)",
+            "url": "https://github.com/advisories/GHSA-7q85-xj36-vmfc",
+            "severity": "high",
+            "cwe": [
+              "CWE-789"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<0.6.1"
+          },
+          {
+            "source": 1240032,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: Decompression-bomb protection (fix for CVE-2026-39244) can be bypassed by declaring uncompressed size as 0",
+            "url": "https://github.com/advisories/GHSA-rcw4-f5rp-g42v",
+            "severity": "high",
+            "cwe": [
+              "CWE-409"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<=0.6.0"
+          },
+          {
+            "source": 1240034,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip extraction preserves SUID/SGID bits from untrusted ZIPs -> local privilege escalation",
+            "url": "https://github.com/advisories/GHSA-j5f4-cc29-5x44",
+            "severity": "high",
+            "cwe": [
+              "CWE-732"
+            ],
+            "cvss": {
+              "score": 7.1,
+              "vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"
+            },
+            "range": "<=0.6.0"
+          },
+          {
+            "source": 1240064,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: Duplicate ZIP entry names: getEntry() and extractAllTo() resolve to different content",
+            "url": "https://github.com/advisories/GHSA-p634-w6r4-rjp2",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-436",
+              "CWE-696"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
+            },
+            "range": "<=0.6.0"
+          },
+          {
+            "source": 1240065,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: getDataAsync() bypasses the maxOutputLength size guard enforced by the synchronous getData() path",
+            "url": "https://github.com/advisories/GHSA-c6fg-446q-cg94",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-400",
+              "CWE-770"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+            },
+            "range": "<=0.6.0"
+          },
+          {
+            "source": 1240066,
+            "name": "adm-zip",
+            "dependency": "adm-zip",
+            "title": "adm-zip: Unhandled error event in async DEFLATE decompression crashes Node.js process (DoS)",
+            "url": "https://github.com/advisories/GHSA-8238-w5pm-2374",
+            "severity": "high",
+            "cwe": [
+              "CWE-248",
+              "CWE-400"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<=0.6.0"
+          }
+        ],
+        "effects": [
+          "@module-federation/dts-plugin"
+        ],
+        "range": "<=0.6.0",
+        "nodes": [
+          "node_modules/adm-zip"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "argparse": {
+        "name": "argparse",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "sprintf-js"
+        ],
+        "effects": [
+          "js-yaml"
+        ],
+        "range": "1.0.0 - 1.0.10",
+        "nodes": [
+          "node_modules/@yarnpkg/parsers/node_modules/argparse",
+          "node_modules/front-matter/node_modules/argparse"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "braces": {
+        "name": "braces",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1240992,
+            "name": "braces",
+            "dependency": "braces",
+            "title": "braces vulnerable to stack-exhaustion denial of service through deeply nested patterns",
+            "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+            "severity": "high",
+            "cwe": [
+              "CWE-674"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<=3.0.3"
+          }
+        ],
+        "effects": [
+          "chokidar",
+          "micromatch"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/braces"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "chokidar": {
+        "name": "chokidar",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "braces"
+        ],
+        "effects": [
+          "@rspack/dev-server",
+          "fork-ts-checker-webpack-plugin",
+          "ts-checker-rspack-plugin",
+          "webpack-dev-server"
+        ],
+        "range": "2.0.0 - 3.6.0",
+        "nodes": [
+          "node_modules/@rspack/cli/node_modules/chokidar",
+          "node_modules/@rspack/dev-server/node_modules/chokidar",
+          "node_modules/fork-ts-checker-webpack-plugin/node_modules/chokidar",
+          "node_modules/ts-checker-rspack-plugin/node_modules/chokidar",
+          "node_modules/webpack-dev-server/node_modules/chokidar"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "copy-webpack-plugin": {
+        "name": "copy-webpack-plugin",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "fast-glob",
+          "globby",
+          "serialize-javascript"
+        ],
+        "effects": [
+          "@nx/webpack"
+        ],
+        "range": "6.0.0 - 13.0.1",
+        "nodes": [
+          "node_modules/@nx/webpack/node_modules/copy-webpack-plugin"
+        ],
+        "fixAvailable": true
+      },
+      "css-minimizer-webpack-plugin": {
+        "name": "css-minimizer-webpack-plugin",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "cssnano",
+          "serialize-javascript"
+        ],
+        "effects": [],
+        "range": "<=7.0.4",
+        "nodes": [
+          "node_modules/css-minimizer-webpack-plugin"
+        ],
+        "fixAvailable": true
+      },
+      "cssnano": {
+        "name": "cssnano",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "cssnano-preset-default"
+        ],
+        "effects": [
+          "css-minimizer-webpack-plugin"
+        ],
+        "range": "4.0.0-nightly.2020.1.9 - 6.1.2",
+        "nodes": [
+          "node_modules/cssnano"
+        ],
+        "fixAvailable": true
+      },
+      "cssnano-preset-default": {
+        "name": "cssnano-preset-default",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-calc",
+          "postcss-merge-longhand",
+          "postcss-merge-rules",
+          "postcss-minify-selectors",
+          "postcss-unique-selectors"
+        ],
+        "effects": [
+          "cssnano"
+        ],
+        "range": "<=7.0.0",
+        "nodes": [
+          "node_modules/cssnano-preset-default"
+        ],
+        "fixAvailable": true
+      },
+      "fast-glob": {
+        "name": "fast-glob",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "micromatch"
+        ],
+        "effects": [
+          "@angular-devkit/build-angular",
+          "@ts-morph/common",
+          "copy-webpack-plugin",
+          "globby"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/fast-glob"
+        ],
+        "fixAvailable": {
+          "name": "@angular-devkit/build-angular",
+          "version": "22.2.2",
+          "isSemVerMajor": true
+        }
+      },
+      "fork-ts-checker-webpack-plugin": {
+        "name": "fork-ts-checker-webpack-plugin",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "chokidar"
+        ],
+        "effects": [],
+        "range": "0.4.7 - 4.0.0-beta.5 || 6.0.0-alpha.1 - 9.0.3",
+        "nodes": [
+          "node_modules/fork-ts-checker-webpack-plugin"
+        ],
+        "fixAvailable": true
+      },
+      "front-matter": {
+        "name": "front-matter",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "js-yaml"
+        ],
+        "effects": [
+          "nx"
+        ],
+        "range": ">=2.0.1",
+        "nodes": [
+          "node_modules/front-matter"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "globby": {
+        "name": "globby",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "fast-glob"
+        ],
+        "effects": [
+          "copy-webpack-plugin"
+        ],
+        "range": ">=8.0.0",
+        "nodes": [
+          "node_modules/globby"
+        ],
+        "fixAvailable": true
+      },
+      "http-proxy-middleware": {
+        "name": "http-proxy-middleware",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "micromatch"
+        ],
+        "effects": [
+          "@angular-devkit/build-angular",
+          "@nx/module-federation",
+          "@nx/rspack",
+          "@rspack/dev-server",
+          "webpack-dev-server"
+        ],
+        "range": ">=0.3.0",
+        "nodes": [
+          "node_modules/@rspack/cli/node_modules/http-proxy-middleware",
+          "node_modules/@rspack/dev-server/node_modules/http-proxy-middleware",
+          "node_modules/http-proxy-middleware",
+          "node_modules/webpack-dev-server/node_modules/http-proxy-middleware"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/dev-server",
+          "version": "2.2.1",
+          "isSemVerMajor": true
+        }
+      },
+      "js-yaml": {
+        "name": "js-yaml",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "argparse"
+        ],
+        "effects": [
+          "@yarnpkg/parsers",
+          "front-matter"
+        ],
+        "range": "3.2.7 - 3.15.2",
+        "nodes": [
+          "node_modules/@yarnpkg/parsers/node_modules/js-yaml",
+          "node_modules/front-matter/node_modules/js-yaml"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "koa": {
+        "name": "koa",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1112426,
+            "name": "koa",
+            "dependency": "koa",
+            "title": "Koa Vulnerable to Open Redirect via Trailing Double-Slash (//) in back Redirect Logic",
+            "url": "https://github.com/advisories/GHSA-g8mr-fgfg-5qpc",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-601"
+            ],
+            "cvss": {
+              "score": 4.7,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:N/I:L/A:N"
+            },
+            "range": ">=3.0.1 <3.0.3"
+          },
+          {
+            "source": 1113564,
+            "name": "koa",
+            "dependency": "koa",
+            "title": "Koa has Host Header Injection via ctx.hostname",
+            "url": "https://github.com/advisories/GHSA-7gcc-r8m5-44qm",
+            "severity": "high",
+            "cwe": [
+              "CWE-20",
+              "CWE-74"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+            },
+            "range": ">=3.0.0 <3.1.2"
+          }
+        ],
+        "effects": [
+          "@module-federation/dts-plugin"
+        ],
+        "range": "3.0.0 - 3.1.1",
+        "nodes": [
+          "node_modules/koa"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "micromatch": {
+        "name": "micromatch",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "braces"
+        ],
+        "effects": [
+          "fast-glob",
+          "http-proxy-middleware"
+        ],
+        "range": ">=0.2.0",
+        "nodes": [
+          "node_modules/micromatch"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/dev-server",
+          "version": "2.2.1",
+          "isSemVerMajor": true
+        }
+      },
+      "minimatch": {
+        "name": "minimatch",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1113465,
+            "name": "minimatch",
+            "dependency": "minimatch",
+            "title": "minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern",
+            "url": "https://github.com/advisories/GHSA-3ppc-4f35-3m26",
+            "severity": "high",
+            "cwe": [
+              "CWE-1333"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=9.0.0 <9.0.6"
+          },
+          {
+            "source": 1113544,
+            "name": "minimatch",
+            "dependency": "minimatch",
+            "title": "minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments",
+            "url": "https://github.com/advisories/GHSA-7r86-cg39-jmmj",
+            "severity": "high",
+            "cwe": [
+              "CWE-407"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": ">=9.0.0 <9.0.7"
+          },
+          {
+            "source": 1113552,
+            "name": "minimatch",
+            "dependency": "minimatch",
+            "title": "minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions",
+            "url": "https://github.com/advisories/GHSA-23c5-xmqv-rm74",
+            "severity": "high",
+            "cwe": [
+              "CWE-1333"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": ">=9.0.0 <9.0.7"
+          }
+        ],
+        "effects": [
+          "@nx/devkit",
+          "@nx/playwright",
+          "nx"
+        ],
+        "range": "9.0.0 - 9.0.6",
+        "nodes": [
+          "node_modules/minimatch"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "node-forge": {
+        "name": "node-forge",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1240912,
+            "name": "node-forge",
+            "dependency": "node-forge",
+            "title": "node-forge RSA PKCS#1 v1.5 signature verification accepts extra nested DigestAlgorithm elements",
+            "url": "https://github.com/advisories/GHSA-86w9-cpqp-85rv",
+            "severity": "high",
+            "cwe": [
+              "CWE-347"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+            },
+            "range": "<=1.4.0"
+          }
+        ],
+        "effects": [
+          "selfsigned"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/node-forge"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "nx": {
+        "name": "nx",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          "@yarnpkg/parsers",
+          {
+            "source": 1130579,
+            "name": "nx",
+            "dependency": "nx",
+            "title": "`nx graph` dev server permissive CORS policy",
+            "url": "https://github.com/advisories/GHSA-g2r8-wvmj-jf5w",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-749",
+              "CWE-942"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:L/A:N"
+            },
+            "range": ">=17.0.4 <22.7.2"
+          },
+          {
+            "source": 1138112,
+            "name": "nx",
+            "dependency": "nx",
+            "title": "Nx: Zip-Slip in the self-hosted remote cache",
+            "url": "https://github.com/advisories/GHSA-vp3h-ghgh-jr7g",
+            "severity": "high",
+            "cwe": [
+              "CWE-22",
+              "CWE-59"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=20.8.0 <22.7.7"
+          },
+          {
+            "source": 1241216,
+            "name": "nx",
+            "dependency": "nx",
+            "title": "Nx: OS command injection via git revisions and remote refs",
+            "url": "https://github.com/advisories/GHSA-w2vw-w76x-qr89",
+            "severity": "high",
+            "cwe": [
+              "CWE-78",
+              "CWE-88"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=14.0.0 <22.7.8"
+          },
+          {
+            "source": 1241218,
+            "name": "nx",
+            "dependency": "nx",
+            "title": "Nx daemon and plugin worker sockets are accessible to other local users",
+            "url": "https://github.com/advisories/GHSA-w3vv-58gj-gw77",
+            "severity": "high",
+            "cwe": [
+              "CWE-269",
+              "CWE-732"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=14.6.0 <22.7.9"
+          },
+          {
+            "source": 1241220,
+            "name": "nx",
+            "dependency": "nx",
+            "title": "Nx: Path traversal in nx migrate package-migrations extraction",
+            "url": "https://github.com/advisories/GHSA-hrvq-x7jp-36xv",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-22",
+              "CWE-73"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=13.10.0 <22.7.10"
+          },
+          "front-matter",
+          "minimatch"
+        ],
+        "effects": [
+          "@nx/devkit",
+          "@nx/workspace"
+        ],
+        "range": "<=0.0.0-pr-34253-d811c6c || 13.10.0 - 22.7.9",
+        "nodes": [
+          "node_modules/@nx/eslint-plugin/node_modules/nx",
+          "node_modules/@nx/js/node_modules/nx",
+          "node_modules/@nx/playwright/node_modules/nx",
+          "node_modules/@nx/vite/node_modules/nx",
+          "node_modules/@nx/workspace/node_modules/nx",
+          "node_modules/nx"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "picomatch": {
+        "name": "picomatch",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1115551,
+            "name": "picomatch",
+            "dependency": "picomatch",
+            "title": "Picomatch: Method Injection in POSIX Character Classes causes incorrect Glob Matching",
+            "url": "https://github.com/advisories/GHSA-3v7f-55p6-f55p",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-1321"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+            },
+            "range": ">=4.0.0 <4.0.4"
+          },
+          {
+            "source": 1115554,
+            "name": "picomatch",
+            "dependency": "picomatch",
+            "title": "Picomatch has a ReDoS vulnerability via extglob quantifiers",
+            "url": "https://github.com/advisories/GHSA-c2c7-rcm5-vvqj",
+            "severity": "high",
+            "cwe": [
+              "CWE-1333"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": ">=4.0.0 <4.0.4"
+          }
+        ],
+        "effects": [
+          "@nx/angular",
+          "@nx/js",
+          "@nx/vite",
+          "@nx/workspace"
+        ],
+        "range": "4.0.0 - 4.0.3",
+        "nodes": [
+          "node_modules/@nx/angular/node_modules/picomatch",
+          "node_modules/@nx/eslint-plugin/node_modules/picomatch",
+          "node_modules/@nx/eslint/node_modules/picomatch",
+          "node_modules/@nx/js/node_modules/picomatch",
+          "node_modules/@nx/module-federation/node_modules/picomatch",
+          "node_modules/@nx/playwright/node_modules/picomatch",
+          "node_modules/@nx/vite/node_modules/picomatch",
+          "node_modules/@nx/webpack/node_modules/picomatch",
+          "node_modules/@nx/workspace/node_modules/picomatch"
+        ],
+        "fixAvailable": {
+          "name": "@nx/js",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "piscina": {
+        "name": "piscina",
+        "severity": "critical",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1121168,
+            "name": "piscina",
+            "dependency": "piscina",
+            "title": "piscina: Prototype Pollution Gadget \u2192 RCE via inherited options.filename",
+            "url": "https://github.com/advisories/GHSA-x9g3-xrwr-cwfg",
+            "severity": "high",
+            "cwe": [
+              "CWE-94",
+              "CWE-1321"
+            ],
+            "cvss": {
+              "score": 8.1,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+            },
+            "range": ">=5.0.0-alpha.0 <=5.1.4"
+          },
+          {
+            "source": 1240852,
+            "name": "piscina",
+            "dependency": "piscina",
+            "title": "piscina: Prototype-pollution gadget in ThreadPool.options allows RCE via execArgv / loadBalancer / env",
+            "url": "https://github.com/advisories/GHSA-67c8-pqhq-4rmx",
+            "severity": "critical",
+            "cwe": [
+              "CWE-1321"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=5.0.0 <5.3.2"
+          }
+        ],
+        "effects": [
+          "@nx/angular-rspack"
+        ],
+        "range": "5.0.0-alpha.0 - 5.3.1",
+        "nodes": [
+          "node_modules/@nx/angular-rspack/node_modules/piscina"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular-rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "postcss": {
+        "name": "postcss",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1117015,
+            "name": "postcss",
+            "dependency": "postcss",
+            "title": "PostCSS has XSS via Unescaped </style> in its CSS Stringify Output",
+            "url": "https://github.com/advisories/GHSA-qx2v-qp2m-jg93",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-79"
+            ],
+            "cvss": {
+              "score": 6.1,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
+            },
+            "range": "<8.5.10"
+          },
+          {
+            "source": 1124252,
+            "name": "postcss",
+            "dependency": "postcss",
+            "title": "PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments",
+            "url": "https://github.com/advisories/GHSA-6g55-p6wh-862q",
+            "severity": "high",
+            "cwe": [
+              "CWE-22",
+              "CWE-200"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+            },
+            "range": "<=8.5.11"
+          },
+          {
+            "source": 1130709,
+            "name": "postcss",
+            "dependency": "postcss",
+            "title": "PostCSS: incomplete fix of GHSA-6g55-p6wh-862q \u2014 attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset",
+            "url": "https://github.com/advisories/GHSA-fxqj-rqcc-2cmp",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-22",
+              "CWE-200"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": "<=8.5.22"
+          },
+          {
+            "source": 1139510,
+            "name": "postcss",
+            "dependency": "postcss",
+            "title": "PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure",
+            "url": "https://github.com/advisories/GHSA-r28c-9q8g-f849",
+            "severity": "high",
+            "cwe": [
+              "CWE-22"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+            },
+            "range": "<=8.5.17"
+          }
+        ],
+        "effects": [
+          "@nx/angular-rspack"
+        ],
+        "range": "<=8.5.22",
+        "nodes": [
+          "node_modules/@nx/angular-rspack/node_modules/postcss"
+        ],
+        "fixAvailable": {
+          "name": "@nx/angular-rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "postcss-calc": {
+        "name": "postcss-calc",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-selector-parser"
+        ],
+        "effects": [
+          "cssnano-preset-default"
+        ],
+        "range": "6.0.0 - 10.0.2",
+        "nodes": [
+          "node_modules/postcss-calc"
+        ],
+        "fixAvailable": true
+      },
+      "postcss-merge-longhand": {
+        "name": "postcss-merge-longhand",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "stylehacks"
+        ],
+        "effects": [],
+        "range": "3.0.0 - 6.0.5",
+        "nodes": [
+          "node_modules/postcss-merge-longhand"
+        ],
+        "fixAvailable": true
+      },
+      "postcss-merge-rules": {
+        "name": "postcss-merge-rules",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-selector-parser"
+        ],
+        "effects": [
+          "cssnano-preset-default"
+        ],
+        "range": "2.1.0 - 7.0.4",
+        "nodes": [
+          "node_modules/postcss-merge-rules"
+        ],
+        "fixAvailable": true
+      },
+      "postcss-minify-selectors": {
+        "name": "postcss-minify-selectors",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-selector-parser"
+        ],
+        "effects": [],
+        "range": "1.4.0 - 7.0.4",
+        "nodes": [
+          "node_modules/postcss-minify-selectors"
+        ],
+        "fixAvailable": true
+      },
+      "postcss-selector-parser": {
+        "name": "postcss-selector-parser",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1241232,
+            "name": "postcss-selector-parser",
+            "dependency": "postcss-selector-parser",
+            "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+            "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-400",
+              "CWE-407"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<7.1.6"
+          }
+        ],
+        "effects": [
+          "postcss-calc",
+          "postcss-merge-rules",
+          "postcss-minify-selectors",
+          "postcss-unique-selectors",
+          "stylehacks"
+        ],
+        "range": "<7.1.6",
+        "nodes": [
+          "node_modules/postcss-selector-parser"
+        ],
+        "fixAvailable": true
+      },
+      "postcss-unique-selectors": {
+        "name": "postcss-unique-selectors",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-selector-parser"
+        ],
+        "effects": [
+          "cssnano-preset-default"
+        ],
+        "range": "4.0.0-nightly.2020.1.9 - 4.0.0-rc.2 || 5.0.0-rc.0 - 7.0.3",
+        "nodes": [
+          "node_modules/postcss-unique-selectors"
+        ],
+        "fixAvailable": true
+      },
+      "selfsigned": {
+        "name": "selfsigned",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "node-forge"
+        ],
+        "effects": [
+          "@rspack/dev-server",
+          "webpack-dev-server"
+        ],
+        "range": "1.1.1 - 4.0.1",
+        "nodes": [
+          "node_modules/selfsigned"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "serialize-javascript": {
+        "name": "serialize-javascript",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1113686,
+            "name": "serialize-javascript",
+            "dependency": "serialize-javascript",
+            "title": "Serialize JavaScript is Vulnerable to RCE via RegExp.flags and Date.prototype.toISOString()",
+            "url": "https://github.com/advisories/GHSA-5c6j-r48x-rmvq",
+            "severity": "high",
+            "cwe": [
+              "CWE-96"
+            ],
+            "cvss": {
+              "score": 8.1,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+            },
+            "range": "<=7.0.2"
+          },
+          {
+            "source": 1119440,
+            "name": "serialize-javascript",
+            "dependency": "serialize-javascript",
+            "title": "Serialize JavaScript has CPU Exhaustion Denial of Service via crafted array-like objects",
+            "url": "https://github.com/advisories/GHSA-qj8w-gfj5-8c6v",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-400",
+              "CWE-834"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": ">=5.0.0 <7.0.5"
+          }
+        ],
+        "effects": [
+          "copy-webpack-plugin",
+          "css-minimizer-webpack-plugin"
+        ],
+        "range": "<=7.0.4",
+        "nodes": [
+          "node_modules/@nx/webpack/node_modules/serialize-javascript",
+          "node_modules/css-minimizer-webpack-plugin/node_modules/serialize-javascript"
+        ],
+        "fixAvailable": true
+      },
+      "sockjs": {
+        "name": "sockjs",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "uuid"
+        ],
+        "effects": [
+          "webpack-dev-server"
+        ],
+        "range": ">=0.3.17",
+        "nodes": [
+          "node_modules/sockjs"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "sprintf-js": {
+        "name": "sprintf-js",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1241202,
+            "name": "sprintf-js",
+            "dependency": "sprintf-js",
+            "title": "sprintf-js vulnerable to denial of service through unbounded precision specifiers",
+            "url": "https://github.com/advisories/GHSA-hp3w-g68c-fv3c",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-1284"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+            },
+            "range": "<=1.1.3"
+          }
+        ],
+        "effects": [
+          "argparse"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/sprintf-js"
+        ],
+        "fixAvailable": {
+          "name": "nx",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "stylehacks": {
+        "name": "stylehacks",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          "postcss-selector-parser"
+        ],
+        "effects": [
+          "postcss-merge-longhand"
+        ],
+        "range": "<=7.0.4",
+        "nodes": [
+          "node_modules/stylehacks"
+        ],
+        "fixAvailable": true
+      },
+      "tinypool": {
+        "name": "tinypool",
+        "severity": "critical",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1241260,
+            "name": "tinypool",
+            "dependency": "tinypool",
+            "title": "Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution",
+            "url": "https://github.com/advisories/GHSA-5gmw-xhrv-c9v3",
+            "severity": "critical",
+            "cwe": [
+              "CWE-1321"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": "<=2.1.0"
+          },
+          {
+            "source": 1241261,
+            "name": "tinypool",
+            "dependency": "tinypool",
+            "title": "Tinypool: Prototype Pollution Gadget to RCE in run() options",
+            "url": "https://github.com/advisories/GHSA-85c8-ppgw-ccpr",
+            "severity": "critical",
+            "cwe": [
+              "CWE-94",
+              "CWE-1321"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": "<2.1.2"
+          }
+        ],
+        "effects": [
+          "vitest"
+        ],
+        "range": "<=2.1.1",
+        "nodes": [
+          "node_modules/tinypool"
+        ],
+        "fixAvailable": {
+          "name": "vitest",
+          "version": "5.0.3",
+          "isSemVerMajor": true
+        }
+      },
+      "ts-checker-rspack-plugin": {
+        "name": "ts-checker-rspack-plugin",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "chokidar"
+        ],
+        "effects": [
+          "@nx/rspack"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/ts-checker-rspack-plugin"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      },
+      "ts-morph": {
+        "name": "ts-morph",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          "@ts-morph/common"
+        ],
+        "effects": [
+          "@analogjs/vite-plugin-angular"
+        ],
+        "range": "6.0.1 - 23.0.0 || 25.0.0 - 26.0.0",
+        "nodes": [
+          "node_modules/ts-morph"
+        ],
+        "fixAvailable": {
+          "name": "@analogjs/vite-plugin-angular",
+          "version": "2.8.0",
+          "isSemVerMajor": true
+        }
+      },
+      "uuid": {
+        "name": "uuid",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1119441,
+            "name": "uuid",
+            "dependency": "uuid",
+            "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+            "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-787",
+              "CWE-1285"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+            },
+            "range": "<11.1.1"
+          }
+        ],
+        "effects": [
+          "sockjs"
+        ],
+        "range": "<11.1.1",
+        "nodes": [
+          "node_modules/uuid"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "vitest": {
+        "name": "vitest",
+        "severity": "critical",
+        "isDirect": true,
+        "via": [
+          "@vitest/mocker",
+          "@vitest/ui",
+          {
+            "source": 1193683,
+            "name": "vitest",
+            "dependency": "vitest",
+            "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+            "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-22"
+            ],
+            "cvss": {
+              "score": 5.9,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+            },
+            "range": ">=2.1.0 <4.1.11"
+          },
+          "tinypool"
+        ],
+        "effects": [
+          "@angular/build",
+          "@vitest/coverage-v8",
+          "@vitest/ui"
+        ],
+        "range": "0.0.95 - 4.1.10",
+        "nodes": [
+          "node_modules/vitest"
+        ],
+        "fixAvailable": {
+          "name": "vitest",
+          "version": "5.0.3",
+          "isSemVerMajor": true
+        }
+      },
+      "webpack-dev-middleware": {
+        "name": "webpack-dev-middleware",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1240027,
+            "name": "webpack-dev-middleware",
+            "dependency": "webpack-dev-middleware",
+            "title": "webpack-dev-middleware vulnerable to Path Traversal via non-slash-terminated publicPath",
+            "url": "https://github.com/advisories/GHSA-g84c-rxfj-3j2c",
+            "severity": "high",
+            "cwe": [
+              "CWE-22"
+            ],
+            "cvss": {
+              "score": 7.4,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:N/A:N"
+            },
+            "range": "<7.4.5"
+          }
+        ],
+        "effects": [
+          "@angular-devkit/build-angular"
+        ],
+        "range": "<7.4.5",
+        "nodes": [
+          "node_modules/webpack-dev-middleware"
+        ],
+        "fixAvailable": {
+          "name": "@angular-devkit/build-angular",
+          "version": "22.2.2",
+          "isSemVerMajor": true
+        }
+      },
+      "webpack-dev-server": {
+        "name": "webpack-dev-server",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1119074,
+            "name": "webpack-dev-server",
+            "dependency": "webpack-dev-server",
+            "title": "webpack-dev-server vulnerable to cross-origin source code exposure on non-HTTPS origins",
+            "url": "https://github.com/advisories/GHSA-79cf-xcqc-c78w",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-749"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N"
+            },
+            "range": "<=5.2.3"
+          },
+          {
+            "source": 1121087,
+            "name": "webpack-dev-server",
+            "dependency": "webpack-dev-server",
+            "title": "webpack-dev-server vulnerable to HMR WebSocket interception via permissive user proxies",
+            "url": "https://github.com/advisories/GHSA-mx8g-39q3-5c79",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-346",
+              "CWE-441"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+            },
+            "range": "<5.2.5"
+          },
+          {
+            "source": 1123965,
+            "name": "webpack-dev-server",
+            "dependency": "webpack-dev-server",
+            "title": "webpack-dev-server vulnerable to cross-site request forgery via internal developer endpoints",
+            "url": "https://github.com/advisories/GHSA-f5vj-f2hx-8m93",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-352",
+              "CWE-749"
+            ],
+            "cvss": {
+              "score": 4.7,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:N/I:N/A:L"
+            },
+            "range": "<=5.2.5"
+          },
+          {
+            "source": 1123966,
+            "name": "webpack-dev-server",
+            "dependency": "webpack-dev-server",
+            "title": "webpack-dev-server vulnerable to denial of service via a malformed Host or Origin header",
+            "url": "https://github.com/advisories/GHSA-m28w-2pqf-7qgj",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-20",
+              "CWE-248"
+            ],
+            "cvss": {
+              "score": 5.3,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+            },
+            "range": "<=5.2.5"
+          },
+          "chokidar",
+          "http-proxy-middleware",
+          "selfsigned",
+          "sockjs"
+        ],
+        "effects": [
+          "@angular-devkit/build-angular",
+          "@angular-devkit/build-webpack",
+          "@nx/webpack",
+          "@rspack/dev-server"
+        ],
+        "range": "*",
+        "nodes": [
+          "node_modules/@rspack/cli/node_modules/webpack-dev-server",
+          "node_modules/webpack-dev-server"
+        ],
+        "fixAvailable": {
+          "name": "@rspack/cli",
+          "version": "2.2.8",
+          "isSemVerMajor": true
+        }
+      },
+      "ws": {
+        "name": "ws",
+        "severity": "high",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1119108,
+            "name": "ws",
+            "dependency": "ws",
+            "title": "ws: Uninitialized memory disclosure",
+            "url": "https://github.com/advisories/GHSA-58qx-3vcg-4xpx",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-908"
+            ],
+            "cvss": {
+              "score": 4.4,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:N/A:N"
+            },
+            "range": ">=8.0.0 <8.20.1"
+          },
+          {
+            "source": 1123259,
+            "name": "ws",
+            "dependency": "ws",
+            "title": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+            "url": "https://github.com/advisories/GHSA-96hv-2xvq-fx4p",
+            "severity": "high",
+            "cwe": [
+              "CWE-400",
+              "CWE-770",
+              "CWE-1050"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": ">=8.0.0 <8.21.0"
+          }
+        ],
+        "effects": [
+          "@module-federation/dts-plugin"
+        ],
+        "range": "8.0.0 - 8.20.1",
+        "nodes": [
+          "node_modules/ws"
+        ],
+        "fixAvailable": {
+          "name": "@nx/rspack",
+          "version": "23.3.0",
+          "isSemVerMajor": true
+        }
+      }
+    },
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 1,
+        "moderate": 22,
+        "high": 45,
+        "critical": 3,
+        "total": 71
+      },
+      "dependencies": {
+        "prod": 11,
+        "dev": 2217,
+        "optional": 308,
+        "peer": 83,
+        "peerOptional": 0,
+        "total": 2227
+      }
+    }
+  }
+}

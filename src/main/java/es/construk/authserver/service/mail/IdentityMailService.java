@@ -1,0 +1,424 @@
+package es.construk.authserver.service.mail;
+
+import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.authserver.security.SecretEnvelope;
+import es.construk.authserver.security.SecurityPolicyService;
+import es.construk.authserver.service.*;
+import jakarta.mail.internet.InternetAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.time.Instant;
+import java.util.*;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class IdentityMailService implements OutboxHandler {
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+  public static final String TYPE = "IDENTITY_MAIL";
+  public static final String MFA = "MFA_EMAIL";
+  public static final String EMAIL_VERIFY = "EMAIL_VERIFY";
+  public static final String PASSWORD_RESET = "PASSWORD_RESET";
+  public static final String FACTOR_EMAIL_CHANGED = "FACTOR_EMAIL_CHANGED";
+  public static final String FACTOR_CHANGED = "FACTOR_CHANGED";
+  public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
+  private static final String LOCK = "ACCOUNT_LOCK";
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private final IdentityNotificationRepository notifications;
+  private final UserRepository users;
+  private final ClientRepository clients;
+  private final SecurityPolicyService policies;
+  private final OutboxStore outbox;
+  private final SecretEnvelope envelope;
+  private final ObjectMapper json;
+  private final MailNotifier transport;
+  private final SecretKeySpec digestKey;
+  private final es.construk.authserver.config.PasswordRecoveryProperties recoverySettings;
+
+  public IdentityMailService(
+      IdentityNotificationRepository notifications,
+      UserRepository users,
+      ClientRepository clients,
+      SecurityPolicyService policies,
+      OutboxStore outbox,
+      SecretEnvelope envelope,
+      ObjectMapper json,
+      MailNotifier transport,
+      @Value("${app.pepper}") String pepper,
+      es.construk.authserver.config.PasswordRecoveryProperties recoverySettings) {
+    this.recoverySettings = recoverySettings;
+    this.notifications = notifications;
+    this.users = users;
+    this.clients = clients;
+    this.policies = policies;
+    this.outbox = outbox;
+    this.envelope = envelope;
+    this.json = json;
+    this.transport = transport;
+    this.digestKey = new SecretKeySpec(pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+  }
+
+  private record Payload(String id, String to, String subject, String html) {
+    @Override
+    public String toString() {
+      return "IdentityMailPayload[redacted]";
+    }
+  }
+
+  @Override
+  public String eventType() {
+    return TYPE;
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public String createMfa(String userId, String email, Instant expiresAt) {
+    var user = users.findByUserIdForUpdate(userId).orElseThrow(IdentityMailService::unavailable);
+    if (!user.isEnabled()
+        || !Objects.equals(user.getEmail(), email)
+        || !mailbox(email)
+        || expiresAt == null
+        || !expiresAt.isAfter(Instant.now())
+        || expiresAt.isAfter(Instant.now().plusSeconds(180))) throw unavailable();
+    String id = UUID.randomUUID().toString();
+    String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
+    var notification = metadata(id, MFA, user, email, expiresAt);
+    notification.setCredentialDigest(digest("otp:" + id, code));
+    notifications.save(notification);
+    enqueue(
+        notification,
+        email,
+        "C\u00f3digo para iniciar sesi\u00f3n",
+        "<p>Ha solicitado iniciar sesi\u00f3n. Su c\u00f3digo es:</p><h2"
+            + " style=\"letter-spacing:2px\">"
+            + code
+            + "</h2><p>Caduca en 3 minutos desde su solicitud.</p>");
+    return id;
+  }
+
+  /** Caller already holds the user's security lock and the lock transition transaction. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void locked(String clientId, String userId, String kind, Instant lockedUntil) {
+    String email = policies.forClient(clientId).contactEmail();
+    if (!mailbox(email)) return;
+    var user = users.findById(userId).orElseThrow(IdentityMailService::unavailable);
+    String id =
+        digest(
+            "lock", userId + "\n" + clientId + "\n" + kind + "\n" + lockedUntil.getEpochSecond());
+    if (notifications.existsById(id)) return;
+    var notification = metadata(id, LOCK, user, email, Instant.now().plusSeconds(3600));
+    notification.setClientId(clientId);
+    notifications.save(notification);
+    enqueue(
+        notification,
+        email,
+        "Usuario bloqueado (" + kind + ")",
+        "<p>Se ha bloqueado el usuario <b>"
+            + HtmlUtils.htmlEscape(userId)
+            + "</b> en el cliente <b>"
+            + HtmlUtils.htmlEscape(clientId)
+            + "</b> por "
+            + HtmlUtils.htmlEscape(kind)
+            + ".</p>");
+  }
+
+  private IdentityNotification metadata(
+      String id, String purpose, User user, String to, Instant exp) {
+    var n = new IdentityNotification();
+    n.setId(id);
+    n.setPurpose(purpose);
+    n.setUserId(user.getUserId());
+    n.setRecipientDigest(digest("recipient", to));
+    n.setSecurityEpoch(user.getSecurityEpoch());
+    n.setEmailVersion(user.getEmailVersion());
+    n.setExpiresAt(exp);
+    return n;
+  }
+
+  private void enqueue(IdentityNotification n, String to, String subject, String html) {
+    outbox.enqueue(
+        TYPE + ":" + n.getId(),
+        TYPE,
+        n.getId()
+            + ":"
+            + envelope.seal(
+                json.writeValueAsString(new Payload(n.getId(), to, subject, html)),
+                context(n.getId())),
+        true);
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public boolean verifyMfa(String id, String userId, String code) {
+    if (id == null || userId == null || code == null || code.length() > 128) return false;
+    var user = users.findByUserIdForUpdate(userId).orElse(null);
+    var n = lockedCredential(id);
+    boolean accepted = consume(n, user, MFA, "otp:", code);
+    if (accepted) user.setEmailFactorEnrolled(true);
+    return accepted;
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public IdentityNotification createVerification(User user) {
+    if (!user.isEnabled() || !mailbox(user.getEmail())) throw unavailable();
+    String id = UUID.randomUUID().toString();
+    String code = "%08d".formatted(RANDOM.nextInt(100_000_000));
+    var n = metadata(id, EMAIL_VERIFY, user, user.getEmail(), Instant.now().plusSeconds(600));
+    n.setCredentialDigest(digest("email-verify:" + id, code));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        "Verifique su correo",
+        "<p>Su código para verificar esta dirección es:</p><h2>"
+            + code
+            + "</h2><p>Caduca en diez minutos desde su solicitud. Si no lo solicitó,"
+            + " ignórelo.</p>");
+    return n;
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean verifyEmail(User user, String id, String code) {
+    if (id == null || code == null || id.length() > 64 || code.length() > 128) return false;
+    return consume(lockedCredential(id), user, EMAIL_VERIFY, "email-verify:", code);
+  }
+
+  /** The request id deduplicates creation after a worker crash; expiry belongs to the request. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void createPasswordReset(User user, String id, Instant expiresAt) {
+    if (!user.isEnabled()
+        || !user.isEmailVerified()
+        || !mailbox(user.getEmail())
+        || expiresAt == null
+        || !expiresAt.isAfter(Instant.now())
+        || expiresAt.isAfter(Instant.now().plusSeconds(1800))) throw unavailable();
+    byte[] random = new byte[32];
+    RANDOM.nextBytes(random);
+    String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+    var n = metadata(id, PASSWORD_RESET, user, user.getEmail(), expiresAt);
+    n.setCredentialDigest(digest("password-reset:" + id, secret));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        "Recuperación de contraseña",
+        "<p>Copie esta credencial en el formulario de recuperación de su servidor de"
+            + " identidad:</p><code>"
+            + id
+            + "."
+            + secret
+            + "</code><p>Caduca el "
+            + expiresAt
+            + ". No la comparta. Si no lo solicitó, ignore este mensaje; su contraseña no ha"
+            + " cambiado.</p>");
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean verifyPasswordReset(User user, String id, String secret) {
+    if (id == null || secret == null || id.length() > 64 || secret.length() > 128) return false;
+    return consume(lockedCredential(id), user, PASSWORD_RESET, "password-reset:", secret);
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void passwordChanged(User user) {
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            PASSWORD_CHANGED,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        "Contraseña recuperada",
+        "<p>Se ha restablecido su contraseña. Se han cerrado todas sus sesiones y credenciales"
+            + " anteriores. Sus factores MFA se mantienen.</p><p>Si no reconoce esta operación,"
+            + " contacte con el equipo de seguridad mediante un canal conocido y revise sus"
+            + " factores y datos de recuperación.</p>");
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void factorEmailChanging(User user) {
+    if (!user.isEmailVerified() || !mailbox(user.getEmail())) return;
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            FACTOR_EMAIL_CHANGED,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        "Reposición del factor por correo",
+        "<p>Se ha sustituido el correo asociado a su factor MFA y se han revocado las sesiones"
+            + " anteriores. Si no lo reconoce, contacte con seguridad por un canal conocido. Este"
+            + " aviso no contiene credenciales.</p>");
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void factorChanged(User user) {
+    if (!user.isEmailVerified() || !mailbox(user.getEmail())) return;
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            FACTOR_CHANGED,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        "Cambio de recuperación o factor MFA",
+        "<p>Se ha generado un lote de respaldo o repuesto una tarjeta MFA. Si no reconoce esta"
+            + " operación, contacte con seguridad mediante un canal conocido. Este aviso no"
+            + " contiene códigos ni tarjetas.</p>");
+  }
+
+  /** A preliminary read may precede the user lock; a locking query alone retains managed values. */
+  private IdentityNotification lockedCredential(String id) {
+    var notification = notifications.findForUpdate(id).orElse(null);
+    if (notification != null)
+      entityManager.refresh(notification, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    return notification;
+  }
+
+  private boolean consume(
+      IdentityNotification n, User user, String purpose, String domain, String code) {
+    if (n == null
+        || user == null
+        || !purpose.equals(n.getPurpose())
+        || !user.getUserId().equals(n.getUserId())
+        || !eligible(n, user)) return false;
+    n.setAttempts(n.getAttempts() + 1);
+    if (MessageDigest.isEqual(
+        n.getCredentialDigest().getBytes(StandardCharsets.US_ASCII),
+        digest(domain + n.getId(), code).getBytes(StandardCharsets.US_ASCII))) {
+      n.setConsumedAt(Instant.now());
+      return true;
+    }
+    if (n.getAttempts() >= 5) n.setCancelledAt(Instant.now());
+    return false;
+  }
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void cancel(String id) {
+    if (id == null) return;
+    notifications
+        .findForUpdate(id)
+        .ifPresent(
+            n -> {
+              if (n.getCancelledAt() == null && n.getConsumedAt() == null)
+                n.setCancelledAt(Instant.now());
+            });
+  }
+
+  private boolean eligible(IdentityNotification n, User user) {
+    if (n.getConsumedAt() != null
+        || n.getCancelledAt() != null
+        || !n.getExpiresAt().isAfter(Instant.now())
+        || user == null) return false;
+    if (MFA.equals(n.getPurpose())
+        || EMAIL_VERIFY.equals(n.getPurpose())
+        || PASSWORD_RESET.equals(n.getPurpose()))
+      return n.getCredentialDigest() != null
+          && n.getAttempts() < 5
+          && user.isEnabled()
+          && (!PASSWORD_RESET.equals(n.getPurpose())
+              || (recoverySettings.isEnabled() && user.isEmailVerified()))
+          && n.getSecurityEpoch() == user.getSecurityEpoch()
+          && Objects.equals(n.getEmailVersion(), user.getEmailVersion())
+          && Objects.equals(n.getRecipientDigest(), digest("recipient", user.getEmail()));
+    if (FACTOR_EMAIL_CHANGED.equals(n.getPurpose())) return user.isEnabled();
+    if (PASSWORD_CHANGED.equals(n.getPurpose()) || FACTOR_CHANGED.equals(n.getPurpose()))
+      return user.isEnabled()
+          && user.isEmailVerified()
+          && Objects.equals(n.getEmailVersion(), user.getEmailVersion())
+          && Objects.equals(n.getRecipientDigest(), digest("recipient", user.getEmail()));
+    return LOCK.equals(n.getPurpose())
+        && n.getClientId() != null
+        && clients.existsById(n.getClientId())
+        && Objects.equals(
+            n.getRecipientDigest(),
+            digest("recipient", policies.forClient(n.getClientId()).contactEmail()));
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.NEVER)
+  public OutboxStore.Result deliver(OutboxStore.Delivery delivery) {
+    // The outbox row id is random; bind the envelope to its stable notification event key instead.
+    var eventId = notificationId(delivery.payload());
+    if (eventId == null || !Objects.equals(delivery.eventKey(), TYPE + ":" + eventId[0]))
+      return OutboxStore.Result.dead("MAIL_ENVELOPE_INVALID");
+    Payload payload;
+    try {
+      payload = json.readValue(envelope.open(eventId[1], context(eventId[0])), Payload.class);
+      if (!Objects.equals(payload.id(), eventId[0]) || !mailbox(payload.to()))
+        return OutboxStore.Result.dead("MAIL_ENVELOPE_INVALID");
+    } catch (RuntimeException ex) {
+      return OutboxStore.Result.dead("MAIL_ENVELOPE_INVALID");
+    }
+    var n = notifications.findById(payload.id()).orElse(null);
+    if (n == null || !eligible(n, users.findById(n.getUserId()).orElse(null)))
+      return OutboxStore.Result.suppressed("MAIL_NO_LONGER_VALID");
+    return transport.send(n.getId(), payload.to(), payload.subject(), payload.html());
+  }
+
+  // Only the non-secret notification id is outside authenticated ciphertext.
+  private String[] notificationId(String value) {
+    if (value == null) return null;
+    int split = value.indexOf(':');
+    if (split < 1) return null;
+    String id = value.substring(0, split);
+    return id.matches("[0-9a-f-]{36}|[0-9a-f]{64}")
+        ? new String[] {id, value.substring(split + 1)}
+        : null;
+  }
+
+  private static String context(String id) {
+    return "auth-server/identity-mail/v1/" + id;
+  }
+
+  private String digest(String purpose, String value) {
+    try {
+      Mac mac = Mac.getInstance("HmacSHA256");
+      mac.init(digestKey);
+      return HexFormat.of()
+          .formatHex(
+              mac.doFinal(
+                  ("identity-mail/v1/" + purpose + "\n" + value).getBytes(StandardCharsets.UTF_8)));
+    } catch (GeneralSecurityException ex) {
+      throw new IllegalStateException("Notification digest unavailable");
+    }
+  }
+
+  public static boolean mailbox(String value) {
+    if (value == null
+        || value.length() > 254
+        || value.indexOf('\r') >= 0
+        || value.indexOf('\n') >= 0) return false;
+    try {
+      var addresses = InternetAddress.parse(value, true);
+      if (addresses.length != 1 || addresses[0].isGroup() || addresses[0].getPersonal() != null)
+        return false;
+      addresses[0].validate();
+      return value.equals(addresses[0].getAddress());
+    } catch (jakarta.mail.internet.AddressException ex) {
+      return false;
+    }
+  }
+
+  private static ResponseStatusException unavailable() {
+    return new ResponseStatusException(HttpStatus.CONFLICT, "Se requiere un correo vigente");
+  }
+}

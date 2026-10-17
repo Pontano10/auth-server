@@ -1,0 +1,441 @@
+package es.construk.authserver.service;
+
+import es.construk.authserver.data.request.AppCreateRequest;
+import es.construk.authserver.data.request.AppUpdateRequest;
+import es.construk.authserver.data.request.ClientCreateRequest;
+import es.construk.authserver.data.request.ClientUpdateRequest;
+import es.construk.authserver.data.response.AppResponse;
+import es.construk.authserver.data.response.ClientResponse;
+import es.construk.authserver.jpa.entity.App;
+import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.entity.client.ClientGrantType;
+import es.construk.authserver.jpa.entity.client.ClientPostLogoutRedirectUri;
+import es.construk.authserver.jpa.entity.client.ClientRedirectUri;
+import es.construk.authserver.jpa.entity.client.ClientScope;
+import es.construk.authserver.jpa.repository.AppAdminUserRepository;
+import es.construk.authserver.jpa.repository.AppRepository;
+import es.construk.authserver.jpa.repository.AuthCodeRepository;
+import es.construk.authserver.jpa.repository.ClientAudienceRepository;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.ConsentRepository;
+import es.construk.authserver.jpa.repository.TokenRepository;
+import es.construk.authserver.util.OAuthUris;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@RequiredArgsConstructor
+public class AdminAppService {
+
+  private final AppRepository appRepository;
+  private final ClientRepository clientRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final AuditLogService auditLogService;
+  private final AppAdminUserRepository appAdminUserRepository;
+  private final AppManagementAccessService appManagementAccessService;
+  private final ClientAudienceRepository clientAudienceRepository;
+  private final AuthCodeRepository authCodeRepository;
+  private final ConsentRepository consentRepository;
+  private final TokenRepository tokenRepository;
+  private final GrantLifecycleService grants;
+  private final BackchannelDestinationPolicy backchannelPolicy;
+
+  private static final long DEFAULT_ACCESS_TTL = 900L;
+  private static final long DEFAULT_ID_TTL = 900L;
+  private static final long DEFAULT_REFRESH_TTL = 2_592_000L;
+
+  // === Apps ===
+  @Transactional(readOnly = true)
+  public List<AppResponse> listApps() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    List<App> apps;
+    if (appManagementAccessService.isSuperadmin(auth)) {
+      apps = appRepository.findAll();
+    } else if (appManagementAccessService.isAdmin(auth)) {
+      String userId = appManagementAccessService.currentUserId(auth);
+      apps = (userId == null) ? List.of() : appAdminUserRepository.findAppsManagedByUserId(userId);
+    } else {
+      apps = List.of();
+    }
+
+    return apps.stream().map(this::toResponse).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public AppResponse getApp(String code) {
+    appManagementAccessService.requireCanManageApp(code);
+    App app = findApp(code);
+    return toResponse(app);
+  }
+
+  @Transactional
+  public AppResponse createApp(AppCreateRequest req) {
+    if (appRepository.findByCode(req.code()).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "El código de aplicación ya existe");
+    }
+    App app = new App();
+    app.setCode(req.code().trim());
+    app.setName(req.name().trim());
+    app.setDescription(trimToNull(req.description()));
+    if (req.accessTokenFormat() != null)
+      app.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
+    App saved = appRepository.save(app);
+    auditLogService.record("CREATE_APP", "APP", saved.getCode(), saved.getCode(), null);
+    return toResponse(saved);
+  }
+
+  @Transactional
+  public AppResponse updateApp(String code, AppUpdateRequest req) {
+    App app = findApp(code);
+    app.setName(req.name().trim());
+    app.setDescription(trimToNull(req.description()));
+    if (req.accessTokenFormat() != null)
+      app.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
+    App saved = appRepository.save(app);
+    auditLogService.record("UPDATE_APP", "APP", saved.getCode(), saved.getCode(), null);
+    return toResponse(saved);
+  }
+
+  @Transactional
+  public void deleteApp(String code) {
+    App app = findApp(code);
+    appRepository.delete(app);
+    auditLogService.record("DELETE_APP", "APP", app.getCode(), app.getCode(), null);
+  }
+
+  // === Clients ===
+  @Transactional(readOnly = true)
+  public List<ClientResponse> listClients(String appCode) {
+    appManagementAccessService.requireCanManageApp(appCode);
+    findApp(appCode); // asegura 404 si no existe
+    return clientRepository.findByApp_Code(appCode).stream().map(this::toResponse).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public ClientResponse getClient(String clientId) {
+    Client c =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    if (c.getApp() != null) {
+      appManagementAccessService.requireCanManageApp(c.getApp().getCode());
+    }
+    return toResponse(c);
+  }
+
+  @Transactional
+  public ClientResponse createClient(String appCode, ClientCreateRequest req) {
+    appManagementAccessService.requireCanManageApp(appCode);
+    if (clientRepository.existsById(req.clientId())) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "El client_id ya existe");
+    }
+    App app = findApp(appCode);
+    Client client = new Client();
+    client.setClientId(req.clientId().trim());
+    client.setApp(app);
+    client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
+    client.setBackchannelLogoutSessionRequired(
+        Boolean.TRUE.equals(req.backchannelLogoutSessionRequired()));
+    if (req.accessTokenFormat() != null)
+      client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
+
+    boolean confidential = Boolean.TRUE.equals(req.confidential());
+    client.setConfidential(confidential);
+    client.setRequirePkce(!confidential || Boolean.TRUE.equals(req.requirePkce()));
+    client.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
+    client.setMfaMethod(trimToNull(req.mfaMethod()));
+    client.setAccessTokenTtl(defaultLong(req.accessTokenTtl(), DEFAULT_ACCESS_TTL));
+    client.setIdTokenTtl(defaultLong(req.idTokenTtl(), DEFAULT_ID_TTL));
+    client.setRefreshTokenTtl(defaultLong(req.refreshTokenTtl(), DEFAULT_REFRESH_TTL));
+
+    if (confidential) {
+      if (!StringUtils.hasText(req.secret())) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "El secreto es obligatorio para clientes confidenciales");
+      }
+      client.setClientSecretHash(passwordEncoder.encode(req.secret()));
+    } else {
+      client.setClientSecretHash(null);
+    }
+
+    replaceRedirectUris(client, req.redirectUris());
+    replacePostLogoutUris(client, req.postLogoutRedirectUris());
+    replaceScopes(client, req.scopes());
+    replaceGrantTypes(client, req.grantTypes());
+
+    validateClient(client);
+    Client saved = clientRepository.save(client);
+    auditLogService.record("CREATE_CLIENT", "CLIENT", saved.getClientId(), appCode, null);
+    return toResponse(saved);
+  }
+
+  @Transactional
+  public ClientResponse updateClient(String clientId, ClientUpdateRequest req) {
+    Client client =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    if (client.getApp() != null) {
+      appManagementAccessService.requireCanManageApp(client.getApp().getCode());
+    }
+
+    if (req.accessTokenFormat() != null)
+      client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
+    if (req.confidential() != null) {
+      client.setConfidential(req.confidential());
+      if (!req.confidential()) {
+        client.setClientSecretHash(null);
+      }
+    }
+    if (req.backchannelLogoutUri() != null)
+      client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
+    if (req.backchannelLogoutSessionRequired() != null)
+      client.setBackchannelLogoutSessionRequired(req.backchannelLogoutSessionRequired());
+    if (req.requirePkce() != null) {
+      client.setRequirePkce(req.requirePkce());
+    }
+    if (req.requireMfa() != null) {
+      client.setRequireMfa(req.requireMfa());
+    }
+    if (req.mfaMethod() != null) {
+      client.setMfaMethod(trimToNull(req.mfaMethod()));
+    }
+    if (req.accessTokenTtl() != null) {
+      client.setAccessTokenTtl(req.accessTokenTtl());
+    }
+    if (req.idTokenTtl() != null) {
+      client.setIdTokenTtl(req.idTokenTtl());
+    }
+    if (req.refreshTokenTtl() != null) {
+      client.setRefreshTokenTtl(req.refreshTokenTtl());
+    }
+    if (StringUtils.hasText(req.secret())) {
+      client.setClientSecretHash(passwordEncoder.encode(req.secret()));
+    }
+
+    if (client.isConfidential() && !StringUtils.hasText(client.getClientSecretHash())) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "El secreto es obligatorio para clientes confidenciales");
+    }
+    if (req.redirectUris() != null) {
+      replaceRedirectUris(client, req.redirectUris());
+    }
+    if (req.postLogoutRedirectUris() != null) {
+      replacePostLogoutUris(client, req.postLogoutRedirectUris());
+    }
+    if (req.scopes() != null) {
+      replaceScopes(client, req.scopes());
+    }
+    if (req.grantTypes() != null) {
+      replaceGrantTypes(client, req.grantTypes());
+    }
+
+    if (!client.isConfidential()) client.setRequirePkce(true);
+    validateClient(client);
+    Client saved = clientRepository.save(client);
+    auditLogService.record(
+        "UPDATE_CLIENT",
+        "CLIENT",
+        saved.getClientId(),
+        saved.getApp() != null ? saved.getApp().getCode() : null,
+        null);
+    return toResponse(saved);
+  }
+
+  @Transactional
+  public void deleteClient(String clientId) {
+    if (!clientRepository.existsById(clientId)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
+    }
+    // Remove the client's credentials and links atomically; retain the independent audit log.
+    tokenRepository.deleteAllByClientId(clientId);
+    authCodeRepository.deleteAllByClientId(clientId);
+    grants.deleteClientState(clientId);
+    consentRepository.deleteAllByClientId(clientId);
+    clientAudienceRepository.deleteByIdClientId(clientId);
+    clientRepository.deleteById(clientId);
+    auditLogService.record("DELETE_CLIENT", "CLIENT", clientId, null, null);
+  }
+
+  // === Helpers ===
+  private static es.construk.authserver.data.internal.AccessTokenFormat parseFormat(String value) {
+    try {
+      return es.construk.authserver.data.internal.AccessTokenFormat.valueOf(value);
+    } catch (IllegalArgumentException ex) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "accessTokenFormat debe ser INHERIT, OPAQUE o JWT");
+    }
+  }
+
+  private App findApp(String code) {
+    return appRepository
+        .findByCode(code)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aplicación no encontrada"));
+  }
+
+  private AppResponse toResponse(App app) {
+    return new AppResponse(
+        app.getId(),
+        app.getCode(),
+        app.getName(),
+        app.getDescription(),
+        app.getAccessTokenFormat().name());
+  }
+
+  private ClientResponse toResponse(Client client) {
+    return new ClientResponse(
+        client.getClientId(),
+        client.getApp() != null ? client.getApp().getCode() : null,
+        client.isConfidential(),
+        client.isRequirePkce(),
+        client.getAccessTokenTtl(),
+        client.getIdTokenTtl(),
+        client.getRefreshTokenTtl(),
+        client.isRequireMfa(),
+        client.getMfaMethod(),
+        client.getRedirectUris().stream().map(ClientRedirectUri::getUri).toList(),
+        client.getPostLogoutRedirectUris().stream()
+            .map(ClientPostLogoutRedirectUri::getUri)
+            .toList(),
+        client.getAllowedScopes().stream().map(ClientScope::getScope).toList(),
+        client.getAllowedGrantTypes().stream().map(ClientGrantType::getGrantType).toList(),
+        client.getAccessTokenFormat().name(),
+        client.getBackchannelLogoutUri(),
+        client.isBackchannelLogoutSessionRequired());
+  }
+
+  private void replaceRedirectUris(Client client, List<String> uris) {
+    client.getRedirectUris().clear();
+    for (String uri : safeList(uris)) {
+      if (!StringUtils.hasText(uri)) {
+        continue;
+      }
+      ClientRedirectUri cr = new ClientRedirectUri();
+      cr.setClient(client);
+      if (!OAuthUris.isSafeRedirect(uri))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "redirect_uri inválido");
+      cr.setUri(uri);
+      client.getRedirectUris().add(cr);
+    }
+  }
+
+  private void replacePostLogoutUris(Client client, List<String> uris) {
+    client.getPostLogoutRedirectUris().clear();
+    for (String uri : safeList(uris)) {
+      if (!StringUtils.hasText(uri)) {
+        continue;
+      }
+      ClientPostLogoutRedirectUri pl = new ClientPostLogoutRedirectUri();
+      pl.setClient(client);
+      if (!OAuthUris.isSafeRedirect(uri))
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "post_logout_redirect_uri inválido");
+      pl.setUri(uri);
+      client.getPostLogoutRedirectUris().add(pl);
+    }
+  }
+
+  private void replaceScopes(Client client, List<String> scopes) {
+    client.getAllowedScopes().clear();
+    for (String scope : safeList(scopes)) {
+      if (!StringUtils.hasText(scope)) {
+        continue;
+      }
+      ClientScope cs = new ClientScope();
+      cs.setClient(client);
+      if (!scope.matches("[\\x21\\x23-\\x5B\\x5D-\\x7E]{1,100}"))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "scope inválido");
+      cs.setScope(scope);
+      client.getAllowedScopes().add(cs);
+    }
+  }
+
+  private void replaceGrantTypes(Client client, List<String> grants) {
+    client.getAllowedGrantTypes().clear();
+    for (String grant : safeList(grants)) {
+      if (!StringUtils.hasText(grant)) {
+        continue;
+      }
+      ClientGrantType gt = new ClientGrantType();
+      gt.setClient(client);
+      if (!Set.of("authorization_code", "refresh_token").contains(grant))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type no soportado");
+      gt.setGrantType(grant);
+      client.getAllowedGrantTypes().add(gt);
+    }
+  }
+
+  private List<String> safeList(List<String> input) {
+    if (input == null) {
+      return List.of();
+    }
+    List<String> cleaned = new ArrayList<>();
+    for (String v : input) {
+      if (v == null) continue;
+      cleaned.add(v);
+    }
+    return cleaned;
+  }
+
+  private void validateClient(Client client) {
+    if (client.getBackchannelLogoutUri() != null) {
+      try {
+        backchannelPolicy.validate(client.getBackchannelLogoutUri());
+      } catch (IllegalArgumentException ex) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Destino backchannel no permitido");
+      }
+    } else if (client.isBackchannelLogoutSessionRequired()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Backchannel requiere URI registrada");
+    }
+    if (client.getAccessTokenTtl() < 1
+        || client.getAccessTokenTtl() > 86400
+        || client.getIdTokenTtl() < 1
+        || client.getIdTokenTtl() > 86400
+        || client.getRefreshTokenTtl() < 1
+        || client.getRefreshTokenTtl() > 7_776_000) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "TTL fuera del límite (access/id: 1 día; refresh: 90 días)");
+    }
+    if (client.getMfaMethod() != null
+        && !Set.of("NONE", "EMAIL_CODE", "COORDINATE_CARD").contains(client.getMfaMethod())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "mfa_method no soportado");
+    }
+    if (client.isRequireMfa() && "NONE".equals(client.getMfaMethod()))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "MFA requerido incompatible con NONE");
+    if (client.getAllowedGrantTypes().stream()
+            .anyMatch(g -> "authorization_code".equals(g.getGrantType()))
+        && (client.getRedirectUris().isEmpty()
+            || client.getAllowedScopes().stream().noneMatch(s -> "openid".equals(s.getScope())))) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Authorization Code requiere redirects y scope openid");
+    }
+  }
+
+  private long defaultLong(Long value, long defaultValue) {
+    return value == null ? defaultValue : value;
+  }
+
+  private String trimToNull(String value) {
+    if (!StringUtils.hasText(value)) {
+      return null;
+    }
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
+  }
+}

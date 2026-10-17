@@ -1,0 +1,151 @@
+{
+  "date": "2026-10-08",
+  "scope": "Local H2, isolated MariaDB 11.8, Chromium and e3-front authentication tests; not official OIDC certification",
+  "server": {
+    "tests": 235,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "mariadb": {
+    "tests": 89,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "tests": 31,
+    "failures": 0,
+    "typescript_compile": "passed"
+  },
+  "chromium": {
+    "tests": 7,
+    "failures": 0
+  },
+  "coverage_percent": {
+    "branch": 90.676,
+    "line": 94.359
+  },
+  "static_analysis": {
+    "reported_findings": 272,
+    "high_priority_findings": 0
+  },
+  "original_regressions": [
+    {
+      "name": "oidcMaxAgeReturnsAuthenticationTime",
+      "passed": true
+    },
+    {
+      "name": "oidcRequestUriFailsExplicitly",
+      "passed": true
+    },
+    {
+      "name": "oidcMaxAgeZeroRequestsReauthentication",
+      "passed": true
+    },
+    {
+      "name": "oidcRefreshReportsEffectiveScope",
+      "passed": true
+    },
+    {
+      "name": "oidcAuthorizationAcceptsPost",
+      "passed": true
+    },
+    {
+      "name": "oidcLogoutAcceptsHintWithoutMandatoryRedirectOrClientId",
+      "passed": true
+    },
+    {
+      "name": "oidcMalformedTokenRequestReturnsOAuthJsonError",
+      "passed": true
+    },
+    {
+      "name": "oidcRequestObjectFailsExplicitly",
+      "passed": true
+    },
+    {
+      "name": "oidcUserInfoAcceptsPost",
+      "passed": true
+    },
+    {
+      "name": "oidcRefreshRejectsUnknownScope",
+      "passed": true
+    },
+    {
+      "name": "oidcPromptLoginRequestsReauthentication",
+      "passed": true
+    },
+    {
+      "name": "oidcDiscoveryDisablesUnsupportedRequestUri",
+      "passed": true
+    }
+  ],
+  "additional_oidc_regressions": [
+    {
+      "name": "oidcAnonymousPostSurvivesLoginAndForcedLoginDoesNotLoop",
+      "passed": true
+    },
+    {
+      "name": "oidcConcurrentRefreshOfTheSameCredentialCannotCreateTwoLiveBranches",
+      "passed": true
+    },
+    {
+      "name": "oidcJwtAccessTokensAreSignedTypedScopedAndRevocable",
+      "passed": true
+    },
+    {
+      "name": "oidcLogoutRejectsForeignIssuerSubjectClientAndInvalidSignatures",
+      "passed": true
+    },
+    {
+      "name": "oidcLogoutWithoutRedirectKeepsConfirmationAndCsrfProtection",
+      "passed": true
+    },
+    {
+      "name": "oidcMissingFamilyRootCannotCreateAnUnserializedRefreshBranch",
+      "passed": true
+    },
+    {
+      "name": "oidcPromptNoneAndExpiredAuthenticationCannotIssueCodes",
+      "passed": true
+    },
+    {
+      "name": "oidcRefreshPreservesAuthenticationEvidence",
+      "passed": true
+    },
+    {
+      "name": "oidcRefreshReuseRevokesOnlyItsOwnFamily",
+      "passed": true
+    },
+    {
+      "name": "oidcRefreshScopeReductionDoesNotReduceTheOriginalGrant",
+      "passed": true
+    },
+    {
+      "name": "oidcResourceSelectionIsAllowlistedAndIdentityKeepsItsClientAudience",
+      "passed": true
+    }
+  ],
+  "token_policy": {
+    "precedence": [
+      "client",
+      "application",
+      "global"
+    ],
+    "global_default": "OPAQUE",
+    "overrides": [
+      "INHERIT",
+      "OPAQUE",
+      "JWT"
+    ],
+    "id_token": "signed JWT",
+    "refresh_token": "opaque"
+  },
+  "migration": {
+    "file": "db/2026-10-08_oidc_interoperability.sql",
+    "repeated_application_on_isolated_mariadb": "passed",
+    "production_applied": false
+  },
+  "engine": "Existing engine with separated policy, evidence, claims and authorization transactions; complete Spring Authorization Server migration not performed",
+  "official_oidc_certification": false
+}

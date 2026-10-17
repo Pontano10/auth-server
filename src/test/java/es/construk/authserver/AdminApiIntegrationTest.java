@@ -1,0 +1,384 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.opaqueToken;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.sendmail.EmailClient;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.*;
+import org.springframework.test.web.servlet.request.*;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest(
+    properties = {
+      "spring.datasource.url=${audit.jdbc.url:jdbc:h2:mem:auth-audit;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE}",
+      "spring.datasource.driver-class-name=${audit.jdbc.driver:org.h2.Driver}",
+      "spring.datasource.username=${audit.jdbc.username:sa}",
+      "spring.datasource.password=${audit.jdbc.password:}",
+      "spring.jpa.hibernate.ddl-auto=${audit.jdbc.ddl:create-drop}",
+      "app.pepper=test-only-audit-pepper-with-32-characters",
+      "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "oidc.issuer=https://auth.test/auth-server",
+      "oidc.allowed-origins=https://client.test",
+      "sendmail.smtp.username=test",
+      "sendmail.smtp.password=test",
+      "logging.level.root=WARN"
+    })
+@AutoConfigureMockMvc
+class AdminApiIntegrationTest {
+  @MockitoBean EmailClient mail;
+  @Autowired MockMvc mvc;
+  @Autowired ObjectMapper json;
+  @Autowired AppRepository apps;
+  @Autowired UserRepository users;
+  @Autowired AppAdminUserRepository managers;
+  @Autowired ClientRepository clients;
+  @Autowired OperationalLockRepository locks;
+  @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
+  @Autowired UserAppStateRepository states;
+  String code, id;
+
+  @Test
+  void concurrentPasswordFailuresCannotLoseAttemptsOrBypassTheLock() throws Exception {
+    String cid = code + "-concurrent";
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of("clientId", cid, "confidential", false, "requirePkce", true, "requireMfa", false));
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+    var ready = new java.util.concurrent.CountDownLatch(6);
+    var start = new java.util.concurrent.CountDownLatch(1);
+    try {
+      List<java.util.concurrent.Future<?>> results = new ArrayList<>();
+      for (int i = 0; i < 6; i++)
+        results.add(
+            pool.submit(
+                () -> {
+                  ready.countDown();
+                  try {
+                    if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                      throw new AssertionError("barrier timeout");
+                    accountSecurity.onPwdFailure(code, cid, "127.0.0.1", "concurrency-test");
+                  } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(ex);
+                  }
+                }));
+      assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+      start.countDown();
+      for (var result : results) result.get(20, java.util.concurrent.TimeUnit.SECONDS);
+      var state =
+          states
+              .findById(new UserAppKey(id, apps.findByCode(code).orElseThrow().getId()))
+              .orElseThrow();
+      assertEquals(5, state.getPwdAttempts());
+      assertNotNull(state.getLockPwdUntil());
+      assertFalse(accountSecurity.isPwdAllowed(id, cid));
+    } finally {
+      start.countDown();
+      pool.shutdownNow();
+      assertTrue(pool.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS));
+    }
+  }
+
+  @BeforeEach
+  void setup() throws Exception {
+    code = "IT" + UUID.randomUUID().toString().substring(0, 8);
+    call("POST", "/admin/superadmin/apps", Map.of("code", code, "name", "Integration app"));
+    id =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/users",
+                    Map.of(
+                        "username",
+                        code,
+                        "email",
+                        code + "@example.test",
+                        "requireMfa",
+                        false,
+                        "tempPassword",
+                        "Integration123!")))
+            .get("userId")
+            .asText();
+  }
+
+  RequestPostProcessor identity(String user, String role) {
+    return opaqueToken()
+        .attributes(
+            a -> {
+              a.put("sub", user);
+              a.put("aud", "GLOBAL_ADMIN");
+            })
+        .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role));
+  }
+
+  String call(String method, String path, Object body) throws Exception {
+    var request =
+        request(HttpMethod.valueOf(method), path)
+            .with(identity(id == null ? "bootstrap" : id, "superadmin"));
+    if (body != null)
+      request.contentType("application/json").content(json.writeValueAsString(body));
+    return mvc.perform(request)
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+  }
+
+  @Test
+  void applicationClientAndRoleCrudUsesRealPersistence() throws Exception {
+    call("GET", "/admin/apps", null);
+    call("GET", "/admin/apps/" + code, null);
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code,
+        Map.of("name", "Updated", "description", "Changed"));
+    String cid = code + "-client";
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of(
+            "clientId",
+            cid,
+            "confidential",
+            false,
+            "requirePkce",
+            true,
+            "requireMfa",
+            false,
+            "redirectUris",
+            List.of("https://client.test/callback"),
+            "postLogoutRedirectUris",
+            List.of("https://client.test/logout"),
+            "scopes",
+            List.of("openid"),
+            "grantTypes",
+            List.of("authorization_code")));
+    call("GET", "/admin/apps/" + code + "/clients", null);
+    call("GET", "/admin/clients/" + cid, null);
+    call("PUT", "/admin/clients/" + cid, Map.of("accessTokenTtl", 60));
+    assertEquals(60, clients.findById(cid).orElseThrow().getAccessTokenTtl());
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    call("GET", "/admin/apps/" + code + "/roles", null);
+    call("PUT", "/admin/superadmin/apps/" + code + "/roles/reader", Map.of("name", "writer"));
+    call("DELETE", "/admin/superadmin/apps/" + code + "/roles/writer", null);
+    call("DELETE", "/admin/superadmin/clients/" + cid, null);
+    assertFalse(clients.existsById(cid));
+    call("DELETE", "/admin/superadmin/apps/" + code, null);
+    assertTrue(apps.findByCode(code).isEmpty());
+  }
+
+  @Test
+  void audiencePolicyAndClientAssignmentLifecycle() throws Exception {
+    String cid = code + "-client";
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of("clientId", cid, "confidential", false, "requirePkce", true, "requireMfa", false));
+    String aud =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/superadmin/apps/" + code + "/audiences",
+                    Map.of("aud", code + "-aud")))
+            .get("id")
+            .asText();
+    String base = "/admin/superadmin/apps/" + code + "/audiences/" + aud;
+    call("GET", "/admin/apps/" + code + "/audiences", null);
+    call("PUT", base, Map.of("aud", code + "-aud", "description", "Resource"));
+    String policy =
+        json.readTree(
+                call(
+                    "POST",
+                    base + "/endpoint-policies",
+                    Map.of("httpMethod", "GET", "pathPattern", "/api/**")))
+            .get("id")
+            .asText();
+    call("GET", "/admin/apps/" + code + "/audiences/" + aud + "/endpoint-policies", null);
+    call(
+        "PUT",
+        base + "/endpoint-policies/" + policy,
+        Map.of("httpMethod", "POST", "pathPattern", "/api/**", "enabled", false));
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/endpoint-policies/" + policy + "/roles",
+        Map.of("roles", List.of("reader")));
+    String assignment = "/admin/apps/" + code + "/clients/" + cid;
+    mvc.perform(get(assignment + "/audience").with(identity(id, "superadmin")))
+        .andExpect(status().isNoContent());
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/clients/" + cid + "/audience",
+        Map.of("audienceId", Long.valueOf(aud)));
+    call("GET", assignment + "/audience", null);
+    call("GET", assignment + "/audiences", null);
+    call("PUT", assignment + "/audience", Map.of("audienceId", Long.valueOf(aud)));
+    call("PUT", assignment + "/audiences", Map.of("audienceIds", List.of(Long.valueOf(aud))));
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/clients/" + cid + "/audiences",
+        Map.of("audienceIds", List.of()));
+    mvc.perform(
+            put(assignment + "/audience")
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isNoContent());
+    mvc.perform(
+            put("/admin/superadmin/apps/" + code + "/clients/" + cid + "/audience")
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isNoContent());
+    call("DELETE", base + "/endpoint-policies/" + policy, null);
+    call("DELETE", base, null);
+  }
+
+  @Test
+  void userAdministrationAndOwnerIsolation() throws Exception {
+    call("GET", "/admin/me", null);
+    call("GET", "/admin/users", null);
+    call("GET", "/admin/users/page?q=" + code, null);
+    call("GET", "/admin/users/" + id, null);
+    mvc.perform(
+            put("/admin/users/" + id)
+                .with(
+                    opaqueToken()
+                        .attributes(
+                            a -> {
+                              a.put("sub", "admin-fixture");
+                              a.put("aud", "GLOBAL_ADMIN");
+                            })
+                        .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_superadmin")))
+                .contentType("application/json")
+                .content(json.writeValueAsString(Map.of("email", code + "-updated@example.test"))))
+        .andExpect(status().isForbidden());
+    call("PUT", "/admin/users/" + id, Map.of("email", code + "@example.test"));
+    call("POST", "/admin/users/" + id + "/block", null);
+    assertFalse(users.findById(id).orElseThrow().isEnabled());
+    call("POST", "/admin/users/" + id + "/unblock", null);
+    assertTrue(users.findById(id).orElseThrow().isEnabled());
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    call(
+        "PUT",
+        "/admin/apps/" + code + "/users/" + id + "/roles",
+        Map.of("roles", List.of("reader")));
+    call("GET", "/admin/apps/" + code + "/users", null);
+    call("GET", "/admin/apps/" + code + "/users/page", null);
+    call("GET", "/admin/apps/" + code + "/users/" + id, null);
+    call("POST", "/admin/apps/" + code + "/users/" + id + "/block", null);
+    call("POST", "/admin/apps/" + code + "/users/" + id + "/unblock", null);
+    call(
+        "POST",
+        "/admin/apps/" + code + "/users/" + id + "/password",
+        Map.of("password", "ChangedPassword123!", "temporary", false));
+    for (String resource : List.of("profile", "roles", "sessions", "consents")) {
+      mvc.perform(get("/admin/user/" + id + "/" + resource).with(identity(id, "user")))
+          .andExpect(status().isOk());
+      mvc.perform(get("/admin/user/" + id + "/" + resource).with(identity("another-user", "user")))
+          .andExpect(status().isForbidden());
+    }
+    call("DELETE", "/admin/user/" + id + "/consents/unknown-client", null);
+    mvc.perform(
+            post("/admin/user/" + id + "/sessions/missing/revoke")
+                .with(identity("another-user", "user")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void administratorsAreRestrictedToAssignedApplications() throws Exception {
+    var app = apps.findByCode(code).orElseThrow();
+    var user = users.findById(id).orElseThrow();
+    AppAdminUser manager = new AppAdminUser();
+    manager.setId(new AppAdminUserId(app.getId(), id));
+    manager.setApp(app);
+    manager.setUser(user);
+    managers.save(manager);
+    for (String suffix : List.of("", "/clients", "/roles", "/audiences", "/users")) {
+      mvc.perform(get("/admin/apps/" + code + suffix).with(identity(id, "admin")))
+          .andExpect(status().isOk());
+      mvc.perform(get("/admin/apps/" + code + suffix).with(identity("unassigned", "admin")))
+          .andExpect(status().isForbidden());
+      mvc.perform(get("/admin/apps/" + code + suffix).with(identity(id, "user")))
+          .andExpect(status().isForbidden());
+      mvc.perform(get("/admin/apps/" + code + suffix)).andExpect(status().isUnauthorized());
+    }
+    mvc.perform(get("/admin/apps/GLOBAL").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            post("/admin/superadmin/apps")
+                .with(identity(id, "admin"))
+                .contentType("application/json")
+                .content("{\"code\":\"DENIED\",\"name\":\"Denied\"}"))
+        .andExpect(status().isForbidden());
+    assertTrue(apps.findByCode("DENIED").isEmpty());
+    mvc.perform(get("/admin/apps/" + code).header("Authorization", "Bearer invalid-token"))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void coordinateCardsAndSecurityPolicyEndpointsPersistTheirChanges() throws Exception {
+    String card = "/admin/superadmin/users/" + id + "/coordinate-card";
+    call("GET", card + "/status", null);
+    call("POST", card, null);
+    mvc.perform(
+            post(card)
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{\"revokeSessions\":false}"))
+        .andExpect(status().isConflict());
+    call("GET", card + "/status", null);
+    call("GET", "/admin/superadmin/coordinate-card/policy", null);
+    call(
+        "PUT",
+        "/admin/superadmin/coordinate-card/policy",
+        Map.of(
+            "rowCount",
+            2,
+            "colCount",
+            2,
+            "rowLabels",
+            "AB",
+            "colStart",
+            1,
+            "valueLength",
+            3,
+            "alphabet",
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"));
+    call("GET", "/admin/superadmin/security-policy", null);
+    String policy = "/admin/superadmin/apps/" + code + "/security-policy";
+    call("GET", policy, null);
+    call(
+        "PUT",
+        policy,
+        Map.of(
+            "maxPwdAttempts",
+            3,
+            "maxMfaAttempts",
+            3,
+            "pwdHistorySize",
+            5,
+            "pwdMaxAgeDays",
+            180,
+            "lockPwdMinutes",
+            15,
+            "lockMfaMinutes",
+            15));
+    assertTrue(json.readTree(call("GET", policy, null)).get("hasOverride").asBoolean());
+    call("DELETE", policy, null);
+    assertFalse(json.readTree(call("GET", policy, null)).get("hasOverride").asBoolean());
+  }
+}

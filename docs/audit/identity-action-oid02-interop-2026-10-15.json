@@ -1,0 +1,370 @@
+{
+  "status": "passed",
+  "official_suite": "not_run",
+  "runs": [
+    {
+      "status": "passed",
+      "official_suite": "not_run",
+      "format": "OPAQUE",
+      "validators": [
+        "Authlib@1.9.1/joserfc@1.7.5",
+        "oauth4webapi@3.8.8"
+      ],
+      "processes": {
+        "op": 57004,
+        "rp": 37344,
+        "api": 38184,
+        "driver": 53176
+      },
+      "cases": [
+        {
+          "id": "independent-login",
+          "passed": true
+        },
+        {
+          "id": "callback-replay-rejection",
+          "passed": true
+        },
+        {
+          "id": "rp-cookie-and-token-custody",
+          "passed": true
+        },
+        {
+          "id": "userinfo-and-api-permissions",
+          "passed": true
+        },
+        {
+          "id": "rp-csrf",
+          "passed": true
+        },
+        {
+          "id": "refresh-and-subject-continuity",
+          "passed": true
+        },
+        {
+          "id": "api-local-format-contract",
+          "passed": true
+        },
+        {
+          "id": "api-tampered-token-rejection",
+          "passed": true
+        },
+        {
+          "id": "api-issuer-audience-expiry",
+          "passed": true
+        },
+        {
+          "id": "key-rotation-refetch-and-overlap",
+          "passed": true
+        },
+        {
+          "id": "key-retirement-with-fresh-jwks",
+          "passed": true
+        },
+        {
+          "id": "network-fail-closed",
+          "passed": true
+        },
+        {
+          "id": "rp-secret-post",
+          "passed": true
+        },
+        {
+          "id": "rp-public-s256",
+          "passed": true
+        },
+        {
+          "id": "callback-state-mismatch",
+          "passed": true,
+          "rejection_type": "MismatchingStateException"
+        },
+        {
+          "id": "callback-nonce-mismatch",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-issuer",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-audience",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-signature",
+          "passed": true,
+          "rejection_type": "BadSignatureError"
+        },
+        {
+          "id": "reject-expired",
+          "passed": true,
+          "rejection_type": "ExpiredTokenError"
+        },
+        {
+          "id": "reject-subject",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-userinfo_subject",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-discovery-issuer",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-refresh-subject-change",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "api-scope-rejection",
+          "passed": true
+        },
+        {
+          "id": "api-role-rejection",
+          "passed": true
+        },
+        {
+          "id": "logout-state-rejection",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "rp-initiated-logout-and-offline-grant-contract",
+          "passed": true
+        },
+        {
+          "id": "logout-prevents-silent-sso",
+          "passed": true,
+          "rejection_type": "OAuthError"
+        },
+        {
+          "id": "logout-offline-refresh-survives",
+          "passed": true
+        },
+        {
+          "id": "protocol-revocation-invalidates-renewal",
+          "passed": true
+        }
+      ],
+      "rp_observations": {
+        "processId": 37344,
+        "counts": [
+          {
+            "token": 17,
+            "userinfo": 10,
+            "jwks": 14,
+            "discovery": 12
+          },
+          {
+            "token": 0,
+            "userinfo": 0,
+            "jwks": 0,
+            "discovery": 0
+          },
+          {
+            "token": 1,
+            "userinfo": 1,
+            "jwks": 1,
+            "discovery": 1
+          },
+          {
+            "token": 1,
+            "userinfo": 1,
+            "jwks": 1,
+            "discovery": 1
+          }
+        ]
+      }
+    },
+    {
+      "status": "passed",
+      "official_suite": "not_run",
+      "format": "JWT",
+      "validators": [
+        "Authlib@1.9.1/joserfc@1.7.5",
+        "oauth4webapi@3.8.8"
+      ],
+      "processes": {
+        "op": 55912,
+        "rp": 37596,
+        "api": 56956,
+        "driver": 55968
+      },
+      "cases": [
+        {
+          "id": "independent-login",
+          "passed": true
+        },
+        {
+          "id": "callback-replay-rejection",
+          "passed": true
+        },
+        {
+          "id": "rp-cookie-and-token-custody",
+          "passed": true
+        },
+        {
+          "id": "userinfo-and-api-permissions",
+          "passed": true
+        },
+        {
+          "id": "rp-csrf",
+          "passed": true
+        },
+        {
+          "id": "refresh-and-subject-continuity",
+          "passed": true
+        },
+        {
+          "id": "api-local-format-contract",
+          "passed": true
+        },
+        {
+          "id": "api-tampered-token-rejection",
+          "passed": true
+        },
+        {
+          "id": "api-issuer-audience-expiry",
+          "passed": true
+        },
+        {
+          "id": "key-rotation-refetch-and-overlap",
+          "passed": true
+        },
+        {
+          "id": "key-retirement-with-fresh-jwks",
+          "passed": true
+        },
+        {
+          "id": "network-fail-closed",
+          "passed": true
+        },
+        {
+          "id": "rp-secret-post",
+          "passed": true
+        },
+        {
+          "id": "rp-public-s256",
+          "passed": true
+        },
+        {
+          "id": "callback-state-mismatch",
+          "passed": true,
+          "rejection_type": "MismatchingStateException"
+        },
+        {
+          "id": "callback-nonce-mismatch",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-issuer",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-audience",
+          "passed": true,
+          "rejection_type": "InvalidClaimError"
+        },
+        {
+          "id": "reject-signature",
+          "passed": true,
+          "rejection_type": "BadSignatureError"
+        },
+        {
+          "id": "reject-expired",
+          "passed": true,
+          "rejection_type": "ExpiredTokenError"
+        },
+        {
+          "id": "reject-subject",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-userinfo_subject",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-discovery-issuer",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "reject-refresh-subject-change",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "api-scope-rejection",
+          "passed": true
+        },
+        {
+          "id": "api-role-rejection",
+          "passed": true
+        },
+        {
+          "id": "logout-state-rejection",
+          "passed": true,
+          "rejection_type": "ValueError"
+        },
+        {
+          "id": "rp-initiated-logout-and-offline-grant-contract",
+          "passed": true
+        },
+        {
+          "id": "logout-prevents-silent-sso",
+          "passed": true,
+          "rejection_type": "OAuthError"
+        },
+        {
+          "id": "logout-offline-refresh-survives",
+          "passed": true
+        },
+        {
+          "id": "protocol-revocation-invalidates-renewal",
+          "passed": true
+        }
+      ],
+      "rp_observations": {
+        "processId": 37596,
+        "counts": [
+          {
+            "token": 17,
+            "userinfo": 10,
+            "jwks": 14,
+            "discovery": 12
+          },
+          {
+            "token": 0,
+            "userinfo": 0,
+            "jwks": 0,
+            "discovery": 0
+          },
+          {
+            "token": 1,
+            "userinfo": 1,
+            "jwks": 1,
+            "discovery": 1
+          },
+          {
+            "token": 1,
+            "userinfo": 1,
+            "jwks": 1,
+            "discovery": 1
+          }
+        ]
+      }
+    }
+  ]
+}

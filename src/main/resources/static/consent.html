@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Conceder permisos</title>
+    <meta name="color-scheme" content="light dark"/>
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+</head>
+<body>
+<main class="card">
+    <header class="header">
+        <div class="brand">
+            <img src="construk.svg" alt="construk.es"/>
+            <div class="brand-name">construk.es</div>
+        </div>
+        <h1>Permisos solicitados</h1>
+        <p class="sub">La aplicacion cliente solicita acceso a los siguientes ambitos y datos:</p>
+    </header>
+
+    <section class="section">
+        <div id="scopes" class="scope-list"></div>
+    </section>
+
+    <form class="section" method="post" action="consent/decide">
+        <input type="hidden" name="_csrf" id="csrfToken"/>
+        <div class="actions" style="gap:10px">
+            <button class="btn" name="decision" value="accept" type="submit">Aceptar</button>
+            <button class="btn danger" name="decision" value="deny" type="submit">Rechazar</button>
+        </div>
+    </form>
+</main>
+
+
+
+<script src="assets/consent.js" defer></script>
+<script src="assets/branding.js" defer></script>
+</body>
+</html>

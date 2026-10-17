@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:mariadb://localhost:3306/auth}
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        secure: false
+        http-only: true
+
+oidc:
+  issuer: http://localhost:8080/auth-server
+  allowed-origins: ["http://localhost:4200"]

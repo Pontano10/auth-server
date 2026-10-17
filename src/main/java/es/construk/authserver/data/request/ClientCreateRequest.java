@@ -1,0 +1,92 @@
+package es.construk.authserver.data.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+
+public record ClientCreateRequest(
+    @NotBlank @Size(max = 100) String clientId,
+    @Size(max = 256) String secret,
+    @NotNull Boolean requirePkce,
+    @NotNull Boolean confidential,
+    @Positive Long accessTokenTtl,
+    @Positive Long idTokenTtl,
+    @Positive Long refreshTokenTtl,
+    @NotNull Boolean requireMfa,
+    @Size(max = 20) String mfaMethod,
+    List<@NotBlank @Size(max = 512) String> redirectUris,
+    List<@NotBlank @Size(max = 512) String> postLogoutRedirectUris,
+    List<@NotBlank @Size(max = 100) String> scopes,
+    List<@NotBlank @Size(max = 50) String> grantTypes,
+    String accessTokenFormat,
+    @com.fasterxml.jackson.annotation.JsonAlias("backchannel_logout_uri") @Size(max = 512)
+        String backchannelLogoutUri,
+    @com.fasterxml.jackson.annotation.JsonAlias("backchannel_logout_session_required")
+        Boolean backchannelLogoutSessionRequired) {
+  public ClientCreateRequest(
+      String clientId,
+      String secret,
+      Boolean requirePkce,
+      Boolean confidential,
+      Long accessTokenTtl,
+      Long idTokenTtl,
+      Long refreshTokenTtl,
+      Boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes,
+      String accessTokenFormat) {
+    this(
+        clientId,
+        secret,
+        requirePkce,
+        confidential,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        accessTokenFormat,
+        null,
+        false);
+  }
+
+  public ClientCreateRequest(
+      String clientId,
+      String secret,
+      Boolean requirePkce,
+      Boolean confidential,
+      Long accessTokenTtl,
+      Long idTokenTtl,
+      Long refreshTokenTtl,
+      Boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes) {
+    this(
+        clientId,
+        secret,
+        requirePkce,
+        confidential,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        null);
+  }
+}

@@ -1,0 +1,56 @@
+package es.construk.authserver.controller;
+
+import es.construk.authserver.data.request.ClientCreateRequest;
+import es.construk.authserver.data.request.ClientUpdateRequest;
+import es.construk.authserver.data.response.ClientResponse;
+import es.construk.authserver.service.AdminAppService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/admin")
+@RequiredArgsConstructor
+@PreAuthorize("hasAnyAuthority('ROLE_GLOBAL_superadmin','ROLE_GLOBAL_admin')")
+public class AdminClientController {
+
+    private final AdminAppService adminAppService;
+
+    @GetMapping("/apps/{appCode}/clients")
+    public List<ClientResponse> listClients(@PathVariable String appCode) {
+        return adminAppService.listClients(appCode);
+    }
+
+    @PostMapping("/apps/{appCode}/clients")
+    public ClientResponse createClient(@PathVariable String appCode,
+                                       @Valid @RequestBody ClientCreateRequest request) {
+        return adminAppService.createClient(appCode, request);
+    }
+
+    @GetMapping("/clients/{clientId}")
+    public ClientResponse getClient(@PathVariable String clientId) {
+        return adminAppService.getClient(clientId);
+    }
+
+    @PutMapping("/clients/{clientId}")
+    public ClientResponse updateClient(@PathVariable String clientId,
+                                       @Valid @RequestBody ClientUpdateRequest request) {
+        return adminAppService.updateClient(clientId, request);
+    }
+
+    @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
+    @DeleteMapping("/superadmin/clients/{clientId}")
+    public void deleteClient(@PathVariable String clientId) {
+        adminAppService.deleteClient(clientId);
+    }
+}

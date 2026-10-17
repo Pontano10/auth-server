@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-07",
+  "scope": "Local H2 MockMvc; targeted known interoperability gaps; not OIDC certification",
+  "baseline": {
+    "tests": 73,
+    "failures": 0,
+    "errors": 0
+  },
+  "probe": {
+    "tests": 12,
+    "failures": 12,
+    "errors": 0,
+    "cases": [
+      {
+        "name": "oidcMaxAgeReturnsAuthenticationTime",
+        "passed": false,
+        "failure": "max_age requires auth_time in the returned ID token ==> expected: not <null>"
+      },
+      {
+        "name": "oidcRequestUriFailsExplicitly",
+        "passed": false,
+        "failure": "An unsupported request_uri must not silently issue a code from the outer parameters ==> expected: <true> but was: <false>"
+      },
+      {
+        "name": "oidcMaxAgeZeroRequestsReauthentication",
+        "passed": false,
+        "failure": "max_age=0 should initiate fresh authentication, not immediately issue a code ==> expected: <true> but was: <false>"
+      },
+      {
+        "name": "oidcRefreshReportsEffectiveScope",
+        "passed": false,
+        "failure": "A scope different from the request must be accurately reported in the token response ==> expected: <true> but was: <false>"
+      },
+      {
+        "name": "oidcAuthorizationAcceptsPost",
+        "passed": false,
+        "failure": "Status expected:<302> but was:<405>"
+      },
+      {
+        "name": "oidcLogoutAcceptsHintWithoutMandatoryRedirectOrClientId",
+        "passed": false,
+        "failure": "Status expected:<200> but was:<400>"
+      },
+      {
+        "name": "oidcMalformedTokenRequestReturnsOAuthJsonError",
+        "passed": false,
+        "failure": "No value at JSON path \"$.error\""
+      },
+      {
+        "name": "oidcRequestObjectFailsExplicitly",
+        "passed": false,
+        "failure": "An unsupported request object must produce request_not_supported ==> expected: <true> but was: <false>"
+      },
+      {
+        "name": "oidcUserInfoAcceptsPost",
+        "passed": false,
+        "failure": "Status expected:<200> but was:<405>"
+      },
+      {
+        "name": "oidcRefreshRejectsUnknownScope",
+        "passed": false,
+        "failure": "Status expected:<400> but was:<200>"
+      },
+      {
+        "name": "oidcPromptLoginRequestsReauthentication",
+        "passed": false,
+        "failure": "prompt=login should initiate fresh authentication, not return invalid_request ==> expected: <true> but was: <false>"
+      },
+      {
+        "name": "oidcDiscoveryDisablesUnsupportedRequestUri",
+        "passed": false,
+        "failure": "No value at JSON path \"$.request_uri_parameter_supported\""
+      }
+    ]
+  }
+}

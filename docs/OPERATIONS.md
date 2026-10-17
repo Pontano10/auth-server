@@ -1,0 +1,99 @@
+# Operación y actualización
+
+Esta guía corresponde al estado de preproducción del 8 de octubre de 2026. El trabajo se verificó con bases de datos desechables; no se aplicaron cambios al entorno real.
+
+## Preparación de una instalación
+
+1. Crear una base vacía y cargar `db/schema.sql`. No importar el volcado privado ni ejecutar SQL de auditorías históricas.
+2. Exportar las variables de `.env.example` y conservar los secretos en el gestor del entorno. Hibernate valida el esquema, sin alterarlo.
+3. Realizar el bootstrap de aplicaciones, roles, clientes y administrador por un canal de confianza. Registrar redirects exactos, grants permitidos, scopes y audiencias; un cliente público exige PKCE S256.
+4. Crear una clave de firma activa y publicada. Usar RS256 como configuración inicial interoperable; acordar cualquier otro algoritmo con los clientes que lo consuman.
+5. Ejecutar las comprobaciones de Java, MariaDB, portal y navegador antes de publicar el artefacto.
+
+El proyecto no está en producción y no mantiene compatibilidad de lectura con datos antiguos. Los SQL de las revisiones previas se conservan exclusivamente como evidencia. El usuario habitual del servicio no necesita permisos para modificar el esquema.
+
+## Secretos y cifrado
+
+`AUTH_KEY_ENCRYPTION_KEY` debe contener exactamente 32 bytes aleatorios en Base64. `AUTH_AUDIT_PEPPER` debe ser un secreto aleatorio independiente, de al menos 32 caracteres. Un ejemplo de generación en PowerShell, sin imprimir los valores:
+
+```powershell
+$env:AUTH_KEY_ENCRYPTION_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:AUTH_AUDIT_PEPPER = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+La generación del ejemplo no persiste secretos para un servicio: almacenarlos en el gestor de secretos del entorno y respaldarlos de forma protegida. Todas las instancias deben usar la misma clave de cifrado. Cambiarla sin recifrar el material existente impide firmar tokens.
+
+Las claves privadas se almacenan con AES-256-GCM, IV aleatorio y autenticación del contenido. La firma rechaza una clave almacenada sin cifrar. Se conserva esta operación administrativa explícita para reparar material importado antes de activarlo:
+
+```text
+POST /auth-server/admin/superadmin/keys/encrypt-existing
+Authorization: Bearer <access token de superadmin para GLOBAL_ADMIN>
+```
+
+La operación cifra todos los PEM antiguos en una transacción, conserva las claves públicas y registra el número convertido. Repetirla no vuelve a cifrar registros que ya tienen formato `enc:v1:`. Se verifica por prueba de integración, pero no se ha ejecutado en la base real.
+
+El cifrado no revoca una clave que ya haya quedado expuesta. Si el volcado local o las configuraciones antiguas se han compartido, rotar las credenciales y claves afectadas como operación del entorno. Mantener publicadas las claves públicas antiguas durante el tiempo necesario para validar ID tokens aún vigentes y comprobar después su retirada.
+
+## Tokens y sesiones
+
+SES-03 requiere READ_COMMITTED para emisión, cuenta y revocación. `application.yml` fija `spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED`; mantenerlo también si se sustituye el datasource. Una transacción externa con otro aislamiento se rechaza antes de modificar el sujeto. HTTP 503 con `temporarily_unavailable` y `Retry-After: 1` indica indisponibilidad temporal; el llamador debe terminar su transacción fallida y repetir la operación completa en una transacción admitida, respetando uso único y rotación. Los errores no exponen detalles SQL. Ver [ADR 0004](adr/0004-barreras-revocacion-y-aislamiento.md).
+
+Los access tokens, refresh tokens y códigos se almacenan como `sha256:<digest>`. Su digest no puede presentarse como bearer y los valores sin digest no se recuperan como credenciales. Los ID tokens son JWT firmados; el formato del access token se resuelve por cliente, aplicación y configuración global, según `OIDC_CONFIGURATION.md`.
+
+El techo de JWT de acceso es `OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS=300` por defecto, configurable entre 60 y 3.600 s. La vida emitida es el mínimo con el TTL de cliente; OPAQUE conserva su TTL. Cambiar el techo o formato no modifica tokens anteriores. Para acciones privilegiadas, el [ADR 0003](adr/0003-perfil-oidc-politicas-y-limites.md) exige introspección por petición y ausencia de cachés positivas; el OP ya comprueba estado online, mientras la configuración de consumidores externos y el step-up por acción siguen en sus tareas. La cota de JWT local incluye la tolerancia de reloj del consumidor y no equivale a revocación push.
+
+Los clientes deben serializar la renovación. Reutilizar un refresh anterior revoca exclusivamente su familia; la rotación conserva la expiración original. La raíz de cada familia debe conservarse hasta esa expiración para coordinar sus operaciones concurrentes.
+
+Cada login comienza con una autorización OIDC validada. Todos sus pasos llevan `transaction_id`; los campos `client_id` del formulario no seleccionan la política. Cambiar la contraseña conserva la continuación, limpia la autenticación y exige credenciales nuevas. Cancelar MFA/consentimiento cierra solo la transacción correspondiente.
+
+La introspección HTTP sirve a resource servers y solo activa access tokens. Los refresh tokens no se aceptan como bearer ni se activan a través de ese endpoint. El cierre de sesión web requiere confirmación y POST con CSRF; las sesiones OAuth se revocan mediante `/revoke`, revocación de consentimiento o la API de sesiones. Los clientes deben limpiar sus credenciales locales al cerrar sesión.
+
+## Permisos y políticas
+
+Un token de una aplicación no incorpora los roles GLOBAL del mismo usuario. La API administrativa exige su propia audiencia. Las modificaciones de la identidad compartida, contraseña y bloqueo global requieren superadministrador; los administradores de aplicación conservan la gestión permitida de su aplicación.
+
+Las políticas de rutas adicionales del servidor se leen en cada petición y se ordenan desde las rutas más específicas. Una política sin authorities deniega el acceso. Los controles obligatorios de `/admin/superadmin/**`, `/admin/apps/**`, `/admin/clients/**`, `/admin/users/**` y autoservicio siguen siendo explícitos y no se rebajan con una política.
+
+En resource servers, integrar el overload que recibe `EndpointPolicyClient` para observar modificaciones sin reiniciar. El overload que recibe una lista sigue representando una configuración estática. El TTL del modo dinámico acota el retraso de propagación; por defecto es cinco minutos. Una respuesta vacía elimina los permisos cacheados y un cache expirado nunca conserva un grant durante un fallo de red. La política de usar el último resultado válido solo opera mientras siga dentro del TTL.
+
+## Infraestructura
+
+- Usar un parche vigente de JDK 21; la máquina de revisión tenía 21.0.2. Consultar las [distribuciones mantenidas de Temurin](https://adoptium.net/temurin/releases?version=21).
+- Servir únicamente HTTPS en producción y usar TLS con verificación de identidad para una base de datos externa. El perfil HTTP local solo se admite para loopback.
+- Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
+- Conservar `forward-headers-strategy=none` salvo que una capa de confianza controle los headers reenviados. No aceptar `X-Forwarded-For` enviado por el cliente como identidad de red.
+- Para varias instancias, establecer afinidad de sesión o una implementación de sesiones compartidas y probar MFA, consentimiento y cambios de contraseña con esa topología.
+- Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
+
+El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza `sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`. La revisión no envió mensajes a SMTP real.
+
+## Comprobaciones de staging
+
+El portal se ha extraído a un proyecto Angular independiente `portal-admin`.
+Su README define el cliente público `portal-admin-spa`, con PKCE S256 y una sola
+audiencia `GLOBAL_ADMIN`, y las URIs exactas de callback/logout. El bundle
+`dist/portal-admin/browser/` se monta con `PORTAL_ADMIN_STATIC_LOCATION`, una URI
+de directorio terminada en `/`.
+
+Configurar los orígenes exactos de los clientes web de confianza en
+`oidc.allowed-origins`: se utilizan para CORS y para las redirecciones de
+formularios en CSP, sin comodines. Chromium puede aplicar `form-action` a toda
+la cadena de redirecciones del consentimiento. `Referrer-Policy: strict-origin`
+conserva el Origin del formulario y oculta rutas y parámetros.
+
+La extracción incluye pruebas Chromium del bundle de producción y del servidor
+de desarrollo Angular con proxy. Usan H2 efímera y correo simulado, y comprueban
+login, renovación, logout, permisos, administración y generación de tarjeta MFA.
+Estas pruebas no acceden a la base real ni envían correos. Una eliminación de
+cliente retira sus credenciales, consentimientos y vínculos en una transacción;
+se conserva el registro de auditoría independiente.
+
+Validar login, MFA por correo y tarjeta, consentimiento, scopes, expiración, cambio de contraseña y logout desde los consumidores reales. Confirmar que el portal externo carga con CSP, que el issuer coincide con discovery y que las cookies son Secure/HttpOnly. Verificar que un token de otra audiencia y cualquier refresh token reciben rechazo en recursos protegidos.
+
+Comprobar la propagación de cambios de roles y políticas, el comportamiento ante un reinicio o fallo de red y la rotación de claves. Medir carga sobre Argon2, base de datos, límites de IP y el proxy. Los tests de fuente y la MariaDB aislada no sustituyen estas comprobaciones del despliegue.
+
+## Evidencias y CI
+
+Archivar los XML de Surefire, `target/spotbugsXml.xml`, el SBOM de `target/sbom`, `target/osv-report.json` y `target/gitleaks-current.json` como artefactos privados de CI. Repetir el análisis de dependencias en cada entrega, porque la base de avisos cambia.
+
+Los scripts no restauran el pipeline ni el Dockerfile que estaban eliminados al comenzar la revisión. Pueden incorporarse a una futura configuración de CI sin activar despliegues. Las copias locales de la revisión en `.tmp/audit-baseline` están ignoradas y pueden contener la configuración original: conservarlas con acceso restringido hasta terminar la revisión y retirarlas conforme a la política de backups del proyecto.

@@ -1,0 +1,26 @@
+{
+  "collected_from": "e3-front\\.tmp\\pentest\\npm-runtime-delivered.json",
+  "report_modified_at": "2026-10-07T21:48:39.285265+00:00",
+  "data": {
+    "auditReportVersion": 2,
+    "vulnerabilities": {},
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 11,
+        "dev": 2217,
+        "optional": 308,
+        "peer": 83,
+        "peerOptional": 0,
+        "total": 2227
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "RuleID": "private-key",
+    "File": "legacy-source/PemUtils.java",
+    "StartLine": 18,
+    "EndLine": 26,
+    "Commit": "439a8fe8bba04045a6fb76642d771a98cf48ef85",
+    "Fingerprint": "439a8fe8bba04045a6fb76642d771a98cf48ef85:legacy-source/PemUtils.java:private-key:18",
+    "disposition": "FALSE_POSITIVE_PEM_DELIMITER_PARSER",
+    "reason": "Historical Java parser delimiters reviewed manually; source path redacted during repository identity cleanup"
+  },
+  {
+    "RuleID": "private-key",
+    "File": "legacy-source/PemUtils.java",
+    "StartLine": 39,
+    "EndLine": 45,
+    "Commit": "439a8fe8bba04045a6fb76642d771a98cf48ef85",
+    "Fingerprint": "439a8fe8bba04045a6fb76642d771a98cf48ef85:legacy-source/PemUtils.java:private-key:39",
+    "disposition": "FALSE_POSITIVE_PEM_DELIMITER_PARSER",
+    "reason": "Historical Java parser delimiters reviewed manually; source path redacted during repository identity cleanup"
+  }
+]

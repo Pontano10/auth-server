@@ -1,0 +1,112 @@
+# Configuración OIDC y formatos de access token
+
+La actualización del 8 de octubre de 2026 incluye las correcciones de interoperabilidad anteriores y los seis hallazgos de la revisión ampliada. Mantiene Authorization Code + PKCE, las políticas de contraseña/MFA, los secretos cifrados y el almacenamiento de credenciales mediante digest. Las regresiones forman parte de `OidcComplianceTest`, `OidcRobustnessTest` y de la suite habitual. El [informe de esa revisión](OIDC_HARDENING_2026-10-08.md) distingue pruebas, extensiones y límites de validación. La persistencia de sesiones y concesiones añadida el 15 de octubre se documenta en el [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md).
+
+## Formato de token
+
+La prioridad es **cliente → aplicación → configuración global**. Los campos de aplicación y cliente aceptan `INHERIT`, `OPAQUE` y `JWT`. El valor global admite `OPAQUE` o `JWT`; por defecto es `OPAQUE`.
+
+```yaml
+oidc:
+  access-token-format: OPAQUE
+  provisioning-clients: datisa-loader
+```
+
+También se puede usar `OIDC_ACCESS_TOKEN_FORMAT=JWT`. `OIDC_PROVISIONING_CLIENTS` admite una lista de IDs separados por comas; cada cliente queda limitado a su propia aplicación. Una lista vacía deshabilita la provisión por clientes. El superadministrador conserva su autorización administrativa.
+
+La API de administración incorpora `accessTokenFormat` en las peticiones y respuestas existentes:
+
+```json
+{"name":"Mi aplicación","description":"API interna","accessTokenFormat":"JWT"}
+```
+
+Para cambiar un cliente mediante `PUT /admin/clients/{clientId}`:
+
+```json
+{"accessTokenFormat":"OPAQUE"}
+```
+
+`INHERIT` restaura la herencia. Omitir el campo en una actualización conserva el valor almacenado. En altas, omitirlo equivale a `INHERIT`. El portal `portal-admin` permite elegir el formato en los formularios de aplicación y cliente. Se comprueba el valor persistido al volver a abrir el cliente; la aplicación permite restaurar la herencia global.
+
+La política se resuelve en cada emisión, incluido refresh. Un cambio afecta a los tokens siguientes; no transforma ni invalida automáticamente los ya emitidos. Los ID tokens siempre son JWT firmados y tienen `aud=client_id`. Los refresh tokens siguen siendo credenciales opacas rotatorias.
+
+Desde BAS-04, un JWT de acceso dura el mínimo entre `accessTokenTtl` del cliente y `oidc.jwt-access-token-max-lifetime-seconds` (entorno `OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS`): **300 segundos por defecto**, configurable entre 60 y 3.600. El límite no se puede desactivar; un TTL de cliente más corto se conserva. OPAQUE mantiene su TTL de cliente. La respuesta `expires_in`, la expiración persistida y `exp` del JWT usan el mismo valor efectivo, tanto en Code como en refresh. No cambian el TTL del ID token ni la fecha absoluta del refresh. Reducir el techo no modifica JWT anteriores.
+
+| Access token | Uso y límites |
+| --- | --- |
+| OPAQUE | La API consulta introspección. Revocación, cambios de roles y bloqueo se observan en esa consulta; una caché del consumidor introduce su propio retraso |
+| JWT | JWT firmado con `typ=at+jwt`, issuer, sujeto, audiencia de recurso, client_id, iat, exp, jti y scope. Puede verificarse con JWKS sin consultar el servidor |
+
+Ambos formatos funcionan con introspección, UserInfo y revocación. En base de datos se almacena el digest del access token, también cuando es JWT. La emisión usa el perfil de claims de [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html).
+
+Un resource server que valida JWT localmente debe comprobar firma/algoritmo, issuer, audiencia exacta, expiración y tipo `at+jwt`; no debe aceptar ID tokens como bearer. **La validación local no consulta revocaciones ni cambios posteriores de roles**: para efecto inmediato debe introspectar ambos formatos, o añadir un mecanismo de revocación y caché cuya latencia esté definida. Elegir TTL coherente con ese límite. `auth-rs-lib` conserva su función de políticas dinámicas; la configuración bearer/audiencia sigue siendo responsabilidad del consumidor.
+
+## Personalización y audiencias
+
+`TokenPolicy` resuelve la herencia y la vida efectiva. Un bean que implemente `AccessTokenClaimsCustomizer` puede añadir claims al JWT de acceso. El generador rechaza intentos de reemplazar los claims protegidos del protocolo, incluyendo identidad, audiencia, caducidad, scopes, binding `cnf`, evidencia `auth_time`/`amr`/`acr`, `sid` y verificación de correo. También rechaza nombres vacíos/nulos, valores nulos y **claims duplicados entre extensiones**, incluyendo el namespace de autorización integrado. Una colisión aborta la emisión; el orden de beans no decide quién sobrescribe permisos. OPAQUE no ejecuta estos customizers JWT.
+
+El [ADR 0003](adr/0003-perfil-oidc-politicas-y-limites.md) fija el perfil `construk-code-v1`, el catálogo de capacidades, la latencia de revocación y las políticas de acciones privilegiadas. La API administrativa y UserInfo consultan estado online sin caché positiva. Para APIs externas privilegiadas se exige ese mismo perfil; su configuración en la biblioteca y el step-up por acción siguen en SDK-01/02/03 y MFA-03. No debe confundirse una decisión de arquitectura con una protección ya implementada.
+
+La extensión `urn:construk:auth:authorization:v1` contiene roles restringidos a la aplicación de la audiencia seleccionada y los scopes concedidos. Es una instantánea de emisión para consumidores JWT. UserInfo/introspección conservan los aliases `roles` y `authorities` para los clientes existentes. `IdentityClaims` centraliza los datos profile/email; `email_verified` permanece false mientras no exista verificación real.
+
+Puede registrarse más de una audiencia permitida en un cliente. La autorización admite un parámetro `resource`, cuyo valor debe coincidir exactamente con una audiencia registrada. Se emite un access token para **un solo recurso**; si hay varias audiencias y no se selecciona ninguna, el canje devuelve `invalid_target`. El refresh conserva el recurso de la concesión. Este perfil no admite varios parámetros resource ni arrays de audiencias de acceso. Los IDs de audiencia existentes siguen funcionando; no se anuncia soporte completo de RFC 8707.
+
+## Autenticación, consentimiento y sesión
+
+- Autorización admite GET y POST. Se validan cliente, redirect y parámetros antes de guardar una continuación de login. Un POST externo no exige CSRF; login, consentimiento, MFA, cambios de cuenta y confirmación de logout sí conservan CSRF.
+- `prompt` admite none, login, consent, select_account y combinaciones válidas. none no puede combinarse. login/select_account conducen a una nueva autenticación donde se puede elegir otra cuenta; la continuación no repite indefinidamente esa petición.
+- `max_age` usa evidencia del login, independiente de la antigüedad de la contraseña. Los ID tokens incluyen auth_time y los métodos amr realmente completados. Refresh conserva la evidencia original. Las autorizaciones históricas sin evidencia no reciben un timestamp inventado.
+- El consentimiento persistido se reutiliza para scopes ya concedidos. `prompt=consent` exige una decisión nueva. offline_access requiere consentimiento que lo incluya y el grant refresh habilitado. Reducir scope en refresh limita ese access token y no borra los scopes de la concesión original.
+- Cada autorización tiene un transaction_id desde el login inicial, caduca a los diez minutos y mantiene separados consentimiento y retos MFA. Hay un máximo de diez flujos pendientes por sesión. Login, contraseña, MFA y consentimiento requieren ese ID explícito; no se elige el cliente desde el formulario ni se usa un alias de último flujo. Una nueva autenticación limpia los gates previos. Las operaciones de una sesión se coordinan para impedir que la misma continuación emita dos códigos en paralelo. Cancelar MFA/consentimiento termina solo esa transacción y devuelve access_denied con el state original.
+- Cada concesión tiene una familia de refresh. Reutilizar/revocar su refresh revoca esa familia. No hay recuperación de tokens en texto plano ni ampliación automática de la revocación a otras familias por compatibilidad antigua.
+- La familia tiene ahora una fila propia en `oidc_token_family`, independiente de la credencial inicial. La concesión conserva los scopes y la evidencia originales. Mantener los digests de refresh rotados hasta su vencimiento sigue siendo necesario para detectar reutilización; no hay un proceso automático de purga.
+- La sesión OP se persiste y se vincula al cliente y a los códigos emitidos por el navegador. Su límite absoluto se configura con `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS` (`oidc.op-session-max-lifetime-seconds`), por defecto 43.200 segundos; se rechazan valores fuera de 60–2.592.000. La caducidad también respeta `server.servlet.session.timeout`. Cerrar/caducar la sesión del navegador no elimina automáticamente concesiones offline válidas. El cierre explícito por dispositivo y el global se distinguen de ese logout normal.
+- SES-03 implementa el núcleo de cierre explícito por OP y global. El primero alcanza sus bindings, códigos y concesiones asociadas; el global y los cambios de credenciales invalidan también la época de la evidencia anterior, incluso antes de crear una OP. La API y el portal de esas acciones siguen en SES-04. Retirar consentimiento invalida su recibo persistido: reanudar un flujo previamente aprobado no lo restaura. Ver [ADR 0004](adr/0004-barreras-revocacion-y-aislamiento.md).
+- Logout permite omitir client_id y redirect. Valida firma, issuer, audiencia y asociación de sesión del id_token_hint. Un hint recientemente expirado se admite durante un día si corresponde a la sesión actual; sin sesión debe seguir vigente. La acción se confirma con CSRF; sin redirect termina con 204.
+
+`request` y `request_uri` devuelven sus errores explícitos de capacidad no soportada. Discovery anuncia false para Request Objects, Request URI y claims requests. No se realizan peticiones de red a un request_uri. UserInfo admite GET/POST. Los errores de parámetros requeridos, duplicados o de tipo se responden como errores OAuth: en `/authorize`, por callback solo con cliente y redirect inequívocamente validados; en endpoints de token, como JSON. Los parámetros exactamente vacíos del endpoint de token se tratan como omitidos; los obligatorios producen `invalid_request` y `scope=""` en refresh reutiliza los scopes de la concesión. No se recortan credenciales ni se altera state. Los scopes se separan exclusivamente con espacios ASCII; tabuladores, saltos de línea y otras sintaxis se rechazan.
+
+## Instalación y arquitectura
+
+Desde OID-03, reutilizar un código consumido con cliente, redirect y PKCE válidos revoca su concesión y familia, incluidos los tokens renovados, y devuelve `invalid_grant`. La revocación queda confirmada pese al error de protocolo. Los intentos con cliente, secreto, redirect o PKCE incorrectos no revocan autorizaciones legítimas. El código conserva el vínculo de familia tras su expiración; cualquier limpieza futura debe respetar su función como evidencia. El [ADR 0009](adr/0009-reuso-codigo-y-suite-oficial-local.md) detalla transacción, bloqueo y límites de JWT local.
+
+El proyecto no tiene datos de producción que conservar. Instalar `db/schema.sql` en una base vacía y realizar el bootstrap administrativo de confianza. Las credenciales se almacenan mediante digest y las claves privadas mediante AES-256-GCM; la lectura de formatos antiguos se rechaza. Los archivos SQL de revisiones anteriores son históricos y no forman parte del arranque ni de la verificación actual.
+
+Las operaciones de seguridad requieren READ_COMMITTED, configurado con `spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED`. El bloqueo compartido comprueba el aislamiento real y rechaza transacciones externas incompatibles sin confirmar cambios parciales. La indisponibilidad temporal se devuelve como `temporarily_unavailable` (HTTP 503 fuera del callback de autorización). No se cambian opciones globales de MariaDB para ocultar conflictos de snapshots.
+
+Se conserva el motor actual y se separan política de token, evidencia, claims y continuaciones. Se evaluaron los puntos de extensión de [Spring Security Authorization Server 7.0](https://docs.spring.io/spring-security/reference/7.0/servlet/oauth2/authorization-server/configuration-model.html). Una sustitución completa necesita adaptar las autorizaciones persistidas y gates MFA/consentimiento, además de conservar bloqueo, digests y rotación; esa sustitución no forma parte de esta actualización. Las interfaces separadas permiten abordarla posteriormente con las regresiones presentes.
+
+Las páginas login/password/MFA/consentimiento usan rutas relativas. Su marca se configura con `assets/branding.json` (nombre y logo local). El portal tiene `portal-config.js` para cliente, issuer, rutas y marca; deriva el prefijo de su `base-href`. Las sesiones y límites por IP siguen siendo locales a la instancia; un despliegue con varias instancias requiere infraestructura compartida. PAR, DPoP, subjects pairwise, registro dinámico y client_credentials no se implementan ni se anuncian por esta actualización.
+
+OID-02 aporta el RP y la API independientes; OID-03 ejecuta localmente la suite oficial del perfil elegido con ambos formatos, conservando avisos y revisiones. Estas pruebas no equivalen a certificación OpenID. El despliegue público/proxy, HA y la revalidación final tras BFF/SDK mantienen sus tareas. El [análisis actualizado](OIDC_ANALISIS_2026-10-16.md) y el [plan de acción](PLAN_ACCION_IDENTIDAD_2026-10-15.md) enlazan los resultados actuales; `docs/audit/oidc-hardening-results.json` conserva la auditoría histórica del 8 de octubre.
+
+
+## Perfil de autorización y hints
+
+Se admite `response_type=code` con modo `query`, declarado en Discovery. Los modos `fragment`, `form_post`, desconocidos o ambiguos devuelven HTTP 400 sin código, callback ni parámetros OAuth de error. No se interpreta un modo desconocido como query.
+
+`id_token_hint` en autorización verifica firma asimétrica, clave publicada, issuer, audiencia del cliente y claims de identidad. Un hint expirado puede identificar una autenticación anterior: no sirve como bearer ni evita contraseña, MFA o consentimiento. Con `prompt=none`, una sesión de otro usuario produce `login_required`; en modo interactivo fuerza login y una identidad incorrecta tras ese login termina con error, sin bucle. El hint y modo se preservan en las continuaciones.
+
+## Portal y configuración del despliegue
+
+`portal-admin` sustituye a `e3-front`. Usa `oauth4webapi` y Discovery; admite rutas de endpoints distintas dentro del origen y prefijo confiables. No exige las extensiones opcionales de revocación/logout. Sin `end_session_endpoint`, el cierre es local y no cierra la sesión del OP. Con endpoint, envía el ID token verificado como hint y conserva la confirmación del servidor.
+
+Refresh exige rotación para este cliente público. El ID token nuevo es opcional; si existe, se valida su firma, hash y continuidad con la autenticación original (`iss`, `sub`, `aud`, y `nonce`/`auth_time` cuando aparezcan). El nonce original no se pierde si una renovación lo omite. Sin ID token nuevo se conserva el anterior como evidencia de identidad y no se compara su `at_hash` con el access token renovado. No se persisten tokens ni se restaura sesión desde storage: recargar requiere reentrada SSO.
+
+Ejemplo de `portal-config.js` (público, sin secretos):
+
+```javascript
+window.portalAdminConfig = {
+  issuer: 'https://identity.example/identity',
+  clientId: 'my-admin-spa',
+  brandName: 'Mi organización',
+};
+```
+
+Compilar con `ng build --base-href /identity/portal-admin/` deriva callback, logout local y API de ese prefijo. Si se usa otro layout, se pueden configurar `redirectUri`, `postLogoutRedirectUri` y `apiBase`; deben compartir el origen del portal y estar registradas. El portal administrativo conserva su política de mismo origen (proxy local permitido en desarrollo).
+
+Para sustituir la marca del servidor sin recompilar, poner `assets/branding.json` y el logo, por ejemplo `assets/logo.svg`, en un directorio externo y configurar `SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/app/auth-ui/,classpath:/static/`. Ejemplo JSON: `{"name":"Mi organización","logo":"assets/logo.svg"}`. Los recursos personalizados se priorizan; el logo queda restringido al mismo contexto y origen. Mantener las políticas de cookies, CSRF y CSP.
+
+## Despliegue con varias instancias
+
+Las familias de refresh y el bloqueo de claves se coordinan mediante MariaDB. Los contextos HTTP y límites por IP son locales. El perfil verificado es una instancia. Para varias instancias, conservar afinidad de sesión hasta incorporar almacenamiento compartido, aplicar límites globales en el proxy y probar la pérdida de un nodo y la rotación simultánea entre nodos. Configurar cabeceras reenviadas solo desde proxies confiables. Esta infraestructura no se ha desplegado ni validado en esta actualización.

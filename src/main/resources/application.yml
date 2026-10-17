@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: auth-server
+  datasource:
+    url: ${AUTH_DB_URL}
+    username: ${AUTH_DB_USERNAME}
+    password: ${AUTH_DB_PASSWORD}
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  jpa:
+    hibernate:
+      ddl-auto: validate
+      naming:
+        implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyJpaImpl
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    open-in-view: false
+    properties:
+      hibernate.default_batch_fetch_size: 50
+  web:
+    resources:
+      static-locations: classpath:/static/,file:/app/static/
+
+oidc:
+  issuer: ${OIDC_ISSUER:https://construk.es/auth-server}
+  allowed-origins: ${OIDC_ALLOWED_ORIGINS:https://construk.es,https://www.construk.es}
+  access-token-format: ${OIDC_ACCESS_TOKEN_FORMAT:OPAQUE}
+  jwt-access-token-max-lifetime-seconds: ${OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS:300}
+  op-session-max-lifetime-seconds: ${OIDC_OP_SESSION_MAX_LIFETIME_SECONDS:43200}
+  provisioning-clients: ${OIDC_PROVISIONING_CLIENTS:datisa-loader}
+  admin-audience: ${OIDC_ADMIN_AUDIENCE:GLOBAL_ADMIN}
+
+portal-admin:
+  static-location: ${PORTAL_ADMIN_STATIC_LOCATION:file:/app/static/portal-admin/}
+
+app:
+  pepper: ${AUTH_AUDIT_PEPPER}
+  key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
+
+logging:
+  level:
+    org.springframework.security: INFO
+
+server:
+  forward-headers-strategy: none
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-http-form-post-size: 16KB
+  servlet:
+    context-path: /auth-server
+    session:
+      timeout: 15m
+      tracking-modes: cookie
+      cookie:
+        secure: true
+        same-site: Lax
+        http-only: true
+
+sendmail:
+  smtp:
+    host: ${SMTP_HOST:email-smtp.eu-west-1.amazonaws.com}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    default-from: ${SMTP_FROM:no-reply@construk.es}
+    port: ${SMTP_PORT:587}
+    auth: true
+    debug: false
+    tls-mode: STARTTLS
+    properties:
+      mail.smtp.starttls.required: "true"
+      mail.smtp.ssl.checkserveridentity: "true"
+    connection-timeout-ms: 5000
+    read-timeout-ms: 10000
+    write-timeout-ms: 10000
+
+identity:
+  factor-recovery:
+    enabled: ${IDENTITY_FACTOR_RECOVERY_ENABLED:true}
+    code-count: ${IDENTITY_FACTOR_RECOVERY_CODE_COUNT:10}
+    code-lifetime-days: ${IDENTITY_FACTOR_RECOVERY_CODE_LIFETIME_DAYS:365}
+  recovery:
+    enabled: ${IDENTITY_RECOVERY_ENABLED:true}
+    token-lifetime-seconds: ${IDENTITY_RECOVERY_TOKEN_LIFETIME_SECONDS:900}
+    resend-seconds: ${IDENTITY_RECOVERY_RESEND_SECONDS:60}
+    requests-per-hour: ${IDENTITY_RECOVERY_REQUESTS_PER_HOUR:5}

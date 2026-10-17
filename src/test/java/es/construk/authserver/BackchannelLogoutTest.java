@@ -1,0 +1,431 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jwt.SignedJWT;
+import es.construk.authserver.config.BackchannelProperties;
+import es.construk.authserver.data.internal.AccessTokenFormat;
+import es.construk.authserver.jpa.repository.OutboxEventRepository;
+import es.construk.authserver.service.*;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.*;
+
+class BackchannelLogoutTest extends BrowserSessionTestSupport {
+  @Autowired OutboxEventRepository events;
+  @Autowired OutboxStore store;
+  @Autowired OutboxDispatcher dispatcher;
+  @Autowired BackchannelProperties properties;
+  @Autowired es.construk.authserver.config.OutboxProperties outboxProperties;
+  @Autowired AuthorizationRevocationService revocations;
+  @Autowired PlatformTransactionManager transactions;
+  @Autowired JwtService jwt;
+  @MockitoBean BackchannelHttpClient http;
+
+  @BeforeEach
+  void isolateOutbox() throws Exception {
+    events.deleteAll();
+    reset(http);
+    outboxProperties.setMaxAttempts(5);
+    outboxProperties.setRetrySeconds(30);
+    properties.setDestinations(Map.of("https://rp.test", List.of("192.0.2.1")));
+    when(http.post(anyString(), anyString()))
+        .thenAnswer(
+            i -> {
+              assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+              return 200;
+            });
+  }
+
+  Fixture registered() throws Exception {
+    var f = fixture(false);
+    f.client().setBackchannelLogoutUri("https://rp.test/logout?tenant=example");
+    f.client().setBackchannelLogoutSessionRequired(true);
+    clients.save(f.client());
+    return f;
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = AccessTokenFormat.class,
+      names = {"OPAQUE", "JWT"})
+  void signedNotificationUsesClientBindingAndLogoutPreservesOfflineGrant(AccessTokenFormat format)
+      throws Exception {
+    var f = registered();
+    f.client().setAccessTokenFormat(format);
+    clients.save(f.client());
+    var browser = new MockHttpSession();
+    var first = redeem(f, webCode(f, browser, false));
+    var initial = SignedJWT.parse((String) first.get("id_token")).getJWTClaimsSet();
+    assertEquals(bindingFor(family(first)), initial.getStringClaim("sid"));
+    assertNotEquals(opFor(family(first)), initial.getStringClaim("sid"));
+    var renewed = refresh(f, first);
+    assertEquals(
+        initial.getStringClaim("sid"),
+        SignedJWT.parse((String) renewed.get("id_token")).getJWTClaimsSet().getStringClaim("sid"));
+    revocations.logout(browser);
+    revocations.logout(browser);
+    assertEquals(1, events.count());
+    assertNotNull(opRecords.findById(opFor(family(first))).orElseThrow().getRevokedAt());
+    assertNotNull(refresh(f, renewed).get("refresh_token"));
+    dispatcher.dispatch();
+    var raw = org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(http).post(eq(f.client().getBackchannelLogoutUri()), raw.capture());
+    var signed = SignedJWT.parse(raw.getValue());
+    assertEquals("logout+jwt", signed.getHeader().getType().toString());
+    var key =
+        JWKSet.parse(jwt.publicJwks()).getKeyByKeyId(signed.getHeader().getKeyID()).toRSAKey();
+    assertTrue(signed.verify(new RSASSAVerifier(key.toRSAPublicKey())));
+    var claims = signed.getJWTClaimsSet();
+    assertEquals(jwt.getIssuer(), claims.getIssuer());
+    assertEquals(List.of(f.client().getClientId()), claims.getAudience());
+    assertEquals(f.user().getUserId(), claims.getSubject());
+    assertEquals(initial.getStringClaim("sid"), claims.getStringClaim("sid"));
+    assertEquals(
+        Map.of(BackchannelLogoutService.EVENT, Map.of()), claims.getJSONObjectClaim("events"));
+    assertEquals(
+        120,
+        claims.getExpirationTime().toInstant().getEpochSecond()
+            - claims.getIssueTime().toInstant().getEpochSecond());
+    assertTrue(claims.getExpirationTime().toInstant().isAfter(Instant.now()));
+    assertFalse(claims.getClaims().containsKey("nonce"));
+    var event = events.findAll().getFirst();
+    assertNotNull(UUID.fromString(claims.getJWTID()));
+    assertEquals("DELIVERED", event.getStatus());
+    assertFalse(event.getPayload().contains(raw.getValue()));
+    assertThrows(
+        es.construk.authserver.exception.OAuthJsonException.class,
+        () -> jwt.validateLogoutHint(raw.getValue(), f.user().getUserId()));
+    mvc.perform(get("/.well-known/openid-configuration"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.backchannel_logout_supported").value(true))
+        .andExpect(jsonPath("$.backchannel_logout_session_supported").value(true));
+  }
+
+  @Test
+  void sameBrowserHasDifferentSidAndOneNotificationForEachClient() throws Exception {
+    var f = registered();
+    var other = registered();
+    var browser = new MockHttpSession();
+    var first = redeem(f, webCode(f, browser, false));
+    var second = redeem(f, webCode(f, browser, false));
+    var sameUser = new Fixture(other.client(), f.user(), other.code(), other.verifier());
+    var third = redeem(sameUser, webCode(sameUser, browser, false));
+    assertEquals(bindingFor(family(first)), bindingFor(family(second)));
+    assertNotEquals(bindingFor(family(first)), bindingFor(family(third)));
+    revocations.logout(browser);
+    assertEquals(2, events.count());
+    dispatcher.dispatch();
+    verify(http, times(2)).post(anyString(), anyString());
+  }
+
+  @Test
+  void administrativeRegistrationValidatesOperatorPolicyAndSupportsRemoval() throws Exception {
+    var f = fixture(false);
+    var auth =
+        opaqueToken()
+            .authorities(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                    "ROLE_GLOBAL_superadmin"));
+    String path = "/admin/clients/" + f.client().getClientId();
+    mvc.perform(
+            put(path)
+                .with(auth)
+                .contentType("application/json")
+                .content(
+                    "{\"backchannelLogoutUri\":\"https://rp.test/logout\",\"backchannelLogoutSessionRequired\":true}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.backchannelLogoutSessionRequired").value(true))
+        .andExpect(jsonPath("$.backchannelLogoutUri").value("https://rp.test/logout"));
+    mvc.perform(
+            put(path)
+                .with(auth)
+                .contentType("application/json")
+                .content("{\"backchannelLogoutUri\":\"https://metadata.test/latest\"}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            put(path)
+                .with(auth)
+                .contentType("application/json")
+                .content("{\"backchannelLogoutUri\":\"\"}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            put(path)
+                .with(auth)
+                .contentType("application/json")
+                .content(
+                    "{\"backchannelLogoutUri\":\"\",\"backchannelLogoutSessionRequired\":false}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.backchannelLogoutSessionRequired").value(false));
+    assertNull(clients.findById(f.client().getClientId()).orElseThrow().getBackchannelLogoutUri());
+  }
+
+  @Test
+  void revocationAndEnqueueRollBackTogetherAndCannotDispatchInTransaction() throws Exception {
+    var f = registered();
+    var browser = new MockHttpSession();
+    var first = redeem(f, webCode(f, browser, false));
+    var tx = new TransactionTemplate(transactions);
+    tx.executeWithoutResult(
+        status -> {
+          revocations.logout(browser);
+          assertEquals(1, events.count());
+          status.setRollbackOnly();
+        });
+    assertEquals(0, events.count());
+    assertNull(opRecords.findById(opFor(family(first))).orElseThrow().getRevokedAt());
+    assertThrows(
+        org.springframework.transaction.IllegalTransactionStateException.class,
+        () -> tx.executeWithoutResult(status -> dispatcher.dispatch()));
+    revocations.logout(browser);
+    assertEquals(1, events.count());
+  }
+
+  @Test
+  void standardMetadataAliasesAreAcceptedAtCreationAndClientDeletionCancelsDelivery()
+      throws Exception {
+    var f = fixture(false);
+    var auth =
+        opaqueToken()
+            .authorities(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                    "ROLE_GLOBAL_superadmin"));
+    String id = "registered-" + UUID.randomUUID();
+    mvc.perform(
+            post("/admin/apps/" + f.client().getApp().getCode() + "/clients")
+                .with(auth)
+                .contentType("application/json")
+                .content(
+                    "{\"clientId\":\""
+                        + id
+                        + "\",\"confidential\":false,\"requirePkce\":true,\"requireMfa\":false,"
+                        + "\"backchannel_logout_uri\":\"https://rp.test/logout\",\"backchannel_logout_session_required\":true}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.backchannelLogoutUri").value("https://rp.test/logout"));
+    assertTrue(clients.findById(id).orElseThrow().isBackchannelLogoutSessionRequired());
+    var registered = enqueueLogout();
+    mvc.perform(delete("/admin/superadmin/clients/" + registered.client().getClientId()).with(auth))
+        .andExpect(status().isOk());
+    dispatcher.dispatch();
+    assertEquals("REGISTRATION_CHANGED", events.findAll().getFirst().getLastError());
+    verifyNoInteractions(http);
+  }
+
+  @Test
+  void outboxKeysAreImmutableAndEnqueueRequiresTheOriginatingTransaction() {
+    var tx = new TransactionTemplate(transactions);
+    tx.executeWithoutResult(status -> store.enqueue("aggregate-event", "future", "first"));
+    tx.executeWithoutResult(
+        status -> store.enqueue("aggregate-event", "other-type", "replacement"));
+    assertEquals(1, events.count());
+    assertEquals("first", events.findByEventKey("aggregate-event").orElseThrow().getPayload());
+    assertThrows(
+        org.springframework.transaction.IllegalTransactionStateException.class,
+        () -> store.enqueue("without-tx", "future", "{}"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"OP_SESSION", "ALL_SESSIONS", "CREDENTIAL"})
+  void explicitRevocationNotifiesAndRevokesBoundGrants(String scope) throws Exception {
+    var f = registered();
+    var browser = new MockHttpSession();
+    var first = redeem(f, webCode(f, browser, false));
+    switch (scope) {
+      case "OP_SESSION" -> revocations.revokeOpSession(f.user().getUserId(), opFor(family(first)));
+      case "ALL_SESSIONS" -> revocations.revokeAllSessions(f.user().getUserId());
+      default -> revocations.revokeForUser(f.user().getUserId());
+    }
+    assertEquals(1, events.count());
+    assertFalse(tokenIntrospection.introspect((String) first.get("access_token"), null).active());
+    dispatcher.dispatch();
+    assertEquals("DELIVERED", events.findAll().getFirst().getStatus());
+  }
+
+  @Test
+  void unavailableRpDoesNotHoldUserLocksOrUndoLocalRevocation() throws Exception {
+    var f = registered();
+    var browser = new MockHttpSession();
+    var issued = redeem(f, webCode(f, browser, false));
+    revocations.logout(browser);
+    CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+    when(http.post(anyString(), anyString()))
+        .thenAnswer(
+            i -> {
+              assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+              entered.countDown();
+              assertTrue(release.await(10, TimeUnit.SECONDS));
+              throw new IOException();
+            });
+    var executor = Executors.newSingleThreadExecutor();
+    try {
+      var sending = executor.submit(dispatcher::dispatch);
+      assertTrue(entered.await(5, TimeUnit.SECONDS));
+      assertTimeoutPreemptively(
+          java.time.Duration.ofSeconds(3),
+          () -> revocations.revokeAllSessions(f.user().getUserId()));
+      assertNotNull(opRecords.findById(opFor(family(issued))).orElseThrow().getRevokedAt());
+      release.countDown();
+      sending.get(10, TimeUnit.SECONDS);
+      assertEquals("PENDING", events.findAll().getFirst().getStatus());
+    } finally {
+      release.countDown();
+      executor.shutdownNow();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {408, 429, 500, 503})
+  void recoverableResponsesBackOffAndReissueUniqueTokensForTheSameSession(int code)
+      throws Exception {
+    enqueueLogout();
+    when(http.post(anyString(), anyString())).thenReturn(code, 204);
+    dispatcher.dispatch();
+    var event = events.findAll().getFirst();
+    assertEquals("PENDING", event.getStatus());
+    assertEquals(1, event.getAttempts());
+    assertTrue(event.getAvailableAt().isAfter(Instant.now().plusSeconds(20)));
+    dispatcher.dispatch();
+    verify(http, times(1)).post(anyString(), anyString());
+    makeDue(event.getId());
+    dispatcher.dispatch();
+    assertEquals("DELIVERED", events.findById(event.getId()).orElseThrow().getStatus());
+    var raw = org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(http, times(2)).post(anyString(), raw.capture());
+    var firstClaims = SignedJWT.parse(raw.getAllValues().getFirst()).getJWTClaimsSet();
+    var retryClaims = SignedJWT.parse(raw.getAllValues().getLast()).getJWTClaimsSet();
+    assertNotEquals(firstClaims.getJWTID(), retryClaims.getJWTID());
+    assertEquals(firstClaims.getStringClaim("sid"), retryClaims.getStringClaim("sid"));
+    assertEquals(firstClaims.getSubject(), retryClaims.getSubject());
+    assertEquals(firstClaims.getAudience(), retryClaims.getAudience());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {201, 302, 400, 401, 404})
+  void terminalResponsesAreNeverRetried(int code) throws Exception {
+    enqueueLogout();
+    when(http.post(anyString(), anyString())).thenReturn(code);
+    dispatcher.dispatch();
+    dispatcher.dispatch();
+    assertEquals("DEAD", events.findAll().getFirst().getStatus());
+    verify(http, times(1)).post(anyString(), anyString());
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from audit_log where action='OUTBOX_DEAD' and target_id=?",
+            Integer.class,
+            events.findAll().getFirst().getId()));
+  }
+
+  @Test
+  void retriesAreBoundedAndDeadLetterHasNoCredentials() throws Exception {
+    enqueueLogout();
+    outboxProperties.setMaxAttempts(2);
+    when(http.post(anyString(), anyString())).thenThrow(new IOException("must not be logged"));
+    dispatcher.dispatch();
+    var id = events.findAll().getFirst().getId();
+    makeDue(id);
+    dispatcher.dispatch();
+    var event = events.findById(id).orElseThrow();
+    assertEquals("DEAD", event.getStatus());
+    assertEquals(2, event.getAttempts());
+    assertEquals("NETWORK_FAILURE", event.getLastError());
+    dispatcher.dispatch();
+    verify(http, times(2)).post(anyString(), anyString());
+  }
+
+  @Test
+  void registrationChangeAndBlockedDestinationArePermanent() throws Exception {
+    var f = enqueueLogout();
+    f.client().setBackchannelLogoutUri("https://another.test/logout");
+    clients.save(f.client());
+    dispatcher.dispatch();
+    assertEquals("REGISTRATION_CHANGED", events.findAll().getFirst().getLastError());
+    verifyNoInteractions(http);
+    events.deleteAll();
+    enqueueLogout();
+    when(http.post(anyString(), anyString())).thenThrow(new IllegalArgumentException());
+    dispatcher.dispatch();
+    assertEquals("DESTINATION_BLOCKED", events.findAll().getFirst().getLastError());
+  }
+
+  @Test
+  void concurrentClaimsAndExpiredLeasesFenceStaleCompletions() throws Exception {
+    enqueueLogout();
+    String id = events.findAll().getFirst().getId();
+    var executor = Executors.newFixedThreadPool(2);
+    var start = new CountDownLatch(1);
+    try {
+      Callable<OutboxStore.Delivery> claim =
+          () -> {
+            start.await();
+            return store.claim(id);
+          };
+      var one = executor.submit(claim);
+      var two = executor.submit(claim);
+      start.countDown();
+      var a = one.get(10, TimeUnit.SECONDS);
+      var b = two.get(10, TimeUnit.SECONDS);
+      assertTrue(a == null ^ b == null);
+      var original = a != null ? a : b;
+      jdbc.update("update identity_outbox set lease_until='2000-01-01 00:00:00' where id=?", id);
+      var replacement = store.claim(id);
+      assertNotNull(replacement);
+      assertNotEquals(original.lease(), replacement.lease());
+      store.complete(original, OutboxStore.Result.delivered());
+      assertEquals("PENDING", events.findById(id).orElseThrow().getStatus());
+      store.complete(replacement, OutboxStore.Result.delivered());
+      assertEquals("DELIVERED", events.findById(id).orElseThrow().getStatus());
+      assertNull(store.claim(id));
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  @Test
+  void crashedLastAttemptAndUnknownEventBecomeVisibleDeadLetters() throws Exception {
+    enqueueLogout();
+    outboxProperties.setMaxAttempts(1);
+    String id = events.findAll().getFirst().getId();
+    assertNotNull(store.claim(id));
+    jdbc.update("update identity_outbox set lease_until='2000-01-01 00:00:00' where id=?", id);
+    assertNull(store.claim(id));
+    assertEquals("LEASE_EXHAUSTED", events.findById(id).orElseThrow().getLastError());
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(s -> store.enqueue("future-event", "UNSUPPORTED", "{}"));
+    // Test handler selection with an explicitly due event, independently of DB timestamp rounding.
+    makeDue(events.findByEventKey("future-event").orElseThrow().getId());
+    dispatcher.dispatch();
+    assertEquals("DEAD", events.findByEventKey("future-event").orElseThrow().getStatus());
+    verifyNoInteractions(http);
+  }
+
+  Fixture enqueueLogout() throws Exception {
+    var f = registered();
+    var browser = new MockHttpSession();
+    redeem(f, webCode(f, browser, false));
+    revocations.logout(browser);
+    return f;
+  }
+
+  void makeDue(String id) {
+    jdbc.update(
+        // A past wall-time literal avoids mixing JDBC's local timezone with Hibernate's UTC.
+        "update identity_outbox set available_at='2000-01-01 00:00:00' where id=?", id);
+  }
+}
