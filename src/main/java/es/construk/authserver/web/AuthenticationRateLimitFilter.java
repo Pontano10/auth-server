@@ -5,22 +5,33 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Per-instance protection; deployments with multiple nodes also need a shared proxy limit. */
+/**
+ * Per-instance protection; deployments with multiple nodes also need a shared proxy limit.
+ *
+ * <p>Requests are counted per client address and, for login and recovery, also per account. The
+ * address is {@link HttpServletRequest#getRemoteAddr()}, which only reflects forwarded headers when
+ * they come from a configured trusted proxy (see {@code server.tomcat.remoteip} in application.yml).
+ * When the table is full, expired windows are dropped and then the least recently used ones, so a
+ * flood of distinct keys never denies service to new clients.
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
   private record Bucket(long startsAt, int count) {}
 
-  private final Map<String, Bucket> buckets = new HashMap<>();
-  private final java.util.function.LongSupplier nanoTime;
   private static final int MAX_BUCKETS = 10_000;
+  private static final int ACCOUNT_LIMIT = 10;
+  private static final long WINDOW_NANOS = 60_000_000_000L;
+
+  private final LinkedHashMap<String, Bucket> buckets = new LinkedHashMap<>(16, 0.75f, true);
+  private final java.util.function.LongSupplier nanoTime;
 
   public AuthenticationRateLimitFilter() {
     this(System::nanoTime);
@@ -55,7 +66,8 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         };
     if (limit > 0
         && "POST".equals(request.getMethod())
-        && !allow(request.getRemoteAddr() + ":" + path, limit)) {
+        && !(allow("ip:" + request.getRemoteAddr() + ":" + path, limit)
+            && allowAccount(request, path))) {
       response.setStatus(429);
       response.setHeader("Retry-After", "60");
       response.setContentType("application/json");
@@ -65,16 +77,34 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     chain.doFilter(request, response);
   }
 
+  /** Bounds guessing against one account from many addresses; unrelated paths are unaffected. */
+  private boolean allowAccount(HttpServletRequest request, String path) {
+    if (!path.equals("/login") && !path.equals("/password/recovery/request")) return true;
+    String username = AuthHandlers.username(request);
+    if (username == null || username.isEmpty() || username.length() > 255) return true;
+    return allow("account:" + username.toLowerCase(Locale.ROOT) + ":" + path, ACCOUNT_LIMIT);
+  }
+
   private synchronized boolean allow(String key, int limit) {
     long now = nanoTime.getAsLong();
     Bucket bucket = buckets.get(key);
     if (bucket == null && buckets.size() >= MAX_BUCKETS) {
-      buckets.values().removeIf(b -> now - b.startsAt() >= 60_000_000_000L);
-      if (buckets.size() >= MAX_BUCKETS) return false;
+      buckets.values().removeIf(b -> now - b.startsAt() >= WINDOW_NANOS);
+      var eldest = buckets.keySet().iterator();
+      while (buckets.size() >= MAX_BUCKETS) {
+        eldest.next();
+        eldest.remove();
+      }
     }
-    if (bucket == null || now - bucket.startsAt() >= 60_000_000_000L) bucket = new Bucket(now, 0);
+    if (bucket == null || now - bucket.startsAt() >= WINDOW_NANOS) bucket = new Bucket(now, 0);
     if (bucket.count() >= limit) return false;
     buckets.put(key, new Bucket(bucket.startsAt(), bucket.count() + 1));
     return true;
+  }
+
+  int trackedKeys() {
+    synchronized (this) {
+      return buckets.size();
+    }
   }
 }

@@ -243,8 +243,9 @@ class AuthenticationFiltersTest {
       r.setRemoteAddr("ip-" + i);
       response = new MockHttpServletResponse();
       filter.doFilterInternal(r, response, chain);
-      assertEquals(i < 10000 ? 200 : 429, response.getStatus());
+      assertEquals(200, response.getStatus());
     }
+    assertEquals(10000, filter.trackedKeys());
     clock.addAndGet(60_000_000_000L);
     var r = new MockHttpServletRequest("POST", "/login");
     r.setRemoteAddr("new-ip");

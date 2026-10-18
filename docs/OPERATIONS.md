@@ -61,7 +61,8 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Usar un parche vigente de JDK 21; la máquina de revisión tenía 21.0.2. Consultar las [distribuciones mantenidas de Temurin](https://adoptium.net/temurin/releases?version=21).
 - Servir únicamente HTTPS en producción y usar TLS con verificación de identidad para una base de datos externa. El perfil HTTP local solo se admite para loopback.
 - Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
-- Conservar `forward-headers-strategy=none` salvo que una capa de confianza controle los headers reenviados. No aceptar `X-Forwarded-For` enviado por el cliente como identidad de red.
+- Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). Solo entonces se usan `X-Forwarded-For`/`X-Forwarded-Proto` para la IP de cliente del limitador y de la auditoría. Sin la variable no se confía en ningún proxy y un `X-Forwarded-For` enviado por el cliente se ignora (SEC-01).
+- El limitador local cuenta por IP y, en `/login` y `/password/recovery/request`, también por cuenta (10 por minuto). Con la tabla llena descarta ventanas caducadas y después las menos usadas; nunca deniega a todos los clientes.
 - Para varias instancias, establecer afinidad de sesión o una implementación de sesiones compartidas y probar MFA, consentimiento y cambios de contraseña con esa topología.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
 

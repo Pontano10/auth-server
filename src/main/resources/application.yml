@@ -42,9 +42,15 @@ logging:
     org.springframework.security: INFO
 
 server:
-  forward-headers-strategy: none
+  # Forwarded headers are honoured only from the proxies matched by AUTH_TRUSTED_PROXIES
+  # (a Java regex over the proxy IP, e.g. 10\.0\.0\.5). Unset, no proxy is trusted and
+  # X-Forwarded-* from clients is ignored, so the client address is the socket address.
+  forward-headers-strategy: native
   max-http-request-header-size: 16KB
   tomcat:
+    remoteip:
+      internal-proxies: ${AUTH_TRUSTED_PROXIES:}
+      trusted-proxies: ""
     max-http-form-post-size: 16KB
   servlet:
     context-path: /auth-server
