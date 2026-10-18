@@ -1,13 +1,34 @@
 package es.construk.authserver.web;
 
+import es.construk.authserver.config.SecurityUser;
+import es.construk.authserver.jpa.entity.FactorProof;
 import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /** Evidence of actual authentication events; refreshing tokens never changes it. */
 public record AuthenticationEvidence(
-    Instant authenticatedAt, List<String> methods, long securityEpoch) implements Serializable {
+    Instant authenticatedAt,
+    List<String> methods,
+    long securityEpoch,
+    FactorProof factorProof,
+    String primaryClientId)
+    implements Serializable {
+  public AuthenticationEvidence(Instant authenticatedAt, List<String> methods, long securityEpoch) {
+    this(authenticatedAt, methods, securityEpoch, null, null);
+  }
+
+  public AuthenticationEvidence(
+      Instant authenticatedAt, List<String> methods, long securityEpoch, FactorProof proof) {
+    this(authenticatedAt, methods, securityEpoch, proof, null);
+  }
+
+  public AuthenticationEvidence {
+    methods = List.copyOf(methods);
+  }
+
   private static final String ATTRIBUTE = AuthenticationEvidence.class.getName();
 
   public static AuthenticationEvidence get(HttpSession session) {
@@ -19,23 +40,29 @@ public record AuthenticationEvidence(
   }
 
   public static void password(HttpSession session) {
-    var auth =
-        org.springframework.security.core.context.SecurityContextHolder.getContext()
-            .getAuthentication();
+    var auth = SecurityContextHolder.getContext().getAuthentication();
     long epoch =
-        auth != null
-                && auth.getPrincipal() instanceof es.construk.authserver.config.SecurityUser user
+        auth != null && auth.getPrincipal() instanceof SecurityUser user
             ? user.getSecurityEpoch()
             : 0;
     password(session, epoch);
   }
 
   public static void password(HttpSession session, long epoch) {
+    password(session, epoch, null);
+  }
+
+  public static void password(HttpSession session, long epoch, String clientId) {
     session.setAttribute(
-        ATTRIBUTE, new AuthenticationEvidence(Instant.now(), List.of("pwd"), epoch));
+        ATTRIBUTE,
+        new AuthenticationEvidence(Instant.now(), List.of("pwd"), epoch, null, clientId));
   }
 
   public static void secondFactor(HttpSession session, String method) {
+    secondFactor(session, method, new FactorProof(method, Instant.now(), null, false, method));
+  }
+
+  public static void secondFactor(HttpSession session, String method, FactorProof proof) {
     var previous = get(session);
     if (previous == null) return;
     var methods = new java.util.LinkedHashSet<>(previous.methods());
@@ -44,6 +71,10 @@ public record AuthenticationEvidence(
     session.setAttribute(
         ATTRIBUTE,
         new AuthenticationEvidence(
-            previous.authenticatedAt(), List.copyOf(methods), previous.securityEpoch()));
+            previous.authenticatedAt(),
+            List.copyOf(methods),
+            previous.securityEpoch(),
+            proof,
+            previous.primaryClientId()));
   }
 }

@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS `oidc_auth_code` (
   `security_epoch` bigint NOT NULL DEFAULT 0,
   `binding_id` varchar(36) DEFAULT NULL,
   `authenticated_at` datetime(6) DEFAULT NULL,
+  `factor_transaction_id` varchar(36) DEFAULT NULL,
+  `factor_method` varchar(64) DEFAULT NULL,
+  `factor_verified_at` datetime(6) DEFAULT NULL,
+  `factor_credential_id` varchar(36) DEFAULT NULL,
+  `factor_uv` tinyint(1) DEFAULT NULL,
+  `factor_policy` varchar(64) DEFAULT NULL,
   `authentication_methods` varchar(128) DEFAULT NULL,
   `resource` varchar(255) DEFAULT NULL,
   `code` varchar(128) NOT NULL COMMENT 'Authorization code',
@@ -116,7 +122,6 @@ CREATE TABLE IF NOT EXISTS `oidc_client` (
   `access_token_ttl` bigint(20) NOT NULL COMMENT 'TTL access token (segundos)',
   `id_token_ttl` bigint(20) NOT NULL COMMENT 'TTL id token (segundos)',
   `refresh_token_ttl` bigint(20) NOT NULL COMMENT 'TTL refresh token (segundos)',
-  `email_factor_enrolled` tinyint(1) NOT NULL DEFAULT 0,
   `require_mfa` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Requiere MFA para este cliente',
   `mfa_method` varchar(20) DEFAULT NULL COMMENT 'Método MFA preferido',
   `app_id` bigint(20) DEFAULT NULL COMMENT 'FK a oidc_app.id',
@@ -322,6 +327,12 @@ CREATE TABLE IF NOT EXISTS `oidc_op_session` (
   `revocation_reason` varchar(64) DEFAULT NULL,
   `user_id` varchar(64) NOT NULL,
   `authenticated_at` datetime(6) NOT NULL,
+  `factor_transaction_id` varchar(36) DEFAULT NULL,
+  `factor_method` varchar(64) DEFAULT NULL,
+  `factor_verified_at` datetime(6) DEFAULT NULL,
+  `factor_credential_id` varchar(36) DEFAULT NULL,
+  `factor_uv` tinyint(1) DEFAULT NULL,
+  `factor_policy` varchar(64) DEFAULT NULL,
   `authentication_methods` varchar(128) NOT NULL,
   `last_seen_at` datetime(6) NOT NULL,
   `expires_at` datetime(6) NOT NULL,
@@ -362,6 +373,12 @@ CREATE TABLE IF NOT EXISTS `oidc_authorization_grant` (
   `scopes` varchar(512) NOT NULL,
   `audience` varchar(255) DEFAULT NULL,
   `authenticated_at` datetime(6) DEFAULT NULL,
+  `factor_transaction_id` varchar(36) DEFAULT NULL,
+  `factor_method` varchar(64) DEFAULT NULL,
+  `factor_verified_at` datetime(6) DEFAULT NULL,
+  `factor_credential_id` varchar(36) DEFAULT NULL,
+  `factor_uv` tinyint(1) DEFAULT NULL,
+  `factor_policy` varchar(64) DEFAULT NULL,
   `authentication_methods` varchar(128) DEFAULT NULL,
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
@@ -441,6 +458,8 @@ CREATE TABLE IF NOT EXISTS `oidc_user` (
   `password_hash` varchar(255) NOT NULL COMMENT 'Hash de contraseña',
   `email` varchar(255) DEFAULT NULL COMMENT 'Email del usuario',
   `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1=activo, 0=bloqueado',
+  `passkey_handle` varchar(43) DEFAULT NULL,
+  `passkey_requested_at` datetime(6) DEFAULT NULL,
   `email_factor_enrolled` tinyint(1) NOT NULL DEFAULT 0,
   `require_mfa` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Requiere MFA',
   `mfa_method` varchar(20) DEFAULT NULL COMMENT 'Método MFA (EMAIL_CODE, COORDINATE_CARD, etc.)',
@@ -493,7 +512,7 @@ CREATE TABLE IF NOT EXISTS identity_outbox (
   PRIMARY KEY(id),
   UNIQUE KEY ux_outbox_event_key (event_key),
   KEY ix_outbox_due (status, available_at, lease_until)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Apply with a database administrator before starting the audited server.
 CREATE TABLE IF NOT EXISTS identity_notification (
   email_version bigint DEFAULT NULL,
@@ -509,13 +528,13 @@ CREATE TABLE IF NOT EXISTS identity_notification (
   cancelled_at datetime(6) DEFAULT NULL,
   attempts int NOT NULL,
   PRIMARY KEY(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Contains no application secrets or user data. Safe to run more than once.
 CREATE TABLE IF NOT EXISTS oidc_operational_lock (
     name varchar(50) NOT NULL,
     PRIMARY KEY (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT IGNORE INTO oidc_operational_lock (name) VALUES ('signing_keys');
 
 CREATE TABLE IF NOT EXISTS oidc_factor_recovery_code (
@@ -539,4 +558,25 @@ CREATE TABLE IF NOT EXISTS oidc_factor_recovery_approval (
  expires_at datetime(6) NOT NULL,
  consumed_at datetime(6) DEFAULT NULL,
  CONSTRAINT fk_factor_approval_user FOREIGN KEY (user_id) REFERENCES oidc_user(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oidc_passkey (
+ id varchar(36) NOT NULL PRIMARY KEY, created_at datetime(6) NOT NULL, version bigint NOT NULL DEFAULT 0,
+ revoked_at datetime(6) DEFAULT NULL, revocation_reason varchar(64) DEFAULT NULL,
+ user_id varchar(64) NOT NULL, rp_id varchar(253) NOT NULL, credential_hash varchar(64) NOT NULL,
+ credential_id varchar(1366) NOT NULL, user_handle varchar(43) NOT NULL, public_key_data varbinary(4096) NOT NULL,
+ sign_count bigint NOT NULL, uv_initialized tinyint(1) NOT NULL, backup_eligible tinyint(1) NOT NULL, backup_state tinyint(1) NOT NULL,
+ transports varchar(256) NOT NULL, label varchar(64) NOT NULL, last_used_at datetime(6) DEFAULT NULL,
+ UNIQUE KEY ux_passkey_hash(credential_hash), KEY ix_passkey_user(user_id),
+ CONSTRAINT fk_passkey_user FOREIGN KEY(user_id) REFERENCES oidc_user(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS oidc_passkey_challenge (
+ id varchar(36) NOT NULL PRIMARY KEY, user_id varchar(64) NOT NULL, op_session_id varchar(36) NOT NULL,
+ browser_hash varchar(64) NOT NULL, transaction_id varchar(36) NOT NULL, purpose varchar(16) NOT NULL,
+ challenge varchar(43) NOT NULL, security_epoch bigint NOT NULL, primary_millis bigint NOT NULL,
+ policy varchar(64) NOT NULL, expires_at datetime(6) NOT NULL, attempts int NOT NULL DEFAULT 0,
+ consumed_at datetime(6) DEFAULT NULL, label varchar(64) DEFAULT NULL, enforce tinyint(1) NOT NULL DEFAULT 0, recovery tinyint(1) NOT NULL DEFAULT 0,
+ KEY ix_passkey_challenge_user(user_id,expires_at),
+ CONSTRAINT fk_passkey_challenge_user FOREIGN KEY(user_id) REFERENCES oidc_user(user_id),
+ CONSTRAINT fk_passkey_challenge_op FOREIGN KEY(op_session_id) REFERENCES oidc_op_session(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

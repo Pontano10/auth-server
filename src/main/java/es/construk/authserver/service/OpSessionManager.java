@@ -63,6 +63,7 @@ public class OpSessionManager {
     }
     op.setAuthenticatedAt(evidence.authenticatedAt());
     op.setAuthenticationMethods(String.join(" ", evidence.methods()));
+    op.setFactorProof(evidence.factorProof());
     op.setLastSeenAt(now);
     Instant expiry =
         browser.getMaxInactiveInterval() > 0

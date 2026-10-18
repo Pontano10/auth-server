@@ -80,4 +80,6 @@ public class AuthCode {
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "family_id", unique = true)
   private TokenFamily family;
+
+  @Embedded private FactorProof factorProof;
 }

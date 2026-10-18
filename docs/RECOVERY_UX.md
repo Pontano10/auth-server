@@ -69,5 +69,5 @@ sigue siendo `server.servlet.context-path` y el recurso `assets/branding.json` d
 
 El buzón real, proxy/staging, forja CI, operación y HA mantienen sus aceptaciones. Un chequeo de
 transporte inyectado no prueba recepción SMTP ni una caída real de la base de datos. Dos cuentas
-administradoras no acreditan dos personas independientes. REC-05 no añade passkeys ni step-up
-resistente al phishing: continúan MFA-01/02/03/04. Las ventanas JWT/caché siguen documentadas.
+administradoras no acreditan dos personas independientes. REC-05 no añadió passkeys; MFA-02 integra posteriormente su [flujo propio](WEBAUTHN.md).
+El step-up por acción y su aceptación ampliada conservan MFA-03/04. Las ventanas JWT/caché siguen documentadas.

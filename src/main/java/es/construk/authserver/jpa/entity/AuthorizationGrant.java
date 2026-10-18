@@ -45,4 +45,6 @@ public class AuthorizationGrant extends RevocableEntity {
 
   @Column(name = "expires_at", nullable = false)
   private Instant expiresAt;
+
+  @Embedded private FactorProof factorProof;
 }

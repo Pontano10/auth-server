@@ -1,0 +1,358 @@
+{
+  "collected_at_utc": "2026-10-18T14:39:51.649719+00:00",
+  "strategy": "Documented staged validation; original runs retained without overwriting their checks.",
+  "stages": [
+    {
+      "name": "initial-coordinated",
+      "passed": 27,
+      "total": 29,
+      "failed": [
+        "server-verify",
+        "mariadb"
+      ],
+      "private_archive": ".tmp/mfa02-rejected-run1"
+    },
+    {
+      "name": "coordinated-repeat",
+      "passed": 28,
+      "total": 29,
+      "checks": [
+        {
+          "check": "server-verify",
+          "exit_code": 0
+        },
+        {
+          "check": "evidence-collector-tests",
+          "exit_code": 0
+        },
+        {
+          "check": "oidc-profile-catalogue",
+          "exit_code": 0
+        },
+        {
+          "check": "server-sast",
+          "exit_code": 0
+        },
+        {
+          "check": "sast-gate",
+          "exit_code": 0
+        },
+        {
+          "check": "server-dependency-tree",
+          "exit_code": 0
+        },
+        {
+          "check": "server-osv",
+          "exit_code": 0
+        },
+        {
+          "check": "library-verify",
+          "exit_code": 0
+        },
+        {
+          "check": "library-dependency-tree",
+          "exit_code": 0
+        },
+        {
+          "check": "library-osv",
+          "exit_code": 0
+        },
+        {
+          "check": "mariadb",
+          "exit_code": 1
+        },
+        {
+          "check": "oidc-official",
+          "exit_code": 0
+        },
+        {
+          "check": "oidc-interop",
+          "exit_code": 0
+        },
+        {
+          "check": "server-browser",
+          "exit_code": 0
+        },
+        {
+          "check": "passkeys-browser",
+          "exit_code": 0
+        },
+        {
+          "check": "secrets-auth-server",
+          "exit_code": 0
+        },
+        {
+          "check": "secrets-auth-rs-lib",
+          "exit_code": 0
+        },
+        {
+          "check": "secrets-portal-admin",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-format:check",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-typecheck",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-lint",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-contract",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-test",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-build",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-e2e",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-e2e-server",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-e2e-server-jwt",
+          "exit_code": 0
+        },
+        {
+          "check": "frontend-runtime-advisories",
+          "exit_code": 0
+        },
+        {
+          "check": "frontend-all-advisories",
+          "exit_code": 0
+        }
+      ],
+      "private_archive": ".tmp/mfa02-coordinated-run2"
+    },
+    {
+      "name": "final-revalidation",
+      "checks": [
+        {
+          "check": "server-verify",
+          "exit_code": 0
+        },
+        {
+          "check": "server-sast",
+          "exit_code": 0
+        },
+        {
+          "check": "sast-gate",
+          "exit_code": 0
+        },
+        {
+          "check": "mariadb",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-format:check",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-typecheck",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-lint",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-test",
+          "exit_code": 0
+        },
+        {
+          "check": "portal-build",
+          "exit_code": 0
+        }
+      ],
+      "logs": {
+        "backend": ".tmp/mfa02-final-backend.log",
+        "portal": ".tmp/mfa02-final-portal.log"
+      }
+    },
+    {
+      "name": "browser-evidence-isolation",
+      "checks": [
+        {
+          "check": "server-browser",
+          "exit_code": 0
+        },
+        {
+          "check": "passkeys-browser",
+          "exit_code": 0
+        }
+      ],
+      "log": ".tmp/mfa02-final-browser.log",
+      "consumer_report_preservation": {
+        "before": "341B77719D9ECAF51629664078E0BC30B9D45FA40BB3396B2CDDDB46720F8407",
+        "after": "341B77719D9ECAF51629664078E0BC30B9D45FA40BB3396B2CDDDB46720F8407",
+        "preserved": true
+      }
+    }
+  ],
+  "transition": {
+    "changed": [
+      "auth-server\\e2e\\start-server.cjs",
+      "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\PasskeyService.java",
+      "auth-server\\src\\test\\java\\es\\construk\\authserver\\PasskeyFlowTest.java",
+      "portal-admin\\src\\app\\pages\\users\\users-page.component.ts"
+    ],
+    "before": {
+      "auth-server\\e2e\\start-server.cjs": "f3d39d926276cbba1a7be8ca34b459a7c8c19a271add933c581abc5b7c58e8dc",
+      "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\PasskeyService.java": "bbf80ff55d853daeeecd75b12035bc04fc92cb19b6272deb849ae2d980c93d88",
+      "auth-server\\src\\test\\java\\es\\construk\\authserver\\PasskeyFlowTest.java": "76b361cdcfbd1126eaa2373cbced2f9766c9a2ab85dbf395f67c16c40b510502",
+      "portal-admin\\src\\app\\pages\\users\\users-page.component.ts": "a81d3de06588cdf376384189b89fe66978ad59f9ab53bae163799f12c4e34080"
+    },
+    "after": {
+      "auth-server\\e2e\\start-server.cjs": "43e1dc5cda823b7ae8fdf99302641f5fc5bcdb7892efa5999645863cc37653e7",
+      "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\PasskeyService.java": "4a0d1be7240584a5947e76cb473967a8081e52c76388bff102f86917674a1fcd",
+      "auth-server\\src\\test\\java\\es\\construk\\authserver\\PasskeyFlowTest.java": "0a5ba8b07166fd5c8ff81e8b0ac8f80b3669d184a85095d1fa6ec601a9d5ee58",
+      "portal-admin\\src\\app\\pages\\users\\users-page.component.ts": "c9db699401372fccc793939200f35c11d6d9b3b44f3da3f185dcb013f264383b"
+    },
+    "change": "Remove redundant library-contract null guards; compare JPA Instants within SQL microsecond precision; cover MFA/max_age=0; display native MFA read-only; preserve independent-consumer evidence across native fixture starts.",
+    "revalidated_checks": [
+      "server-verify",
+      "server-sast",
+      "sast-gate",
+      "mariadb",
+      "portal-format:check",
+      "portal-typecheck",
+      "portal-lint",
+      "portal-test",
+      "portal-build",
+      "server-browser",
+      "passkeys-browser"
+    ]
+  },
+  "merged_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "evidence-collector-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-profile-catalogue",
+      "exit_code": 0
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-official",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-interop",
+      "exit_code": 0
+    },
+    {
+      "check": "server-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "passkeys-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-portal-admin",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-typecheck",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-lint",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-contract",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-test",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-build",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server-jwt",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 0
+    }
+  ],
+  "unchanged_other_source_files": 503,
+  "limits": "Original reports and failed attempts retained. Final revalidation covers11 selected gates after the documented4-file transition; other503 source files unchanged. Standard and native browser reruns verify that independent-consumer evidence survives native fixture resets. No test, coverage gate or static-analysis exclusion bypassed."
+}

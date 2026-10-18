@@ -64,7 +64,8 @@ public final class BrowserE2eServer {
     Path output = Path.of(args[1]).toAbsolutePath().normalize();
     Path bundle = output.resolve("static");
     Files.createDirectories(bundle);
-    String origin = "http://127.0.0.1:" + port;
+    boolean passkeys = "true".equals(System.getenv("AUTH_E2E_PASSKEYS"));
+    String origin = (passkeys ? "https://localhost:" : "http://127.0.0.1:") + port;
     String contextPath = System.getenv().getOrDefault("AUTH_E2E_CONTEXT", "/auth-server");
     if (!contextPath.matches("(/[A-Za-z0-9_-]+)+"))
       throw new IllegalArgumentException("Invalid fixture context");
@@ -95,6 +96,20 @@ public final class BrowserE2eServer {
             Map.entry("sendmail.smtp.username", "fixture"),
             Map.entry("sendmail.smtp.password", "fixture"),
             Map.entry("logging.level.root", "WARN"));
+    properties = new LinkedHashMap<>(properties);
+    if (passkeys) {
+      properties.put("server.ssl.enabled", "true");
+      properties.put(
+          "server.ssl.key-store",
+          Path.of(System.getenv("AUTH_E2E_PASSKEY_KEYSTORE")).toUri().toString());
+      properties.put("server.ssl.key-store-password", "fixture-only");
+      properties.put("server.ssl.key-store-type", "PKCS12");
+      properties.put("server.servlet.session.cookie.secure", "true");
+      properties.put("identity.passkeys.enabled", "true");
+      properties.put("identity.passkeys.rp-id", "localhost");
+      properties.put("identity.passkeys.origins", origin);
+      properties.put("identity.passkeys.minimum-interval-seconds", "1");
+    }
     properties.forEach(System::setProperty);
     var context = new SpringApplicationBuilder(AuthServerApplication.class, TestMail.class).run();
     if (!context
@@ -187,6 +202,9 @@ public final class BrowserE2eServer {
                 fixture.put(name, identity);
               }
               Client client = new Client("browser-spa");
+              client.setAccessTokenFormat(
+                  es.construk.authserver.data.internal.AccessTokenFormat.valueOf(
+                      System.getenv().getOrDefault("AUTH_E2E_TOKEN_FORMAT", "OPAQUE")));
               client.setApp(app);
               client.setRequirePkce(true);
               client.setAccessTokenTtl(300);

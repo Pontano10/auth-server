@@ -63,48 +63,6 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
     settings.setCodeLifetimeDays(2);
   }
 
-  void adminAudience(Fixture f) {
-    App global =
-        apps.findByCode("GLOBAL")
-            .orElseGet(
-                () -> {
-                  var a = new App();
-                  a.setCode("GLOBAL");
-                  a.setName("Global");
-                  return apps.save(a);
-                });
-    Role role =
-        roles
-            .findByAppCodeAndName("GLOBAL", "superadmin")
-            .orElseGet(
-                () -> {
-                  var r = new Role();
-                  r.setApp(global);
-                  r.setName("superadmin");
-                  return roles.save(r);
-                });
-    var ur = new UserRole();
-    ur.setId(new UserRoleId(f.user().getUserId(), role.getId()));
-    ur.setUser(f.user());
-    ur.setRole(role);
-    userRoles.save(ur);
-    Audience aud =
-        audiences
-            .findByAud("GLOBAL_ADMIN")
-            .orElseGet(
-                () -> {
-                  var a = new Audience();
-                  a.setApp(global);
-                  a.setAud("GLOBAL_ADMIN");
-                  return audiences.save(a);
-                });
-    var ca = new ClientAudience();
-    ca.setId(new ClientAudienceId(f.client().getClientId(), aud.getId()));
-    ca.setClient(f.client());
-    ca.setAudience(aud);
-    clientAudiences.save(ca);
-  }
-
   void card(Fixture f) {
     var m = new CoordinateCardMeta();
     m.setUserId(f.user().getUserId());

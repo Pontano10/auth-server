@@ -661,15 +661,18 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
         .thenReturn(
             EmailResult.failure(421, "private SMTP details"),
             EmailResult.success("fixture", "accepted"));
-    dispatcher.dispatch();
     var event = events.findByEventKey(IdentityMailService.TYPE + ":" + id).orElseThrow();
+    // Select this event explicitly; the test controls retries, not wall-clock tick precision.
+    jdbc.update(
+        "update identity_outbox set available_at='2000-01-01 00:00:00' where id=?", event.getId());
+    dispatcher.dispatch();
+    event = events.findById(event.getId()).orElseThrow();
+    assertEquals(1, event.getAttempts());
     assertEquals("PENDING", event.getStatus());
     assertEquals(token, credential(id));
     assertEquals(expires, records.findById(id).orElseThrow().getExpiresAt());
     jdbc.update(
-        "update identity_outbox set available_at=? where id=?",
-        sqlTime(Instant.now().minusSeconds(1)),
-        event.getId());
+        "update identity_outbox set available_at='2000-01-01 00:00:00' where id=?", event.getId());
     dispatcher.dispatch();
     var delivered = events.findById(event.getId()).orElseThrow();
     assertEquals("DELIVERED", delivered.getStatus());

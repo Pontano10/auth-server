@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mis passkeys</title>
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" data-passkey-mode="management">
+      <div class="brand">
+        <img src="construk.svg" alt="construk.es" /><span class="brand-name"
+          >construk.es</span
+        >
+      </div>
+      <h1>Mis passkeys</h1>
+      <p id="result" role="status" aria-live="polite" tabindex="-1"></p>
+      <p id="error" role="alert" tabindex="-1" hidden></p>
+      <p>
+        El alta y la retirada requieren contraseña reciente y, si ya tienes
+        factores, MFA reciente. Ambas operaciones cierran tus sesiones y
+        accesos.
+      </p>
+      <button id="authenticate" type="button">
+        Verificar mi passkey para gestionar
+      </button>
+      <section>
+        <h2>Inscribir una passkey</h2>
+        <label for="label">Nombre</label
+        ><input
+          id="label"
+          maxlength="64"
+          autocomplete="off"
+          value="Mi passkey"
+        /><label
+          ><input id="enforce" type="checkbox" checked /> Exigir passkeys como
+          segundo factor de mi cuenta</label
+        ><button id="register" type="button">Inscribir passkey</button>
+      </section>
+      <h2>Credenciales inscritas</h2>
+      <ul id="credentials"></ul>
+      <button id="reload" type="button">Actualizar lista</button>
+      <p>
+        Si necesitas reautenticarte, vuelve al portal y pulsa «Volver a
+        autenticarme».
+      </p>
+    </main>
+    <script src="assets/passkeys.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

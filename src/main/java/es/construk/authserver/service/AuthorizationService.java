@@ -214,6 +214,7 @@ public class AuthorizationService {
     ac.setResource(r.getResource());
     if (evidence != null) {
       ac.setAuthenticatedAt(evidence.authenticatedAt());
+      ac.setFactorProof(evidence.factorProof());
       ac.setAuthenticationMethods(String.join(" ", evidence.methods()));
     }
     ac.setCodeChallenge(r.getCodeChallenge() == null ? "" : r.getCodeChallenge());

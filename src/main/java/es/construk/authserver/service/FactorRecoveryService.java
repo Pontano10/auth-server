@@ -145,9 +145,19 @@ public class FactorRecoveryService {
     return true;
   }
 
+  /** The caller holds the user gate and has committed a replacement UV credential. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void invalidateForPasskeyChange(String id) {
+    codes.deleteByUserId(id);
+    approvals.deleteById(id);
+  }
+
   public CoordinateCardGenerateResponse replaceOwnCard(String id) {
     enabled();
     var user = locked(id);
+    if ("WEBAUTHN".equals(user.getMfaMethod()))
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "La garantía passkey requiere su procedimiento específico");
     recent.requireMfa(id, false);
     return replace(user, id);
   }
@@ -159,6 +169,9 @@ public class FactorRecoveryService {
     if (actor.equals(id)) throw forbidden();
     lockOrdered(List.of(actor, id));
     var user = locked(id);
+    if ("WEBAUTHN".equals(user.getMfaMethod()))
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "La garantía passkey requiere su procedimiento específico");
     recent.requireMfa(id, true);
     superadmin(actor);
     if (reference == null || !reference.matches("[A-Za-z0-9._:/-]{3,120}"))

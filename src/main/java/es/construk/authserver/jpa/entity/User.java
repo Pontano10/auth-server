@@ -103,6 +103,12 @@ public class User {
   @Column(name = "mfa_method", length = 20) // "EMAIL_CODE", "COORDINATE_CARD", etc.
   private String mfaMethod;
 
+  @Column(name = "passkey_handle", length = 43)
+  private String passkeyHandle;
+
+  @Column(name = "passkey_requested_at")
+  private Instant passkeyRequestedAt;
+
   @CreationTimestamp
   @Column(name = "created_at", updatable = false, nullable = false)
   private Instant createdAt;

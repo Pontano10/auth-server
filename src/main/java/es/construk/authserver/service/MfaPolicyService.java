@@ -27,6 +27,7 @@ public class MfaPolicyService {
   public MfaMethod preferredMethod(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
+    if (user.isRequireMfa() && "WEBAUTHN".equals(user.getMfaMethod())) return MfaMethod.WEBAUTHN;
     String method =
         client.getMfaMethod() != null
             ? client.getMfaMethod()

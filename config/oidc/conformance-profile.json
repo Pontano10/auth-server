@@ -1,9 +1,12 @@
 {
   "schema_version": 1,
   "internal_profile": "construk-code-v1",
-  "target_profiles": ["Basic OP", "Config OP"],
+  "target_profiles": [
+    "Basic OP",
+    "Config OP"
+  ],
   "certification_status": "not_requested",
-  "execution_results": "docs/audit/identity-action-rec05-official-2026-10-16.json",
+  "execution_results": "docs/audit/identity-action-mfa02-official-2026-10-18.json",
   "static_client_exclusions": [
     "oidcc-idtoken-signature",
     "oidcc-idtoken-unsigned",
@@ -18,65 +21,413 @@
   "plans": [
     {
       "name": "oidcc-basic-certification-test-plan",
-      "variant": {"server_metadata": "discovery", "client_registration": "static_client"},
-      "api_variant": {"server_metadata": "discovery", "client_registration": "static_client"},
-      "module_defaults": {"response_type": "code", "response_mode": "default", "client_auth_type": "client_secret_basic"},
-      "module_overrides": {"OIDCCServerTestClientSecretPost": {"client_auth_type": "client_secret_post"}}
+      "variant": {
+        "server_metadata": "discovery",
+        "client_registration": "static_client"
+      },
+      "api_variant": {
+        "server_metadata": "discovery",
+        "client_registration": "static_client"
+      },
+      "module_defaults": {
+        "response_type": "code",
+        "response_mode": "default",
+        "client_auth_type": "client_secret_basic"
+      },
+      "module_overrides": {
+        "OIDCCServerTestClientSecretPost": {
+          "client_auth_type": "client_secret_post"
+        }
+      }
     },
     {
       "name": "oidcc-config-certification-test-plan",
-      "variant": {"server_metadata": "discovery", "client_registration": "static_client"},
+      "variant": {
+        "server_metadata": "discovery",
+        "client_registration": "static_client"
+      },
       "api_variant": {},
       "module_defaults": {},
       "module_overrides": {}
     }
   ],
   "policy": {
-    "response_types": ["code"],
-    "response_modes": ["query"],
+    "response_types": [
+      "code"
+    ],
+    "response_modes": [
+      "query"
+    ],
     "id_token_algorithm": "RS256",
     "subject_type": "public",
     "client_registration": "administrative",
-    "access_token_formats": ["OPAQUE", "JWT"],
+    "access_token_formats": [
+      "OPAQUE",
+      "JWT"
+    ],
     "public_clients_require_pkce": true,
     "basic_lab_confidential_clients_require_pkce": false,
     "notes": "Basic includes requests without PKCE. Only its isolated confidential lab clients opt out; the separate public lab client requires S256. No product policy is relaxed."
   },
   "excluded_profiles": [
-    {"name": "Implicit OP", "reason": "Implicit response types are not implemented or advertised."},
-    {"name": "Hybrid OP", "reason": "Hybrid response types are not implemented or advertised."},
-    {"name": "Dynamic OP", "reason": "No dynamic registration or unanticipated RP relationships."},
-    {"name": "Form Post OP", "reason": "form_post response mode is not implemented or advertised."},
-    {"name": "Logout OP", "reason": "Separate profile not selected for Basic/Config OP. Back-Channel Logout is covered by SES-05 product and independent RP tests; no Logout OP certification is claimed."}
+    {
+      "name": "Implicit OP",
+      "reason": "Implicit response types are not implemented or advertised."
+    },
+    {
+      "name": "Hybrid OP",
+      "reason": "Hybrid response types are not implemented or advertised."
+    },
+    {
+      "name": "Dynamic OP",
+      "reason": "No dynamic registration or unanticipated RP relationships."
+    },
+    {
+      "name": "Form Post OP",
+      "reason": "form_post response mode is not implemented or advertised."
+    },
+    {
+      "name": "Logout OP",
+      "reason": "Separate profile not selected for Basic/Config OP. Back-Channel Logout is covered by SES-05 product and independent RP tests; no Logout OP certification is claimed."
+    }
   ],
   "requirements": [
-    {"id": "CODE", "spec": "Core 3.1", "level": "required", "modules": ["OIDCCServerTest", "OIDCCAlternateHappyFlow", "OIDCCEnsurePostRequestSucceeds"], "local_evidence": ["OidcComplianceTest", "SecurityFlowTest"], "expectation": "GET/POST code flow, order-independent scopes/parameters; confidential clients authenticate."},
-    {"id": "MISSING_RESPONSE", "spec": "Core 3.1.2.1, 3.1.2.6", "level": "required", "modules": ["OIDCCResponseTypeMissing"], "local_evidence": ["OidcRobustnessTest"], "expectation": "Reject a missing response_type through a trusted callback with state."},
-    {"id": "SIGNATURE", "spec": "Core 2, 3.1.3.7, 15.1", "level": "required", "modules": ["OIDCCIdTokenSignature"], "local_evidence": ["ProtocolPolicyTest"], "expectation": "RS256, kid and public JWKS; iss/sub/aud/exp/iat valid. Global key selection is not per-client algorithm negotiation."},
-    {"id": "UNSIGNED", "spec": "Core 3.1.3.7", "level": "optional_not_supported", "modules": ["OIDCCIdTokenUnsigned"], "local_evidence": ["ProtocolPolicyTest"], "expectation": "Not applicable for static_client; none is not advertised. Preserve the suite reason, never count as an executed pass."},
-    {"id": "USERINFO", "spec": "Core 5.3.1, 5.3.2", "level": "required", "modules": ["OIDCCUserInfoGet", "OIDCCUserInfoPostHeader"], "local_evidence": ["OidcComplianceTest", "SecurityFlowTest"], "expectation": "GET/POST bearer header, JSON and same sub as the ID token."},
-    {"id": "USERINFO_BODY", "spec": "Core 5.3.1; RFC6750 2.2", "level": "optional_not_supported", "modules": ["OIDCCUserInfoPostBody"], "local_evidence": ["OidcComplianceTest"], "expectation": "Body transport is optional; current header-only resolver rejects it. The upstream test accepts a warning, not a protocol failure."},
-    {"id": "NONCE", "spec": "Core 3.1.2.1, 3.1.3.7", "level": "required", "modules": ["OIDCCEnsureRequestWithoutNonceSucceedsForCodeFlow"], "local_evidence": ["OidcComplianceTest"], "expectation": "Nonce is optional in code flow; echo it exactly when supplied (also checked by the happy flow)."},
-    {"id": "PROFILE_EMAIL", "spec": "Core 5.1, 5.4", "level": "advertised", "modules": ["OIDCCScopeProfile", "OIDCCScopeEmail"], "local_evidence": ["OidcComplianceTest", "EmailVerificationTest"], "expectation": "Release scope-authorized claims only; email_verified requires consumed proof bound to the current address version (REC-02)."},
-    {"id": "OPTIONAL_SCOPES", "spec": "Core 5.4", "level": "optional_not_supported", "modules": ["OIDCCScopeAddress", "OIDCCScopePhone", "OIDCCScopeAll"], "local_evidence": ["ProtocolPolicyTest"], "expectation": "address/phone are absent from discovery; allow the upstream scope-support check to decide skips. Do not filter modules manually."},
-    {"id": "DISPLAY", "spec": "Core 3.1.2.1, 15.1", "level": "required", "modules": ["OIDCCDisplayPage", "OIDCCDisplayPopup"], "local_evidence": ["OidcComplianceTest"], "expectation": "At minimum, display hints must not cause errors; no promise of a distinct popup layout."},
-    {"id": "PROMPT", "spec": "Core 3.1.2.1, 15.1", "level": "required", "modules": ["OIDCCPromptLogin", "OIDCCPromptNoneNotLoggedIn", "OIDCCPromptNoneLoggedIn"], "local_evidence": ["OidcComplianceTest", "SecurityFlowTest"], "expectation": "Reauthentication for login; none never opens interactive login, factor or consent screens."},
-    {"id": "AUTH_TIME", "spec": "Core 2, 3.1.2.1, 15.1", "level": "required", "modules": ["OIDCCMaxAge1", "OIDCCMaxAge10000"], "local_evidence": ["SecurityFlowTest"], "expectation": "auth_time reflects real authentication and max_age forces fresh evidence when needed."},
-    {"id": "UNKNOWN_PARAMETERS", "spec": "RFC6749 3.1", "level": "required", "modules": ["OIDCCEnsureRequestWithUnknownParameterSucceeds"], "local_evidence": ["OidcComplianceTest"], "expectation": "Ignore unknown request parameters without weakening validation of recognized ones."},
-    {"id": "HINTS", "spec": "Core 3.1.2.1", "level": "required_minimum_or_recommended", "modules": ["OIDCCIdTokenHint", "OIDCCLoginHint"], "local_evidence": ["OidcComplianceTest", "SecurityFlowTest"], "expectation": "Handle valid identity hints; a login_hint alone is never authentication evidence."},
-    {"id": "LOCALES_ACR", "spec": "Core 3.1.2.1, 15.1", "level": "required", "modules": ["OIDCCUiLocales", "OIDCCClaimsLocales", "OIDCCEnsureRequestWithAcrValuesSucceeds"], "local_evidence": ["OidcComplianceTest"], "expectation": "At minimum accept locale and acr_values hints without errors; do not claim that an ignored acr was achieved."},
-    {"id": "CODE_REUSE", "spec": "RFC6749 4.1.2, 4.1.3", "level": "required_and_recommended", "modules": ["OIDCCAuthCodeReuse", "OIDCCAuthCodeReuseAfter30Seconds"], "local_evidence": ["SecurityFlowTest", "RevocationBarrierTest"], "expectation": "Reject consumed codes; suite also checks the recommendation to revoke tokens derived from a replayed code. Review the real result in OID-03."},
-    {"id": "REDIRECT", "spec": "Core 3.1.2.1; RFC6749 3.1.2", "level": "required", "modules": ["OIDCCEnsureRegisteredRedirectUri"], "local_evidence": ["OidcRobustnessTest"], "expectation": "Exact registered redirect; never redirect credentials or errors to an untrusted URI."},
-    {"id": "CLIENT_POST", "spec": "Core 9; RFC6749 2.3.1", "level": "advertised", "modules": ["OIDCCServerTestClientSecretPost"], "local_evidence": ["OidcComplianceTest"], "expectation": "Dedicated post client; reject mixed authentication methods. Primary and secondary clients use basic."},
-    {"id": "REQUEST_OBJECT", "spec": "Core 3.1.2.6, 6", "level": "optional_not_supported", "modules": ["OIDCCRequestUriUnsignedSupportedCorrectlyOrRejectedAsUnsupported", "OIDCCUnsignedRequestObjectSupportedCorrectlyOrRejectedAsUnsupported", "OIDCCEnsureRequestObjectWithRedirectUri"], "local_evidence": ["OidcComplianceTest", "ProtocolPolicyTest"], "expectation": "request/request_uri explicitly unsupported; reject with the protocol error. Upstream decides applicability; do not implement unsigned objects to force a pass."},
-    {"id": "CLAIMS", "spec": "Core 5.5, 5.5.1", "level": "optional_not_supported", "modules": ["OIDCCClaimsEssential"], "local_evidence": ["ProtocolPolicyTest"], "expectation": "claims_parameter_supported=false; requests must still succeed when this unsupported hint is ignored. Missing essential name can produce an upstream warning."},
-    {"id": "REFRESH", "spec": "Core 11, 12", "level": "advertised", "modules": ["OIDCCRefreshToken"], "local_evidence": ["OidcComplianceTest", "SessionLifecycleTest"], "expectation": "offline_access with consent, refresh bound to client, stable subject/authentication evidence and rotation."},
-    {"id": "PKCE", "spec": "RFC7636 4; RFC9700 2.1.1", "level": "security_extension", "modules": ["OIDCCEnsureRequestWithValidPkceSucceeds"], "local_evidence": ["OidcComplianceTest", "SecurityFlowTest"], "expectation": "Accept valid S256; public client always requires it; reject downgrade and mismatched verifier."},
-    {"id": "DISCOVERY", "spec": "Discovery 3, 4.3, 7.2", "level": "required_for_config", "modules": ["OIDCCDiscoveryEndpointVerification"], "local_evidence": ["ProtocolPolicyTest"], "expectation": "HTTPS issuer/endpoints, exact issuer, JSON, public JWKS, required metadata and no capabilities announced ahead of implementation."}
+    {
+      "id": "CODE",
+      "spec": "Core 3.1",
+      "level": "required",
+      "modules": [
+        "OIDCCServerTest",
+        "OIDCCAlternateHappyFlow",
+        "OIDCCEnsurePostRequestSucceeds"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SecurityFlowTest"
+      ],
+      "expectation": "GET/POST code flow, order-independent scopes/parameters; confidential clients authenticate."
+    },
+    {
+      "id": "MISSING_RESPONSE",
+      "spec": "Core 3.1.2.1, 3.1.2.6",
+      "level": "required",
+      "modules": [
+        "OIDCCResponseTypeMissing"
+      ],
+      "local_evidence": [
+        "OidcRobustnessTest"
+      ],
+      "expectation": "Reject a missing response_type through a trusted callback with state."
+    },
+    {
+      "id": "SIGNATURE",
+      "spec": "Core 2, 3.1.3.7, 15.1",
+      "level": "required",
+      "modules": [
+        "OIDCCIdTokenSignature"
+      ],
+      "local_evidence": [
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "RS256, kid and public JWKS; iss/sub/aud/exp/iat valid. Global key selection is not per-client algorithm negotiation."
+    },
+    {
+      "id": "UNSIGNED",
+      "spec": "Core 3.1.3.7",
+      "level": "optional_not_supported",
+      "modules": [
+        "OIDCCIdTokenUnsigned"
+      ],
+      "local_evidence": [
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "Not applicable for static_client; none is not advertised. Preserve the suite reason, never count as an executed pass."
+    },
+    {
+      "id": "USERINFO",
+      "spec": "Core 5.3.1, 5.3.2",
+      "level": "required",
+      "modules": [
+        "OIDCCUserInfoGet",
+        "OIDCCUserInfoPostHeader"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SecurityFlowTest"
+      ],
+      "expectation": "GET/POST bearer header, JSON and same sub as the ID token."
+    },
+    {
+      "id": "USERINFO_BODY",
+      "spec": "Core 5.3.1; RFC6750 2.2",
+      "level": "optional_not_supported",
+      "modules": [
+        "OIDCCUserInfoPostBody"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "Body transport is optional; current header-only resolver rejects it. The upstream test accepts a warning, not a protocol failure."
+    },
+    {
+      "id": "NONCE",
+      "spec": "Core 3.1.2.1, 3.1.3.7",
+      "level": "required",
+      "modules": [
+        "OIDCCEnsureRequestWithoutNonceSucceedsForCodeFlow"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "Nonce is optional in code flow; echo it exactly when supplied (also checked by the happy flow)."
+    },
+    {
+      "id": "PROFILE_EMAIL",
+      "spec": "Core 5.1, 5.4",
+      "level": "advertised",
+      "modules": [
+        "OIDCCScopeProfile",
+        "OIDCCScopeEmail"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "EmailVerificationTest"
+      ],
+      "expectation": "Release scope-authorized claims only; email_verified requires consumed proof bound to the current address version (REC-02)."
+    },
+    {
+      "id": "OPTIONAL_SCOPES",
+      "spec": "Core 5.4",
+      "level": "optional_not_supported",
+      "modules": [
+        "OIDCCScopeAddress",
+        "OIDCCScopePhone",
+        "OIDCCScopeAll"
+      ],
+      "local_evidence": [
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "address/phone are absent from discovery; allow the upstream scope-support check to decide skips. Do not filter modules manually."
+    },
+    {
+      "id": "DISPLAY",
+      "spec": "Core 3.1.2.1, 15.1",
+      "level": "required",
+      "modules": [
+        "OIDCCDisplayPage",
+        "OIDCCDisplayPopup"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "At minimum, display hints must not cause errors; no promise of a distinct popup layout."
+    },
+    {
+      "id": "PROMPT",
+      "spec": "Core 3.1.2.1, 15.1",
+      "level": "required",
+      "modules": [
+        "OIDCCPromptLogin",
+        "OIDCCPromptNoneNotLoggedIn",
+        "OIDCCPromptNoneLoggedIn"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SecurityFlowTest"
+      ],
+      "expectation": "Reauthentication for login; none never opens interactive login, factor or consent screens."
+    },
+    {
+      "id": "AUTH_TIME",
+      "spec": "Core 2, 3.1.2.1, 15.1",
+      "level": "required",
+      "modules": [
+        "OIDCCMaxAge1",
+        "OIDCCMaxAge10000"
+      ],
+      "local_evidence": [
+        "SecurityFlowTest"
+      ],
+      "expectation": "auth_time reflects real authentication and max_age forces fresh evidence when needed."
+    },
+    {
+      "id": "UNKNOWN_PARAMETERS",
+      "spec": "RFC6749 3.1",
+      "level": "required",
+      "modules": [
+        "OIDCCEnsureRequestWithUnknownParameterSucceeds"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "Ignore unknown request parameters without weakening validation of recognized ones."
+    },
+    {
+      "id": "HINTS",
+      "spec": "Core 3.1.2.1",
+      "level": "required_minimum_or_recommended",
+      "modules": [
+        "OIDCCIdTokenHint",
+        "OIDCCLoginHint"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SecurityFlowTest"
+      ],
+      "expectation": "Handle valid identity hints; a login_hint alone is never authentication evidence."
+    },
+    {
+      "id": "LOCALES_ACR",
+      "spec": "Core 3.1.2.1, 15.1",
+      "level": "required",
+      "modules": [
+        "OIDCCUiLocales",
+        "OIDCCClaimsLocales",
+        "OIDCCEnsureRequestWithAcrValuesSucceeds"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "At minimum accept locale and acr_values hints without errors; do not claim that an ignored acr was achieved."
+    },
+    {
+      "id": "CODE_REUSE",
+      "spec": "RFC6749 4.1.2, 4.1.3",
+      "level": "required_and_recommended",
+      "modules": [
+        "OIDCCAuthCodeReuse",
+        "OIDCCAuthCodeReuseAfter30Seconds"
+      ],
+      "local_evidence": [
+        "SecurityFlowTest",
+        "RevocationBarrierTest"
+      ],
+      "expectation": "Reject consumed codes; suite also checks the recommendation to revoke tokens derived from a replayed code. Review the real result in OID-03."
+    },
+    {
+      "id": "REDIRECT",
+      "spec": "Core 3.1.2.1; RFC6749 3.1.2",
+      "level": "required",
+      "modules": [
+        "OIDCCEnsureRegisteredRedirectUri"
+      ],
+      "local_evidence": [
+        "OidcRobustnessTest"
+      ],
+      "expectation": "Exact registered redirect; never redirect credentials or errors to an untrusted URI."
+    },
+    {
+      "id": "CLIENT_POST",
+      "spec": "Core 9; RFC6749 2.3.1",
+      "level": "advertised",
+      "modules": [
+        "OIDCCServerTestClientSecretPost"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest"
+      ],
+      "expectation": "Dedicated post client; reject mixed authentication methods. Primary and secondary clients use basic."
+    },
+    {
+      "id": "REQUEST_OBJECT",
+      "spec": "Core 3.1.2.6, 6",
+      "level": "optional_not_supported",
+      "modules": [
+        "OIDCCRequestUriUnsignedSupportedCorrectlyOrRejectedAsUnsupported",
+        "OIDCCUnsignedRequestObjectSupportedCorrectlyOrRejectedAsUnsupported",
+        "OIDCCEnsureRequestObjectWithRedirectUri"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "request/request_uri explicitly unsupported; reject with the protocol error. Upstream decides applicability; do not implement unsigned objects to force a pass."
+    },
+    {
+      "id": "CLAIMS",
+      "spec": "Core 5.5, 5.5.1",
+      "level": "optional_not_supported",
+      "modules": [
+        "OIDCCClaimsEssential"
+      ],
+      "local_evidence": [
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "claims_parameter_supported=false; requests must still succeed when this unsupported hint is ignored. Missing essential name can produce an upstream warning."
+    },
+    {
+      "id": "REFRESH",
+      "spec": "Core 11, 12",
+      "level": "advertised",
+      "modules": [
+        "OIDCCRefreshToken"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SessionLifecycleTest"
+      ],
+      "expectation": "offline_access with consent, refresh bound to client, stable subject/authentication evidence and rotation."
+    },
+    {
+      "id": "PKCE",
+      "spec": "RFC7636 4; RFC9700 2.1.1",
+      "level": "security_extension",
+      "modules": [
+        "OIDCCEnsureRequestWithValidPkceSucceeds"
+      ],
+      "local_evidence": [
+        "OidcComplianceTest",
+        "SecurityFlowTest"
+      ],
+      "expectation": "Accept valid S256; public client always requires it; reject downgrade and mismatched verifier."
+    },
+    {
+      "id": "DISCOVERY",
+      "spec": "Discovery 3, 4.3, 7.2",
+      "level": "required_for_config",
+      "modules": [
+        "OIDCCDiscoveryEndpointVerification"
+      ],
+      "local_evidence": [
+        "ProtocolPolicyTest"
+      ],
+      "expectation": "HTTPS issuer/endpoints, exact issuer, JSON, public JWKS, required metadata and no capabilities announced ahead of implementation."
+    }
   ],
   "outside_selected_suite": [
-    {"feature": "OPAQUE/JWT selection, roles, audiences and endpoint policies", "acceptance_tasks": ["SES-06", "SDK-01", "SDK-02", "SDK-03"]},
-    {"feature": "MFA, recovery and recent authentication", "acceptance_tasks": ["REC-01", "REC-02", "REC-03", "REC-04", "REC-05", "MFA-01", "MFA-02", "MFA-03", "MFA-04"]},
-    {"feature": "BFF, logout propagation, operations and multi-node", "acceptance_tasks": ["BFF-01", "BFF-04", "SES-05", "OPS-01", "OPS-05", "CLU-03"]}
+    {
+      "feature": "OPAQUE/JWT selection, roles, audiences and endpoint policies",
+      "acceptance_tasks": [
+        "SES-06",
+        "SDK-01",
+        "SDK-02",
+        "SDK-03"
+      ]
+    },
+    {
+      "feature": "MFA, recovery and recent authentication",
+      "acceptance_tasks": [
+        "REC-01",
+        "REC-02",
+        "REC-03",
+        "REC-04",
+        "REC-05",
+        "MFA-01",
+        "MFA-02",
+        "MFA-03",
+        "MFA-04"
+      ]
+    },
+    {
+      "feature": "BFF, logout propagation, operations and multi-node",
+      "acceptance_tasks": [
+        "BFF-01",
+        "BFF-04",
+        "SES-05",
+        "OPS-01",
+        "OPS-05",
+        "CLU-03"
+      ]
+    }
   ]
 }

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class MfaController {
   private final MfaService mfa;
+  private final es.construk.authserver.service.PasskeyService passkeys;
   private final es.construk.authserver.service.FactorRecoveryService recovery;
   private final AccountSecurityService accountSecurity;
   private final SecurityPolicyService securityPolicy;
@@ -61,6 +62,7 @@ public class MfaController {
         return "redirect:" + backToAuthorize(ctx);
       }
 
+      if (method == MfaMethod.WEBAUTHN) return "forward:/passkey-login.html";
       String emailReal = mfaPolicy.getEmail(ctx.getUserId());
       if (mfa.currentChallenge(ctx.factorSession(session)) == null)
         mfa.startChallenge(ctx.factorSession(session), method, emailReal, ctx.getUserId());
@@ -97,6 +99,7 @@ public class MfaController {
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))
         return ResponseEntity.status(429).build();
       MfaMethod method = mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId());
+      if (method == MfaMethod.WEBAUTHN) return ResponseEntity.status(409).build();
       String emailReal = mfaPolicy.getEmail(ctx.getUserId());
       var ch = mfa.startChallenge(ctx.factorSession(session), method, emailReal, ctx.getUserId());
       authLoginEventService.logEvent(
@@ -122,16 +125,21 @@ public class MfaController {
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId())) {
         return "redirect:" + ctx.page("mfa");
       }
+      if (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.WEBAUTHN)
+        return "redirect:" + ctx.page("mfa");
       if (!mfa.verify(ctx.factorSession(session), code, ctx.getUserId())) {
         accountSecurity.onMfaFailure(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
         return "redirect:" + ctx.page("mfa") + "&error=invalid_code";
       }
       accountSecurity.onMfaSuccess(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
+      String method =
+          mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.EMAIL_CODE
+              ? es.construk.authserver.security.FactorProviderRegistry.EMAIL_AMR
+              : es.construk.authserver.security.FactorProviderRegistry.CARD_AMR;
       es.construk.authserver.web.AuthenticationEvidence.secondFactor(
           session,
-          mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.EMAIL_CODE
-              ? "otp"
-              : "urn:construk:amr:coordinate_card");
+          method,
+          passkeys.legacyProof(ctx.getUserId(), ctx.getClientId(), method, ctx.getTransactionId()));
       ctx.setMfaOk(true);
       return "redirect:" + backToAuthorize(ctx);
     }
@@ -144,6 +152,8 @@ public class MfaController {
     synchronized (session) {
       var ctx = PreAuthContext.authenticated(req);
       if (ctx == null) return "redirect:/login.html?error=session";
+      if (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.WEBAUTHN)
+        return "redirect:" + ctx.page("mfa");
       if (req.getQueryString() != null
           || !accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))
         return "redirect:" + ctx.page("mfa") + "&error=invalid_recovery_code";
@@ -154,7 +164,13 @@ public class MfaController {
       mfa.clear(ctx.factorSession(session));
       accountSecurity.onMfaSuccess(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
       es.construk.authserver.web.AuthenticationEvidence.secondFactor(
-          session, "urn:construk:amr:recovery_code");
+          session,
+          es.construk.authserver.security.FactorProviderRegistry.RECOVERY_AMR,
+          passkeys.legacyProof(
+              ctx.getUserId(),
+              ctx.getClientId(),
+              es.construk.authserver.security.FactorProviderRegistry.RECOVERY_AMR,
+              ctx.getTransactionId()));
       ctx.setMfaOk(true);
       return "redirect:" + backToAuthorize(ctx);
     }

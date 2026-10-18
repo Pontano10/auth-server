@@ -68,6 +68,10 @@ try {
             Write-Warning $_.Exception.Message
         }
     }
+    if ($Browser) {
+        try { & (Join-Path $PSScriptRoot 'verify_passkeys_browser.ps1') -NodeDirectory $NodeDirectory; $securityResults.Add([pscustomobject]@{check='passkeys-browser';exit_code=0}) }
+        catch { $securityResults.Add([pscustomobject]@{check='passkeys-browser';exit_code=1}); Write-Warning $_.Exception.Message }
+    }
     if ($Secrets) {
         foreach ($securityRepo in @($securityRoot, $securityLibrary, $securityFront)) {
             if (!(Test-Path -LiteralPath $securityRepo -PathType Container)) {

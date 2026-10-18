@@ -1,6 +1,11 @@
-# Análisis OIDC tras REC-05
+# Análisis OIDC tras MFA-02 (18 de octubre de 2026)
 
 Esta revisión compara el perfil implementado con [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), [Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html) y las [instrucciones de conformidad para OP](https://openid.net/certification/connect_op_testing/). El perfil objetivo es **Basic OP + Config OP**, con clientes registrados administrativamente, flujo code y modo query. No existe un porcentaje único de cumplimiento: los requisitos dependen de los perfiles y capacidades elegidos.
+
+El [avance MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra alta/login, persistencia,
+gestión y recuperación limitada de passkeys. La [guía](WEBAUTHN.md) describe configuración,
+evidencia MFA y reutilización SSO. La batería dedicada comprueba usuarios con MFA en OPAQUE/JWT;
+la suite oficial conserva su perfil Basic/Config y no certifica WebAuthn ni usa esas passkeys.
 
 El [avance REC-05](PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa UX y aceptación local de recuperación: errores accesibles, recencia explícita, respuestas perdidas y contexto/marca configurables. La [matriz](RECOVERY_UX.md) separa pruebas reales de servidor, fallos de transporte inyectados y aceptaciones externas.
 
@@ -52,11 +57,12 @@ La aceptación oficial local de este incremento usa **RS256 activo**. No se exti
 | Roles y políticas por aplicación | Claims de autorización restringidos al recurso; namespace versionado y prevención de sobrescritura de claims reservados. Una aplicación no se convierte por ello en un tenant. |
 | Resource/audiencia | Selección exacta de un recurso registrado. No se declara soporte completo de múltiples Resource Indicators. |
 | MFA, contraseña y consentimiento | Gates del producto anteriores a la emisión, evidencia real en autenticación y comprobaciones persistidas frente a revocación. El step-up por acción sigue en MFA-03. |
+| Passkeys y catálogo de factores | WebAuthn4J verifica contexto, firma, propietario, UP/UV y retos de un uso persistidos. El AMR privado identifica una prueba real; no fabrica ACR, biometría o hardware. Alta/login, gestión, evidencia SSO y recuperación limitada integrados en MFA-02; step-up por acción en MFA-03. |
 | Familias, épocas y recibos | Serialización por usuario, detección de reuso y aislamiento de concesiones. Refuerzan el protocolo sin redefinir sus mensajes. |
 | Digests, cifrado y protección web | Credenciales persistidas por digest, claves privadas cifradas, cookies Secure/HttpOnly, CSRF, CSP y límites. Son controles de implementación y operación. |
 | Portal, branding y administración | Funciones de producto útiles fuera de OIDC. Se mantienen separadas de la confianza en el issuer y de los endpoints del protocolo. |
 | Outbox, leases y política de salida | Mejoras de implementación fuera del protocolo. Separan SQL/HTTP, recuperan entregas interrumpidas, limitan reintentos y conectan solo a destinos HTTPS/IP autorizados. No prometen entrega exactamente una vez ni HA. |
-| Recuperación de factores | Extensión de identidad, sin grant nuevo: contraseña más respaldo de un uso, AMR propio, reposición manteniendo MFA y doble aprobación administrativa. No equivale a passkeys, resistencia al phishing ni prueba de identidad civil. |
+| Recuperación de factores | Sin grant nuevo. Los factores heredados permiten contraseña más respaldo con AMR propio. Si la política exige WEBAUTHN, el respaldo solo autoriza re-enrolamiento con UV: no aprueba MFA ni emite tokens. No equivale a prueba de identidad civil. |
 | Recuperación de contraseña | Función de producto compatible: respuesta pública genérica, intención cifrada, secreto de un uso y política global; revoca credenciales sin emitir una sesión ni retirar MFA. No es un nuevo grant OIDC ni una forma de recuperar factores. |
 | Verificación de correo y recencia | Endpoints propios de producto, sin redefinir OIDC. La prueba controla el claim estándar `email_verified`; el grant persistido aporta autenticación reciente. La dirección nueva invalida retos, prueba y credenciales anteriores. |
 | Notificaciones de identidad | MFA por correo y avisos de bloqueo usan la misma outbox, con contenido cifrado, expiración y revalidación antes del envío. Son controles del producto; no añaden mensajes OIDC ni convierten email en un factor resistente al phishing. |
@@ -167,3 +173,34 @@ estándar, más dos flujos positivos reales con contexto anidado y marca persona
 y 8 omisiones, sin fallos. Cobertura 96,486% de líneas y 90,617% de ramas, umbrales 90/90.
 SMTP real, proxy/staging, forja CI, HA y las siguientes fases conservan sus aceptaciones; estas
 pruebas de UX no constituyen certificación de accesibilidad ni certificación OpenID.
+
+
+MFA-01 conserva Basic/Config y las ampliaciones OPAQUE/JWT. Alinea Jackson y sus anotaciones,
+rechaza JSON incompleto sin excepción nula y centraliza los métodos de factor aceptados.
+No emite AMR WebAuthn, hwk/swk, biometría o ACR por disponer de un motor criptográfico.
+Los hallazgos externos de reutilización SSO y prompt=none con usuarios MFA quedan incorporados
+al contrato de MFA-02 y requieren sus propias pruebas; esta batería oficial usa usuarios sin MFA.
+
+La aceptación histórica de MFA-01 verifica 28 controles, 561 pruebas Java, 297 MariaDB,
+95 Chromium, 70 escenarios independientes y 72 módulos oficiales locales: 48 aprobados,
+8 avisos, 8 revisiones y 8 omisiones, sin fallos. Cobertura 96,554% de líneas y 90,605%
+de ramas, umbrales 90/90. Los resultados de REC-05 y anteriores se conservan como históricos.
+La ejecución de workflows de forja añadidos desde entonces no se ha auditado en este incremento;
+BAS-03/G1 mantienen su estado registrado. SMTP real, staging/proxy, HA, autenticadores físicos
+y las fases restantes conservan aceptación propia. No se afirma certificación OpenID o FIDO.
+
+
+MFA-02 completa la integración de passkeys sin cambiar el perfil Basic/Config. La prueba real
+identifica método, credencial, UV, política y transacción; UP es obligatorio por contrato. SSO
+reutiliza únicamente evidencia vigente y `max_age=0` sigue exigiendo autenticación nueva. Un
+refresh conserva el instante original. La recuperación WebAuthn solo permite re-enrolar con UV;
+no rebaja MFA a un respaldo ni concede una sesión de aplicación antes de un nuevo login fuerte.
+
+La [aceptación local de MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) verifica por fases 29 controles,
+683 pruebas Java, 346 MariaDB, 95 Chromium estándar y seis escenarios WebAuthn HTTPS.
+Conserva 70 escenarios independientes y 72 módulos oficiales locales (48 aprobados, 8 avisos,
+8 revisiones y 8 omisiones). Cobertura 96.628% líneas / 90.429% ramas, con umbrales 90/90.
+El flujo se activa con configuración explícita de RP/origen; el portal delega la ceremonia al issuer.
+La gestión con UV no equivale todavía al step-up ligado a parámetros de una acción de MFA-03.
+Se usa un autenticador virtual CTAP2; hardware, plataformas, PIN/biometría reales y certificación
+no se infieren de esa prueba. Las aceptaciones operativas y las fases restantes mantienen su tarea.

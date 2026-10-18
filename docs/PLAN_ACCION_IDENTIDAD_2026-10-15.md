@@ -37,7 +37,11 @@ El [avance REC-03](PLAN_ACCION_AVANCE_REC03_2026-10-16.md) completa recuperació
 
 El [avance REC-04](PLAN_ACCION_AVANCE_REC04_2026-10-16.md) completa respaldos de un uso y reposición de factores con prueba reciente, doble aprobación y revocación. El [avance REC-05](PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa su experiencia y aceptación local: mensajes accesibles, tratamiento de respuestas perdidas, limpieza de secretos y contexto/marca configurables. La [guía de UX](RECOVERY_UX.md) recoge la matriz y sus límites.
 
-Los 28 controles de REC-05 verifican 526 pruebas Java, 297 MariaDB, 95 Chromium estándar y 2 flujos adicionales con contexto/marca personalizados, además de 70 escenarios independientes y 72 módulos oficiales locales. El [análisis OIDC](OIDC_ANALISIS_2026-10-16.md) conserva comparaciones y límites. Quedan **17 tareas completadas, 1 en curso y 31 pendientes**. F3 queda completada localmente y el siguiente incremento es **MFA-01**. BAS-03/G1, SMTP real, staging/proxy y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
+El [avance MFA-01](PLAN_ACCION_AVANCE_MFA01_2026-10-18.md) selecciona e integra el motor especializado WebAuthn, centraliza el catálogo de factores y fija las ceremonias futuras en el [ADR 0015](adr/0015-webauthn-y-contrato-de-factores.md) y la [guía](WEBAUTHN.md). En ese incremento aún no se activaban alta ni login con passkeys. Sus 28 controles, verificados en fases tras recuperar Docker, comprueban 561 pruebas Java, 297 MariaDB, 95 Chromium estándar, 70 escenarios independientes y 72 módulos oficiales locales. El [análisis OIDC](OIDC_ANALISIS_2026-10-16.md) conserva comparaciones y límites.
+
+El [avance MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) completa persistencia, ceremonias de passkeys, evidencia MFA/SSO y recuperación limitada, según el [ADR 0016](adr/0016-passkeys-interactivas-y-recuperacion.md). Se verifican por fases 29 controles, 683 pruebas Java, 346 MariaDB y seis escenarios WebAuthn HTTPS, además de la batería OIDC y del portal.
+
+Quedan **19 tareas completadas, 1 en curso y 29 pendientes**. El siguiente incremento es **MFA-03**. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
 
 Condiciones de trabajo:
 
@@ -361,7 +365,7 @@ Se divide en cambios revisables: contratos/regresiones; persistencia; servicio u
 
 Criterio mínimo del incremento: un usuario ve una concesión renovable aunque su access token haya caducado, puede cerrarla, la renovación posterior falla, otra sesión permitida continúa y la carrera entre cierre/renovación no deja un descendiente válido. El mismo resultado se comprueba por API, MariaDB y navegador.
 
-SES-05, REC-01, REC-02, REC-03, REC-04, REC-05 y los incrementos locales OID-01/OID-02/OID-03 ya están completados según sus dependencias, mientras BAS-03 y G1 conservan pendiente la ejecución en la forja real. REC-01/02/03/04/05 están completadas localmente; MFA-01 continúa con selección de soporte WebAuthn y contrato de factores. La preparación de CI, observabilidad y consumidores puede avanzar por sus dependencias exactas.
+SES-05, REC-01, REC-02, REC-03, REC-04, REC-05 y los incrementos locales OID-01/OID-02/OID-03 ya están completados según sus dependencias, mientras BAS-03 y G1 conservan su aceptación registrada de forja, no revalidada en MFA-02. REC-01/02/03/04/05 y MFA-01/02 están completadas localmente; MFA-03 continúa con step-up vinculado a operaciones privilegiadas. La preparación de CI, observabilidad y consumidores puede avanzar por sus dependencias exactas.
 
 ## 6. Decisiones que se resuelven al iniciar
 
