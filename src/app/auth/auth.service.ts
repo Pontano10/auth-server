@@ -24,6 +24,8 @@ export class AuthService {
   });
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
+  /** Set when the server asks for fresh authentication before a privileged operation. */
+  readonly reauthenticationRequired = signal(false);
 
   constructor() {
     const notice = sessionStorageSafe.getItem(LOGOUT_NOTICE_KEY);

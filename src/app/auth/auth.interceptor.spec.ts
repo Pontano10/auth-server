@@ -11,10 +11,12 @@ describe('Destinos de los tokens administrativos', () => {
     getValidAccessToken: vi.fn(async () => 'fixture-access'),
     invalidate: vi.fn(),
     revision: signal(0),
+    reauthenticationRequired: signal(false),
   };
   beforeEach(() => {
     vi.clearAllMocks();
     auth.revision.set(0);
+    auth.reauthenticationRequired.set(false);
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: auth },
@@ -73,4 +75,24 @@ describe('Destinos de los tokens administrativos', () => {
     ).rejects.toBeInstanceOf(HttpErrorResponse);
     expect(auth.invalidate).not.toHaveBeenCalled();
   });
+  for (const [status, body, expected] of [
+    [403, { error: 'reauthentication_required' }, true],
+    [403, { error: 'forbidden' }, false],
+    [401, { error: 'reauthentication_required' }, false],
+  ] as const) {
+    it(`marca reautenticación solo con 403 reauthentication_required (${status}, ${body.error})`, async () => {
+      const next = () => throwError(() => new HttpErrorResponse({ status, error: body }));
+      await expect(
+        firstValueFrom(
+          TestBed.runInInjectionContext(() =>
+            authInterceptor(
+              new HttpRequest('POST', 'https://construk.es/auth-server/admin/x', null),
+              next,
+            ),
+          ),
+        ),
+      ).rejects.toBeInstanceOf(HttpErrorResponse);
+      expect(auth.reauthenticationRequired()).toBe(expected);
+    });
+  }
 });
