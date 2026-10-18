@@ -31,6 +31,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
             auth.revision() === revision
           )
             auth.invalidate();
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === 403 &&
+            (error.error as { error?: unknown } | null)?.error === 'reauthentication_required'
+          )
+            auth.reauthenticationRequired.set(true);
           return throwError(() => error);
         }),
       );
