@@ -74,6 +74,16 @@ sendmail:
     write-timeout-ms: 10000
 
 identity:
+  passkeys:
+    enabled: ${IDENTITY_PASSKEYS_ENABLED:false}
+    rp-id: ${IDENTITY_PASSKEYS_RP_ID:}
+    origins: ${IDENTITY_PASSKEYS_ORIGINS:}
+    name: ${IDENTITY_PASSKEYS_NAME:Identity}
+    login-requires-uv: ${IDENTITY_PASSKEYS_LOGIN_REQUIRES_UV:true}
+    max-credentials: ${IDENTITY_PASSKEYS_MAX_CREDENTIALS:10}
+    challenge-lifetime-seconds: ${IDENTITY_PASSKEYS_CHALLENGE_LIFETIME_SECONDS:300}
+    minimum-interval-seconds: ${IDENTITY_PASSKEYS_MINIMUM_INTERVAL_SECONDS:5}
+    sso-lifetime-seconds: ${IDENTITY_PASSKEYS_SSO_LIFETIME_SECONDS:300}
   factor-recovery:
     enabled: ${IDENTITY_FACTOR_RECOVERY_ENABLED:true}
     code-count: ${IDENTITY_FACTOR_RECOVERY_CODE_COUNT:10}

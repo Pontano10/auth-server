@@ -1,0 +1,28 @@
+{
+  "baseline": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+  "evidence": "docs/audit/identity-action-mfa01-results-2026-10-18.json",
+  "added": [
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\FactorProviderRegistry.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\webauthn\\WebAuthnPolicy.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\security\\webauthn\\WebAuthnVerifier.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\FactorProviderRegistryTest.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\webauthn\\WebAuthnPolicyTest.java",
+    "auth-server\\src\\test\\java\\es\\construk\\authserver\\security\\webauthn\\WebAuthnVerifierTest.java"
+  ],
+  "modified": [
+    "auth-rs-lib\\pom.xml",
+    "auth-server\\config\\oidc\\conformance-profile.json",
+    "auth-server\\pom.xml",
+    "auth-server\\scripts\\audit_dependencies.py",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\controller\\MfaController.java",
+    "auth-server\\src\\main\\java\\es\\construk\\authserver\\service\\RecentIdentityAuthentication.java",
+    "portal-admin\\package-lock.json",
+    "portal-admin\\package.json"
+  ],
+  "removed": [
+    "auth-server\\src\\main\\resources\\filtered\\application-aws.yml"
+  ],
+  "source_hashes_verified": 487,
+  "library_sources_unchanged": false,
+  "preexisting_changes_note": "Compared with REC-05, the library POM, portal package manifests, dependency audit script and removed application-aws.yml predate this increment. Current tracked auth-server changes are based on user commit 00b51d2. This increment also normalizes CRLF to LF in portal package.json and two workflow files, with no content/value changes, and adds .gitattributes. User review notes are preserved."
+}

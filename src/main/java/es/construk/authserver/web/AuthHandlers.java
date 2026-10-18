@@ -59,7 +59,9 @@ public class AuthHandlers implements AuthenticationSuccessHandler, Authenticatio
       }
       flow.authenticatedAs(session, userId);
       AuthenticationEvidence.password(
-          session, auth.getPrincipal() instanceof SecurityUser user ? user.getSecurityEpoch() : 0);
+          session,
+          auth.getPrincipal() instanceof SecurityUser user ? user.getSecurityEpoch() : 0,
+          flow.getClientId());
     }
     res.sendRedirect(
         req.getContextPath()

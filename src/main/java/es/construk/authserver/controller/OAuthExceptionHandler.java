@@ -24,6 +24,7 @@ public class OAuthExceptionHandler {
   @ExceptionHandler({
     org.springframework.web.bind.MissingServletRequestParameterException.class,
     org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+    org.springframework.web.bind.MethodArgumentNotValidException.class,
     org.springframework.http.converter.HttpMessageNotReadableException.class
   })
   public ResponseEntity<?> malformedRequest(

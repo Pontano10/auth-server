@@ -2,7 +2,7 @@ const { expect } = require("@playwright/test");
 const { randomBytes, createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const issuer = `http://127.0.0.1:${process.env.AUTH_E2E_PORT || 18881}${process.env.AUTH_E2E_CONTEXT || "/auth-server"}`;
+const issuer = `${process.env.AUTH_E2E_PASSKEYS === "true" ? "https://localhost" : "http://127.0.0.1"}:${process.env.AUTH_E2E_PORT || 18881}${process.env.AUTH_E2E_CONTEXT || "/auth-server"}`;
 const callback = issuer + "/portal-admin/e2e-callback.html";
 const password = "BrowserE2e!2026";
 function identities() {

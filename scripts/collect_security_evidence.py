@@ -31,6 +31,17 @@ def junit(paths):
     return dict(status=status, **totals, suites=suites, report_files=len(paths))
 
 
+def passkey_browser(directory):
+    runs = []
+    for format in ("OPAQUE", "JWT"):
+        path = directory / f"passkeys-{format.lower()}-junit.xml"
+        report = junit([path]) if path.is_file() else dict(status="incomplete")
+        runs.append(dict(format=format, **report))
+    complete = all(r["status"] == "passed" and r.get("tests", 0) >= 3 and r.get("skipped", 0) == 0 for r in runs)
+    return dict(status="passed" if complete else "incomplete", runs=runs,
+                tests=sum(r.get("tests", 0) for r in runs), authenticator="Chromium virtual CTAP2; physical platforms not verified")
+
+
 def playwright(path):
     if not path.is_file():
         return dict(status="not_run")
@@ -174,6 +185,8 @@ def verification_passed(result):
         statuses.append(result["oidc_interop"]["status"])
     if "oidc_official" in result:
         statuses.append(result["oidc_official"]["status"])
+    if "passkeys_browser" in result:
+        statuses.append(result["passkeys_browser"]["status"])
     checks = {check["check"] for check in result["runner_checks"]}
     required = ["server", "library"]
     for check, report in (("mariadb", "mariadb"), ("portal-e2e", "portal_mock"),
@@ -181,7 +194,8 @@ def verification_passed(result):
                           ("portal-e2e-server", "portal_server"),
                           ("portal-e2e-server-jwt", "portal_server_jwt"),
                           ("server-browser", "independent_consumer"),
-                          ("oidc-interop", "oidc_interop"), ("oidc-official", "oidc_official")):
+                          ("oidc-interop", "oidc_interop"), ("oidc-official", "oidc_official"),
+                          ("passkeys-browser", "passkeys_browser")):
         if check in checks:
             required.append(report)
     secrets_complete = all(result["secrets"][name]["status"] == "passed"
@@ -221,6 +235,8 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
         library=junit(sorted((library / "target/surefire-reports").glob("TEST-*.xml"))),
         server_browser=junit([root / "target/e2e/junit.xml"] if
                              (root / "target/e2e/junit.xml").is_file() else []),
+        passkeys_browser=(passkey_browser(root / "target/e2e")
+                          if any(c["check"] == "passkeys-browser" for c in checks) else dict(status="not_requested")),
         independent_consumer=(independent_consumer(root / "target/e2e/consumer-observations.json")
                               if any(c["check"] == "server-browser" for c in checks) else dict(status="not_requested")),
         oidc_interop=(oidc_interop(root / "target/e2e/oidc-interop.json")

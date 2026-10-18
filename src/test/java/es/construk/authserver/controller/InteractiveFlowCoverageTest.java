@@ -27,7 +27,14 @@ class InteractiveFlowCoverageTest {
   final AuthLoginEventService events = mock(AuthLoginEventService.class);
   final FactorRecoveryService recovery = mock(FactorRecoveryService.class);
   final MfaController controller =
-      new MfaController(mfa, recovery, security, policies, mfaPolicy, events);
+      new MfaController(
+          mfa,
+          org.mockito.Mockito.mock(es.construk.authserver.service.PasskeyService.class),
+          recovery,
+          security,
+          policies,
+          mfaPolicy,
+          events);
   final String scope = "openid profile email offline_access custom";
 
   @org.junit.jupiter.api.AfterEach
@@ -192,6 +199,8 @@ class InteractiveFlowCoverageTest {
     var consent = mock(ConsentService.class);
     var tokens = mock(TokenService.class);
     var opSessions = mock(OpSessionManager.class);
+    var passkeys = mock(PasskeyService.class);
+    when(passkeys.satisfies(any(), any(), any(), notNull())).thenReturn(true);
     when(opSessions.current(any(), any(), any())).thenReturn("op-session");
     var c =
         new AuthController(
@@ -202,7 +211,8 @@ class InteractiveFlowCoverageTest {
             mfaPolicy,
             events,
             security,
-            opSessions);
+            opSessions,
+            passkeys);
     when(authorization.getLoggedUserIdOrThrow()).thenReturn("user");
     when(authorization.issueAuthorizationCode(any(), eq("user"), any(), eq("op-session"), any()))
         .thenReturn("issued-code");
@@ -346,7 +356,8 @@ class InteractiveFlowCoverageTest {
             mfaPolicy,
             events,
             security,
-            mock(OpSessionManager.class));
+            mock(OpSessionManager.class),
+            mock(PasskeyService.class));
     assertEquals(
         "login_required",
         assertThrows(OAuthRedirectException.class, () -> authorize(auth, request, null)).getCode());

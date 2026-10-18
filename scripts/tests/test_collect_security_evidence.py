@@ -11,6 +11,17 @@ spec.loader.exec_module(evidence)
 
 
 class EvidenceCollectionTest(unittest.TestCase):
+    def test_passkey_browser_requires_both_formats_without_skipped_or_failed_cases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual("incomplete", evidence.passkey_browser(root)["status"])
+            for format in ("opaque", "jwt"):
+                (root / f"passkeys-{format}-junit.xml").write_text('<testsuite tests="3" skipped="0" failures="0" errors="0"/>')
+            self.assertEqual("passed", evidence.passkey_browser(root)["status"])
+            for report in ('<testsuite tests="2" skipped="0" failures="0" errors="0"/>', '<testsuite tests="3" skipped="1" failures="0" errors="0"/>', '<testsuite tests="3" skipped="0" failures="1" errors="0"/>'):
+                (root / "passkeys-jwt-junit.xml").write_text(report)
+                self.assertEqual("incomplete", evidence.passkey_browser(root)["status"])
+
     def test_oidc_interop_requires_every_case_both_formats_and_distinct_processes(self):
         import copy
         manifest = evidence.read_json(evidence.ROOT / "config/oidc/interop-cases.json")

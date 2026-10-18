@@ -30,6 +30,7 @@ public class AuthController {
   private final AuthLoginEventService authLoginEventService;
   private final AccountSecurityService accountSecurityService;
   private final OpSessionManager opSessions;
+  private final PasskeyService passkeys;
 
   public AuthController(
       DiscoveryService discoveryService,
@@ -39,7 +40,8 @@ public class AuthController {
       MfaPolicyService mfaPolicyService,
       AuthLoginEventService authLoginEventService,
       AccountSecurityService accountSecurityService,
-      OpSessionManager opSessions) {
+      OpSessionManager opSessions,
+      PasskeyService passkeys) {
     this.discoveryService = discoveryService;
     this.authorizationService = authorizationService;
     this.tokenService = tokenService;
@@ -48,6 +50,7 @@ public class AuthController {
     this.authLoginEventService = authLoginEventService;
     this.accountSecurityService = accountSecurityService;
     this.opSessions = opSessions;
+    this.passkeys = passkeys;
   }
 
   @GetMapping(
@@ -167,7 +170,10 @@ public class AuthController {
       if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
 
       // 4) Decidir si hace falta MFA y/o consentimiento
-      boolean needMfa = mfaPolicyService.isMfaRequired(userId, clientId) && !ctx.isMfaOk();
+      boolean needMfa =
+          mfaPolicyService.isMfaRequired(userId, clientId)
+              && !passkeys.satisfies(
+                  userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);
       if (ctx.isConsentOk()
           && !consentService.isCurrentReceipt(userId, clientId, scope, ctx.getConsentId()))
         ctx.clearConsent();

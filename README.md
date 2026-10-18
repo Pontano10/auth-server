@@ -1,5 +1,7 @@
 # Auth Server
 
+El [avance MFA-02](docs/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra [passkeys/WebAuthn](docs/WEBAUTHN.md): alta, MFA, gestión, evidencia SSO y recuperación limitada con UV, revocación y respaldos de un uso. Permanece desactivado por defecto y requiere RP ID/orígenes HTTPS explícitos. Conserva el perfil OIDC y los access tokens OPAQUE/JWT; el siguiente incremento es el step-up por acción de MFA-03.
+
 El [avance REC-05](docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa la [UX y aceptación de recuperación](docs/RECOVERY_UX.md): errores accesibles, recencia explícita, tratamiento de respuestas perdidas, limpieza de secretos y pruebas con contexto/marca personalizados.
 
 Servidor OAuth 2.0 / OpenID Connect con Authorization Code + PKCE, MFA, consentimiento, access tokens opacos o JWT y administración de aplicaciones, usuarios y políticas.

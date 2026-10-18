@@ -949,15 +949,20 @@
       "title": "Seleccionar soporte WebAuthn y contrato de factores",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BAS-02",
         "REC-02"
       ],
       "components": [
         "auth-server/pom.xml",
-        "auth-server/src/main/java/es/construk/authserver/service/MfaService.java",
-        "auth-server/docs"
+        "auth-server/src/main/java/es/construk/authserver/security/FactorProviderRegistry.java",
+        "auth-server/src/main/java/es/construk/authserver/security/webauthn",
+        "auth-server/src/main/java/es/construk/authserver/controller/MfaController.java",
+        "auth-server/src/main/java/es/construk/authserver/service/RecentIdentityAuthentication.java",
+        "auth-server/src/test/java/es/construk/authserver/security",
+        "auth-server/docs",
+        "portal-admin/.gitattributes"
       ],
       "deliverables": [
         "Evaluación de biblioteca mantenida, licencia, advisories y compatibilidad de plataformas.",
@@ -966,7 +971,32 @@
       "acceptance": [
         "La implementación valida el protocolo mediante una biblioteca especializada.",
         "Se documentan RP ID, orígenes exactos, credenciales sincronizadas y recuperación."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-18",
+        "report": "docs/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
+        "evidence": "docs/audit/identity-action-mfa01-results-2026-10-18.json",
+        "adr": "docs/adr/0015-webauthn-y-contrato-de-factores.md",
+        "implemented": [
+          "WebAuthn4J Core 0.31.11.RELEASE selected with resolved Jackson 3.2.3 / annotations 2.22 alignment and advisory scan.",
+          "Specialized registration/assertion verifier: exact HTTPS origin/RP ID, expected challenge, credential binding, ES256/RS256, UP/UV policy, counters and backup flags.",
+          "Central factor capabilities and AMR catalogue; prepared WebAuthn cannot satisfy current recent-MFA evidence.",
+          "35 regression cases across registry, policy and independent signed authenticator fixtures; malformed JSON and missing nullable fields rejected safely.",
+          "Portal line endings normalized without content changes; .gitattributes preserves LF and the formatting gate is repeated."
+        ],
+        "validation": [
+          "28 coordinated gates passed in documented staged verification with complete reports.",
+          "Java 561, MariaDB 297, independent OIDC 70 scenarios.",
+          "Coverage 96.554% lines / 90.605% branches; unchanged 90/90 thresholds.",
+          "Official local Basic/Config repeated for OPAQUE and JWT; warnings/reviews/skips retained, not certification."
+        ],
+        "limitations": [
+          "No interactive passkey endpoints, UI or credential/challenge persistence until MFA-02.",
+          "Native verifier updates a working CredentialRecord; persistence and atomic ceremony consumption remain MFA-02.",
+          "SSO reuse, prompt=none with MFA users and action-bound evidence remain MFA-02/03/04.",
+          "Physical authenticators, PIN/biometrics, platforms, real SMTP, staging, HA and forge acceptance are not inferred from these tests."
+        ]
+      }
     },
     {
       "id": "MFA-02",
@@ -974,7 +1004,7 @@
       "title": "Enrolar y autenticar con passkeys",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "MFA-01",
         "SES-03"
@@ -987,12 +1017,36 @@
       ],
       "deliverables": [
         "Registro de credenciales y challenges ligados a usuario, sesión y propósito.",
-        "Autenticación, listado y retirada de passkeys con controles de propietario."
+        "Autenticación, listado y retirada de passkeys con controles de propietario.",
+        "Integrar evidencia de credencial/UP/UV y reutilización SSO con época, política y recencia vigentes, conforme al ADR 0015."
       ],
       "acceptance": [
         "Challenges expirados, repetidos, de otro usuario/origen/RP ID son rechazados sin mutación.",
-        "Se manejan correctamente signCount cero, credenciales sincronizadas y flags de backup; no se presume garantía hardware sin evidencia."
-      ]
+        "Se manejan correctamente signCount cero, credenciales sincronizadas y flags de backup; no se presume garantía hardware sin evidencia.",
+        "prompt=none nunca inicia interacción; pruebas con usuarios que requieren MFA verifican reutilización válida, revocación/retirada, cambio de época, política y max_age sin rejuvenecer evidencia mediante refresh."
+      ],
+      "execution": {
+        "date": "2026-10-18",
+        "report": "docs/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
+        "evidence": "docs/audit/identity-action-mfa02-results-2026-10-18.json",
+        "adr": "docs/adr/0016-passkeys-interactivas-y-recuperacion.md",
+        "implemented": [
+          "SQL credentials and one-use purpose/browser/OP/transaction/epoch/policy/password-bound challenges; atomic mutation and common revocation.",
+          "Native registration, MFA, list/removal and portal entry; CSRF, abuse limits, explicit HTTPS RP/origin policy and fresh owned UV evidence for native management.",
+          "Factor evidence retained by OP/code/grant/refresh; current-policy SSO and prompt=none coverage for MFA identities.",
+          "Backup code grants only limited UV re-enrollment, replacing keys and invalidating backups before fresh strong login; no weaker factor downgrade."
+        ],
+        "validation": [
+          "29 coordinated gates; Java 683, MariaDB 346, native Chromium 6 (OPAQUE/JWT).",
+          "Coverage 96.628% LINE / 90.429% BRANCH, unchanged 90/90 thresholds.",
+          "Official local Basic/Config and independent consumers repeated; warnings, reviews and justified skips retained."
+        ],
+        "limitations": [
+          "Virtual CTAP2 only; hardware, PIN, biometric and platform acceptance not inferred.",
+          "Action-bound step-up remains MFA-03; expanded acceptance remains MFA-04.",
+          "No human recovery without backup codes, SMTP mailbox, public staging/proxy, HA, production BFF/SDK or forge execution acceptance."
+        ]
+      }
     },
     {
       "id": "MFA-03",
@@ -1710,17 +1764,18 @@
     }
   ],
   "execution": {
-    "date": "2026-10-16",
-    "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
-    "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+    "date": "2026-10-18",
+    "report": "docs/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
+    "evidence": "docs/audit/identity-action-mfa02-results-2026-10-18.json",
     "summary": {
-      "completed": 17,
+      "completed": 19,
       "in_progress": 1,
-      "planned": 31
+      "planned": 29
     },
     "next_task": "BAS-03",
-    "next_implementation_task": "MFA-01",
-    "G1": "open"
+    "next_implementation_task": "MFA-03",
+    "G1": "open",
+    "forge_acceptance": "Status retained; recently added user workflows were not audited in this increment."
   },
   "execution_history": [
     {
@@ -1903,6 +1958,33 @@
       "next_task": "BAS-03",
       "next_implementation_task": "REC-05",
       "G1": "open"
+    },
+    {
+      "date": "2026-10-16",
+      "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
+      "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
+      "summary": {
+        "completed": 17,
+        "in_progress": 1,
+        "planned": 31
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "MFA-01",
+      "G1": "open"
+    },
+    {
+      "date": "2026-10-18",
+      "report": "docs/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
+      "evidence": "docs/audit/identity-action-mfa01-results-2026-10-18.json",
+      "summary": {
+        "completed": 18,
+        "in_progress": 1,
+        "planned": 30
+      },
+      "next_task": "BAS-03",
+      "next_implementation_task": "MFA-02",
+      "G1": "open",
+      "forge_acceptance": "Status retained; recently added user workflows were not audited in this increment."
     }
   ]
 }

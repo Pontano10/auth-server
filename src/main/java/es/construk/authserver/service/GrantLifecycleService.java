@@ -44,6 +44,7 @@ public class GrantLifecycleService {
     grant.setAudience(audience);
     grant.setAuthenticatedAt(code.getAuthenticatedAt());
     grant.setAuthenticationMethods(code.getAuthenticationMethods());
+    grant.setFactorProof(code.getFactorProof());
     grant.setCreatedAt(now);
     grant.setExpiresAt(later(accessExpiry, refreshExpiry));
     grants.save(grant);

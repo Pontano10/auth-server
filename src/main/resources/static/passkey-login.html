@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verificar con passkey</title>
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" data-passkey-mode="login">
+      <div class="brand">
+        <img src="construk.svg" alt="construk.es" /><span class="brand-name"
+          >construk.es</span
+        >
+      </div>
+      <h1>Verificar con passkey</h1>
+      <p id="result" role="status" aria-live="polite" tabindex="-1"></p>
+      <p id="error" role="alert" tabindex="-1" hidden></p>
+      <p>
+        Usa una passkey inscrita para completar la verificación en dos pasos.
+      </p>
+      <button id="authenticate" type="button">Usar passkey</button
+      ><a id="cancel">Cancelar y volver</a>
+      <details>
+        <summary>He perdido mis passkeys</summary>
+        <p>
+          Usa un código de recuperación guardado. Solo permite sustituir tus
+          passkeys; después tendrás que autenticarte con la nueva. Se revocarán
+          todas las anteriores y el lote de códigos.
+        </p>
+        <form id="recover">
+          <label for="backupCode">Código de recuperación</label
+          ><input
+            id="backupCode"
+            type="password"
+            maxlength="100"
+            autocomplete="off"
+            required
+          /><button type="submit">Iniciar recuperación</button>
+        </form>
+      </details>
+    </main>
+    <script src="assets/passkeys.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

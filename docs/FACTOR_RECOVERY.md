@@ -2,7 +2,14 @@
 
 REC-04 añade respaldos y reposición de los factores actuales: correo y tarjeta de coordenadas.
 El [ADR 0014](adr/0014-recuperacion-de-factores.md) fija el contrato. La aceptación y evidencia
-actuales se registran en el [informe de avance](PLAN_ACCION_AVANCE_REC04_2026-10-16.md).
+de REC-04 se registran en el [informe de avance](PLAN_ACCION_AVANCE_REC04_2026-10-16.md).
+
+MFA-02 añade un procedimiento distinto para cuentas o clientes que exigen WEBAUTHN:
+el respaldo solo habilita sustituir llaves y no aprueba MFA ni añade AMR. El registro posterior
+exige UV, invalida las llaves anteriores del RP y el lote, revoca sesiones y exige nuevo login.
+La [guía WebAuthn](WEBAUTHN.md) describe ese flujo y su configuración. La generación de
+respaldos tras WebAuthn requiere una prueba reciente con UV. El reset de tarjeta o correo no
+permite rebajar la política WEBAUTHN. El resto de esta guía describe los factores heredados.
 
 ## Respaldos del titular
 
@@ -125,8 +132,7 @@ hora, aunque cambien dirección o época. No sirve como credencial. La direcció
 verificación ni recibe automáticamente secretos de respaldo. SMTP real mantiene su aceptación.
 
 La suite local y las pruebas no constituyen certificación OpenID, aceptación HA ni verificación
-externa de identidad. REC-05 completa la UX y aceptación local de recuperación. Passkeys, enrolamiento ampliado
-y step-up por acción conservan sus tareas. Se mantiene el esquema canónico de instalación nueva, sin migración de producción.
+externa de identidad. REC-05 completa la UX y aceptación local de recuperación. MFA-02 integra passkeys y su recuperación limitada; el step-up por acción conserva MFA-03. Se mantiene el esquema canónico de instalación nueva, sin migración de producción.
 
 REC-05 completa la [experiencia y aceptación local de recuperación](RECOVERY_UX.md): errores y foco,
 limpieza de secretos, respuestas perdidas y matriz de pruebas. SMTP real y las condiciones del

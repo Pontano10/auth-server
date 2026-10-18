@@ -35,10 +35,15 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     String path = request.getRequestURI().substring(request.getContextPath().length());
+    if (path.startsWith("/passkeys/")) path = "/passkeys";
     int limit =
         switch (path) {
           case "/login", "/password/recovery/request" -> 20;
-          case "/mfa/recovery/verify",
+          case "/passkeys",
+              "/mfa/passkey/options",
+              "/mfa/passkey/verify",
+              "/mfa/passkey/recovery",
+              "/mfa/recovery/verify",
               "/mfa/verify",
               "/mfa/resend",
               "/password/change",

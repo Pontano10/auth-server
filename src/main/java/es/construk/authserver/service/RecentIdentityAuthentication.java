@@ -30,11 +30,15 @@ public class RecentIdentityAuthentication {
     var methods = Arrays.asList(token.getFamily().getGrant().getAuthenticationMethods().split(" "));
     if (!methods.contains("mfa")
         || methods.stream()
-            .noneMatch(
-                m ->
-                    m.equals("otp")
-                        || m.equals("urn:construk:amr:coordinate_card")
-                        || m.equals("urn:construk:amr:recovery_code"))) throw required();
+            .noneMatch(es.construk.authserver.security.FactorProviderRegistry::currentMfaMethod))
+      throw required();
+    if (methods.contains(es.construk.authserver.security.FactorProviderRegistry.WEBAUTHN_AMR)) {
+      var proof = token.getFamily().getGrant().getFactorProof();
+      if (proof == null
+          || !Boolean.TRUE.equals(proof.getUv())
+          || proof.getCredentialId() == null
+          || !recent(proof.getVerifiedAt(), Instant.now())) throw required();
+    }
     return token.getUser().getUserId();
   }
 
@@ -76,7 +80,7 @@ public class RecentIdentityAuthentication {
     return token;
   }
 
-  static boolean recent(Instant authenticatedAt, Instant now) {
+  public static boolean recent(Instant authenticatedAt, Instant now) {
     return authenticatedAt != null
         && !authenticatedAt.isAfter(now)
         && !authenticatedAt.isBefore(now.minusSeconds(300));

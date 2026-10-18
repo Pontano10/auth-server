@@ -12,14 +12,17 @@ const classpath = [
     .trim(),
 ].join(path.delimiter);
 // A previous fixture must not satisfy the readiness probe before this JVM seeds its DB.
-for (const file of [
+const staleFixtureFiles = [
   "fixture.json",
   "mail-recovery.txt",
   "mail-recovery-mfa.txt",
   "static/e2e-callback.html",
   "static/assets/branding.json",
-  "consumer-observations.json",
-]) {
+];
+// Native WebAuthn runs have their own JUnit reports and must preserve the consumer proof.
+if (process.env.AUTH_E2E_PASSKEYS !== "true")
+  staleFixtureFiles.push("consumer-observations.json");
+for (const file of staleFixtureFiles) {
   fs.rmSync(path.join(output, file), { force: true });
 }
 const java = process.env.JAVA_HOME

@@ -1,8 +1,12 @@
 const { defineConfig, devices } = require("@playwright/test");
 const port = Number(process.env.AUTH_E2E_PORT || 18881);
-const issuer = `http://127.0.0.1:${port}${process.env.AUTH_E2E_CONTEXT || "/auth-server"}`;
+const passkeys = process.env.AUTH_E2E_PASSKEYS === "true";
+const issuer = `${passkeys ? "https://localhost" : "http://127.0.0.1"}:${port}${process.env.AUTH_E2E_CONTEXT || "/auth-server"}`;
 module.exports = defineConfig({
   testDir: "./tests",
+  ...(passkeys
+    ? { testMatch: "passkeys.spec.cjs" }
+    : { testIgnore: "passkeys.spec.cjs" }),
   fullyParallel: false,
   workers: 1,
   forbidOnly: true,
@@ -14,17 +18,25 @@ module.exports = defineConfig({
   reporter: [
     ["list"],
     ["html", { outputFolder: "../target/e2e/report", open: "never" }],
-    ["junit", { outputFile: "../target/e2e/junit.xml" }],
+    [
+      "junit",
+      {
+        outputFile: passkeys
+          ? `../target/e2e/passkeys-${(process.env.AUTH_E2E_TOKEN_FORMAT || "OPAQUE").toLowerCase()}-junit.xml`
+          : "../target/e2e/junit.xml",
+      },
+    ],
   ],
   use: {
     baseURL: issuer + "/",
+    ignoreHTTPSErrors: passkeys,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "node start-server.cjs",
-    wait: { stdout: /BROWSER_E2E_READY http:\/\/127\.0\.0\.1:/ },
+    wait: { stdout: /BROWSER_E2E_READY https?:\/\/(127\.0\.0\.1|localhost):/ },
     timeout: 120000,
     reuseExistingServer: false,
     env: { AUTH_E2E_PORT: String(port) },

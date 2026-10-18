@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "runs": [
+    {
+      "format": "OPAQUE",
+      "status": "passed",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "report_files": 1
+    },
+    {
+      "format": "JWT",
+      "status": "passed",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "report_files": 1
+    }
+  ],
+  "tests": 6,
+  "authenticator": "Chromium virtual CTAP2; physical platforms not verified"
+}

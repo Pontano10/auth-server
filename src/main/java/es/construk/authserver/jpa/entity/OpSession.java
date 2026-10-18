@@ -39,4 +39,6 @@ public class OpSession extends RevocableEntity {
 
   @Column(name = "device_label", length = 64, nullable = false)
   private String deviceLabel = "Navegador";
+
+  @Embedded private FactorProof factorProof;
 }

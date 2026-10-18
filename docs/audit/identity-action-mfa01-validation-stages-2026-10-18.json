@@ -1,0 +1,281 @@
+{
+  "validation_mode": "staged",
+  "initial_runner_exit_code": 1,
+  "initial_runner_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "evidence-collector-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-profile-catalogue",
+      "exit_code": 0
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 1
+    },
+    {
+      "check": "oidc-official",
+      "exit_code": 1
+    },
+    {
+      "check": "oidc-interop",
+      "exit_code": 0
+    },
+    {
+      "check": "server-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-portal-admin",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 1
+    },
+    {
+      "check": "portal-typecheck",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-lint",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-contract",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-test",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-build",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server-jwt",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 0
+    }
+  ],
+  "infrastructure_reason": "Docker daemon was not running; started Docker Desktop and repeated affected infrastructure gates. Portal formatting rejected CRLF in three preexisting files; normalized only line endings, retained identical manifest values and added .gitattributes to preserve LF on checkout.",
+  "retried_checks": [
+    {
+      "check": "mariadb",
+      "exit_code": 0,
+      "started_at_utc": "2026-10-18T12:27:06.5423503Z",
+      "finished_at_utc": "2026-10-18T12:30:06.2670599Z"
+    },
+    {
+      "check": "oidc-official",
+      "exit_code": 0,
+      "started_at_utc": "2026-10-18T12:30:06.2819419Z",
+      "finished_at_utc": "2026-10-18T12:35:34.0499266Z"
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 0,
+      "started_at_utc": "2026-10-18T12:35:34.0519191Z",
+      "finished_at_utc": "2026-10-18T12:35:35.7567449Z"
+    }
+  ],
+  "staged_checks": [
+    {
+      "check": "server-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "evidence-collector-tests",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-profile-catalogue",
+      "exit_code": 0
+    },
+    {
+      "check": "server-sast",
+      "exit_code": 0
+    },
+    {
+      "check": "sast-gate",
+      "exit_code": 0
+    },
+    {
+      "check": "server-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "server-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "library-verify",
+      "exit_code": 0
+    },
+    {
+      "check": "library-dependency-tree",
+      "exit_code": 0
+    },
+    {
+      "check": "library-osv",
+      "exit_code": 0
+    },
+    {
+      "check": "mariadb",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-official",
+      "exit_code": 0
+    },
+    {
+      "check": "oidc-interop",
+      "exit_code": 0
+    },
+    {
+      "check": "server-browser",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-server",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-auth-rs-lib",
+      "exit_code": 0
+    },
+    {
+      "check": "secrets-portal-admin",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-format:check",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-typecheck",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-lint",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-contract",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-test",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-build",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server",
+      "exit_code": 0
+    },
+    {
+      "check": "portal-e2e-server-jwt",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-runtime-advisories",
+      "exit_code": 0
+    },
+    {
+      "check": "frontend-all-advisories",
+      "exit_code": 0
+    }
+  ],
+  "format_only_transition": {
+    "package_json_semantically_unchanged": true,
+    "changed_files": [
+      {
+        "path": "portal-admin/.github/workflows/dependabot-auto-merge.yml",
+        "before_sha256": "9678658b907c7283e6b29dd55192e0dae283d70e5e3b6a4bd608423f2ff969ba",
+        "after_sha256": "343a1034a17a413ecce59cab2d77f178d4ab2a668722718410abd40aab509bb8"
+      },
+      {
+        "path": "portal-admin/.github/workflows/verify.yml",
+        "before_sha256": "b95d684daceafbf0a23dbf04a9640cdac0adf15031e6ad9433542348fff3d64e",
+        "after_sha256": "cffa473c6e0beef87b044095824d272652e9a76892d15e6b7646b3a559e9dcf0"
+      },
+      {
+        "path": "portal-admin/package.json",
+        "before_sha256": "83a2227fc265f154d2fb886a748d140a3966a1f807580ffb9b33316ef8f5262c",
+        "after_sha256": "2c4f2d80b26223ce097836d4d05be5355297c68abf915ee51a2b4eff565f0e43"
+      }
+    ],
+    "only_crlf_to_lf": true,
+    "line_endings_policy": {
+      "path": "portal-admin/.gitattributes",
+      "sha256": "ac86f0cfccb7f26e8852f627bdc19ba3545a105ed6d17310ec08829049ebc728"
+    }
+  },
+  "final_source_hashes_match": true,
+  "runtime_source_semantics_unchanged": true,
+  "source_hashes_verified": 487
+}

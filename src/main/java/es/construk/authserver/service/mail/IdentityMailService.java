@@ -280,9 +280,9 @@ public class IdentityMailService implements OutboxHandler {
         n,
         user.getEmail(),
         "Cambio de recuperación o factor MFA",
-        "<p>Se ha generado un lote de respaldo o repuesto una tarjeta MFA. Si no reconoce esta"
-            + " operación, contacte con seguridad mediante un canal conocido. Este aviso no"
-            + " contiene códigos ni tarjetas.</p>");
+        "<p>Ha cambiado una credencial MFA o un lote de recuperación de su cuenta. Si no reconoce"
+            + " esta operación, contacte con seguridad mediante un canal conocido. Este aviso no"
+            + " contiene códigos ni credenciales.</p>");
   }
 
   /** A preliminary read may precede the user lock; a locking query alone retains managed values. */
