@@ -42,7 +42,9 @@ El [avance MFA-01](PLAN_ACCION_AVANCE_MFA01_2026-10-18.md) selecciona e integra 
 
 El [avance MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) completa persistencia, ceremonias de passkeys, evidencia MFA/SSO y recuperación limitada, según el [ADR 0016](adr/0016-passkeys-interactivas-y-recuperacion.md). Se verifican por fases 29 controles, 683 pruebas Java, 346 MariaDB y seis escenarios WebAuthn HTTPS, además de la batería OIDC y del portal.
 
-Quedan **19 tareas completadas, 1 en curso y 29 pendientes**. El siguiente incremento es **MFA-03**. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
+El [avance BAS-05/SEC-01](PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md) añade `verify.yml` (tests, cobertura 90%, SpotBugs y MariaDB en runners Linux en cada PR) y corrige el limitador: sin 429 global con la tabla llena, IP de cliente solo desde proxies de confianza y límite por cuenta. BAS-05 queda en curso hasta que el check sea obligatorio en `main`.
+
+Con las 6 tareas añadidas el 18 de octubre, quedan **20 tareas completadas, 2 en curso y 33 pendientes** de 55. Los siguientes incrementos son **BAS-07** y **MFA-03**. El [estado vivo](PLAN_ACCION_ESTADO.md) es el punto de reanudación. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
 
 Condiciones de trabajo:
 

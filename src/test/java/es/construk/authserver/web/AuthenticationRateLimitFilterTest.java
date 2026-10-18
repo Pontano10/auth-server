@@ -65,4 +65,53 @@ class AuthenticationRateLimitFilterTest {
     }
     assertEquals(30, allowed.get());
   }
+
+  @Test
+  void aFullTableNeverDeniesNewClients() throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    for (int i = 0; i < 10_000; i++) assertEquals(200, post(filter, "/login", "10.0." + i, null));
+    assertEquals(200, post(filter, "/token", "192.0.2.10", null));
+    assertEquals(200, post(filter, "/introspect", "192.0.2.11", null));
+    assertTrue(filter.trackedKeys() <= 10_000);
+  }
+
+  @Test
+  void busyClientsKeepTheirBudgetWhileIdleKeysAreEvicted() throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    for (int i = 0; i < 20; i++) assertEquals(200, post(filter, "/login", "192.0.2.20", null));
+    for (int i = 0; i < 9_999; i++) post(filter, "/token", "10.1." + i, null);
+    assertEquals(429, post(filter, "/login", "192.0.2.20", null));
+    for (int i = 0; i < 10; i++) post(filter, "/token", "10.2." + i, null);
+    assertEquals(429, post(filter, "/login", "192.0.2.20", null));
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings = {"/login", "/password/recovery/request"})
+  void oneAccountHasABudgetAcrossAddresses(String path) throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    for (int i = 0; i < 10; i++) assertEquals(200, post(filter, path, "198.51.100." + i, " Alice "));
+    assertEquals(429, post(filter, path, "198.51.100.99", "alice"));
+    assertEquals(200, post(filter, path, "198.51.100.99", "bob"));
+    assertEquals(200, post(filter, path, "198.51.100.98", null));
+    assertEquals(200, post(filter, path, "198.51.100.97", "x".repeat(256)));
+  }
+
+  @Test
+  void accountBudgetIsNotSpentWhenTheAddressIsAlreadyLimited() throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    for (int i = 0; i < 20; i++) post(filter, "/login", "192.0.2.30", "user" + i);
+    assertEquals(429, post(filter, "/login", "192.0.2.30", "carol"));
+    for (int i = 0; i < 10; i++) assertEquals(200, post(filter, "/login", "192.0.2.31", "carol"));
+  }
+
+  private static int post(
+      AuthenticationRateLimitFilter filter, String path, String address, String username)
+      throws Exception {
+    var request = new MockHttpServletRequest("POST", path);
+    request.setRemoteAddr(address);
+    if (username != null) request.addParameter("username", username);
+    var response = new MockHttpServletResponse();
+    filter.doFilter(request, response, (req, res) -> {});
+    return response.getStatus();
+  }
 }
