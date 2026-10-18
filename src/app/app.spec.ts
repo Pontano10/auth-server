@@ -32,7 +32,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const banner = (fixture.nativeElement as HTMLElement).querySelector('.reauth-banner');
-    expect(banner?.getAttribute('role')).toBe('alert');
+    expect(banner?.getAttribute('role')).toBe('status');
     banner?.querySelector('button')?.click();
     expect(auth.login).toHaveBeenCalledWith(true);
   });

@@ -1,5 +1,5 @@
 @if (auth.reauthenticationRequired()) {
-<div class="reauth-banner" role="alert">
+<div class="reauth-banner" role="status">
   <span>Esta operación exige que vuelvas a autenticarte.</span>
   <button class="btn" type="button" (click)="auth.login(true)" [disabled]="auth.busy()">
     Volver a autenticarme
