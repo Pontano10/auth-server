@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
 public class AdminSecurityPolicyController {
     private final AdminSecurityPolicyService adminSecurityPolicyService;
+    private final es.construk.authserver.service.PrivilegedStepUp stepUp;
 
     @GetMapping("/superadmin/security-policy")
     public GlobalSecurityPolicyResponse getGlobalPolicy() {
@@ -30,6 +31,7 @@ public class AdminSecurityPolicyController {
 
     @PutMapping("/superadmin/security-policy")
     public GlobalSecurityPolicyResponse updateGlobalPolicy(@Valid @RequestBody GlobalSecurityPolicyUpdateRequest request) {
+        stepUp.require("SECURITY_POLICY_GLOBAL");
         return adminSecurityPolicyService.updateGlobalPolicy(request);
     }
 
@@ -41,11 +43,13 @@ public class AdminSecurityPolicyController {
     @PutMapping("/superadmin/apps/{appCode}/security-policy")
     public AppSecurityPolicyViewResponse upsertAppOverride(@PathVariable String appCode,
                                                            @Valid @RequestBody SecurityPolicyConfigRequest request) {
+        stepUp.require("SECURITY_POLICY_APP");
         return adminSecurityPolicyService.upsertAppOverride(appCode, request);
     }
 
     @DeleteMapping("/superadmin/apps/{appCode}/security-policy")
     public void deleteAppOverride(@PathVariable String appCode) {
+        stepUp.require("SECURITY_POLICY_APP_DELETE");
         adminSecurityPolicyService.deleteAppOverride(appCode);
     }
 }

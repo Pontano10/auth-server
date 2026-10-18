@@ -1060,7 +1060,7 @@
       "title": "Aplicar autenticación reciente a operaciones privilegiadas",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "MFA-02",
         "REC-04"
@@ -1078,7 +1078,17 @@
       "acceptance": [
         "Un token antiguo o un amr suministrado por el navegador no satisfacen step-up.",
         "auth_time/amr/acr describen evidencia real; se verifica el catálogo aplicable antes de emitir valores de método o garantía."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-18",
+        "report": "docs/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
+        "done": [
+          "Step-up de servidor (ADR 0017) en claves, clientes, privilegios, tarjeta y políticas, auditado."
+        ],
+        "remaining": [
+          "Aviso común de reautenticación en portal-admin y aceptación de navegador."
+        ]
+      }
     },
     {
       "id": "MFA-04",
@@ -1957,13 +1967,13 @@
   ],
   "execution": {
     "date": "2026-10-18",
-    "report": "docs/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+    "report": "docs/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
     "summary": {
       "completed": 20,
-      "in_progress": 2,
-      "planned": 33
+      "in_progress": 3,
+      "planned": 32
     },
-    "next_task": "BAS-07",
+    "next_task": "MFA-03 (portal)",
     "next_implementation_task": "MFA-03",
     "G1": "open",
     "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
@@ -2190,6 +2200,19 @@
       "next_implementation_task": "MFA-03",
       "G1": "open",
       "forge_acceptance": "Status retained; recently added user workflows were not audited in this increment."
+    },
+    {
+      "date": "2026-10-18",
+      "report": "docs/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+      "summary": {
+        "completed": 20,
+        "in_progress": 2,
+        "planned": 33
+      },
+      "next_task": "BAS-07",
+      "next_implementation_task": "MFA-03",
+      "G1": "open",
+      "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
     }
   ]
 }

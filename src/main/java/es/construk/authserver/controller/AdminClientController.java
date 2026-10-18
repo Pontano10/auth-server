@@ -26,6 +26,8 @@ public class AdminClientController {
 
     private final AdminAppService adminAppService;
 
+    private final es.construk.authserver.service.PrivilegedStepUp stepUp;
+
     @GetMapping("/apps/{appCode}/clients")
     public List<ClientResponse> listClients(@PathVariable String appCode) {
         return adminAppService.listClients(appCode);
@@ -34,6 +36,7 @@ public class AdminClientController {
     @PostMapping("/apps/{appCode}/clients")
     public ClientResponse createClient(@PathVariable String appCode,
                                        @Valid @RequestBody ClientCreateRequest request) {
+        stepUp.require("CLIENT_CREATE");
         return adminAppService.createClient(appCode, request);
     }
 
@@ -45,12 +48,14 @@ public class AdminClientController {
     @PutMapping("/clients/{clientId}")
     public ClientResponse updateClient(@PathVariable String clientId,
                                        @Valid @RequestBody ClientUpdateRequest request) {
+        stepUp.require("CLIENT_UPDATE");
         return adminAppService.updateClient(clientId, request);
     }
 
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {
+        stepUp.require("CLIENT_DELETE");
         adminAppService.deleteClient(clientId);
     }
 }

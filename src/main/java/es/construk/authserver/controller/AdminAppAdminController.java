@@ -23,6 +23,8 @@ public class AdminAppAdminController {
 
     private final AdminAppAdminService adminAppAdminService;
 
+    private final es.construk.authserver.service.PrivilegedStepUp stepUp;
+
     @GetMapping("/apps/{appCode}/admin-users")
     public List<UserProfileResponse> listAppAdmins(@PathVariable String appCode) {
         return adminAppAdminService.listAppAdminUsers(appCode);
@@ -31,6 +33,7 @@ public class AdminAppAdminController {
     @PutMapping("/apps/{appCode}/admin-users")
     public List<UserProfileResponse> setAppAdmins(@PathVariable String appCode,
                                                   @RequestBody AppAdminUsersUpdateRequest request) {
+        stepUp.require("APP_ADMINS_SET");
         return adminAppAdminService.setAppAdminUsers(appCode, request);
     }
 

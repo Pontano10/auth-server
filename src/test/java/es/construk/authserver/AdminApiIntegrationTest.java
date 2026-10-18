@@ -38,6 +38,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class AdminApiIntegrationTest {
   @MockitoBean EmailClient mail;
+  @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;

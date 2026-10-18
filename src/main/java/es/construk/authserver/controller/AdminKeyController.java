@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
 public class AdminKeyController {
   private final AdminKeyService adminKeyService;
+  private final es.construk.authserver.service.PrivilegedStepUp stepUp;
 
   @GetMapping("/superadmin/keys")
   public List<KeyResponse> listKeys() {
@@ -36,23 +37,27 @@ public class AdminKeyController {
 
   @PostMapping("/superadmin/keys")
   public KeyResponse create(@Valid @RequestBody KeyCreateRequest request) {
+    stepUp.require("KEY_CREATE");
     var k = adminKeyService.create(request);
     return new KeyResponse(k.getKid(), k.getAlg(), k.isActive(), k.isPublished(), k.getCreatedAt());
   }
 
   @PutMapping("/superadmin/keys/{kid}/active")
   public void setActive(@PathVariable String kid) {
+    stepUp.require("KEY_ACTIVATE");
     adminKeyService.setActive(kid);
   }
 
   @PutMapping("/superadmin/keys/{kid}/published")
   public void setPublished(
       @PathVariable String kid, @Valid @RequestBody KeyPublishedUpdateRequest request) {
+    stepUp.require("KEY_PUBLISH");
     adminKeyService.setPublished(kid, request.published());
   }
 
   @PostMapping("/superadmin/keys/encrypt-existing")
   public Map<String, Integer> encryptExisting() {
+    stepUp.require("KEY_ENCRYPT_EXISTING");
     return Map.of("encrypted", adminKeyService.encryptExistingPrivateKeys());
   }
 }

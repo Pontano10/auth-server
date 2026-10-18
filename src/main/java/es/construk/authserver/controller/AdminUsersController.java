@@ -29,6 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUsersController {
 
   private final AdminUsersService adminUsersService;
+
+  private final es.construk.authserver.service.PrivilegedStepUp stepUp;
   private final AdminUserService adminUserService;
 
   @GetMapping("/users")
@@ -52,6 +54,7 @@ public class AdminUsersController {
   @PostMapping("/users")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public UserProfileResponse createUser(@Valid @RequestBody AdminUserCreateRequest request) {
+    stepUp.require("USER_CREATE");
     return adminUsersService.createUser(request);
   }
 
@@ -59,6 +62,7 @@ public class AdminUsersController {
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public UserProfileResponse updateUser(
       @PathVariable String userId, @Valid @RequestBody AdminUserUpdateRequest request) {
+    stepUp.require("USER_UPDATE");
     return adminUsersService.updateUser(userId, request);
   }
 
@@ -79,6 +83,7 @@ public class AdminUsersController {
       @PathVariable String appCode,
       @PathVariable String userId,
       @RequestBody UserRolesUpdateRequest request) {
+    stepUp.require("USER_ROLES_SET");
     return adminUsersService.setUserRoles(appCode, userId, request);
   }
 }
