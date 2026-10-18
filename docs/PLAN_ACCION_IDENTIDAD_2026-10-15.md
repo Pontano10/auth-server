@@ -3,7 +3,7 @@ Fecha: **15 de octubre de 2026**, Europe/Madrid. Estado: **en ejecución**.
 
 El objetivo es completar auth-server como proveedor de identidad, portal administrativo y plataforma de integración de APIs. El plan cubre sesiones/revocación, conformidad independiente, recuperación, passkeys, BFF, biblioteca consumidora, operación, varias instancias y ampliaciones empresariales. Cada incremento debe producir un cambio utilizable y verificable.
 
-El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) contiene **49 tareas** con prioridad, dependencias, componentes, entregables y criterios de aceptación. Es la fuente de detalle de ejecución. Este documento fija la secuencia, contratos y puertas de aceptación.
+El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) contiene **55 tareas** (49 originales y 6 añadidas en la [revisión del 18 de octubre](#12-revisión-del-18-de-octubre-de-2026)) con prioridad, dependencias, componentes, entregables y criterios de aceptación. Es la fuente de detalle de ejecución. Este documento fija la secuencia, contratos y puertas de aceptación.
 
 ## 1. Alcance y punto de partida
 
@@ -12,6 +12,7 @@ El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) contiene
 | auth-server | Protocolo OAuth/OIDC, identidad, sesiones, factores, políticas, administración y operación |
 | auth-rs-lib | Validación bearer, resolución de authorities y políticas de las APIs |
 | portal-admin | Administración, autoservicio y sesión RP mediante BFF |
+| auth-e2e | Suite e2e entre repositorios y matriz de compatibilidad `versions.yml` *(añadido 2026-10-18)* |
 
 Rutas actuales: `C:/Dev/Proyectos/Release/auth-server`, `C:/Dev/Proyectos/Release/auth-rs-lib` y `C:/Dev/Proyectos/Release/portal-admin`. El portal extraído sustituye a e3-front.
 
@@ -165,6 +166,10 @@ Preservar el trabajo local, obtener una ejecución nueva y acordar contratos ant
 | BAS-02 | Documentar arquitectura, entidades y fronteras de confianza | P0 | M | BAS-01 |
 | BAS-03 | Coordinar CI y evidencias de los tres proyectos | P0 | M | BAS-01 |
 | BAS-04 | Fijar invariantes de protocolo y resolución de políticas | P0 | M | BAS-02 |
+| BAS-05 *(nueva)* | Ejecutar tests y gates de auth-server en cada pull request | P0 | S | BAS-01 |
+| BAS-06 *(nueva)* | Hacer los runners de verificación independientes de Windows | P1 | M | BAS-05 |
+| BAS-07 *(nueva)* | Incluir auth-e2e en el plan y mantener viva su matriz | P0 | S | BAS-05 |
+| GOV-01 *(nueva)* | Configurar la forja y consolidar la documentación viva | P1 | S | BAS-01 |
 
 Cierre de la fase:
 
@@ -185,6 +190,7 @@ Corregir la unidad de sesión visible al usuario y centralizar su revocación. S
 | SES-04 | Exponer sesiones y dispositivos en API y portal | P0 | M | SES-03 |
 | SES-05 | Coordinar logout mediante outbox y Back-Channel Logout | P1 | L | SES-03 |
 | SES-06 | Cerrar la matriz de revocación y concurrencia | P0 | M | SES-03, SES-04 |
+| SEC-01 *(nueva)* | Corregir el limitador de autenticación | P0 | S | BAS-04 |
 
 Cierre de la fase:
 
@@ -296,6 +302,7 @@ Preparar artefactos, configuración, observabilidad, rotación, limpieza y resta
 | OPS-04 | Implementar limpieza y retención seguras | P1 | M | OPS-03, SES-02 |
 | OPS-05 | Validar entorno, carga, contingencias y restauración | P1 | L | OPS-01, REC-05, BFF-04, SDK-04 |
 | OPS-06 | Cerrar aceptación y actualizar documentación viva | P1 | M | OPS-02, OPS-03, OPS-04, OPS-05, OID-04 |
+| REL-01 *(nueva)* | Versionar y publicar releases de auth-server | P1 | S | BAS-05 |
 
 Cierre de la fase:
 
@@ -432,9 +439,9 @@ La suite oficial, la prueba con RP independiente y el staging HTTPS tienen infor
 
 | Puerta | Requisitos | Qué permite afirmar |
 | --- | --- | --- |
-| G1 | BAS-01 a BAS-04; SES-01 a SES-04 y SES-06 | Sesiones, concesiones y revocación coherentes con pruebas |
+| G1 | BAS-01 a BAS-05, BAS-07; SES-01 a SES-04, SES-06 y SEC-01 | Sesiones, concesiones y revocación coherentes con pruebas |
 | G2 | SES-05, OID-03, REC-05, MFA-04, BFF-04 y SDK-04 | Identidad, administración y consumo de APIs reforzados |
-| G3 | G1 + G2 + OPS-06 | Candidato evaluable para despliegue de una instancia |
+| G3 | G1 + G2 + OPS-06, REL-01 y GOV-01 | Candidato evaluable para despliegue de una instancia |
 | G4 | G3 + CLU-03 | Candidato evaluable para varias instancias |
 | Cada módulo F9 | Sus dependencias y criterios individuales | Únicamente la ampliación concreta cerrada y documentada |
 
@@ -464,3 +471,37 @@ La selección del perfil y el procedimiento de certificación siguen las herrami
 El diseño BFF se contrasta con [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html); los factores con [WebAuthn](https://www.w3.org/TR/webauthn-3/). Las ampliaciones de autenticación de cliente y PAR tienen referencias propias: [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523.html) y [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html). Las recomendaciones de seguridad OAuth se contrastan con [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html).
 
 El [informe OIDC](OIDC_HARDENING_2026-10-08.md), la [configuración](OIDC_CONFIGURATION.md), la [operación](OPERATIONS.md) y el [programa de seguridad](security/SECURITY_PROGRAM.md) sirven como contexto. Los documentos históricos no se sobrescriben con resultados nuevos ni se usan para reabrir incidencias que ya fueron corregidas.
+
+## 12. Revisión del 18 de octubre de 2026
+
+Revisión del plan contra el código de los cuatro repositorios (auth-server en `edd03a3`, portal-admin, auth-rs-lib 0.1.1-SNAPSHOT y auth-e2e). Las secciones anteriores solo cambian donde se marca *(nueva)* o *(añadido 2026-10-18)*. Los contenidos del plan original siguen válidos; lo que sigue son huecos y errores que el plan no cubría.
+
+### 12.1. Hallazgos
+
+| # | Hallazgo | Evidencia | Gravedad | Tarea |
+| --- | --- | --- | --- | --- |
+| 1 | Los tests de auth-server no se ejecutan en CI. El único workflow construye la imagen con `-DskipTests`; el gate de 90% de JaCoCo y SpotBugs solo corre en el runner local de Windows. Un PR puede fusionarse rompiendo tests. | `.github/workflows/image.yml` (`clean package -DskipTests`); no existe `verify.yml` | Alta | BAS-05 |
+| 2 | El limitador falla cerrado para todos: con 10.000 claves activas en un minuto devuelve 429 a cualquier clave nueva, incluidos `/token` e `/introspect`. Basta con variar IP o ruta para denegar el servicio a todos los usuarios. | `AuthenticationRateLimitFilter.allow()`: `if (buckets.size() >= MAX_BUCKETS) return false;` | Alta | SEC-01 |
+| 3 | La clave del limitador es `getRemoteAddr()` con `forward-headers-strategy: none`. Detrás del proxy de producción todos los usuarios comparten un único contador (20 logins/minuto para todo el sistema) y la auditoría registra la IP del proxy. | `AuthHandlers.ip()`, `application.yml` | Alta en cuanto haya proxy | SEC-01, OPS-01 |
+| 4 | auth-e2e no forma parte del plan y su matriz está desfasada: `versions.yml` fija auth-server `sha-239c839`, anterior a la migración a Java 25. El bump solo se dispara con releases y auth-server nunca ha publicado una (versión `0.0.0`). | `auth-e2e/versions.yml`, `auth-e2e/.github/workflows/bump.yml`, `pom.xml` | Media | BAS-07, REL-01 |
+| 5 | Los runners de aceptación son PowerShell con rutas `C:/Dev/...`, mientras la forja usa runners self-hosted Linux. BAS-03 no puede cerrarse en la forja real sin equivalentes. | `scripts/verify*.ps1`, apartados 1 y 8 | Media | BAS-06 |
+| 6 | No hay endpoints de salud ni métricas: sin Actuator, el HEALTHCHECK consulta Discovery, que no comprueba la base de datos, las claves ni la outbox. | `Dockerfile`, `pom.xml` | Media | OPS-02 (ampliada) |
+| 7 | La forja no protege la calidad: sin checks obligatorios en main, borrado automático de ramas desactivado, ramas sobrantes, sin `SECURITY.md` ni `CODEOWNERS`; Actions no puede crear PRs en auth-rs-lib. | Configuración de GitHub | Media | GOV-01 |
+| 8 | La documentación crece por acumulación: 15 informes `PLAN_ACCION_AVANCE_*` y 5 revisiones OIDC fechadas, y el estado actual hay que reconstruirlo leyendo el apartado 1. | `docs/` | Baja | GOV-01 |
+| 9 | La referencia "RFC 10017" para el diseño BFF debe comprobarse; el documento de referencia habitual es *OAuth 2.0 for Browser-Based Applications* (IETF OAuth WG). | Apartado 11 | Baja | BFF-01 |
+
+### 12.2. Cambios en la secuencia
+
+1. **Antes de MFA-01**: BAS-05 y SEC-01. Ambos son pequeños, y el resto del plan (passkeys, BFF, SDK) se apoya en que CI detecte regresiones. G1 incorpora BAS-05, BAS-07 y SEC-01 porque sin ellos "sesiones coherentes" no se puede afirmar en la forja real.
+2. **En paralelo**: BAS-07 y GOV-01, que son configuración y no tocan el modelo.
+3. **BAS-06** cierra BAS-03: el gate coordinado se ejecuta en los runners Linux con los mismos pasos que en local.
+4. **REL-01** antes de OPS-01: staging despliega versiones, no SHAs sueltos, y cada combinación validada queda en una etiqueta de auth-e2e.
+5. OPS-01 depende ahora también de SEC-01: un staging detrás de proxy con el limitador actual daría resultados de carga falsos.
+
+### 12.3. Observaciones sin tarea propia
+
+- La outbox reintenta un `RuntimeException` del handler sin registrar la causa (`OutboxDispatcher.dispatch`). Conviene registrar al menos la clase de la excepción y el tipo de evento con un identificador correlacionable, dentro de OPS-02.
+- `catch (Exception e)` en `JwtService` y `AdminKeyService` envuelve errores de configuración de claves como `IllegalStateException`/500 genérico. Cumple el punto 4 del apartado 8 solo si el mensaje identifica la clave (kid) sin exponer material; revisar en OPS-03.
+- auth-rs-lib son cinco clases (políticas por endpoint con caché de 5 minutos). F6 es, en la práctica, una reescritura, y SDK-01 debería decidir si la biblioteca se apoya en `spring-boot-starter-oauth2-resource-server` en lugar de validar por su cuenta.
+- El portal guarda el estado OIDC en `sessionStorage`. Es aceptable hasta BFF-03, pero refuerza que F5 no debe posponerse tras F6.
+

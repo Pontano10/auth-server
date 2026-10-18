@@ -6,7 +6,8 @@
   "scope": [
     "auth-server",
     "auth-rs-lib",
-    "portal-admin"
+    "portal-admin",
+    "auth-e2e"
   ],
   "baseline": {
     "report": "docs/audit/oidc-hardening-results.json",
@@ -119,7 +120,10 @@
         "SES-02",
         "SES-03",
         "SES-04",
-        "SES-06"
+        "SES-06",
+        "BAS-05",
+        "BAS-07",
+        "SEC-01"
       ],
       "status": "open",
       "evaluated_on": "2026-10-15"
@@ -144,7 +148,9 @@
       "requires": [
         "G1",
         "G2",
-        "OPS-06"
+        "OPS-06",
+        "REL-01",
+        "GOV-01"
       ],
       "status": "open",
       "evaluated_on": "2026-10-15"
@@ -1254,6 +1260,7 @@
       "status": "planned",
       "depends_on": [
         "BAS-03",
+        "SEC-01",
         "SES-03"
       ],
       "components": [
@@ -1288,7 +1295,8 @@
       ],
       "deliverables": [
         "Readiness/liveness y métricas de login, tokens, MFA, refresh reuse, outbox y dependencias.",
-        "Auditoría con permisos de escritura acotados, exportación y correlación sin credenciales."
+        "Auditoría con permisos de escritura acotados, exportación y correlación sin credenciales.",
+        "Spring Boot Actuator con liveness/readiness (BD, claves de firma, outbox) en un puerto de gestión no expuesto; el HEALTHCHECK del Dockerfile usa readiness en lugar de Discovery. [Revisión 2026-10-18]"
       ],
       "acceptance": [
         "Las alertas se disparan mediante fallos simulados y no exponen payloads sensibles.",
@@ -1707,6 +1715,168 @@
         "Dar de baja en una aplicación u organización no elimina una identidad global compartida ni otras membresías.",
         "Si el producto necesita tenants, se define ese modelo antes de SCIM; una aplicación no se considera automáticamente un tenant."
       ]
+    },
+    {
+      "id": "BAS-05",
+      "phase": "F0",
+      "title": "Ejecutar tests y gates de auth-server en cada pull request",
+      "priority": "P0",
+      "effort": "S",
+      "status": "planned",
+      "depends_on": [
+        "BAS-01"
+      ],
+      "components": [
+        "auth-server/.github/workflows",
+        "auth-server/pom.xml"
+      ],
+      "deliverables": [
+        "Workflow verify.yml en Linux que ejecuta ./mvnw verify (tests, JaCoCo 90% líneas/ramas, SpotBugs) y MariaDB en contenedor.",
+        "Check obligatorio en la protección de main."
+      ],
+      "acceptance": [
+        "Un PR que rompe un test o baja la cobertura no se puede fusionar.",
+        "image.yml deja de ser el único workflow y no sustituye a la verificación."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
+    },
+    {
+      "id": "BAS-06",
+      "phase": "F0",
+      "title": "Hacer los runners de verificación independientes de Windows",
+      "priority": "P1",
+      "effort": "M",
+      "status": "planned",
+      "depends_on": [
+        "BAS-05"
+      ],
+      "components": [
+        "auth-server/scripts",
+        "portal-admin/scripts"
+      ],
+      "deliverables": [
+        "Los pasos de verify_*.ps1 invocables desde Linux (bash o Maven/npm) y reutilizados por CI.",
+        "Rutas del plan y documentación relativas al repositorio, no a C:/Dev."
+      ],
+      "acceptance": [
+        "La secuencia de aceptación del apartado 8 se ejecuta igual en local y en los runners self-hosted Linux."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
+    },
+    {
+      "id": "BAS-07",
+      "phase": "F0",
+      "title": "Incluir auth-e2e en el plan y mantener viva su matriz",
+      "priority": "P0",
+      "effort": "S",
+      "status": "planned",
+      "depends_on": [
+        "BAS-05"
+      ],
+      "components": [
+        "auth-e2e/versions.yml",
+        "auth-e2e/.github/workflows/bump.yml",
+        "auth-server/.github/workflows/image.yml"
+      ],
+      "deliverables": [
+        "auth-e2e figura en alcance y evidencias.",
+        "Cada imagen de main (o release) de auth-server y portal-admin actualiza versions.yml mediante PR."
+      ],
+      "acceptance": [
+        "versions.yml no queda por detrás de main más que el PR de bump pendiente.",
+        "Un cambio de auth-server no se considera aceptado sin una ejecución verde de auth-e2e con su imagen."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
+    },
+    {
+      "id": "SEC-01",
+      "phase": "F1",
+      "title": "Corregir el limitador de autenticación",
+      "priority": "P0",
+      "effort": "S",
+      "status": "planned",
+      "depends_on": [
+        "BAS-04"
+      ],
+      "components": [
+        "auth-server/src/main/java/es/construk/authserver/web/AuthenticationRateLimitFilter.java",
+        "auth-server/src/main/java/es/construk/authserver/web/AuthHandlers.java",
+        "auth-server/src/main/resources/application.yml"
+      ],
+      "deliverables": [
+        "Al llenarse la tabla no se bloquea a todos los clientes: expulsión de las claves más antiguas o límite por origen.",
+        "IP de cliente resuelta solo a través de proxies de confianza configurados (RemoteIpValve/internal-proxies), nunca de cabeceras arbitrarias.",
+        "Límite adicional por cuenta en login y recuperación."
+      ],
+      "acceptance": [
+        "Una prueba con 10.000 IPs distintas no provoca 429 a un cliente nuevo legítimo en /token ni /introspect.",
+        "Tras el proxy de staging, dos clientes distintos tienen contadores distintos y una cabecera X-Forwarded-For falsificada directa no cambia la clave."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
+    },
+    {
+      "id": "REL-01",
+      "phase": "F7",
+      "title": "Versionar y publicar releases de auth-server",
+      "priority": "P1",
+      "effort": "S",
+      "status": "planned",
+      "depends_on": [
+        "BAS-05"
+      ],
+      "components": [
+        "auth-server/pom.xml",
+        "auth-server/.github/workflows"
+      ],
+      "deliverables": [
+        "Versión semántica real en el pom (hoy 0.0.0), CHANGELOG y release vX.Y.Z que dispara bump en auth-e2e."
+      ],
+      "acceptance": [
+        "Cada imagen desplegable se identifica por versión y revisión, y su combinación validada queda en una etiqueta de auth-e2e."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
+    },
+    {
+      "id": "GOV-01",
+      "phase": "F0",
+      "title": "Configurar la forja y consolidar la documentación viva",
+      "priority": "P1",
+      "effort": "S",
+      "status": "planned",
+      "depends_on": [
+        "BAS-01"
+      ],
+      "components": [
+        "GitHub settings",
+        "auth-server/docs"
+      ],
+      "deliverables": [
+        "Protección de main con checks obligatorios, borrado automático de ramas fusionadas, permiso de Actions para PRs donde lo usa el bump, SECURITY.md y CODEOWNERS.",
+        "Un único documento de estado vivo; los avances fechados pasan a docs/history/."
+      ],
+      "acceptance": [
+        "No quedan ramas huérfanas ni checks opcionales que deberían ser obligatorios.",
+        "Un lector nuevo encuentra el estado actual en un solo documento."
+      ],
+      "added": {
+        "date": "2026-10-18",
+        "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      }
     }
   ],
   "execution": {
