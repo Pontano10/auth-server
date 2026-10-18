@@ -716,4 +716,62 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
                               method))))
           .andExpect(status().isBadRequest());
   }
+
+  @Autowired es.construk.authserver.jpa.repository.AuthorizationGrantRepository grants;
+  @Autowired es.construk.authserver.jpa.repository.AuditLogRepository auditLogs;
+
+  org.springframework.test.web.servlet.ResultActions privileged(Login a) throws Exception {
+    return mvc.perform(
+        a.auth(delete("/admin/superadmin/apps/STEPUP-" + UUID.randomUUID() + "/security-policy")));
+  }
+
+  @Test
+  void privilegedOperationsAcceptFreshEvidenceAtTheActorsAssuranceLevel() throws Exception {
+    var mfa = login();
+    var pwd = login(false, AccessTokenFormat.JWT);
+    for (var a : List.of(mfa, pwd)) {
+      int status = privileged(a).andReturn().getResponse().getStatus();
+      assertNotEquals(403, status);
+    }
+    var details =
+        auditLogs.findAll().stream()
+            .filter(l -> "STEP_UP".equals(l.getAction()))
+            .filter(l -> List.of(mfa.id(), pwd.id()).contains(l.getActor()))
+            .map(es.construk.authserver.jpa.entity.AuditLog::getDetails)
+            .toList();
+    assertTrue(details.contains("level=mfa;policy=step-up-v1"));
+    assertTrue(details.contains("level=pwd;policy=step-up-v1"));
+  }
+
+  @Test
+  void staleAuthenticationDoesNotSatisfyStepUp() throws Exception {
+    var a = login();
+    for (var g : grants.findAll())
+      if (g.getUser() != null && a.id().equals(g.getUser().getUserId())) {
+        g.setAuthenticatedAt(java.time.Instant.now().minusSeconds(301));
+        grants.save(g);
+      }
+    privileged(a).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void enrollingAFactorRaisesTheRequiredAssuranceForExistingTokens() throws Exception {
+    var a = login(false, AccessTokenFormat.OPAQUE);
+    var u = users.findById(a.id()).orElseThrow();
+    u.setMfaMethod("COORDINATE_CARD");
+    users.save(u);
+    privileged(a).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void keyRotationRequiresStepUp() throws Exception {
+    var a = login();
+    for (var g : grants.findAll())
+      if (g.getUser() != null && a.id().equals(g.getUser().getUserId())) {
+        g.setAuthenticatedAt(java.time.Instant.now().minusSeconds(600));
+        grants.save(g);
+      }
+    mvc.perform(a.auth(post("/admin/superadmin/keys/encrypt-existing")))
+        .andExpect(status().isForbidden());
+  }
 }

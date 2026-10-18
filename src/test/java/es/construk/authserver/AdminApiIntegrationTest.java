@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
     properties = {
-      "spring.datasource.url=${audit.jdbc.url:jdbc:h2:mem:auth-audit;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE}",
+      "spring.datasource.url=${audit.jdbc.url:jdbc:h2:mem:auth-audit;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=10000}",
       "spring.datasource.driver-class-name=${audit.jdbc.driver:org.h2.Driver}",
       "spring.datasource.username=${audit.jdbc.username:sa}",
       "spring.datasource.password=${audit.jdbc.password:}",
@@ -38,6 +38,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class AdminApiIntegrationTest {
   @MockitoBean EmailClient mail;
+  @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;

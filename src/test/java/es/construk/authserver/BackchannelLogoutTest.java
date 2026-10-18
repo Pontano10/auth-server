@@ -37,6 +37,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
   @Autowired PlatformTransactionManager transactions;
   @Autowired JwtService jwt;
   @MockitoBean BackchannelHttpClient http;
+  @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
 
   @BeforeEach
   void isolateOutbox() throws Exception {
