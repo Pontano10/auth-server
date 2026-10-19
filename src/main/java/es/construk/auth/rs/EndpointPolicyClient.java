@@ -72,11 +72,8 @@ public class EndpointPolicyClient implements EndpointPolicySource {
   @Override
   public synchronized List<SecurityRuleDto> currentRules() {
     var cached = snapshot;
-    var ttl = props.getPolicyCacheTtl();
-    if (ttl != null
-        && !ttl.isNegative()
-        && !ttl.isZero()
-        && cached.at().plus(ttl).isAfter(Instant.now())) {
+    var ttl = props.effectivePolicyCacheTtl();
+    if (!ttl.isZero() && cached.at().plus(ttl).isAfter(Instant.now())) {
       return cached.rules().isEmpty() ? DENY_ALL_RULES : cached.rules();
     }
     var refreshed = fetchRules();
@@ -85,6 +82,11 @@ public class EndpointPolicyClient implements EndpointPolicySource {
     // An expired grant cannot be extended: fallbackRules already rejects expired snapshots.
     if (snapshot == cached) snapshot = new Snapshot(List.copyOf(refreshed), Instant.now());
     return refreshed;
+  }
+
+  /** When the current policy snapshot was taken ({@link Instant#EPOCH} before the first fetch). */
+  public Instant snapshotTakenAt() {
+    return snapshot.at();
   }
 
   private List<SecurityRuleDto> fallbackRules(String url, String reason, Exception ex) {
@@ -121,12 +123,8 @@ public class EndpointPolicyClient implements EndpointPolicySource {
     if (cachedRules.isEmpty()) {
       return List.of();
     }
-    if (props.getPolicyCacheTtl() == null
-        || props.getPolicyCacheTtl().isZero()
-        || props.getPolicyCacheTtl().isNegative()) {
-      return List.of();
-    }
-    if (!cached.at().plus(props.getPolicyCacheTtl()).isAfter(Instant.now())) {
+    var ttl = props.effectivePolicyCacheTtl();
+    if (ttl.isZero() || !cached.at().plus(ttl).isAfter(Instant.now())) {
       return List.of();
     }
     return cachedRules;

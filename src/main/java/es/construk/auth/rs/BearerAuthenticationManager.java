@@ -5,7 +5,6 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.server.resource.BearerTokenError;
@@ -19,16 +18,17 @@ import org.springframework.security.oauth2.server.resource.authentication.Bearer
  * http.oauth2ResourceServer(o -> o.authenticationManagerResolver(req -> bearerManager));
  * }</pre>
  *
- * The resulting authentication has the {@link VerifiedBearer} as principal. Its authorities are
- * the string values of the token's {@code authorities} claim, as issued by Auth Server; endpoint
- * policies then decide per route.
+ * The resulting authentication has the {@link VerifiedBearer} as principal and the authorities
+ * from {@link AuthorityResolver}; endpoint policies then decide per route.
  */
 public class BearerAuthenticationManager implements AuthenticationManager {
 
   private final BearerTokenValidator validator;
+  private final BearerSettings settings;
 
-  public BearerAuthenticationManager(BearerTokenValidator validator) {
+  public BearerAuthenticationManager(BearerTokenValidator validator, BearerSettings settings) {
     this.validator = validator;
+    this.settings = settings;
   }
 
   @Override
@@ -41,12 +41,7 @@ public class BearerAuthenticationManager implements AuthenticationManager {
       BearerTokenError error = BearerTokenErrors.invalidToken("Invalid bearer token");
       throw new OAuth2AuthenticationException((OAuth2Error) error, error.getDescription(), ex);
     }
-    List<GrantedAuthority> authorities =
-        BearerClaims.strings(verified.claims().get("authorities")).stream()
-            .filter(a -> !a.isBlank())
-            .distinct()
-            .<GrantedAuthority>map(SimpleGrantedAuthority::new)
-            .toList();
+    List<GrantedAuthority> authorities = AuthorityResolver.resolve(verified, settings);
     return new VerifiedBearerAuthentication(verified, bearer.getToken(), authorities);
   }
 

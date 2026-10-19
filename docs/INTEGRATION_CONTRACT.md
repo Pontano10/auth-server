@@ -40,6 +40,9 @@ auth:
       jwks-uri:                    # opcional; por defecto jwks_uri del discovery
       introspection-uri:           # opcional; por defecto {issuer}/introspect
       clock-skew: 60s              # 0..5m
+      application: ORDERS          # opcional; solo se aceptan roles ROLE_ORDERS_*
+      introspection-cache-ttl: 0s  # 0..5m; 0 = preguntar en cada petición
+      introspection-cache-max-entries: 10000
 ```
 
 `AuthProperties.resolveBearer()` produce un `BearerSettings` inmutable y el bean `authBearerSettings` hace fallar el arranque si:
@@ -77,10 +80,30 @@ SecurityFilterChain api(HttpSecurity http, EndpointPolicyClient policies,
 }
 ```
 
-El principal es el `VerifiedBearer`; las authorities son los valores del claim `authorities` emitido por Auth Server. Un token rechazado responde 401 `invalid_token`.
+El principal es el `VerifiedBearer`; las authorities salen de `AuthorityResolver` (ver abajo). Un token rechazado responde 401 `invalid_token`.
 
 - `INTROSPECTION` llama a `/introspect` con el cliente confidencial (sin redirecciones, timeouts finitos) y exige `active=true`. Si el OP falla o no responde, el token se rechaza.
 - `JWT` usa `NimbusJwtDecoder` de Spring Security (`spring-security-oauth2-jose`): firma con los algoritmos configurados, `typ=at+jwt` y JWKS del origen del issuer (configurado o tomado del discovery, cuyo `issuer` debe coincidir).
 - Ambos modos aplican después las mismas comprobaciones: `iss` exacto, audiencia en `aud`, `exp` obligatorio, `nbf`/`iat` no futuros (con `clock-skew`) y `client_id` presente.
+
+## Authorities (SDK-03)
+
+`AuthorityResolver` no amplía permisos:
+
+- Cada scope concedido se convierte en `SCOPE_<scope>`.
+- Los roles se leen de `roles` (introspección) o de `urn:construk:auth:authorization:v1.roles` (JWT). Auth Server ya los limita a la aplicación de la audiencia del token.
+- Solo se conserva un rol bien formado (`ROLE_<APP>_<rol>`). Con `application`, únicamente `ROLE_<application>_*`. Sin ella, nunca `ROLE_GLOBAL_*`; una API de la aplicación GLOBAL debe declararlo con `application: GLOBAL`.
+- El claim libre `authorities` se ignora.
+
+## Cachés y retrasos máximos (SDK-03)
+
+| Qué | Configuración | Retraso máximo de revocación o cambio | Ante un fallo |
+| --- | --- | --- | --- |
+| Estado del token, `INTROSPECTION` | `introspection-cache-ttl` (0 por defecto, máx. 5 min); nunca más allá de `exp`; acotada por `introspection-cache-max-entries` | el TTL configurado | no se cachea; el token se rechaza |
+| Estado del token, `JWT` | ninguna | la vida del token (Auth Server: 5 min por defecto, máx. 60) | firma o claims inválidos: rechazo |
+| Claves JWKS | caché de Nimbus | rotación: la nueva clave se descarga al ver un `kid` desconocido | sin claves no se valida nada |
+| Políticas de ruta | `policy-cache-ttl` (5 min por defecto, máx. 1 h; arranque fallido por encima) | el TTL | denegación cacheada; un grant no sobrevive a su TTL |
+
+Las cachés son independientes y observables: `IntrospectionBearerTokenValidator.cacheSize()` y `EndpointPolicyClient.snapshotTakenAt()`. La caché de introspección guarda resúmenes SHA-256, nunca el token.
 
 Decisión: la biblioteca se apoya en el soporte de resource server de Spring Security y en Nimbus para la criptografía; las reglas propias se limitan a los claims, compartidos por ambos modos.

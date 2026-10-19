@@ -68,6 +68,7 @@ public class AuthRsConfiguration {
   @Bean
   public EndpointPolicyClient endpointPolicyClient(
       RestTemplate authRestTemplate, AuthProperties props) {
+    props.effectivePolicyCacheTtl(); // fail startup on a TTL above the documented maximum
     return new EndpointPolicyClient(authRestTemplate, props);
   }
 
@@ -93,8 +94,8 @@ public class AuthRsConfiguration {
   @Bean
   @Conditional(BearerEnabled.class)
   public BearerAuthenticationManager authBearerAuthenticationManager(
-      BearerTokenValidator authBearerTokenValidator) {
-    return new BearerAuthenticationManager(authBearerTokenValidator);
+      BearerTokenValidator authBearerTokenValidator, BearerSettings authBearerSettings) {
+    return new BearerAuthenticationManager(authBearerTokenValidator, authBearerSettings);
   }
 
   static final class BearerEnabled implements Condition {
