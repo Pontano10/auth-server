@@ -26,6 +26,11 @@ const PASSWORD_HASH =
 const DEMO_API_SECRET = 'demo-api-e2e-secret';
 const DEMO_API_SECRET_HASH =
   '$argon2id$v=19$m=65536,t=3,p=1$+dn7I88G4REek4tjtGwjtg$vKcF1dhq5oSJZuLvzNt74X4fvTaqPmUraCm+kRNAXE8';
+// Confidential client of the portal BFF inside auth-server (ADR 0018); images without the BFF
+// ignore it.
+const BFF_SECRET = 'portal-admin-bff-e2e-secret-0123456789';
+const BFF_SECRET_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=1$SpVFSKTZuczIEAAjjI4FeQ$ZuNCskbpXu0OMg3om+4JhEPN3nCAzLW+gfXOJng8jUI';
 
 const kek = randomBytes(32);
 const pepper = randomBytes(32).toString('base64');
@@ -97,12 +102,12 @@ sql.push(
   insert('oidc_user_role', { user_id: users.reader.id, role_id: 3 }),
 );
 
-function client({ id, app, confidential = false, secretHash = null, redirects = [], logouts = [], scopes = [], grants = [], audiences = [] }) {
+function client({ id, app, confidential = false, requirePkce = !confidential, secretHash = null, redirects = [], logouts = [], scopes = [], grants = [], audiences = [] }) {
   sql.push(
     insert('oidc_client', {
       client_id: id,
       client_secret_hash: secretHash,
-      require_pkce: !confidential,
+      require_pkce: requirePkce,
       confidential,
       access_token_ttl: 300,
       id_token_ttl: 120,
@@ -120,6 +125,18 @@ client({
   id: 'portal-admin-spa',
   app: 1,
   redirects: [`${ISSUER}/portal-admin/auth/callback`],
+  logouts: [`${ISSUER}/portal-admin/login`],
+  scopes: ['openid', 'profile', 'email', 'offline_access'],
+  grants: ['authorization_code', 'refresh_token'],
+  audiences: [1],
+});
+client({
+  id: 'portal-admin-bff',
+  app: 1,
+  confidential: true,
+  requirePkce: true,
+  secretHash: BFF_SECRET_HASH,
+  redirects: [`${ISSUER}/bff/portal-admin/callback`],
   logouts: [`${ISSUER}/portal-admin/login`],
   scopes: ['openid', 'profile', 'email', 'offline_access'],
   grants: ['authorization_code', 'refresh_token'],
@@ -162,6 +179,8 @@ writeFileSync(
     `AUTH_AUDIT_PEPPER=${pepper}`,
     `AUTH_KEY_ENCRYPTION_KEY=${kek.toString('base64')}`,
     `AUTH_CLIENT_SECRET=${DEMO_API_SECRET}`,
+    `BFF_PORTAL_ADMIN_CLIENT_SECRET=${BFF_SECRET}`,
+    `BFF_PORTAL_ADMIN_ORIGIN=${ORIGIN}`,
     '',
   ].join('\n'),
   { mode: 0o600 },
