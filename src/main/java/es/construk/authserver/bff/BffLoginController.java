@@ -1,0 +1,209 @@
+package es.construk.authserver.bff;
+
+import com.nimbusds.jwt.JWTClaimsSet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** `/login` and `/callback` of the portal-admin BFF: Code + PKCE as a confidential RP. */
+@Slf4j
+@RestController
+@RequestMapping(BffPortalAdminProperties.PATH)
+public class BffLoginController {
+  static final String SCOPE = "openid profile email offline_access";
+
+  private final BffPortalAdminProperties properties;
+  private final BffOidcClient oidc;
+  private final BffLoginTransactions transactions;
+  private final BffSessionStore sessions;
+
+  public BffLoginController(
+      BffPortalAdminProperties properties,
+      BffOidcClient oidc,
+      BffLoginTransactions transactions,
+      BffSessionStore sessions) {
+    this.properties = properties;
+    this.oidc = oidc;
+    this.transactions = transactions;
+    this.sessions = sessions;
+  }
+
+  @GetMapping("/login")
+  public ResponseEntity<Void> login(
+      @RequestParam(required = false) String returnTo,
+      @RequestParam(required = false) String prompt,
+      @RequestParam(name = "max_age", required = false) String maxAge,
+      HttpServletResponse response) {
+    if (!properties.isEnabled()) return ResponseEntity.notFound().build();
+    String target = returnTo == null ? portalHome() : returnTo;
+    if (!safeReturnTo(target)
+        || (prompt != null && !"login".equals(prompt))
+        || (maxAge != null && !"0".equals(maxAge))) {
+      return ResponseEntity.badRequest().build();
+    }
+    BffOidcClient.Discovery discovery;
+    try {
+      discovery = oidc.discovery();
+    } catch (BffOidcClient.OidcException ex) {
+      log.warn("BFF login unavailable: {}", ex.getMessage());
+      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+    }
+    String state = InMemoryBffSessionStore.newId();
+    String nonce = InMemoryBffSessionStore.newId();
+    String verifier = InMemoryBffSessionStore.newId();
+    boolean stepUp = prompt != null || maxAge != null;
+    String txId =
+        transactions.start(
+            new BffLoginTransactions.Transaction(
+                state, nonce, verifier, target, stepUp, transactions.now()));
+    BffCookies.writeTransaction(response, txId);
+    StringBuilder authorize =
+        new StringBuilder(discovery.authorization().toString())
+            .append(discovery.authorization().getRawQuery() == null ? '?' : '&')
+            .append("response_type=code&client_id=")
+            .append(BffOidcClient.enc(properties.getClientId()))
+            .append("&redirect_uri=")
+            .append(BffOidcClient.enc(properties.redirectUri()))
+            .append("&scope=")
+            .append(BffOidcClient.enc(SCOPE))
+            .append("&state=")
+            .append(state)
+            .append("&nonce=")
+            .append(nonce)
+            .append("&code_challenge=")
+            .append(challenge(verifier))
+            .append("&code_challenge_method=S256");
+    if (prompt != null) authorize.append("&prompt=login");
+    if (maxAge != null) authorize.append("&max_age=0");
+    return redirect(authorize.toString());
+  }
+
+  @GetMapping("/callback")
+  public ResponseEntity<Void> callback(
+      @RequestParam(required = false) String code,
+      @RequestParam(required = false) String state,
+      @RequestParam(required = false) String iss,
+      @RequestParam(required = false) String error,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    if (!properties.isEnabled()) return ResponseEntity.notFound().build();
+    BffCookies.clearTransaction(response);
+    var transaction =
+        BffCookies.read(request, BffCookies.TRANSACTION).flatMap(transactions::consume);
+    if (transaction.isEmpty()) return failed("no live login transaction");
+    var tx = transaction.get();
+    if (error != null) return failed("OP returned an error");
+    if (state == null || !MessageDigest.isEqual(bytes(state), bytes(tx.state())))
+      return failed("state mismatch");
+    if (iss != null && !properties.getIssuer().equals(iss)) return failed("iss mismatch");
+    if (code == null || code.isBlank()) return failed("missing code");
+    try {
+      BffOidcClient.TokenSet tokens = oidc.exchangeCode(code, tx.codeVerifier());
+      if (tokens.idToken() == null) return failed("token response without ID token");
+      JWTClaimsSet claims = oidc.validateIdToken(tokens.idToken(), tx.nonce());
+      Instant authTime =
+          claims.getDateClaim("auth_time") == null
+              ? null
+              : claims.getDateClaim("auth_time").toInstant();
+      if (tx.stepUp()
+          && (authTime == null
+              || authTime.getEpochSecond() < tx.startedAt().getEpochSecond()))
+        return failed("step-up without fresh authentication");
+      // A previous session, injected or not, is never promoted: it ends and a new id is issued.
+      BffCookies.read(request, BffCookies.SESSION).ifPresent(sessions::delete);
+      Instant now = transactions.now();
+      String rawId =
+          sessions.create(
+              new BffSession(
+                  claims.getSubject(),
+                  claims.getStringClaim("sid"),
+                  claims.getStringClaim("preferred_username"),
+                  claims.getStringClaim("name"),
+                  stringList(claims.getClaim("amr")),
+                  authTime,
+                  new BffSession.Tokens(
+                      tokens.accessToken(),
+                      now.plusSeconds(tokens.expiresIn()),
+                      tokens.refreshToken(),
+                      tokens.idToken()),
+                  InMemoryBffSessionStore.newId(),
+                  now,
+                  now,
+                  now.plusSeconds(properties.getAbsoluteTimeoutSeconds())));
+      BffCookies.writeSession(response, rawId);
+      return redirect(properties.getOrigin() + tx.returnTo());
+    } catch (BffOidcClient.OidcException | java.text.ParseException ex) {
+      return failed(ex.getMessage());
+    }
+  }
+
+  /** Relative path under the portal, without traversal, scheme, authority or odd characters. */
+  boolean safeReturnTo(String value) {
+    if (value == null || value.length() > 512) return false;
+    if (!value.matches("[A-Za-z0-9/._~!$&'()*+,;=:@%?-]*")) return false;
+    // No traversal and no encoded '/', '.', '\\' (%2x, %5x) that a later decoder could reinterpret.
+    if (value.contains("//") || value.contains("..") || value.contains("%2") || value.contains("%5"))
+      return false;
+    URI uri;
+    try {
+      uri = URI.create(value);
+    } catch (IllegalArgumentException ex) {
+      return false;
+    }
+    if (uri.getScheme() != null || uri.getRawAuthority() != null) return false;
+    String home = portalHome();
+    String path = uri.getRawPath();
+    return path != null
+        && (path.equals(home.substring(0, home.length() - 1)) || path.startsWith(home));
+  }
+
+  private String portalHome() {
+    return URI.create(properties.getIssuer()).getRawPath() + "/portal-admin/";
+  }
+
+  private ResponseEntity<Void> failed(String reason) {
+    log.warn("BFF login rejected: {}", reason);
+    return redirect(properties.postLogoutRedirectUri() + "?error=login_failed");
+  }
+
+  private static ResponseEntity<Void> redirect(String location) {
+    return ResponseEntity.status(HttpStatus.FOUND)
+        .header(HttpHeaders.LOCATION, location)
+        .cacheControl(CacheControl.noStore())
+        .build();
+  }
+
+  static String challenge(String verifier) {
+    try {
+      byte[] digest =
+          MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
+      return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    } catch (NoSuchAlgorithmException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
+
+  private static byte[] bytes(String value) {
+    return value.getBytes(StandardCharsets.UTF_8);
+  }
+
+  private static List<String> stringList(Object value) {
+    if (!(value instanceof List<?> list)) return List.of();
+    return list.stream().filter(String.class::isInstance).map(String.class::cast).toList();
+  }
+}

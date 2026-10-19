@@ -1,0 +1,171 @@
+package es.construk.authserver.bff;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.io.IOException;
+import java.net.URI;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class BffOidcClientTest {
+  static final String ISSUER = "https://id.test/auth-server";
+  static final URI DISCOVERY = URI.create(ISSUER + "/.well-known/openid-configuration");
+
+  private final BffHttp http = mock(BffHttp.class);
+  private final BffOidcClient client = new BffOidcClient(properties(), http);
+
+  private static BffPortalAdminProperties properties() {
+    var p = new BffPortalAdminProperties();
+    p.setIssuer(ISSUER);
+    p.setClientSecret("s:e%cret".repeat(5));
+    p.setOrigin("https://id.test");
+    return p;
+  }
+
+  private void discovery(String json) throws IOException {
+    when(http.get(DISCOVERY)).thenReturn(new BffHttp.Response(200, json, Map.of()));
+  }
+
+  private static String doc(String issuer, String token) {
+    return """
+        {"issuer":"%s","authorization_endpoint":"%s/authorize","token_endpoint":"%s",
+         "jwks_uri":"%s/jwks"}"""
+        .formatted(issuer, ISSUER, token, ISSUER);
+  }
+
+  @Test
+  void discoveryMustComeFromTheIssuerAndIsCached() throws Exception {
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    var d = client.discovery();
+    assertEquals(URI.create(ISSUER + "/token"), d.token());
+    assertNull(d.revocation());
+    client.discovery();
+    verify(http, times(1)).get(DISCOVERY);
+  }
+
+  @Test
+  void foreignOrBrokenDiscoveryFailsClosed() throws Exception {
+    for (String json :
+        new String[] {
+          doc("https://evil.test", ISSUER + "/token"),
+          doc(ISSUER, "https://evil.test/token"),
+          doc(ISSUER, "http://id.test/auth-server/token"),
+          "{\"issuer\":\"" + ISSUER + "\"}",
+          "not json"
+        }) {
+      var fresh = new BffOidcClient(properties(), http);
+      discovery(json);
+      assertThrows(BffOidcClient.OidcException.class, fresh::discovery, json);
+    }
+    when(http.get(DISCOVERY)).thenReturn(new BffHttp.Response(500, "", Map.of()));
+    assertThrows(BffOidcClient.OidcException.class, new BffOidcClient(properties(), http)::discovery);
+    when(http.get(DISCOVERY)).thenThrow(new IOException("down"));
+    assertThrows(BffOidcClient.OidcException.class, new BffOidcClient(properties(), http)::discovery);
+  }
+
+  @Test
+  void tokenResponsesAreCheckedAndCredentialsFormEncoded() throws Exception {
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    URI token = URI.create(ISSUER + "/token");
+    assertTrue(client.basic().startsWith("Basic "));
+    String decoded =
+        new String(java.util.Base64.getDecoder().decode(client.basic().substring(6)));
+    assertTrue(decoded.startsWith("portal-admin-bff:s%3Ae%25cret"), decoded);
+    for (String body :
+        new String[] {
+          "{\"token_type\":\"mac\",\"access_token\":\"a\",\"expires_in\":1}",
+          "{\"token_type\":\"Bearer\",\"expires_in\":1}",
+          "{\"token_type\":\"Bearer\",\"access_token\":\"a\"}"
+        }) {
+      when(http.postForm(eq(token), anyString(), anyString()))
+          .thenReturn(new BffHttp.Response(200, body, Map.of()));
+      assertThrows(BffOidcClient.OidcException.class, () -> client.refresh("r"), body);
+    }
+    when(http.postForm(eq(token), anyString(), anyString()))
+        .thenReturn(new BffHttp.Response(400, "{\"error\":\"invalid_grant\"}", Map.of()));
+    assertThrows(BffOidcClient.OidcException.class, () -> client.refresh("r"));
+    when(http.postForm(eq(token), anyString(), anyString()))
+        .thenReturn(
+            new BffHttp.Response(
+                200,
+                "{\"token_type\":\"bearer\",\"access_token\":\"a\",\"expires_in\":60,\"refresh_token\":\"r2\"}",
+                Map.of()));
+    var set = client.refresh("r");
+    assertEquals("r2", set.refreshToken());
+    assertNull(set.idToken());
+    assertEquals("TokenSet[redacted]", set.toString());
+  }
+
+  @Test
+  void unsignedOrUnknownTokensAreRejected() throws Exception {
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    when(http.get(URI.create(ISSUER + "/jwks")))
+        .thenReturn(new BffHttp.Response(200, "{\"keys\":[]}", Map.of()));
+    String unsigned =
+        new com.nimbusds.jwt.PlainJWT(new com.nimbusds.jwt.JWTClaimsSet.Builder().build())
+            .serialize();
+    assertThrows(BffOidcClient.OidcException.class, () -> client.validateIdToken(unsigned, "n"));
+    assertThrows(BffOidcClient.OidcException.class, () -> client.validateIdToken("x.y.z", "n"));
+  }
+
+  @Test
+  void idTokenClaimsAreCheckedAfterTheSignature() throws Exception {
+    var key = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("k").generate();
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    when(http.get(URI.create(ISSUER + "/jwks")))
+        .thenReturn(
+            new BffHttp.Response(
+                200, new com.nimbusds.jose.jwk.JWKSet(key.toPublicJWK()).toString(), Map.of()));
+    java.util.function.Function<java.util.function.Consumer<com.nimbusds.jwt.JWTClaimsSet.Builder>, String>
+        sign =
+            change -> {
+              var now = java.time.Instant.now();
+              var b =
+                  new com.nimbusds.jwt.JWTClaimsSet.Builder()
+                      .issuer(ISSUER)
+                      .subject("u")
+                      .audience("portal-admin-bff")
+                      .issueTime(java.util.Date.from(now))
+                      .expirationTime(java.util.Date.from(now.plusSeconds(60)))
+                      .claim("nonce", "n");
+              change.accept(b);
+              try {
+                var jwt =
+                    new com.nimbusds.jwt.SignedJWT(
+                        new com.nimbusds.jose.JWSHeader.Builder(com.nimbusds.jose.JWSAlgorithm.RS256)
+                            .keyID("k")
+                            .build(),
+                        b.build());
+                jwt.sign(new com.nimbusds.jose.crypto.RSASSASigner(key));
+                return jwt.serialize();
+              } catch (Exception ex) {
+                throw new IllegalStateException(ex);
+              }
+            };
+    assertEquals("u", client.validateIdToken(sign.apply(b -> {}), "n").getSubject());
+    assertEquals(
+        "u",
+        client
+            .validateIdToken(
+                sign.apply(b -> b.audience(java.util.List.of("portal-admin-bff", "x")).claim("azp", "portal-admin-bff")),
+                "n")
+            .getSubject());
+    java.util.List<java.util.function.Consumer<com.nimbusds.jwt.JWTClaimsSet.Builder>> bad =
+        java.util.List.of(
+            b -> b.claim("azp", "other"),
+            b -> b.audience((String) null),
+            b -> b.expirationTime(null),
+            b -> b.issueTime(null),
+            b -> b.issueTime(java.util.Date.from(java.time.Instant.now().plusSeconds(600))),
+            b -> b.subject(null),
+            b -> b.subject(" "));
+    for (var change : bad) {
+      String token = sign.apply(change);
+      assertThrows(BffOidcClient.OidcException.class, () -> client.validateIdToken(token, "n"));
+    }
+    String good = sign.apply(b -> {});
+    assertThrows(BffOidcClient.OidcException.class, () -> client.validateIdToken(good, null));
+  }
+}
