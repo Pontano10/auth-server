@@ -108,7 +108,8 @@ async function drive(page, url, item, method = "GET") {
       await delay(300);
     }
   }
-  throw new Error("Official module requires manual browser interaction");
+  // Only the path: the query carries the official test parameters and state.
+  throw new Error("Official module requires manual browser interaction at " + new URL(page.url()).pathname);
 }
 try {
   execFileSync(process.platform === "win32" ? "python" : "python3", ["scripts/prepare_oidc_conformance.py", "check", "--source-directory", source], { cwd: root, stdio: "pipe" });
