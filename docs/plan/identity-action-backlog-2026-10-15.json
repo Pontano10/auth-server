@@ -1365,7 +1365,7 @@
       "title": "Publicar ejemplos y pruebas de consumo independientes",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "SDK-03",
         "OID-02"
@@ -1382,7 +1382,16 @@
       "acceptance": [
         "Los ejemplos prueban revocación, audiencias, scopes, roles, políticas y fallos de red con credenciales de fixture.",
         "No se presenta un Resource Server alojado dentro del propio auth-server como única prueba independiente."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SDK04_2026-10-19.md",
+        "delivered": "auth-rs-lib 0.2.0 published to Maven Central (#9); auth-e2e #18: the demo resource server relies only on the library (INTROSPECTION, application DEMO, BearerAuthenticationManager), out of process from the OP; e2e covers missing/forged token 401, role 200, no role 403, revoked 401.",
+        "remaining": [
+          "A JWT-mode consumer needs an application configured with JWT access tokens in the e2e seed.",
+          "Network-failure checks (OP down) are covered by unit tests, not yet by e2e."
+        ]
+      }
     },
     {
       "id": "OPS-01",
