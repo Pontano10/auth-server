@@ -1,0 +1,32 @@
+# Database of auth-server images whose schema targets MariaDB (before the PostgreSQL move).
+services:
+  db:
+    image: mariadb:11.8@sha256:f16d7a344413e519dff518f27bdb221388f84b0d274c97c4fb5f2cb0dc1b34fa
+    command:
+      - --innodb-buffer-pool-size=32M
+      - --performance-schema=OFF
+      - --skip-name-resolve
+      - --character-set-server=utf8mb4
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+      MARIADB_DATABASE: auth
+      MARIADB_USER: auth_server
+    env_file: .work/auth-server.env
+    volumes:
+      - ./.work/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/mysql
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  auth-server:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AUTH_DB_URL: jdbc:mariadb://db:3306/auth
+      AUTH_DB_USERNAME: auth_server

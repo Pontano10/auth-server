@@ -1,40 +1,14 @@
 # End-to-end stack. scripts/stack.sh prepares .work/ (schema from the auth-server image and
 # the generated seed) and sets the image tags from versions.yml or the candidate under test.
+# The database service (db) comes from compose.mariadb.yml or compose.postgresql.yml,
+# chosen by stack.sh from the engine of that schema.
 name: auth-e2e
 
 services:
-  db:
-    image: mariadb:11.8@sha256:f16d7a344413e519dff518f27bdb221388f84b0d274c97c4fb5f2cb0dc1b34fa
-    command:
-      - --innodb-buffer-pool-size=32M
-      - --performance-schema=OFF
-      - --skip-name-resolve
-      - --character-set-server=utf8mb4
-    environment:
-      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
-      MARIADB_DATABASE: auth
-      MARIADB_USER: auth_server
-    env_file: .work/auth-server.env
-    volumes:
-      - ./.work/initdb:/docker-entrypoint-initdb.d:ro
-    tmpfs:
-      - /var/lib/mysql
-    mem_limit: 384m
-    healthcheck:
-      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
-      interval: 3s
-      timeout: 3s
-      retries: 40
-
   auth-server:
     image: ghcr.io/construk/auth-server:${AUTH_SERVER_TAG:?set AUTH_SERVER_TAG}
-    depends_on:
-      db:
-        condition: service_healthy
     env_file: .work/auth-server.env
     environment:
-      AUTH_DB_URL: jdbc:mariadb://db:3306/auth
-      AUTH_DB_USERNAME: auth_server
       OIDC_ISSUER: http://localhost:8080/auth-server
       OIDC_ALLOWED_ORIGINS: http://localhost:8080
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}

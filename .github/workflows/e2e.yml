@@ -1,6 +1,6 @@
 name: E2E
 
-# Reusable end-to-end run of the auth set: auth-server + MariaDB + portal-admin + a demo
+# Reusable end-to-end run of the auth set: auth-server + its database (MariaDB or PostgreSQL) + portal-admin + a demo
 # resource server built with auth-rs-lib, driven by Playwright.
 #
 # Callers pass the candidate they want to validate; empty inputs fall back to the validated

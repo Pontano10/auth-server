@@ -1,9 +1,12 @@
 name: Bump component
 
 # When auth-server, portal-admin or auth-rs-lib publish a release, their release workflow
-# sends a repository_dispatch (component-released, {component, version}). This runs the
-# suite with that release replacing the current one and opens a pull request that updates
-# versions.yml, with the result as its "e2e" status. workflow_dispatch does the same by hand.
+# sends a repository_dispatch (component-released, {component, version}). auth-server and
+# portal-admin also send it for every image built from main, with version sha-<commit>.
+# This runs the suite with that version replacing the current one and opens a pull request
+# that updates versions.yml, with the result as its "e2e" status. Main builds share one
+# branch per component (bump/<component>-main), so a newer build refreshes the pending pull
+# request instead of opening another. workflow_dispatch does the same by hand.
 #
 # Pull requests opened with GITHUB_TOKEN start no workflows, hence the status set here.
 
@@ -18,7 +21,7 @@ on:
         options: [auth-server, portal-admin, auth-rs-lib]
         required: true
       version:
-        description: 'Released version, X.Y.Z'
+        description: 'Released version X.Y.Z, or sha-<commit> for a main image'
         type: string
         required: true
 
@@ -48,8 +51,13 @@ jobs:
             exit 1 ;;
           esac
           version="${VERSION#v}"
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Versions must be X.Y.Z; got '$VERSION'."
+          if [[ "$version" =~ ^sha-[0-9a-f]{40}$ ]]; then
+            if [ "$COMPONENT" = auth-rs-lib ]; then
+              echo "auth-rs-lib is a Maven artifact; only releases X.Y.Z apply."
+              exit 1
+            fi
+          elif [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Versions must be X.Y.Z or sha-<40 hex>; got '$VERSION'."
             exit 1
           fi
           {
@@ -100,8 +108,10 @@ jobs:
           fi
           sed -i "s/^$COMPONENT:.*/$COMPONENT: $VERSION/" versions.yml
           test "$(scripts/versions.sh "$COMPONENT")" = "$VERSION"
-          branch="bump/$COMPONENT-$VERSION"
-          title="Bump $COMPONENT to $VERSION"
+          case "$VERSION" in
+            sha-*) branch="bump/$COMPONENT-main"; title="Bump $COMPONENT to main ${VERSION:4:7}"; origin="Imagen de main" ;;
+            *) branch="bump/$COMPONENT-$VERSION"; title="Bump $COMPONENT to $VERSION"; origin="Release publicada" ;;
+          esac
           git switch --create "$branch"
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
@@ -117,10 +127,10 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$sha" \
             -f state="$state" -f context=e2e -f target_url="$run_url" \
             -f description="auth-e2e con $COMPONENT $VERSION: $E2E_RESULT" > /dev/null
-          body="Release publicada de \`$COMPONENT\` $VERSION (antes \`$current\`). La combinación resultante $verdict: $run_url"
+          body="$origin de \`$COMPONENT\` $VERSION (antes \`$current\`). La combinación resultante $verdict: $run_url"
           existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json url --jq '.[0].url')
           if [ -n "$existing" ]; then
-            gh pr edit "$existing" --body "$body" > /dev/null
+            gh pr edit "$existing" --title "$title" --body "$body" > /dev/null
             echo "Refreshed $existing ($state)." >> "$GITHUB_STEP_SUMMARY"
           else
             url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body "$body")

@@ -1,16 +1,20 @@
 // Generates the bootstrap data of the e2e stack: fresh secrets for this run, an encrypted
 // RS256 signing key and the applications, users and clients the specs use.
 //
-//   node scripts/seed.mjs <work-dir>
+//   node scripts/seed.mjs <work-dir> [mariadb|postgresql]
 //
-// Writes <work-dir>/initdb/02-seed.sql (loaded by MariaDB after the schema) and
+// Writes <work-dir>/initdb/02-seed.sql (loaded by the database after the schema) and
 // <work-dir>/auth-server.env. Everything is test-only and recreated on every run.
 import { createCipheriv, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const work = process.argv[2];
-if (!work) throw new Error('Usage: node scripts/seed.mjs <work-dir>');
+const engine = process.argv[3] ?? 'mariadb';
+if (!work || !['mariadb', 'postgresql'].includes(engine)) {
+  throw new Error('Usage: node scripts/seed.mjs <work-dir> [mariadb|postgresql]');
+}
+const pg = engine === 'postgresql';
 
 const ORIGIN = 'http://localhost:8080';
 const ISSUER = `${ORIGIN}/auth-server`;
@@ -44,10 +48,19 @@ const privatePem = seal(
   'auth-server/signing-key/v1',
 );
 
+// Booleans as TRUE/FALSE work on both engines; only MariaDB treats backslash as an escape.
 const q = (value) =>
-  value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "''")}'`;
+  value === null
+    ? 'NULL'
+    : typeof value === 'number' || typeof value === 'boolean'
+      ? String(value).toUpperCase()
+      : `'${(pg ? String(value) : String(value).replace(/\\/g, '\\\\')).replace(/'/g, "''")}'`;
+const ident = (name) => (pg ? `"${name}"` : `\`${name}\``);
 const insert = (table, row) =>
-  `INSERT INTO \`${table}\` (${Object.keys(row).map((c) => `\`${c}\``).join(', ')}) VALUES (${Object.values(row).map(q).join(', ')});`;
+  `INSERT INTO ${ident(table)} (${Object.keys(row).map(ident).join(', ')}) VALUES (${Object.values(row).map(q).join(', ')});`;
+// Explicit ids leave PostgreSQL identity sequences behind; move them past the seeded rows.
+const resync = (table) =>
+  `SELECT setval(pg_get_serial_sequence('${table}', 'id'), (SELECT max(id) FROM ${ident(table)}));`;
 
 const users = {
   superadmin: { id: '00000000-0000-4000-8000-000000000001', username: 'superadmin-e2e' },
@@ -56,7 +69,7 @@ const users = {
 };
 
 const sql = [
-  'SET NAMES utf8mb4;',
+  pg ? '' : 'SET NAMES utf8mb4;',
   'START TRANSACTION;',
   insert('oidc_global_security_policy', { id: 1 }),
   insert('oidc_app', { id: 1, code: 'GLOBAL', name: 'Identidad global' }),
@@ -89,8 +102,8 @@ function client({ id, app, confidential = false, secretHash = null, redirects = 
     insert('oidc_client', {
       client_id: id,
       client_secret_hash: secretHash,
-      require_pkce: confidential ? 0 : 1,
-      confidential: confidential ? 1 : 0,
+      require_pkce: !confidential,
+      confidential,
       access_token_ttl: 300,
       id_token_ttl: 120,
       refresh_token_ttl: 600,
@@ -128,15 +141,15 @@ sql.push(
   insert('oidc_key', {
     kid: randomUUID(),
     alg: 'RS256',
-    active: 1,
-    published: 1,
+    active: true,
+    published: true,
     public_pem: publicPem,
     private_pem: privatePem,
     created_at: new Date().toISOString().replace('T', ' ').replace('Z', ''),
   }),
-  'COMMIT;',
-  '',
 );
+if (pg) for (const table of ['oidc_app', 'oidc_aud', 'oidc_role', 'oidc_endpoint_policy']) sql.push(resync(table));
+sql.push('COMMIT;', '');
 
 mkdirSync(join(work, 'initdb'), { recursive: true });
 writeFileSync(join(work, 'initdb', '02-seed.sql'), sql.join('\n'), { mode: 0o644 });
@@ -145,6 +158,7 @@ writeFileSync(
   [
     `AUTH_DB_PASSWORD=${dbPassword}`,
     `MARIADB_PASSWORD=${dbPassword}`,
+    `POSTGRES_PASSWORD=${dbPassword}`,
     `AUTH_AUDIT_PEPPER=${pepper}`,
     `AUTH_KEY_ENCRYPTION_KEY=${kek.toString('base64')}`,
     `AUTH_CLIENT_SECRET=${DEMO_API_SECRET}`,
