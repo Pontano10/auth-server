@@ -1302,7 +1302,7 @@
       "title": "Implementar validación bearer segura",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "SDK-01"
       ],
@@ -1317,7 +1317,15 @@
       "acceptance": [
         "No se aceptan ID tokens, refresh tokens ni tokens de otra audiencia como bearer.",
         "Una rotación JWKS válida funciona; entradas malformadas o errores de infraestructura no generan grants por defecto."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SDK02_2026-10-19.md",
+        "delivered": "auth-rs-lib #7: IntrospectionBearerTokenValidator (fail closed, no redirects) and JwtBearerTokenValidator (Nimbus, at+jwt, configured asymmetric algorithms, JWKS on issuer origin) sharing one claims check (iss, aud, exp, nbf/iat with skew, client_id); BearerAuthenticationManager for oauth2ResourceServer.",
+        "remaining": [
+          "Authority mapping and cache limits are SDK-03; independent consumers SDK-04."
+        ]
+      }
     },
     {
       "id": "SDK-03",
