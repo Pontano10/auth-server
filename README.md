@@ -1,6 +1,6 @@
 # Auth Resource Server Library
 
-Biblioteca Java 21 / Spring Security 7 para obtener y aplicar políticas de rutas desde Auth Server. Las dependencias se gestionan con Spring Boot 4.0.8 y Jackson 3.1.7.
+Biblioteca Java 21 / Spring Security 7 para obtener y aplicar políticas de rutas desde Auth Server. Las dependencias se gestionan con Spring Boot 4.1.1 y Jackson 3.1.7.
 
 ## Compilación
 
@@ -47,7 +47,7 @@ Una policy con authorities vacías deniega; no equivale a acceso público. Méto
 
 `fail-closed=false` puede producir una lista vacía desde el cliente para compatibilidad, pero el configurador deniega igualmente recursos sin una regla. No proporciona un modo de acceso abierto.
 
-La biblioteca aplica políticas de rutas; el resource server debe configurar su autenticación bearer y verificar su propia audiencia. La introspección HTTP de Auth Server solo activa access tokens, para impedir que un refresh token se use como bearer. Los cambios en aplicaciones consumidoras externas no forman parte de esta revisión local.
+La biblioteca aplica políticas de rutas. Mientras `auth.server.bearer.mode` sea `NONE` (por defecto), el resource server debe configurar su autenticación bearer y verificar su propia audiencia. Los modos `INTROSPECTION` y `JWT`, la separación entre validar el bearer, aplicar políticas y comprobar la propiedad del recurso, y la matriz de compatibilidad están en [docs/INTEGRATION_CONTRACT.md](docs/INTEGRATION_CONTRACT.md). La introspección HTTP de Auth Server solo activa access tokens, para impedir que un refresh token se use como bearer. Los cambios en aplicaciones consumidoras externas no forman parte de esta revisión local.
 
 El cliente HTTP de políticas no sigue redirecciones. Un 3xx sin una política válida produce la misma denegación segura que una respuesta vacía o fallida, sujeto al TTL de la última política válida. Esto mantiene permisos y credenciales Basic en el endpoint configurado. El programa de pruebas ampliado está en `../auth-server/docs/security/SECURITY_PROGRAM.md`.
 
