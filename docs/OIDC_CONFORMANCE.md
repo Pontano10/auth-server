@@ -12,7 +12,7 @@ OID-01 prepara los perfiles **Basic OP** y **Config OP**, conforme a las [instru
 | `scripts/prepare_oidc_conformance.py` | Validación del catálogo/fuentes y generación de certificados, clientes y configuración privada. |
 | `scripts/start_oidc_conformance_lab.ps1` | Compilación y ejecución del issuer aislado en primer plano. |
 | `scripts/verify_oidc_conformance_lab.py` | Arranque, smoke con Chromium/validador independiente y cierre de la JVM. |
-| `scripts/verify_oidc_official.ps1` | Compila y ejecuta la suite oficial fijada con ambos formatos, en servicios efímeros locales. |
+| `scripts/verify_oidc_official.sh` (`.ps1` en Windows) | Compila y ejecuta la suite oficial fijada con ambos formatos, en servicios efímeros locales. |
 | `e2e/conformance/run.mjs` | Conduce el navegador según los métodos/URLs oficiales y captura las pantallas reales requeridas. |
 | `scripts/collect_oidc_official.py` | Exige los planes completos y exporta resultados sin credenciales, conservando avisos, omisiones y revisiones. |
 
@@ -81,9 +81,9 @@ El receptor de callback es un servidor HTTPS local de prueba. **No es la suite o
 
 Con el checkout fijado del apartado 1, JDK 21, Python, Docker y el runtime Node seleccionado:
 
-```powershell
-.\scripts\verify_oidc_official.ps1 `
-  -NodeDirectory 'C:/Dev/Proyectos/Release/auth-server/.tmp/node-runtime/node-v24.21.0-win-x64'
+```bash
+scripts/verify_oidc_official.sh
+# En Windows: .\scripts\verify_oidc_official.ps1 -NodeDirectory <runtime Node 24>
 ```
 
 El runner construye el JAR de la suite con su comando upstream de construcción sin tests unitarios, verifica que sus fuentes sigan intactas y registra el hash del JAR ejecutado. No desactiva los gates de auth-server. Arranca MongoDB por digest, sin volumen persistente y con bind exclusivo a un puerto aleatorio del loopback. Suite y OP corren en JVM separadas en el host; no se cambia el issuer para resolver conectividad de contenedores.
@@ -94,7 +94,7 @@ La suite local usa su modo dev exclusivamente en loopback; no requiere login en 
 
 Los resultados, logs y capturas originales se guardan en el directorio `.tmp/oidc-official-<formato>-<id>`. Contienen material sensible y no se publican. `target/e2e/oidc-official.json` contiene solo la proyección segura, hashes, resultados y condiciones observadas. El recolector rechaza perfiles parciales, variantes distintas, casos ausentes/duplicados/fallidos, errores del lanzador y revisiones sin evidencia. Una ejecución fallida no conserva un aprobado anterior en ese destino.
 
-`verify_security.ps1 -Browser` incorpora este control como `oidc-official`. Los certificados son efímeros y propios del laboratorio: el resultado no verifica una cadena TLS pública. El runner cierra sus JVM, navegador y contenedor; no modifica almacenes de confianza del sistema.
+`verify_security.sh --browser` incorpora este control como `oidc-official`. Los certificados son efímeros y propios del laboratorio: el resultado no verifica una cadena TLS pública. El runner cierra sus JVM, navegador y contenedor; no modifica almacenes de confianza del sistema.
 
 ## 5. Ejecución manual y suite alojada
 

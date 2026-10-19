@@ -6,17 +6,15 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **21 completadas, 4 en curso, 30 pendientes** (55 tareas).
+- **23 completadas, 3 en curso, 29 pendientes** (55 tareas).
+- Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)).
 - En curso:
-  - **BAS-03**: aceptación de forja; se cierra con BAS-06.
-  - **BAS-05**: falta que el propietario marque `Verify / verify` y el check de base de datos
-    como obligatorios en `main`.
-  - **BAS-07**: fusionados auth-e2e #6, portal-admin #12 y auth-server #10; cada imagen de `main`
-    pide a auth-e2e un PR `bump/<componente>-main`. Se cierra cuando aparezca el primero
-    (requiere el secreto `AUTH_E2E_DISPATCH_TOKEN` en auth-server y portal-admin).
-  - **GOV-01**: hechos en el repositorio `SECURITY.md`, `CODEOWNERS` y el traslado de los
-    informes fechados a [docs/history/](history/). Faltan los ajustes de la forja (abajo).
-- auth-server PR #9 (migración a PostgreSQL, de otra sesión): su e2e ya funciona con auth-e2e #6.
+  - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` y
+    la suite oficial en un runner.
+  - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
+  - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
+- auth-server PR #9 (migración a PostgreSQL, de otra sesión): pendiente de resolver conflictos.
+  Al fusionarlo, `verify.sh` y `verify_security.sh` ya usan `verify_postgresql.sh` si existe.
 
 ## Pendiente del propietario (forja)
 
@@ -29,8 +27,8 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **BAS-06**: equivalentes Linux de `scripts/verify*.ps1` reutilizados por CI y rutas relativas
-   al repositorio en la documentación viva.
+1. **MFA-04**: validar passkeys, recuperación y acciones privilegiadas.
+2. **REL-01**: versionar y publicar releases de auth-server (antes de OPS-01).
 
 ## Cómo se trabaja
 

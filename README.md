@@ -20,7 +20,7 @@ El [plan de acción del 15 de octubre](docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md)
 
 El [avance OID-01](docs/history/PLAN_ACCION_AVANCE_OID01_2026-10-15.md) prepara los perfiles oficiales Basic OP y Config OP con un catálogo versionado, fuentes fijadas y laboratorio HTTPS aislado. La [guía de conformidad](docs/OIDC_CONFORMANCE.md) permite reproducir su preparación y la posterior ejecución local de la suite oficial.
 
-El [avance OID-02](docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md) valida login, renovación, UserInfo, rotación JWKS y logout con un RP servidor Authlib y una API oauth4webapi, en procesos separados del OP. Sus 62 escenarios OPAQUE/JWT se integran en `verify_security.ps1 -Browser`; no equivalen a certificación oficial.
+El [avance OID-02](docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md) valida login, renovación, UserInfo, rotación JWKS y logout con un RP servidor Authlib y una API oauth4webapi, en procesos separados del OP. Sus 62 escenarios OPAQUE/JWT se integran en `verify_security.sh --browser` (o `verify_security.ps1 -Browser`); no equivalen a certificación oficial.
 
 El [avance OID-03](docs/history/PLAN_ACCION_AVANCE_OID03_2026-10-16.md) corrige la revocación de tokens derivados de un código reutilizado y ejecuta la suite oficial local con OPAQUE y JWT: 72 módulos, sin fallos, conservando avisos, omisiones y revisiones visuales. El [análisis OIDC actualizado](docs/history/OIDC_ANALISIS_2026-10-16.md) compara coincidencias, diferencias y ampliaciones; esta evidencia no constituye certificación OpenID.
 
@@ -32,7 +32,7 @@ El [avance SES-03](docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md) añade �
 
 La revisión del 7 de octubre de 2026 está documentada en [el informe de seguridad y calidad](docs/history/SECURITY_REVIEW_2026-10-07.md). Los cambios de configuración y el procedimiento de actualización están en [la guía de operación](docs/OPERATIONS.md).
 
-El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía esa revisión a `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0, 148 escenarios, mitigaciones locales y pendientes de aceptación. El runner `scripts/verify_security.ps1` mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 todavía está pendiente de verificación.
+El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía esa revisión a `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0, 148 escenarios, mitigaciones locales y pendientes de aceptación. El runner `scripts/verify_security.sh` (o `.ps1` en Windows) mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 todavía está pendiente de verificación.
 
 ## Requisitos
 
@@ -68,34 +68,35 @@ El proyecto está en preproducción: usar el esquema final en una base vacía. N
 
 ## Verificación
 
-```powershell
+```bash
 # Suite normal:
-.\mvnw.cmd -B -ntp clean verify
+./mvnw -B -ntp clean verify
 
-# Cobertura, análisis estático, MariaDB y E2E en Chromium:
-.\scripts\verify.ps1 -MariaDb -Browser
+# Cobertura, análisis estático, base de datos y E2E en Chromium:
+scripts/verify.sh --database --browser
 
-# Solo navegador (requiere JDK 21 y Node.js >=20):
-.\scripts\verify_browser.ps1
-# Si el Node de PATH es antiguo, seleccionar una instalación existente:
-.\scripts\verify_browser.ps1 -NodeDirectory 'C:\ruta\a\node'
+# Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys añade la batería WebAuthn:
+scripts/verify_browser.sh
 
-# Suite completa, con MariaDB, navegador, dependencias, secretos y biblioteca asociada:
-.\scripts\verify.ps1 -MariaDb -Browser -Dependencies -Secrets -Library
+# Suite completa, con base de datos, navegador, dependencias, secretos y biblioteca asociada:
+scripts/verify.sh --database --browser --dependencies --secrets --library
 
-# Incluye portal, biblioteca y los navegadores del servidor y del portal real:
-.\scripts\verify_security.ps1 -MariaDb -Secrets -Frontend -Browser -NodeDirectory 'C:\ruta\a\node'
-# -PortalDirectory permite seleccionar otra ubicación de portal-admin.
+# Incluye portal, biblioteca y los navegadores del servidor y del portal real
+# (repositorios hermanos en ../portal-admin y ../auth-rs-lib, o --portal-directory):
+scripts/verify_security.sh --database --secrets --frontend --browser
 
 # Recolector actual; el log permite extraer el número de tests Angular ejecutados:
-python -m unittest discover -s scripts/tests
-python scripts/collect_security_evidence.py --portal-test-log 'ruta\al\log-del-runner.log'
-# Una verificación por etapas puede indicar --runner-checks sin sobrescribir el intento original.
+python3 -m unittest discover -s scripts/tests
+python3 scripts/collect_security_evidence.py --portal-test-log ruta/al/log-del-runner.log
 ```
 
-`verify_mariadb.ps1` crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql`, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/mariadb-reports/`. No conecta a la base de datos de la aplicación.
+En Windows, `scripts/*.ps1` ejecutan los mismos pasos (`verify.ps1 -MariaDb -Browser`,
+`verify_security.ps1 -MariaDb -Secrets -Frontend -Browser -NodeDirectory ...`). CI ejecuta los
+scripts de Linux.
 
-`verify_security.ps1 -Browser` añade Chromium del servidor y, con `-Frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
+`verify_mariadb.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql`, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/mariadb-reports/`. No conecta a la base de datos de la aplicación.
+
+`verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
 
 Los recursos administrativos `/admin/user/{userId}/sessions` y `/op-sessions` devuelven páginas `{items,total,page,size}` de accesos autorizados y navegadores OP. El acceso conserva su ID de familia al renovar y sigue visible mientras pueda usarse o renovarse. Se puede revocar la familia, cerrar un navegador con todos sus accesos asociados o cerrar todas las sesiones del usuario. El [contrato de sesiones y portal](docs/adr/0005-api-sesiones-y-portal.md) documenta campos, permisos y límites de estas APIs propias.
 

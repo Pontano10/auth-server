@@ -26,7 +26,11 @@ for (const file of staleFixtureFiles) {
   fs.rmSync(path.join(output, file), { force: true });
 }
 const java = process.env.JAVA_HOME
-  ? path.join(process.env.JAVA_HOME, "bin", "java.exe")
+  ? path.join(
+      process.env.JAVA_HOME,
+      "bin",
+      process.platform === "win32" ? "java.exe" : "java",
+    )
   : "java";
 const mockitoAgent = classpath
   .split(path.delimiter)

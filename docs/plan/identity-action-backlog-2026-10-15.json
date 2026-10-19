@@ -1823,7 +1823,7 @@
       "title": "Hacer los runners de verificación independientes de Windows",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BAS-05"
       ],
@@ -1849,7 +1849,7 @@
       "title": "Incluir auth-e2e en el plan y mantener viva su matriz",
       "priority": "P0",
       "effort": "S",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "BAS-05"
       ],
@@ -1967,11 +1967,11 @@
   ],
   "execution": {
     "date": "2026-10-19",
-    "report": "docs/history/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
+    "report": "docs/history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md",
     "summary": {
-      "completed": 21,
-      "in_progress": 4,
-      "planned": 30
+      "completed": 23,
+      "in_progress": 3,
+      "planned": 29
     },
     "next_task": "GOV-01 (ajustes de la forja por el propietario), BAS-06",
     "next_implementation_task": "BAS-06",

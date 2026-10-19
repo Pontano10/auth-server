@@ -14,7 +14,7 @@ El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) contiene
 | portal-admin | Administración, autoservicio y sesión RP mediante BFF |
 | auth-e2e | Suite e2e entre repositorios y matriz de compatibilidad `versions.yml` *(añadido 2026-10-18)* |
 
-Rutas actuales: `C:/Dev/Proyectos/Release/auth-server`, `C:/Dev/Proyectos/Release/auth-rs-lib` y `C:/Dev/Proyectos/Release/portal-admin`. El portal extraído sustituye a e3-front.
+Repositorios: `auth-server`, `auth-rs-lib`, `portal-admin` y `auth-e2e` en github.com/construk, clonados como hermanos (los scripts buscan `../auth-rs-lib` y `../portal-admin`). El portal extraído sustituye a e3-front.
 
 La referencia inicial fue el [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) y sus [evidencias](audit/oidc-hardening-results.json). Durante la preparación se compararon sus 343 fuentes inventariadas y ninguna había cambiado. Sus resultados de 243 tests Java, 95 MariaDB, 16 de biblioteca y 37 del portal se conservaron como **históricos**, sin repetir tests para redactar el plan. La ejecución posterior de BAS-01 y del primer incremento renueva esa evidencia en el informe de avance, con resultados y fuentes propios.
 
@@ -44,7 +44,7 @@ El [avance MFA-02](history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) completa pers
 
 El [avance BAS-05/SEC-01](history/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md) añade `verify.yml` (tests, cobertura 90%, SpotBugs y MariaDB en runners Linux en cada PR) y corrige el limitador: sin 429 global con la tabla llena, IP de cliente solo desde proxies de confianza y límite por cuenta. BAS-05 queda en curso hasta que el check sea obligatorio en `main`.
 
-Con las 6 tareas añadidas el 18 de octubre, quedan **21 tareas completadas, 4 en curso y 30 pendientes** de 55 (19 de octubre). Los siguientes incrementos son **BAS-06** y el cierre de **BAS-07** y **GOV-01**. El [estado vivo](PLAN_ACCION_ESTADO.md) es el punto de reanudación. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
+Con las 6 tareas añadidas el 18 de octubre, quedan **23 tareas completadas, 3 en curso y 29 pendientes** de 55 (19 de octubre). Los siguientes incrementos son **MFA-04** y **REL-01**. El [estado vivo](PLAN_ACCION_ESTADO.md) es el punto de reanudación. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
 
 Condiciones de trabajo:
 
@@ -416,24 +416,23 @@ Cada tarea de implementación se cierra cuando:
 6. Documentación y evidencias identifican revisión, runtime, alcance, pruebas ejecutadas, omisiones y limitaciones.
 7. No se ha anunciado en metadata una capacidad pendiente ni registrado secretos en artefactos.
 
-Secuencia base de aceptación, adaptada al incremento:
+Secuencia base de aceptación, adaptada al incremento. Es la misma en local (Linux o macOS) y en
+los runners self-hosted Linux; los repositorios hermanos se esperan junto a este (`../portal-admin`,
+`../auth-rs-lib`):
 
-```powershell
-# NodeDirectory identifica una instalación compatible con el package.json del portal.
+```bash
 # Se conserva el log completo como evidencia privada y se captura el exit code.
-.\scripts\verify_security.ps1 -MariaDb -Secrets -Frontend `
-  -NodeDirectory 'C:\ruta\a\node' `
-  -PortalDirectory 'C:\Dev\Proyectos\Release\portal-admin'
-
+scripts/verify_security.sh --database --secrets --frontend
 # Después de clean verify; evitar otro clean que borre los informes anteriores.
-.\scripts\verify_browser.ps1 -NodeDirectory 'C:\ruta\a\node'
-
+scripts/verify_browser.sh
+scripts/verify_browser.sh --passkeys
 # Pruebas del recolector de resultados:
-python -m unittest discover -s scripts/tests
-
+python3 -m unittest discover -s scripts/tests
 # Tras navegador y portal real, recopilar los resultados con su log real:
-python scripts/collect_security_evidence.py --portal-test-log 'ruta\al\log-del-runner.log'
+python3 scripts/collect_security_evidence.py --portal-test-log ruta/al/log-del-runner.log
 ```
+
+En Windows siguen disponibles los equivalentes `scripts/*.ps1` con los mismos pasos.
 
 Además se ejecuta `npm run e2e` en portal-admin con `PORTAL_TEST_SERVER=true`, usando su runtime declarado y restaurando después la variable de entorno. El modo simulado cubre manipulaciones del OP y el modo real integra servidor y administración; sus omisiones deliberadas se registran por separado. Los cambios del proxy/desarrollo añaden `npm run e2e:dev`.
 

@@ -169,7 +169,7 @@ de la integración actual; el de MFA-01 conserva la evidencia histórica del mot
 WebAuthn no cambia el formato firmado del ID token ni añade grants OAuth/OIDC.
 
 
-La batería de navegador dedicada se ejecuta con `scripts/verify_passkeys_browser.ps1`:
+La batería de navegador dedicada se ejecuta con `scripts/verify_browser.sh --passkeys` (`verify_passkeys_browser.ps1` en Windows):
 Chromium, HTTPS local y autenticador virtual CTAP2 con UV y credenciales sincronizables,
 para access tokens OPAQUE y JWT. Utiliza las [operaciones WebAuthn de CDP](https://chromedevtools.github.io/devtools-protocol/tot/WebAuthn/).
 No sustituye aceptación con llaves físicas, plataformas, PIN o biometría reales.
