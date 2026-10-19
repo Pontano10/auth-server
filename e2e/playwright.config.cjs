@@ -37,7 +37,9 @@ module.exports = defineConfig({
   webServer: {
     command: "node start-server.cjs",
     wait: { stdout: /BROWSER_E2E_READY https?:\/\/(127\.0\.0\.1|localhost):/ },
-    timeout: 120000,
+    // The fixture server needs ~75 s on an idle machine (Hibernate bootstrap, Argon2 hashes, key
+    // generation) and more while the other Verify jobs share the runner.
+    timeout: 240000,
     reuseExistingServer: false,
     env: { AUTH_E2E_PORT: String(port) },
     stdout: "pipe",
