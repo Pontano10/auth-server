@@ -58,7 +58,7 @@ class EvidenceCollectionTest(unittest.TestCase):
     def test_requested_oidc_interop_gate_requires_its_report(self):
         result = dict(runner_passed=True, reports_complete=True, secrets={},
                       runner_checks=[dict(check="oidc-interop", exit_code=0)])
-        for name in ("server", "mariadb", "library", "server_browser", "portal_unit", "portal_mock", "portal_server"):
+        for name in ("server", "postgresql", "library", "server_browser", "portal_unit", "portal_mock", "portal_server"):
             result[name] = dict(status="passed")
         self.assertFalse(evidence.verification_passed(result))
         result["oidc_interop"] = dict(status="not_run")
@@ -91,7 +91,7 @@ class EvidenceCollectionTest(unittest.TestCase):
             with self.subTest(check=check):
                 result = dict(runner_passed=True, reports_complete=True, secrets={},
                               runner_checks=[dict(check=check, exit_code=0)])
-                for name in ("server", "mariadb", "library", "server_browser", "portal_unit", "portal_mock", "portal_server", "portal_server_jwt", "independent_consumer", "oidc_official"):
+                for name in ("server", "postgresql", "library", "server_browser", "portal_unit", "portal_mock", "portal_server", "portal_server_jwt", "independent_consumer", "oidc_official"):
                     result[name] = dict(status="passed")
                 result[report]["status"] = "not_run"
                 self.assertFalse(evidence.verification_passed(result))
@@ -112,12 +112,12 @@ class EvidenceCollectionTest(unittest.TestCase):
 
     def test_missing_required_database_report_blocks_verification(self):
         result = dict(runner_passed=True, reports_complete=True, secrets={},
-                      runner_checks=[dict(check="mariadb", exit_code=0)])
-        for name in ("server", "mariadb", "library", "server_browser", "portal_unit", "portal_mock", "portal_server", "portal_server_jwt", "independent_consumer"):
+                      runner_checks=[dict(check="postgresql", exit_code=0)])
+        for name in ("server", "postgresql", "library", "server_browser", "portal_unit", "portal_mock", "portal_server", "portal_server_jwt", "independent_consumer"):
             result[name] = dict(status="passed")
-        result["mariadb"]["status"] = "not_run"
+        result["postgresql"]["status"] = "not_run"
         self.assertFalse(evidence.verification_passed(result))
-        result["mariadb"]["status"] = "passed"
+        result["postgresql"]["status"] = "passed"
         self.assertTrue(evidence.verification_passed(result))
 
     def test_missing_or_entirely_skipped_tests_are_not_successes(self):
@@ -151,7 +151,7 @@ class EvidenceCollectionTest(unittest.TestCase):
     def test_jwt_browser_failure_cannot_hide_behind_opaque_success(self):
         result = dict(runner_passed=True, reports_complete=True, secrets={},
                       runner_checks=[dict(check="portal-e2e-server-jwt", exit_code=0)])
-        for name in ("server", "mariadb", "library", "server_browser", "portal_unit", "portal_mock", "portal_server"):
+        for name in ("server", "postgresql", "library", "server_browser", "portal_unit", "portal_mock", "portal_server"):
             result[name] = dict(status="passed")
         self.assertFalse(evidence.verification_passed(result))
         result["portal_server_jwt"] = dict(status="failed")

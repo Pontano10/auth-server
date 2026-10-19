@@ -81,7 +81,7 @@ public final class BrowserE2eServer {
             Map.entry("server.servlet.session.cookie.secure", "false"),
             Map.entry(
                 "spring.datasource.url",
-                "jdbc:h2:mem:browser-e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"),
+                "jdbc:h2:mem:browser-e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"),
             Map.entry("spring.datasource.driver-class-name", "org.h2.Driver"),
             Map.entry("spring.datasource.username", "sa"),
             Map.entry("spring.datasource.password", "fixture-only"),

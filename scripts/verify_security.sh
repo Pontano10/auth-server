@@ -43,7 +43,7 @@ check library-dependency-tree ./mvnw -B -ntp -f "$library/pom.xml" dependency:tr
 check library-osv python3 scripts/audit_dependencies.py "$library/target/security-dependencies.txt" \
   --output target/security/osv-library.json
 if $database; then
-  for script in scripts/verify_mariadb.sh scripts/verify_postgresql.sh; do
+  for script in scripts/verify_postgresql.sh; do
     [ -x "$script" ] && check database "$script"
   done
 fi

@@ -37,7 +37,7 @@ public class SecurityPolicyService {
   }
 
   public SecurityPolicy globalDefaults() {
-    return globalRepo.findById((byte) 1).map(this::toModel).orElse(FALLBACK_DEFAULTS);
+    return globalRepo.findById((short) 1).map(this::toModel).orElse(FALLBACK_DEFAULTS);
   }
 
   private SecurityPolicy toModel(SecurityPolicyEntity e) {

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [switch]$MariaDb,
+    [switch]$PostgreSql,
     [switch]$Secrets,
     [switch]$Frontend,
     [switch]$Browser,
@@ -41,9 +41,9 @@ try {
     Invoke-SecurityCheck 'library-verify' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'verify')
     Invoke-SecurityCheck 'library-dependency-tree' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'dependency:tree',('-DoutputFile=' + (Join-Path $securityLibrary 'target/security-dependencies.txt')))
     Invoke-SecurityCheck 'library-osv' 'python' @('scripts/audit_dependencies.py',(Join-Path $securityLibrary 'target/security-dependencies.txt'),'--output','target/security/osv-library.json')
-    if ($MariaDb) {
-        try { & (Join-Path $PSScriptRoot 'verify_mariadb.ps1'); $securityResults.Add([pscustomobject]@{check='mariadb';exit_code=0}) }
-        catch { $securityResults.Add([pscustomobject]@{check='mariadb';exit_code=1}); Write-Warning $_.Exception.Message }
+    if ($PostgreSql) {
+        try { & (Join-Path $PSScriptRoot 'verify_postgresql.ps1'); $securityResults.Add([pscustomobject]@{check='postgresql';exit_code=0}) }
+        catch { $securityResults.Add([pscustomobject]@{check='postgresql';exit_code=1}); Write-Warning $_.Exception.Message }
     }
     if ($Browser) {
         try {

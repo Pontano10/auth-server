@@ -3,7 +3,7 @@ name: Verify
 # Runs the auth-server test suite and quality gates on every pull request and push to main
 # (BAS-05). image.yml only builds and publishes the container image; it does not replace this.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
-#   mariadb -> database-sensitive suites against an isolated MariaDB container
+#   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> Playwright flows and passkeys (scripts/verify_browser.sh, as run locally; BAS-06)
 
 on:
@@ -57,7 +57,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  mariadb:
+  postgresql:
     runs-on: [self-hosted, linux, x64, docker]
     timeout-minutes: 30
     steps:
@@ -69,14 +69,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Database suites on MariaDB
-        run: scripts/verify_mariadb.sh
+      - name: Database suites on PostgreSQL
+        run: scripts/verify_postgresql.sh
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mariadb-reports
-          path: target/mariadb-reports/
+          name: postgresql-reports
+          path: target/postgresql-reports/
           if-no-files-found: ignore
           retention-days: 14
 

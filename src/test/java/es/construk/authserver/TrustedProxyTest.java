@@ -36,7 +36,7 @@ class TrustedProxyTest {
   @Nested
   @SpringBootTest(
       webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-      properties = {DB + "untrusted;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
+      properties = {DB + "untrusted;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
   class WithoutTrustedProxies extends Common {
     @Test
     void forgedForwardedForDoesNotChangeTheKey() throws Exception {
@@ -48,7 +48,7 @@ class TrustedProxyTest {
   @SpringBootTest(
       webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
       properties = {
-        DB + "trusted;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        DB + "trusted;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "AUTH_TRUSTED_PROXIES=127\\.0\\.0\\.1"
       })
   class BehindATrustedProxy extends Common {

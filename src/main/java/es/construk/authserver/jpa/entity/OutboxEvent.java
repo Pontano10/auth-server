@@ -24,8 +24,7 @@ public class OutboxEvent {
   @Column(name = "event_type", nullable = false, length = 64)
   private String eventType;
 
-  @Lob
-  @Column(nullable = false, columnDefinition = "LONGTEXT")
+  @Column(nullable = false, columnDefinition = "TEXT")
   private String payload;
 
   @Column(name = "erase_on_completion", nullable = false)

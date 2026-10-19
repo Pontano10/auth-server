@@ -175,7 +175,7 @@ def source_inventory(projects):
 
 
 def verification_passed(result):
-    report_names = ("server", "mariadb", "library", "server_browser", "portal_unit", "portal_mock", "portal_server")
+    report_names = ("server", "postgresql", "library", "server_browser", "portal_unit", "portal_mock", "portal_server")
     statuses = [result[name]["status"] for name in report_names]
     if "independent_consumer" in result:
         statuses.append(result["independent_consumer"]["status"])
@@ -189,7 +189,7 @@ def verification_passed(result):
         statuses.append(result["passkeys_browser"]["status"])
     checks = {check["check"] for check in result["runner_checks"]}
     required = ["server", "library"]
-    for check, report in (("mariadb", "mariadb"), ("portal-e2e", "portal_mock"),
+    for check, report in (("postgresql", "postgresql"), ("portal-e2e", "portal_mock"),
                           ("portal-test", "portal_unit"), ("server-browser", "server_browser"),
                           ("portal-e2e-server", "portal_server"),
                           ("portal-e2e-server-jwt", "portal_server_jwt"),
@@ -231,7 +231,7 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
         runner_checks_file=str(checks_path.resolve()),
         runner_passed=bool(checks) and all(check["exit_code"] == 0 for check in checks),
         server=junit(sorted((root / "target/surefire-reports").glob("TEST-*.xml"))),
-        mariadb=junit(sorted((root / "target/mariadb-reports").glob("TEST-*.xml"))),
+        postgresql=junit(sorted((root / "target/postgresql-reports").glob("TEST-*.xml"))),
         library=junit(sorted((library / "target/surefire-reports").glob("TEST-*.xml"))),
         server_browser=junit([root / "target/e2e/junit.xml"] if
                              (root / "target/e2e/junit.xml").is_file() else []),
@@ -286,7 +286,7 @@ def main():
                          verification_passed=result["verification_passed"],
                          reports_complete=result["reports_complete"],
                          server_tests=result["server"]["tests"],
-                         mariadb_tests=result["mariadb"]["tests"])))
+                         postgresql_tests=result["postgresql"]["tests"])))
     return 0 if result["verification_passed"] else 1
 
 

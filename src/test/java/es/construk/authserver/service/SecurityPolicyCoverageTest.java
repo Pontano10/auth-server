@@ -27,7 +27,7 @@ class SecurityPolicyCoverageTest extends AdminServiceFixture {
     assertEquals(12, service.getGlobalPolicy().pwdMinLength());
     var global = new GlobalSecurityPolicyEntity();
     global.setPwdMaxAgeDays(60);
-    when(globals.findById((byte) 1)).thenReturn(Optional.of(global));
+    when(globals.findById((short) 1)).thenReturn(Optional.of(global));
     assertEquals(60, effective.globalDefaults().pwdMaxAgeDays());
     assertEquals(60, service.getAppPolicy("APP").effective().pwdMaxAgeDays());
     when(overrides.save(any()))
@@ -65,7 +65,7 @@ class SecurityPolicyCoverageTest extends AdminServiceFixture {
     for (String contact : Arrays.asList(null, " ", " contact@example.test "))
       assertEquals(
           4, service.updateGlobalPolicy(globalRequest(4, 64, false, "!", contact)).pwdMinLength());
-    when(globals.findById((byte) 1)).thenReturn(Optional.empty());
+    when(globals.findById((short) 1)).thenReturn(Optional.empty());
     assertEquals(
         12, service.updateGlobalPolicy(globalRequest(12, 64, true, "!", null)).pwdMinLength());
     status(400, () -> service.updateGlobalPolicy(globalRequest(65, 64, true, "!", null)));

@@ -4,11 +4,11 @@ Esta guía corresponde al estado de preproducción del 8 de octubre de 2026. El 
 
 ## Preparación de una instalación
 
-1. Crear una base vacía y cargar `db/schema.sql`. No importar el volcado privado ni ejecutar SQL de auditorías históricas.
+1. Crear una base vacía en PostgreSQL, propiedad de la cuenta del servicio (sin superusuario), y cargar `db/schema.sql` con esa cuenta. No importar el volcado privado ni ejecutar SQL de auditorías históricas.
 2. Exportar las variables de `.env.example` y conservar los secretos en el gestor del entorno. Hibernate valida el esquema, sin alterarlo.
 3. Realizar el bootstrap de aplicaciones, roles, clientes y administrador por un canal de confianza. Registrar redirects exactos, grants permitidos, scopes y audiencias; un cliente público exige PKCE S256.
 4. Crear una clave de firma activa y publicada. Usar RS256 como configuración inicial interoperable; acordar cualquier otro algoritmo con los clientes que lo consuman.
-5. Ejecutar las comprobaciones de Java, MariaDB, portal y navegador antes de publicar el artefacto.
+5. Ejecutar las comprobaciones de Java, PostgreSQL, portal y navegador antes de publicar el artefacto.
 
 El proyecto no está en producción y no mantiene compatibilidad de lectura con datos antiguos. Los SQL de las revisiones previas se conservan exclusivamente como evidencia. El usuario habitual del servicio no necesita permisos para modificar el esquema.
 
@@ -91,7 +91,7 @@ se conserva el registro de auditoría independiente.
 
 Validar login, MFA por correo y tarjeta, consentimiento, scopes, expiración, cambio de contraseña y logout desde los consumidores reales. Confirmar que el portal externo carga con CSP, que el issuer coincide con discovery y que las cookies son Secure/HttpOnly. Verificar que un token de otra audiencia y cualquier refresh token reciben rechazo en recursos protegidos.
 
-Comprobar la propagación de cambios de roles y políticas, el comportamiento ante un reinicio o fallo de red y la rotación de claves. Medir carga sobre Argon2, base de datos, límites de IP y el proxy. Los tests de fuente y la MariaDB aislada no sustituyen estas comprobaciones del despliegue.
+Comprobar la propagación de cambios de roles y políticas, el comportamiento ante un reinicio o fallo de red y la rotación de claves. Medir carga sobre Argon2, base de datos, límites de IP y el proxy. Los tests de fuente y el PostgreSQL aislado no sustituyen estas comprobaciones del despliegue.
 
 ## Evidencias y CI
 

@@ -27,7 +27,7 @@ if $dependencies; then
 fi
 if $secrets; then gitleaks "$PWD"; fi
 if $database; then
-  for script in scripts/verify_mariadb.sh scripts/verify_postgresql.sh; do
+  for script in scripts/verify_postgresql.sh; do
     if [ -x "$script" ]; then "$script"; fi
   done
 fi

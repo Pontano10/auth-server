@@ -38,9 +38,9 @@ El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía
 
 - JDK 25 con un parche de seguridad vigente. El proyecto exige Java 25 o superior y compila para Java 25.
 - Maven Wrapper incluido: Maven 3.9.16, distribución verificada mediante checksum.
-- MariaDB con InnoDB. La integración se verifica con MariaDB 11.8; MySQL no se ha validado en esta revisión.
+- PostgreSQL. La integración se verifica con PostgreSQL 18.6, la versión desplegada junto a ConsBonela Gestión. `username` y `email` comparan sin distinguir mayúsculas ni acentos (collation ICU `ci` de `db/schema.sql`); el resto de columnas compara de forma exacta.
 - SMTP con STARTTLS obligatorio y verificación del certificado.
-- Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de MariaDB y Gitleaks.
+- Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de PostgreSQL y Gitleaks.
 
 Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter:0.1.0`. No se requiere CodeArtifact para compilarla.
 
@@ -72,13 +72,13 @@ El proyecto está en preproducción: usar el esquema final en una base vacía. N
 # Suite normal:
 ./mvnw -B -ntp clean verify
 
-# Cobertura, análisis estático, base de datos y E2E en Chromium:
+# Cobertura, análisis estático, PostgreSQL y E2E en Chromium:
 scripts/verify.sh --database --browser
 
 # Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys añade la batería WebAuthn:
 scripts/verify_browser.sh
 
-# Suite completa, con base de datos, navegador, dependencias, secretos y biblioteca asociada:
+# Suite completa, con PostgreSQL, navegador, dependencias, secretos y biblioteca asociada:
 scripts/verify.sh --database --browser --dependencies --secrets --library
 
 # Incluye portal, biblioteca y los navegadores del servidor y del portal real
@@ -90,11 +90,12 @@ python3 -m unittest discover -s scripts/tests
 python3 scripts/collect_security_evidence.py --portal-test-log ruta/al/log-del-runner.log
 ```
 
-En Windows, `scripts/*.ps1` ejecutan los mismos pasos (`verify.ps1 -MariaDb -Browser`,
-`verify_security.ps1 -MariaDb -Secrets -Frontend -Browser -NodeDirectory ...`). CI ejecuta los
+En Windows, `scripts/*.ps1` ejecutan los mismos pasos (`verify.ps1 -PostgreSql -Browser`,
+`verify_security.ps1 -PostgreSql -Secrets -Frontend -Browser -NodeDirectory ...`). CI ejecuta los
 scripts de Linux.
 
-`verify_mariadb.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql`, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/mariadb-reports/`. No conecta a la base de datos de la aplicación.
+`verify_postgresql.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql` con una cuenta propietaria que no es superusuario, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/postgresql-reports/`. No conecta a la base de datos de la aplicación.
+
 
 `verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
 
@@ -102,7 +103,7 @@ Los recursos administrativos `/admin/user/{userId}/sessions` y `/op-sessions` de
 
 JaCoCo mide todo el código Java de producción compilado, sin exclusiones adicionales: `verify` exige **90% de líneas y 90% de ramas**. El informe navegable queda en `target/site/jacoco/index.html` y el XML en `target/site/jacoco/jacoco.xml`. Usar `clean verify` evita acumular cobertura de ejecuciones anteriores. El porcentaje de ramas mide decisiones ejecutadas; las comprobaciones de comportamiento validan además sus resultados.
 
-La suite Java incluye pruebas unitarias, integración HTTP/persistencia con H2, aislamiento por usuario/aplicación, CSRF, credenciales, expiración, revocación, PKCE, MFA y rotación de claves. Las suites de seguridad, administración, cumplimiento OIDC y regresiones se verifican con MariaDB real mediante `-MariaDb`. Las pruebas concurrentes verifican que un código de autorización y un reto MFA solo tengan un ganador, que la activación deje una sola clave activa y que los intentos de contraseña no se pierdan.
+La suite Java incluye pruebas unitarias, integración HTTP/persistencia con H2, aislamiento por usuario/aplicación, CSRF, credenciales, expiración, revocación, PKCE, MFA y rotación de claves. Las suites de seguridad, administración, cumplimiento OIDC y regresiones se verifican con PostgreSQL real mediante `-PostgreSql`. Las pruebas concurrentes verifican que un código de autorización y un reto MFA solo tengan un ganador, que la activación deje una sola clave activa y que los intentos de contraseña no se pierdan.
 
 Los E2E usan Playwright y Chromium con perfiles de navegador separados, el servidor real en un puerto aleatorio de loopback y una base H2 efímera. Cubren las páginas de autenticación, MFA con coordenadas, contraseña temporal, consentimiento, logout, CSRF, cookies, acceso con bearer real, aislamiento y canje simultáneo/rotación de tokens. `BrowserE2eServer` está en el classpath de test y no se distribuye en el JAR; solo el adaptador de correo se sustituye. No requieren el build de otro frontend. El script instala las dependencias fijadas en `e2e/package-lock.json` y el Chromium correspondiente. Los informes HTML/JUnit quedan en `target/e2e/`; los fallos conservan traza y captura de pantalla.
 

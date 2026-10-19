@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${AUTH_DB_URL:jdbc:mariadb://localhost:3306/auth}
+    url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5432/auth}
 
 server:
   port: 8080

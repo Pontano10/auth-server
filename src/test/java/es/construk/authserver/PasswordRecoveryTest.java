@@ -619,12 +619,12 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
   @Test
   void globalHistoryMayBeDisabledButCurrentPasswordStillCannotBeReusedAndTiesAreOrdered()
       throws Exception {
-    var previous = policies.findById((byte) 1);
+    var previous = policies.findById((short) 1);
     var policy =
         previous.orElseGet(
             () -> {
               var p = new GlobalSecurityPolicyEntity();
-              p.setId((byte) 1);
+              p.setId((short) 1);
               return p;
             });
     int saved = policy.getPwdHistorySize();
@@ -647,7 +647,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
       if (previous.isPresent()) {
         policy.setPwdHistorySize(saved);
         policies.save(policy);
-      } else policies.deleteById((byte) 1);
+      } else policies.deleteById((short) 1);
     }
   }
 

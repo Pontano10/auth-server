@@ -18,8 +18,7 @@ public class Token {
   @Column(name = "access_token", length = 512, nullable = false, unique = true)
   private String accessToken; // SHA-256 digest of the issued opaque or JWT access token
 
-  @Lob
-  @Column(name = "id_token", columnDefinition = "MEDIUMTEXT")
+  @Column(name = "id_token", columnDefinition = "TEXT")
   private String idToken; // JWT firmado; opcional persistir
 
   @Column(name = "refresh_token", length = 512, unique = true)

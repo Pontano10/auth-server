@@ -24,12 +24,10 @@ public class Key {
   @Column(name = "published", nullable = false)
   private boolean published = true;
 
-  @Lob
-  @Column(name = "public_pem", nullable = false, columnDefinition = "MEDIUMTEXT")
+  @Column(name = "public_pem", nullable = false, columnDefinition = "TEXT")
   private String publicPem;
 
-  @Lob
-  @Column(name = "private_pem", nullable = false, columnDefinition = "MEDIUMTEXT")
+  @Column(name = "private_pem", nullable = false, columnDefinition = "TEXT")
   private String privatePem;
 
   @Column(name = "created_at", nullable = false)

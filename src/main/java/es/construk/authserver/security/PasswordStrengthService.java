@@ -14,7 +14,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PasswordStrengthService {
-    private static final byte GLOBAL_POLICY_ID = 1;
+    private static final short GLOBAL_POLICY_ID = 1;
     private static final SecureRandom RNG = new SecureRandom();
 
     private final GlobalSecurityPolicyRepository globalRepo;

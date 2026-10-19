@@ -6,11 +6,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface AuthSuccessLoginRepository extends JpaRepository<AuthSuccessLogin, Long> {
 
-    /** INSERT nativo rápido (columna `at` entre comillas invertidas tal como tu DDL/insert). */
+    /** INSERT nativo rápido (columna "at" entre comillas dobles, identificador estándar de SQL). */
     @Modifying
     @Query(value = """
         INSERT INTO oidc_auth_success_login
-            (user_id, client_id, ip_hash, ua_hash, device_id_hash, imei_hash, app_version, `at`)
+            (user_id, client_id, ip_hash, ua_hash, device_id_hash, imei_hash, app_version, "at")
         VALUES
             (:userId, :clientId, :ipHash, :uaHash, :deviceIdHash, :imeiHash, :appVersion, CURRENT_TIMESTAMP)
         """, nativeQuery = true)

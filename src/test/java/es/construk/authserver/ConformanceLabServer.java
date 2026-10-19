@@ -57,7 +57,7 @@ public final class ConformanceLabServer {
         || uri.getRawFragment() != null)
       throw new IllegalArgumentException("Lab requires its own loopback HTTPS issuer");
     String database =
-        "jdbc:h2:mem:oidc-conformance;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE";
+        "jdbc:h2:mem:oidc-conformance;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE";
     Map<String, String> properties =
         Map.ofEntries(
             Map.entry("spring.config.location", "classpath:/application.yml"),

@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class AdminSecurityPolicyService {
-  private static final byte GLOBAL_ID = 1;
+  private static final short GLOBAL_ID = 1;
 
   private final AppRepository appRepository;
   private final SecurityPolicyRepository appPolicyRepository;

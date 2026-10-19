@@ -21,7 +21,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @AllArgsConstructor
 @Builder
 public class GlobalSecurityPolicyEntity {
-  @Id private Byte id;
+  @Id private Short id;
 
   @Column(name = "max_pwd_attempts", nullable = false)
   @lombok.Builder.Default

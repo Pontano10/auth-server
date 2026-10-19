@@ -47,7 +47,7 @@ class PasswordStrengthCoverageTest {
       p.setPwdRequireDigit((flags & 4) != 0);
       p.setPwdRequireSymbol((flags & 8) != 0);
       p.setPwdAllowedSymbols("!");
-      when(repo.findById((byte) 1)).thenReturn(Optional.of(p));
+      when(repo.findById((short) 1)).thenReturn(Optional.of(p));
       String generated = service.generate();
       assertEquals(8, generated.length());
       assertDoesNotThrow(() -> service.validateOrThrow(generated));
@@ -56,7 +56,7 @@ class PasswordStrengthCoverageTest {
     var p = new GlobalSecurityPolicyEntity();
     p.setPwdRequireSymbol(true);
     p.setPwdAllowedSymbols(null);
-    when(repo.findById((byte) 1)).thenReturn(Optional.of(p));
+    when(repo.findById((short) 1)).thenReturn(Optional.of(p));
     assertThrows(ResponseStatusException.class, () -> service.validateOrThrow("ValidPassword123!"));
     assertTrue(service.generate().contains("!"));
     p.setPwdAllowedSymbols("");

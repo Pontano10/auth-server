@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$MariaDb, [switch]$Browser, [string]$NodeDirectory, [switch]$Dependencies, [switch]$Secrets, [switch]$Library)
+param([switch]$PostgreSql, [switch]$Browser, [string]$NodeDirectory, [switch]$Dependencies, [switch]$Secrets, [switch]$Library)
 $ErrorActionPreference = 'Stop'
 $auditRoot = Split-Path -Parent $PSScriptRoot
 function Invoke-AuditNative([string]$Executable, [string[]]$Arguments) {
@@ -18,7 +18,7 @@ try {
         $mount = $auditRoot.Replace('\','/') + ':/repo'
         Invoke-AuditNative 'docker' @('run','--rm','-v',$mount,'zricethezav/gitleaks:v8.30.1','dir','/repo','--config','/repo/.gitleaks.toml','--redact=100','--no-banner','--report-format','json','--report-path','/repo/target/gitleaks-current.json')
     }
-    if ($MariaDb) { & (Join-Path $PSScriptRoot 'verify_mariadb.ps1') }
+    if ($PostgreSql) { & (Join-Path $PSScriptRoot 'verify_postgresql.ps1') }
     if ($Browser) { & (Join-Path $PSScriptRoot 'verify_browser.ps1') -NodeDirectory $NodeDirectory }
     if ($Library) {
         $libraryPath = Join-Path (Split-Path $auditRoot -Parent) 'auth-rs-lib'
