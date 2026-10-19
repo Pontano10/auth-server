@@ -44,7 +44,7 @@ El [avance MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) completa persistencia
 
 El [avance BAS-05/SEC-01](PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md) añade `verify.yml` (tests, cobertura 90%, SpotBugs y MariaDB en runners Linux en cada PR) y corrige el limitador: sin 429 global con la tabla llena, IP de cliente solo desde proxies de confianza y límite por cuenta. BAS-05 queda en curso hasta que el check sea obligatorio en `main`.
 
-Con las 6 tareas añadidas el 18 de octubre, quedan **20 tareas completadas, 2 en curso y 33 pendientes** de 55. Los siguientes incrementos son **BAS-07** y **MFA-03**. El [estado vivo](PLAN_ACCION_ESTADO.md) es el punto de reanudación. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
+Con las 6 tareas añadidas el 18 de octubre, quedan **21 tareas completadas, 3 en curso y 31 pendientes** de 55 (MFA-03 completada el 18 de octubre). Los siguientes incrementos son **BAS-07**, **GOV-01** y **BAS-06**. El [estado vivo](PLAN_ACCION_ESTADO.md) es el punto de reanudación. BAS-03/G1 conservan su estado registrado; este incremento no audita la ejecución de los workflows añadidos por el usuario. SMTP real, staging/proxy, HA, autenticadores físicos y la revalidación tras BFF/SDK mantienen sus aceptaciones. La suite local no constituye certificación OpenID.
 
 Condiciones de trabajo:
 

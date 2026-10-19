@@ -1060,7 +1060,7 @@
       "title": "Aplicar autenticación reciente a operaciones privilegiadas",
       "priority": "P1",
       "effort": "L",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "MFA-02",
         "REC-04"
@@ -1849,7 +1849,7 @@
       "title": "Incluir auth-e2e en el plan y mantener viva su matriz",
       "priority": "P0",
       "effort": "S",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "BAS-05"
       ],
@@ -1969,12 +1969,12 @@
     "date": "2026-10-18",
     "report": "docs/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
     "summary": {
-      "completed": 20,
+      "completed": 21,
       "in_progress": 3,
-      "planned": 32
+      "planned": 31
     },
-    "next_task": "MFA-03 (portal)",
-    "next_implementation_task": "MFA-03",
+    "next_task": "BAS-07 (auth-e2e #6, portal-admin #12, image.yml de auth-server)",
+    "next_implementation_task": "BAS-07",
     "G1": "open",
     "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
   },
@@ -2010,7 +2010,7 @@
       "evidence": "docs/audit/identity-action-bas04-results-2026-10-15.json",
       "summary": {
         "completed": 5,
-        "in_progress": 4,
+        "in_progress": 3,
         "planned": 40
       },
       "next_task": "SES-03",
@@ -2180,7 +2180,7 @@
       "summary": {
         "completed": 18,
         "in_progress": 1,
-        "planned": 30
+        "planned": 31
       },
       "next_task": "BAS-03",
       "next_implementation_task": "MFA-02",

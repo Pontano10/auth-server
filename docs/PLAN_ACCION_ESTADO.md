@@ -6,18 +6,22 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (18 de octubre de 2026)
 
-- **20 completadas, 3 en curso, 32 pendientes** (55 tareas).
-- En curso: **BAS-03** (aceptación de forja) y **BAS-05** (solo falta que el propietario marque
-  `Verify / verify` y `Verify / mariadb` como checks obligatorios de `main`).
-- **MFA-03** en curso: servidor hecho ([avance](PLAN_ACCION_AVANCE_MFA03_2026-10-18.md)); falta el portal.
-- Incrementos recientes: [BAS-05 + SEC-01](PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md); BAS-07 en auth-e2e PR #4.
+- **21 completadas, 3 en curso, 31 pendientes** (55 tareas).
+- En curso: **BAS-03** (aceptación de forja), **BAS-05** (solo falta que el propietario marque
+  `Verify / verify` y el check de base de datos como obligatorios en `main`) y **BAS-07**.
+- **MFA-03** completada: servidor en auth-server PR #8 ([avance](PLAN_ACCION_AVANCE_MFA03_2026-10-18.md))
+  y aviso de reautenticación en portal-admin PR #11.
+- **BAS-07**: auth-e2e PR #4 puso la matriz al día (auth-server en Java 25). Falta que cada imagen
+  de `main` proponga su versión a `versions.yml`: auth-e2e PR #6 (bump acepta `sha-<commit>` y,
+  además, levanta PostgreSQL o MariaDB según el esquema de la imagen), portal-admin PR #12 y,
+  después, el mismo envío en `image.yml` de auth-server.
+- auth-server PR #9 (migración a PostgreSQL, de otra sesión) necesita auth-e2e PR #6 para su e2e.
 
 ## Siguiente paso
 
-1. **MFA-03 (portal)**: aviso y botón de reautenticación comunes en portal-admin.
-2. **BAS-07**: marcar completada al fusionar auth-e2e PR #4 (matriz con auth-server actual).
-3. **BAS-06**: equivalentes Linux de los runners PowerShell; `scripts/verify_mariadb.sh` ya cubre
-   la parte MariaDB.
+1. **BAS-07**: tras fusionar auth-e2e #6 y portal-admin #12, añadir el envío de imágenes de
+   `main` en `image.yml` de auth-server; entonces se marca completada.
+2. **GOV-01** y **BAS-06** (equivalentes Linux de los runners PowerShell).
 
 ## Cómo se trabaja
 
