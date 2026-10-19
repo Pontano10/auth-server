@@ -701,7 +701,7 @@
       "title": "Revalidar el perfil de la entrega final",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OID-02",
         "OID-03",
@@ -720,6 +720,17 @@
       "acceptance": [
         "Se repiten los tests afectados después de cambiar autenticación, sesión y BFF.",
         "Solo se declara certificación tras completar el procedimiento externo; pasar tests locales no activa esa etiqueta."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-19",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OID04_2026-10-19.md",
+          "delivered": "conformance.yml runs the pinned official OpenID suite (Basic+Config, OPAQUE and JWT) and the Node/Python interop RPs on self-hosted runners; both green on auth-server #31 against code with BFF, MFA and SDK changes.",
+          "remaining": [
+            "Certification only after the external OpenID Foundation procedure, if the owner requests it.",
+            "REVIEW screenshots still need human review."
+          ]
+        }
       ]
     },
     {
