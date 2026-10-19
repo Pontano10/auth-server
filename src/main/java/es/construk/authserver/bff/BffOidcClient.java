@@ -111,6 +111,21 @@ public class BffOidcClient {
     return tokenRequest("grant_type=refresh_token&refresh_token=" + enc(refreshToken));
   }
 
+  /** RFC 7009 revocation of a refresh token; best effort, failures are only logged. */
+  public void revokeRefreshToken(String refreshToken) {
+    try {
+      URI revocation = discovery().revocation();
+      if (revocation == null || refreshToken == null) return;
+      http.postForm(
+          revocation,
+          basic(),
+          "token=" + enc(refreshToken) + "&token_type_hint=refresh_token");
+    } catch (OidcException | IOException ex) {
+      org.slf4j.LoggerFactory.getLogger(BffOidcClient.class)
+          .warn("BFF refresh token revocation failed: {}", ex.getMessage());
+    }
+  }
+
   /**
    * Validates an ID token from this BFF's own token response: signature with the issuer JWKS,
    * {@code iss}, {@code aud}/{@code azp}, {@code exp}, {@code iat}, {@code nonce} and {@code sub}.
@@ -137,6 +152,38 @@ public class BffOidcClient {
       throw new OidcException("ID token nonce mismatch");
     if (claims.getSubject() == null || claims.getSubject().isBlank())
       throw new OidcException("ID token without subject");
+    return claims;
+  }
+
+  /**
+   * Validates a Back-Channel Logout token (OIDC BCL 1.0, ADR 0010): {@code typ} logout+jwt,
+   * signature, {@code iss}, {@code aud}, {@code iat}, {@code exp}, the logout event, {@code sid}
+   * or {@code sub}, a {@code jti} and no {@code nonce}.
+   */
+  public JWTClaimsSet validateLogoutToken(String logoutToken) throws OidcException {
+    JWTClaimsSet claims = verifySignature(logoutToken, true);
+    Instant now = clock.instant();
+    if (!properties.getIssuer().equals(claims.getIssuer()))
+      throw new OidcException("Logout token issuer mismatch");
+    if (claims.getAudience() == null || !claims.getAudience().contains(properties.getClientId()))
+      throw new OidcException("Logout token audience mismatch");
+    if (claims.getIssueTime() == null
+        || claims.getIssueTime().toInstant().isAfter(now.plusSeconds(CLOCK_SKEW_SECONDS))
+        || claims.getIssueTime().toInstant().isBefore(now.minusSeconds(600)))
+      throw new OidcException("Logout token iat out of range");
+    if (claims.getExpirationTime() != null
+        && !now.isBefore(claims.getExpirationTime().toInstant().plusSeconds(CLOCK_SKEW_SECONDS)))
+      throw new OidcException("Logout token expired");
+    Object events = claims.getClaim("events");
+    if (!(events instanceof Map<?, ?> map)
+        || !map.containsKey("http://schemas.openid.net/event/backchannel-logout"))
+      throw new OidcException("Logout token without logout event");
+    if (claims.getClaim("nonce") != null) throw new OidcException("Logout token with nonce");
+    if (claims.getJWTID() == null || claims.getJWTID().isBlank())
+      throw new OidcException("Logout token without jti");
+    Object sid = claims.getClaim("sid");
+    if ((sid == null || "".equals(sid)) && claims.getSubject() == null)
+      throw new OidcException("Logout token without sid or sub");
     return claims;
   }
 

@@ -125,7 +125,14 @@ public class BffLoginController {
               || authTime.getEpochSecond() < tx.startedAt().getEpochSecond()))
         return failed("step-up without fresh authentication");
       // A previous session, injected or not, is never promoted: it ends and a new id is issued.
-      BffCookies.read(request, BffCookies.SESSION).ifPresent(sessions::delete);
+      BffCookies.read(request, BffCookies.SESSION)
+          .ifPresent(
+              previous -> {
+                sessions
+                    .find(previous)
+                    .ifPresent(s -> oidc.revokeRefreshToken(s.tokens().refreshToken()));
+                sessions.delete(previous);
+              });
       Instant now = transactions.now();
       String rawId =
           sessions.create(

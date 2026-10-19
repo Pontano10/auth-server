@@ -8,7 +8,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -89,7 +88,7 @@ public class BffApiProxyController {
     }
     String method = request.getMethod();
     boolean unsafe = UNSAFE.contains(method);
-    if (unsafe && !sameOriginWithCsrf(request, session.get())) {
+    if (unsafe && !BffCsrf.valid(request, session.get(), properties.getOrigin())) {
       response.sendError(HttpStatus.FORBIDDEN.value());
       return;
     }
@@ -192,18 +191,6 @@ public class BffApiProxyController {
         .filter(e -> e.getKey().equalsIgnoreCase(name) && !e.getValue().isEmpty())
         .map(e -> e.getValue().get(0))
         .findFirst();
-  }
-
-  /** X-CSRF-Token equal to the session token and a same-origin request (ADR 0018). */
-  boolean sameOriginWithCsrf(HttpServletRequest request, BffSession session) {
-    String token = request.getHeader("X-CSRF-Token");
-    if (token == null
-        || !MessageDigest.isEqual(
-            token.getBytes(StandardCharsets.UTF_8),
-            session.csrfToken().getBytes(StandardCharsets.UTF_8))) return false;
-    String origin = request.getHeader("Origin");
-    if (origin != null) return origin.equals(properties.getOrigin());
-    return "same-origin".equals(request.getHeader("Sec-Fetch-Site"));
   }
 
   static boolean safeRoute(String route) {
