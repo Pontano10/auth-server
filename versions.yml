@@ -1,7 +1,8 @@
 # Combinación validada por auth-e2e: la tabla de compatibilidad del conjunto.
 # Cada etiqueta de este repositorio (2026.10.N) congela un conjunto desplegable.
 # Las imágenes son ghcr.io/construk/<servicio>:<etiqueta>; auth-rs-lib es la versión
-# Maven (es.construk.security:auth-rs-lib) con la que se compila el resource server de ejemplo.
+# Maven (es.construk.security:auth-rs-lib) con la que se compila el resource server de ejemplo,
+# o sha-<commit> para compilarla desde ese commit de construk/auth-rs-lib mientras no se publica.
 auth-server: sha-e0684eb1fe97f9b548e3d2a61a84c04ac341e384
 portal-admin: sha-31dbe3901da55be79a1e5d37f29d482a2f5bc3a3
-auth-rs-lib: 0.1.0
+auth-rs-lib: sha-60bcd9e749bbbca708faa9460a401e69e6f7d9d6

@@ -9,6 +9,9 @@ auth:
     client-secret: ${AUTH_CLIENT_SECRET}
     audience: ${AUTH_AUDIENCE:DEMO_API}
     policy-cache-ttl: 5s
+    bearer:
+      mode: INTROSPECTION
+      application: DEMO
 
 logging:
   level:
