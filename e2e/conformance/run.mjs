@@ -188,6 +188,10 @@ try {
         fs.writeFileSync(path.join(directory, instance.id + ".events.private.json"), JSON.stringify(events, null, 2));
         await context.close();
         console.log("Official OIDC: " + item.name + " " + (item.result ?? item.harness_error ?? item.status));
+        // Name failed conditions only; their messages and arguments may carry test material.
+        if (item.result === "FAILED")
+          for (const event of events ?? [])
+            if (event.result === "FAILURE") console.log("  failed condition: " + event.src);
         save();
       }
     }
