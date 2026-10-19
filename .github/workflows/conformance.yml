@@ -59,6 +59,8 @@ jobs:
           git clone --quiet https://gitlab.com/openid/conformance-suite.git .tmp/oidc-conformance-suite
           git -C .tmp/oidc-conformance-suite checkout --quiet --detach "$SUITE_REVISION"
       - name: Official suite with both token formats
+        env:
+          OIDC_SUITE_JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
         run: scripts/verify_oidc_official.sh
       - name: Keep the safe projection
         if: always()

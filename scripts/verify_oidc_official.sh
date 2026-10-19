@@ -17,7 +17,8 @@ if [ -n "$(git -C "$source_dir" status --porcelain --untracked-files=no)" ]; the
   echo 'The pinned official suite checkout must have unmodified tracked files.' >&2; exit 1
 fi
 # Upstream's documented build-only command; product gates stay enabled.
-./mvnw -B -ntp -f "$source_dir/pom.xml" -Dmaven.test.skip=true -Dpmd.skip=true -Dcheckstyle.skip=true package
+# The suite targets JDK 21; OIDC_SUITE_JAVA_HOME selects that JDK when the default is newer.
+JAVA_HOME="${OIDC_SUITE_JAVA_HOME:-${JAVA_HOME:-}}" ./mvnw -B -ntp -f "$source_dir/pom.xml" -Dmaven.test.skip=true -Dpmd.skip=true -Dcheckstyle.skip=true package
 e2e_prepare oidc-lab-classpath.txt
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 host=$(docker_host); bind=127.0.0.1::27017; [ "$host" = 127.0.0.1 ] || bind=27017
