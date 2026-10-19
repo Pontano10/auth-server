@@ -31,7 +31,8 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   static final String DISCOVERY =
       """
       {"issuer":"%1$s","authorization_endpoint":"%1$s/authorize","token_endpoint":"%1$s/token",
-       "jwks_uri":"%1$s/jwks"}"""
+       "jwks_uri":"%1$s/jwks","revocation_endpoint":"%1$s/revoke",
+       "end_session_endpoint":"%1$s/logout"}"""
           .formatted(ISSUER);
 
   @MockitoBean BffHttp http;
