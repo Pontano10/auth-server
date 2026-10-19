@@ -6,7 +6,7 @@ Se revisaron `auth-server` y la biblioteca asociada `auth-rs-lib`, se corrigiero
 
 La entrega incluye código, regresiones, esquema sin datos privados, migración idempotente, configuración externa de secretos, SBOM, scripts de comprobación y guía de operación. No se creó un commit, no se publicó una versión y no se restauraron las eliminaciones previas de Dockerfile o CI.
 
-El estado de producción depende de aplicar la migración, configurar secretos, cifrar o rotar claves existentes y validar el entorno y los consumidores. El procedimiento concreto está en [OPERATIONS.md](OPERATIONS.md).
+El estado de producción depende de aplicar la migración, configurar secretos, cifrar o rotar claves existentes y validar el entorno y los consumidores. El procedimiento concreto está en [OPERATIONS.md](../OPERATIONS.md).
 
 ## Alcance y método
 
@@ -78,7 +78,7 @@ OSV detectó inicialmente **96 coincidencias paquete/aviso, con 95 identificador
 
 La consulta final verifica **130 coordenadas públicas del servidor y 34 de la biblioteca, sin coincidencias**. Incluye scopes de pruebas/provided presentes en los árboles. El namespace propio permanece excluido salvo el grupo SendMail, cuya publicación pública se verificó. Los plugins de build no forman parte de `dependency:tree`; sus herramientas están versionadas, pero este resultado no equivale a escanear todas sus transitivas.
 
-Evidencias fechadas: [inventario inicial OSV](audit/osv-before.json), [servidor final](audit/osv-server-after.json), [biblioteca final](audit/osv-library-after.json) y [SBOM CycloneDX](audit/sbom-server.json). La consulta usa la [API pública de OSV](https://google.github.io/osv.dev/api/); debe repetirse en cada release.
+Evidencias fechadas: [inventario inicial OSV](../audit/osv-before.json), [servidor final](../audit/osv-server-after.json), [biblioteca final](../audit/osv-library-after.json) y [SBOM CycloneDX](../audit/sbom-server.json). La consulta usa la [API pública de OSV](https://google.github.io/osv.dev/api/); debe repetirse en cada release.
 
 ## Validación
 
@@ -97,7 +97,7 @@ Evidencias fechadas: [inventario inicial OSV](audit/osv-before.json), [servidor 
 
 Hay **78 pruebas diferentes** entre servidor y biblioteca. Las 22 pruebas de integración se ejecutan además sobre MariaDB; esa ejecución adicional no representa 22 casos distintos. La suite inicial del servidor solo tenía ocho pruebas de servicio con mocks. Durante la extracción del portal se añadieron las regresiones de Discovery y eliminación de clientes, y se verificaron las políticas de navegador con Chromium.
 
-Las suites y el resultado de reconstrucción están resumidos en [test-summary.json](audit/test-summary.json) y [reproducibility.json](audit/reproducibility.json). El SBOM se genera fuera de `target/classes` para que el artefacto no dependa de un inventario residual de una ejecución anterior.
+Las suites y el resultado de reconstrucción están resumidos en [test-summary.json](../audit/test-summary.json) y [reproducibility.json](../audit/reproducibility.json). El SBOM se genera fuera de `target/classes` para que el artefacto no dependa de un inventario residual de una ejecución anterior.
 
 La regresión comprueba, entre otros comportamientos: cliente/redirect no confiables, state con caracteres especiales, S256 inválido, clientes públicos/confidenciales, código de uso único con dos threads, cifrado y autenticación de claves, una sola clave activa con dos threads, refresh reuse que confirma su revocación, duración absoluta, credenciales revocadas tras cambio de contraseña/consentimiento, ausencia de roles GLOBAL en tokens de aplicación, rechazo de refresh tokens por introspección HTTP, login y consentimiento completos, CSRF, logout y headers.
 
@@ -107,9 +107,9 @@ El test real de MariaDB detectó un error de concurrencia que la suite H2 no rep
 
 Los avisos estáticos de prioridad inferior incluyen mutabilidad de entidades/DTO, serialización de objetos, endpoints y entradas de servlet identificados como información de contexto, requisitos generales de throws y posibles redirects cuyos parámetros se validan en el flujo. No se han convertido automáticamente todos esos avisos en defectos ni se han ocultado categorías completas.
 
-La única exclusión de seguridad del detector CSRF se restringe a los lambdas de las tres cadenas técnicas en `SecurityConfig`. La cadena web no se excluye; sus regresiones exigen rechazo sin CSRF. La API Basic tiene además protección frente a escrituras de formulario y uso cross-site, porque los navegadores pueden cachear credenciales Basic. Ver [exclusiones revisadas](../config/spotbugs-exclude.xml) y [resumen automático](audit/static-analysis-summary.json). Los XML completos permanecen en `target/spotbugsXml.xml`.
+La única exclusión de seguridad del detector CSRF se restringe a los lambdas de las tres cadenas técnicas en `SecurityConfig`. La cadena web no se excluye; sus regresiones exigen rechazo sin CSRF. La API Basic tiene además protección frente a escrituras de formulario y uso cross-site, porque los navegadores pueden cachear credenciales Basic. Ver [exclusiones revisadas](../../config/spotbugs-exclude.xml) y [resumen automático](../audit/static-analysis-summary.json). Los XML completos permanecen en `target/spotbugsXml.xml`.
 
-El escaneo de fuentes excluye `.git`, `.tmp`, `target` y el volcado privado `db/script.sql`. Esos materiales no se incorporan a Git ni al artefacto publicable. Gitleaks no demuestra que cualquier texto simple o cualquier archivo excluido carezca de secretos: la revisión manual local detectó y retiró los defaults inseguros de configuración. Las coincidencias históricas correspondían a código que reconoce marcadores PEM; no se reescribió el historial. Ver [resultado del servidor](audit/gitleaks-server.json) y [biblioteca](audit/gitleaks-library.json).
+El escaneo de fuentes excluye `.git`, `.tmp`, `target` y el volcado privado `db/script.sql`. Esos materiales no se incorporan a Git ni al artefacto publicable. Gitleaks no demuestra que cualquier texto simple o cualquier archivo excluido carezca de secretos: la revisión manual local detectó y retiró los defaults inseguros de configuración. Las coincidencias históricas correspondían a código que reconoce marcadores PEM; no se reescribió el historial. Ver [resultado del servidor](../audit/gitleaks-server.json) y [biblioteca](../audit/gitleaks-library.json).
 
 ## Cambios de compatibilidad
 

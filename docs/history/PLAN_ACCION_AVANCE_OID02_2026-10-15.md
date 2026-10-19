@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **OID-02 completada; suite oficial pendiente**.
 
-El [ADR 0008](adr/0008-rp-y-api-independientes.md) define el alcance, las fronteras de proceso y el significado de los casos adversariales. La [guía del RP](../e2e/rp/README.md) permite reproducir la ejecución. Las [evidencias coordinadas](audit/identity-action-oid02-results-2026-10-15.json) y la [matriz completa](audit/identity-action-oid02-interop-2026-10-15.json) conservan los resultados sin tokens ni contraseñas.
+El [ADR 0008](../adr/0008-rp-y-api-independientes.md) define el alcance, las fronteras de proceso y el significado de los casos adversariales. La [guía del RP](../../e2e/rp/README.md) permite reproducir la ejecución. Las [evidencias coordinadas](../audit/identity-action-oid02-results-2026-10-15.json) y la [matriz completa](../audit/identity-action-oid02-interop-2026-10-15.json) conservan los resultados sin tokens ni contraseñas.
 
 ## Implementación
 
@@ -49,6 +49,6 @@ La retirada forzada de una clave antigua no establece una política de retenció
 
 ## Estado y siguiente incremento
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **10 tareas completadas, 1 en curso y 38 pendientes**. El siguiente incremento es **OID-03**, ejecución de las pruebas oficiales, corrección de desviaciones y coherencia de capacidades anunciadas. Entre sus puntos ya identificados permanece la revocación de tokens derivados de un código reutilizado.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **10 tareas completadas, 1 en curso y 38 pendientes**. El siguiente incremento es **OID-03**, ejecución de las pruebas oficiales, corrección de desviaciones y coherencia de capacidades anunciadas. Entre sus puntos ya identificados permanece la revocación de tokens derivados de un código reutilizado.
 
 **BAS-03 sigue en curso** por la ejecución en la forja real y **G1 continúa abierta**. No se ejecutaron la suite/certificación oficial, staging público ni varias instancias. No hubo despliegue, publicación, correo real, cambios en bases no efímeras ni alteración del trabajo previo del usuario.

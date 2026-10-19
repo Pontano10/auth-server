@@ -1,6 +1,6 @@
 # Configuración OIDC y formatos de access token
 
-La actualización del 8 de octubre de 2026 incluye las correcciones de interoperabilidad anteriores y los seis hallazgos de la revisión ampliada. Mantiene Authorization Code + PKCE, las políticas de contraseña/MFA, los secretos cifrados y el almacenamiento de credenciales mediante digest. Las regresiones forman parte de `OidcComplianceTest`, `OidcRobustnessTest` y de la suite habitual. El [informe de esa revisión](OIDC_HARDENING_2026-10-08.md) distingue pruebas, extensiones y límites de validación. La persistencia de sesiones y concesiones añadida el 15 de octubre se documenta en el [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md).
+La actualización del 8 de octubre de 2026 incluye las correcciones de interoperabilidad anteriores y los seis hallazgos de la revisión ampliada. Mantiene Authorization Code + PKCE, las políticas de contraseña/MFA, los secretos cifrados y el almacenamiento de credenciales mediante digest. Las regresiones forman parte de `OidcComplianceTest`, `OidcRobustnessTest` y de la suite habitual. El [informe de esa revisión](history/OIDC_HARDENING_2026-10-08.md) distingue pruebas, extensiones y límites de validación. La persistencia de sesiones y concesiones añadida el 15 de octubre se documenta en el [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md).
 
 ## Formato de token
 
@@ -78,7 +78,7 @@ Se conserva el motor actual y se separan política de token, evidencia, claims y
 
 Las páginas login/password/MFA/consentimiento usan rutas relativas. Su marca se configura con `assets/branding.json` (nombre y logo local). El portal tiene `portal-config.js` para cliente, issuer, rutas y marca; deriva el prefijo de su `base-href`. Las sesiones y límites por IP siguen siendo locales a la instancia; un despliegue con varias instancias requiere infraestructura compartida. PAR, DPoP, subjects pairwise, registro dinámico y client_credentials no se implementan ni se anuncian por esta actualización.
 
-OID-02 aporta el RP y la API independientes; OID-03 ejecuta localmente la suite oficial del perfil elegido con ambos formatos, conservando avisos y revisiones. Estas pruebas no equivalen a certificación OpenID. El despliegue público/proxy, HA y la revalidación final tras BFF/SDK mantienen sus tareas. El [análisis actualizado](OIDC_ANALISIS_2026-10-16.md) y el [plan de acción](PLAN_ACCION_IDENTIDAD_2026-10-15.md) enlazan los resultados actuales; `docs/audit/oidc-hardening-results.json` conserva la auditoría histórica del 8 de octubre.
+OID-02 aporta el RP y la API independientes; OID-03 ejecuta localmente la suite oficial del perfil elegido con ambos formatos, conservando avisos y revisiones. Estas pruebas no equivalen a certificación OpenID. El despliegue público/proxy, HA y la revalidación final tras BFF/SDK mantienen sus tareas. El [análisis actualizado](history/OIDC_ANALISIS_2026-10-16.md) y el [plan de acción](PLAN_ACCION_IDENTIDAD_2026-10-15.md) enlazan los resultados actuales; `docs/audit/oidc-hardening-results.json` conserva la auditoría histórica del 8 de octubre.
 
 
 ## Perfil de autorización y hints

@@ -11,7 +11,7 @@ Fecha: 15 de octubre de 2026. Alcance: base verificable y corrección del listad
 - El simulador del portal distingue el contrato de roles de usuario y las definiciones de roles de aplicación. Una respuesta incorrecta del simulador impedía renderizar por completo el perfil en la prueba nueva.
 - El runner coordinado incorpora `-Browser` para Chromium del servidor y del portal real. El recolector exige los informes de navegador solicitados y permite seleccionar un fichero de controles por etapas sin sobrescribir un intento fallido.
 
-El [ADR 0001](adr/0001-sesiones-concesiones-y-revocacion.md) documenta sesión OP, transacción, concesión, familia, credenciales y sesión del portal, junto con los límites de autorización. Se conserva el motor OIDC y la resolución de formato cliente → aplicación → global.
+El [ADR 0001](../adr/0001-sesiones-concesiones-y-revocacion.md) documenta sesión OP, transacción, concesión, familia, credenciales y sesión del portal, junto con los límites de autorización. Se conserva el motor OIDC y la resolución de formato cliente → aplicación → global.
 
 ## Contrato del incremento
 
@@ -25,7 +25,7 @@ El portal presenta **Accesos autorizados** y explica que la revocación alcanza 
 
 La base previa quedó copiada en `.tmp/action-plan-baseline-2026-10-15/`: 355 ficheros de auth-server, 16 de auth-rs-lib y 107 del portal, con hashes y estado Git. Se preservaron los cambios locales existentes. Los 21 controles iniciales pasaron: 243 tests del servidor, 95 MariaDB, 16 de biblioteca, 37 del portal y 30 E2E del simulador (3 omitidos).
 
-Antes de corregir producción se añadieron seis regresiones: todas fallaron por los tres problemas reproducidos, tanto con OPAQUE como con JWT. Después se amplió la matriz a 16 casos. Los resultados actuales y su procedencia están en [la evidencia estructurada](audit/identity-action-results-2026-10-15.json).
+Antes de corregir producción se añadieron seis regresiones: todas fallaron por los tres problemas reproducidos, tanto con OPAQUE como con JWT. Después se amplió la matriz a 16 casos. Los resultados actuales y su procedencia están en [la evidencia estructurada](../audit/identity-action-results-2026-10-15.json).
 
 | Verificación actual | Resultado |
 | --- | --- |

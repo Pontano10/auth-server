@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **OID-01 completada en su alcance de preparación; suite oficial sin ejecutar**.
 
-Se prepara `construk-code-v1` para los objetivos **Basic OP y Config OP**, según el [ADR 0007](adr/0007-preparacion-conformidad-oidc.md). La [guía reproducible](OIDC_CONFORMANCE.md) describe los comandos, archivos privados y condiciones para ejecutar posteriormente la suite oficial. Las [evidencias de este incremento](audit/identity-action-oid01-results-2026-10-15.json) separan preparación, regresiones propias y ejecución oficial.
+Se prepara `construk-code-v1` para los objetivos **Basic OP y Config OP**, según el [ADR 0007](../adr/0007-preparacion-conformidad-oidc.md). La [guía reproducible](../OIDC_CONFORMANCE.md) describe los comandos, archivos privados y condiciones para ejecutar posteriormente la suite oficial. Las [evidencias de este incremento](../audit/identity-action-oid01-results-2026-10-15.json) separan preparación, regresiones propias y ejecución oficial.
 
 ## Entrega
 

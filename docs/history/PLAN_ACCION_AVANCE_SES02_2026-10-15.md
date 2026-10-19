@@ -2,7 +2,7 @@
 
 Fecha: 15 de octubre de 2026. **SES-02 completada y verificada. G1 sigue abierta.**
 
-La sesión OP, el binding por cliente, la concesión y la familia tienen persistencia independiente. Una rotación ya no usa como bloqueo la primera fila Token. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) fija el modelo y sus límites; los resultados completos están en [la evidencia estructurada](audit/identity-action-ses02-results-2026-10-15.json).
+La sesión OP, el binding por cliente, la concesión y la familia tienen persistencia independiente. Una rotación ya no usa como bloqueo la primera fila Token. El [ADR 0002](../adr/0002-persistencia-sesiones-concesiones.md) fija el modelo y sus límites; los resultados completos están en [la evidencia estructurada](../audit/identity-action-ses02-results-2026-10-15.json).
 
 ## Cambios entregados
 
@@ -44,7 +44,7 @@ La verificación se reproduce con `scripts/verify_security.ps1 -MariaDb -Secrets
 
 ## Estado del plan y siguiente paso
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **4 tareas completadas, 5 en curso y 40 pendientes**. Se conservan las evidencias del [primer incremento](PLAN_ACCION_AVANCE_2026-10-15.md).
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **4 tareas completadas, 5 en curso y 40 pendientes**. Se conservan las evidencias del [primer incremento](PLAN_ACCION_AVANCE_2026-10-15.md).
 
 El siguiente paso es cerrar **BAS-04**, que fija el perfil y las políticas de aceptación pendientes, y terminar **SES-03** sobre esta persistencia: ámbitos de revocación, flujos interactivos y matriz de emisión frente a revocación. Dispositivos, cierre de todas las sesiones, paginación, outbox/Back-Channel Logout, BFF, perfil de consumidores y varias instancias siguen en sus tareas. La persistencia nueva no acredita por sí sola esos efectos.
 

@@ -2,7 +2,7 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **REC-05 completada; aceptación local verificada**.
 
-La [guía de UX y aceptación](RECOVERY_UX.md) concreta los contratos y la matriz de pruebas.
+La [guía de UX y aceptación](../RECOVERY_UX.md) concreta los contratos y la matriz de pruebas.
 Continúa los contratos de REC-02/03/04, sin incorporar un grant OIDC nuevo ni debilitar MFA.
 
 ## Entrega
@@ -23,10 +23,10 @@ Continúa los contratos de REC-02/03/04, sin incorporar un grant OIDC nuevo ni d
 
 ## Validación
 
-La [evidencia coordinada](audit/identity-action-rec05-results-2026-10-16.json), los
-[resultados oficiales locales](audit/identity-action-rec05-official-2026-10-16.json), el
-[contraste de fuentes](audit/identity-action-rec05-changes-2026-10-16.json) y la
-[prueba de contexto/marca](audit/identity-action-rec05-custom-context-2026-10-16.json) identifican la aceptación.
+La [evidencia coordinada](../audit/identity-action-rec05-results-2026-10-16.json), los
+[resultados oficiales locales](../audit/identity-action-rec05-official-2026-10-16.json), el
+[contraste de fuentes](../audit/identity-action-rec05-changes-2026-10-16.json) y la
+[prueba de contexto/marca](../audit/identity-action-rec05-custom-context-2026-10-16.json) identifican la aceptación.
 
 | Control | Resultado |
 | --- | --- |

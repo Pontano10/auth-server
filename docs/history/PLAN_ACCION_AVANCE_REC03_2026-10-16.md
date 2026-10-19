@@ -2,8 +2,8 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **REC-03 completada; 28 controles finales aprobados**.
 
-El [ADR 0013](adr/0013-recuperacion-segura-de-contrasena.md) fija el contrato y la
-[guía de recuperación](PASSWORD_RECOVERY.md) detalla uso, API, límites y operación.
+El [ADR 0013](../adr/0013-recuperacion-segura-de-contrasena.md) fija el contrato y la
+[guía de recuperación](../PASSWORD_RECOVERY.md) detalla uso, API, límites y operación.
 
 ## Cambios
 
@@ -29,9 +29,9 @@ El [ADR 0013](adr/0013-recuperacion-segura-de-contrasena.md) fija el contrato y 
 
 ## Validación
 
-Las [evidencias coordinadas](audit/identity-action-rec03-results-2026-10-16.json), los
-[resultados oficiales locales](audit/identity-action-rec03-official-2026-10-16.json) y el
-[contraste de fuentes](audit/identity-action-rec03-changes-2026-10-16.json) identifican la pasada.
+Las [evidencias coordinadas](../audit/identity-action-rec03-results-2026-10-16.json), los
+[resultados oficiales locales](../audit/identity-action-rec03-official-2026-10-16.json) y el
+[contraste de fuentes](../audit/identity-action-rec03-changes-2026-10-16.json) identifican la pasada.
 
 | Control | Resultado |
 | --- | --- |

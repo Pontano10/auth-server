@@ -2,9 +2,9 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **OID-03 completada; 28 controles finales aprobados**.
 
-El [análisis OIDC actualizado](OIDC_ANALISIS_2026-10-16.md) compara requisitos, diferencias y ampliaciones. El [ADR 0009](adr/0009-reuso-codigo-y-suite-oficial-local.md) fija la revocación por reuso y la frontera de la suite local. La [guía reproducible](OIDC_CONFORMANCE.md) describe el runner, los ficheros privados y la interpretación de resultados.
+El [análisis OIDC actualizado](OIDC_ANALISIS_2026-10-16.md) compara requisitos, diferencias y ampliaciones. El [ADR 0009](../adr/0009-reuso-codigo-y-suite-oficial-local.md) fija la revocación por reuso y la frontera de la suite local. La [guía reproducible](../OIDC_CONFORMANCE.md) describe el runner, los ficheros privados y la interpretación de resultados.
 
-Las [evidencias oficiales locales](audit/identity-action-oid03-official-2026-10-16.json) conservan los 72 resultados y hashes. Las [evidencias coordinadas](audit/identity-action-oid03-results-2026-10-16.json) recogen pruebas de producto, controles, inventario de fuentes y límites de la aceptación.
+Las [evidencias oficiales locales](../audit/identity-action-oid03-official-2026-10-16.json) conservan los 72 resultados y hashes. Las [evidencias coordinadas](../audit/identity-action-oid03-results-2026-10-16.json) recogen pruebas de producto, controles, inventario de fuentes y límites de la aceptación.
 
 ## Cambios
 
@@ -60,4 +60,4 @@ El intento inicial queda en `.tmp/oid03-verified.log` y `.tmp/oid03-first-checks
 
 Los certificados efímeros no validan una cadena TLS pública. No se solicitó certificación, se desplegó staging, se probó HA, se enviaron correos reales ni se alteraron bases no efímeras. `REVIEW` sigue requiriendo revisión; OID-04 vuelve a ejecutar la aceptación tras los futuros BFF/SDK. **BAS-03 sigue en curso** por la forja real y **G1 continúa abierta**.
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **11 tareas completadas, 1 en curso y 37 pendientes**. El siguiente incremento de implementación es **SES-05**, outbox transaccional y Back-Channel Logout. Ese trabajo desbloquea las notificaciones y recuperación de F3.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **11 tareas completadas, 1 en curso y 37 pendientes**. El siguiente incremento de implementación es **SES-05**, outbox transaccional y Back-Channel Logout. Ese trabajo desbloquea las notificaciones y recuperación de F3.

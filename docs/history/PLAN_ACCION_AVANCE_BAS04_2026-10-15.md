@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **BAS-04 completada; G1 abierta**.
 
-El [ADR 0003](adr/0003-perfil-oidc-politicas-y-limites.md) fija el perfil interno `construk-code-v1`, el catálogo de capacidades, los límites de personalización y las políticas que utilizarán las siguientes tareas. Las [evidencias de esta ejecución](audit/identity-action-bas04-results-2026-10-15.json) sustituyen las cifras de pruebas del avance anterior para este código; las evidencias históricas se conservan.
+El [ADR 0003](../adr/0003-perfil-oidc-politicas-y-limites.md) fija el perfil interno `construk-code-v1`, el catálogo de capacidades, los límites de personalización y las políticas que utilizarán las siguientes tareas. Las [evidencias de esta ejecución](../audit/identity-action-bas04-results-2026-10-15.json) sustituyen las cifras de pruebas del avance anterior para este código; las evidencias históricas se conservan.
 
 ## Cambios implementados
 
@@ -63,6 +63,6 @@ Runtime comprobado: JDK 21.0.2, Node 24.21.0 y npm 11.19.0. La evidencia privada
 
 ## Estado del plan
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **5 tareas completadas, 4 en curso y 40 pendientes**. Siguiente tarea: **SES-03**, revocación por ámbito y barreras entre revocar, reanudar autorización y emitir credenciales. G1 permanece abierta; BAS-03, SES-03/04/06 conservan sus criterios pendientes.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **5 tareas completadas, 4 en curso y 40 pendientes**. Siguiente tarea: **SES-03**, revocación por ámbito y barreras entre revocar, reanudar autorización y emitir credenciales. G1 permanece abierta; BAS-03, SES-03/04/06 conservan sus criterios pendientes.
 
 No se ejecutaron certificación oficial, CI remota, staging HTTPS, consumidor independiente ni varias instancias. No hubo despliegue, publicación, correo real ni cambios de bases ajenas a las suites.

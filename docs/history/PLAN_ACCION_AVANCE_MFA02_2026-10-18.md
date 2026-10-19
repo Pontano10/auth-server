@@ -2,8 +2,8 @@
 
 Fecha: **18 de octubre de 2026**. Estado: **MFA-02 completada; aceptación local verificada por fases**.
 
-La [guía WebAuthn](WEBAUTHN.md) documenta configuración y uso; el
-[ADR 0016](adr/0016-passkeys-interactivas-y-recuperacion.md) fija persistencia, sesiones y recuperación.
+La [guía WebAuthn](../WEBAUTHN.md) documenta configuración y uso; el
+[ADR 0016](../adr/0016-passkeys-interactivas-y-recuperacion.md) fija persistencia, sesiones y recuperación.
 
 ## Entrega
 
@@ -32,11 +32,11 @@ La [guía WebAuthn](WEBAUTHN.md) documenta configuración y uso; el
 
 ## Validación
 
-La [evidencia coordinada](audit/identity-action-mfa02-results-2026-10-18.json), el
-[registro de fases](audit/identity-action-mfa02-validation-stages-2026-10-18.json), los
-[resultados oficiales locales](audit/identity-action-mfa02-official-2026-10-18.json), el
-[contraste de fuentes](audit/identity-action-mfa02-changes-2026-10-18.json) y la
-[batería nativa](audit/identity-action-mfa02-passkeys-2026-10-18.json) conservan la trazabilidad.
+La [evidencia coordinada](../audit/identity-action-mfa02-results-2026-10-18.json), el
+[registro de fases](../audit/identity-action-mfa02-validation-stages-2026-10-18.json), los
+[resultados oficiales locales](../audit/identity-action-mfa02-official-2026-10-18.json), el
+[contraste de fuentes](../audit/identity-action-mfa02-changes-2026-10-18.json) y la
+[batería nativa](../audit/identity-action-mfa02-passkeys-2026-10-18.json) conservan la trazabilidad.
 
 | Control | Resultado |
 | --- | --- |

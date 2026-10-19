@@ -2,8 +2,8 @@
 
 Fecha: **18 de octubre de 2026**. Estado: **MFA-01 completada; aceptación local verificada**.
 
-El [ADR 0015](adr/0015-webauthn-y-contrato-de-factores.md) selecciona WebAuthn4J Core
-0.31.11.RELEASE. La [guía](WEBAUTHN.md) distingue el motor entregado de las obligaciones
+El [ADR 0015](../adr/0015-webauthn-y-contrato-de-factores.md) selecciona WebAuthn4J Core
+0.31.11.RELEASE. La [guía](../WEBAUTHN.md) distingue el motor entregado de las obligaciones
 transaccionales, de sesión y de navegador que se implementarán en MFA-02.
 
 ## Entrega
@@ -21,16 +21,16 @@ transaccionales, de sesión y de navegador que se implementarán en MFA-02.
 
 ## Validación
 
-La [evidencia coordinada](audit/identity-action-mfa01-results-2026-10-18.json), los
-[resultados oficiales locales](audit/identity-action-mfa01-official-2026-10-18.json) y el
-[contraste de fuentes](audit/identity-action-mfa01-changes-2026-10-18.json) identifican la aceptación.
+La [evidencia coordinada](../audit/identity-action-mfa01-results-2026-10-18.json), los
+[resultados oficiales locales](../audit/identity-action-mfa01-official-2026-10-18.json) y el
+[contraste de fuentes](../audit/identity-action-mfa01-changes-2026-10-18.json) identifican la aceptación.
 
 La ejecución completa inicial termina con código 1 por Docker parado y tres archivos del
 portal con finales CRLF rechazados por Prettier. Se inicia Docker y se normalizan únicamente
 los finales de línea; el manifiesto conserva exactamente los mismos valores JSON y no cambia
 la lógica. Se añade .gitattributes al portal para mantener LF en futuros checkouts, conservando
 CRLF para scripts bat/cmd. Se repiten únicamente los controles afectados.
-El [registro de fases](audit/identity-action-mfa01-validation-stages-2026-10-18.json) conserva los controles
+El [registro de fases](../audit/identity-action-mfa01-validation-stages-2026-10-18.json) conserva los controles
 originales y los reintentos. Los 28 controles compuestos quedan aprobados; no se presenta
 el primer runner como una invocación aprobada con código 0.
 

@@ -104,5 +104,5 @@ La revisión externa del 17-10 incluye además hallazgos de privilegios, costes 
 proxies, provisioning y operación. No se dan por revalidados ni resueltos por seleccionar una
 biblioteca WebAuthn. CI y publicación tampoco se aceptan a partir de documentos históricos.
 
-Aceptación: [informe MFA-01](../PLAN_ACCION_AVANCE_MFA01_2026-10-18.md). Contrato de uso y
+Aceptación: [informe MFA-01](../history/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md). Contrato de uso y
 fronteras: [WebAuthn](../WEBAUTHN.md).

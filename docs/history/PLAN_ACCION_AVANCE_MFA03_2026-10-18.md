@@ -5,7 +5,7 @@ aviso común de reautenticación en portal-admin y su aceptación de navegador.
 
 ## Entrega
 
-- `PrivilegedStepUp` según el [ADR 0017](adr/0017-step-up-operaciones-privilegiadas.md): contraseña
+- `PrivilegedStepUp` según el [ADR 0017](../adr/0017-step-up-operaciones-privilegiadas.md): contraseña
   reciente (5 min) sobre la concesión persistida, sesión OP viva y época vigente; MFA reciente
   cuando el actor tiene segundo factor. Auditoría `STEP_UP` con acción, nivel y `step-up-v1`.
 - Aplicado a claves de firma, clientes, administradores de aplicación, roles y edición de usuarios,

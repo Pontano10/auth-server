@@ -2,8 +2,8 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **REC-04 completada; 28 controles finales aprobados**.
 
-El [ADR 0014](adr/0014-recuperacion-de-factores.md) define el contrato y la
-[guía funcional](FACTOR_RECOVERY.md) describe API, configuración, uso y procedimiento externo.
+El [ADR 0014](../adr/0014-recuperacion-de-factores.md) define el contrato y la
+[guía funcional](../FACTOR_RECOVERY.md) describe API, configuración, uso y procedimiento externo.
 
 ## Entrega
 
@@ -29,9 +29,9 @@ El [ADR 0014](adr/0014-recuperacion-de-factores.md) define el contrato y la
 
 ## Validación
 
-La [evidencia coordinada](audit/identity-action-rec04-results-2026-10-16.json), los
-[resultados oficiales locales](audit/identity-action-rec04-official-2026-10-16.json) y el
-[contraste de fuentes](audit/identity-action-rec04-changes-2026-10-16.json) identifican esta pasada.
+La [evidencia coordinada](../audit/identity-action-rec04-results-2026-10-16.json), los
+[resultados oficiales locales](../audit/identity-action-rec04-official-2026-10-16.json) y el
+[contraste de fuentes](../audit/identity-action-rec04-changes-2026-10-16.json) identifican esta pasada.
 
 | Control | Resultado |
 | --- | --- |

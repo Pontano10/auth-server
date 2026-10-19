@@ -3,17 +3,17 @@
 Esta revisión compara el perfil implementado con [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), [Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html) y las [instrucciones de conformidad para OP](https://openid.net/certification/connect_op_testing/). El perfil objetivo es **Basic OP + Config OP**, con clientes registrados administrativamente, flujo code y modo query. No existe un porcentaje único de cumplimiento: los requisitos dependen de los perfiles y capacidades elegidos.
 
 El [avance MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra alta/login, persistencia,
-gestión y recuperación limitada de passkeys. La [guía](WEBAUTHN.md) describe configuración,
+gestión y recuperación limitada de passkeys. La [guía](../WEBAUTHN.md) describe configuración,
 evidencia MFA y reutilización SSO. La batería dedicada comprueba usuarios con MFA en OPAQUE/JWT;
 la suite oficial conserva su perfil Basic/Config y no certifica WebAuthn ni usa esas passkeys.
 
-El [avance REC-05](PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa UX y aceptación local de recuperación: errores accesibles, recencia explícita, respuestas perdidas y contexto/marca configurables. La [matriz](RECOVERY_UX.md) separa pruebas reales de servidor, fallos de transporte inyectados y aceptaciones externas.
+El [avance REC-05](PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa UX y aceptación local de recuperación: errores accesibles, recencia explícita, respuestas perdidas y contexto/marca configurables. La [matriz](../RECOVERY_UX.md) separa pruebas reales de servidor, fallos de transporte inyectados y aceptaciones externas.
 
-El [avance REC-04](PLAN_ACCION_AVANCE_REC04_2026-10-16.md) añade respaldos de un uso y reposición de tarjeta/correo con prueba reciente, doble aprobación, revocación y avisos; la [guía](FACTOR_RECOVERY.md) delimita permisos y procedimiento externo.
+El [avance REC-04](PLAN_ACCION_AVANCE_REC04_2026-10-16.md) añade respaldos de un uso y reposición de tarjeta/correo con prueba reciente, doble aprobación, revocación y avisos; la [guía](../FACTOR_RECOVERY.md) delimita permisos y procedimiento externo.
 
-El [avance REC-03](PLAN_ACCION_AVANCE_REC03_2026-10-16.md) completa la recuperación segura de contraseña y sus correcciones de concurrencia e historial; la [guía funcional](PASSWORD_RECOVERY.md) recoge API, configuración y límites.
+El [avance REC-03](PLAN_ACCION_AVANCE_REC03_2026-10-16.md) completa la recuperación segura de contraseña y sus correcciones de concurrencia e historial; la [guía funcional](../PASSWORD_RECOVERY.md) recoge API, configuración y límites.
 
-El [avance REC-02](PLAN_ACCION_AVANCE_REC02_2026-10-16.md) añade prueba del correo actual, cuotas persistentes, recencia y revocación común; la [guía funcional](EMAIL_VERIFICATION.md) describe API y portal. El [avance REC-01](PLAN_ACCION_AVANCE_REC01_2026-10-16.md) recoge las notificaciones seguras de identidad, su verificación y límites. El [avance SES-05](PLAN_ACCION_AVANCE_SES05_2026-10-16.md) conserva la propagación del logout y el [avance OID-03](PLAN_ACCION_AVANCE_OID03_2026-10-16.md), la aceptación anterior. El [catálogo](../config/oidc/conformance-profile.json) clasifica los 39 módulos declarados de los planes; la [guía](OIDC_CONFORMANCE.md) distingue los 36 aplicables con clientes estáticos, resultados `SKIPPED` y revisiones visuales. Una ejecución local del software oficial no constituye certificación ni valida el futuro despliegue público.
+El [avance REC-02](PLAN_ACCION_AVANCE_REC02_2026-10-16.md) añade prueba del correo actual, cuotas persistentes, recencia y revocación común; la [guía funcional](../EMAIL_VERIFICATION.md) describe API y portal. El [avance REC-01](PLAN_ACCION_AVANCE_REC01_2026-10-16.md) recoge las notificaciones seguras de identidad, su verificación y límites. El [avance SES-05](PLAN_ACCION_AVANCE_SES05_2026-10-16.md) conserva la propagación del logout y el [avance OID-03](PLAN_ACCION_AVANCE_OID03_2026-10-16.md), la aceptación anterior. El [catálogo](../../config/oidc/conformance-profile.json) clasifica los 39 módulos declarados de los planes; la [guía](../OIDC_CONFORMANCE.md) distingue los 36 aplicables con clientes estáticos, resultados `SKIPPED` y revisiones visuales. Una ejecución local del software oficial no constituye certificación ni valida el futuro despliegue público.
 
 ## Coincidencias con el estándar
 
@@ -83,7 +83,7 @@ cada JWT nuevo recibe su propio `jti`, conforme a [RFC 7519](https://www.rfc-edi
 El RP tolera sesiones ya cerradas y duplicados válidos. La firma usa las claves de ID Tokens,
 también cuando el access token es opaco. Son mensajes y responsabilidades diferentes.
 
-El [ADR 0010](adr/0010-outbox-y-backchannel-logout.md) y la [guía operativa](BACKCHANNEL_LOGOUT.md)
+El [ADR 0010](../adr/0010-outbox-y-backchannel-logout.md) y la [guía operativa](../BACKCHANNEL_LOGOUT.md)
 detallan tiempos, errores terminales y política de red. Esta implementación usa el perfil de
 [Back-Channel Logout con errata set 1](https://openid.net/specs/openid-connect-backchannel-1_0.html),
 que exige `exp`. El origen y sus IP requieren autorización del operador; el administrador de
@@ -103,7 +103,7 @@ Los OTP dejan de estar en la sesión; el reto persistido tiene HMAC ligado a pro
 cinco intentos y consumo atómico. Se comprueban otra vez identidad, epoch, dirección y plazo
 antes de cada handoff. El contenido pendiente está cifrado y se vacía al terminar la entrega.
 
-El [ADR 0011](adr/0011-notificaciones-seguras-de-identidad.md) y la [guía de notificaciones](IDENTITY_NOTIFICATIONS.md)
+El [ADR 0011](../adr/0011-notificaciones-seguras-de-identidad.md) y la [guía de notificaciones](../IDENTITY_NOTIFICATIONS.md)
 delimitan la garantía al menos una vez y la carrera con SMTP: un mensaje ya aceptado no puede
 retirarse, aunque el OTP haya caducado o se haya consumido antes de llegar al buzón. Eso no
 permite verificarlo otra vez. El worker se configura en `identity.outbox`, separado de los
@@ -118,7 +118,7 @@ no deshacen el contador de intentos. El portal permite reautenticarse, solicita 
 POST y elimina su sesión local tras cambiar la dirección propia. Perfil y consumo de códigos
 se construyen en helpers comunes para evitar divergencias entre vías administrativas/MFA.
 
-El [ADR 0012](adr/0012-verificacion-del-correo-actual.md) fija límites y permisos. El requisito
+El [ADR 0012](../adr/0012-verificacion-del-correo-actual.md) fija límites y permisos. El requisito
 de cinco minutos se calcula desde `authenticatedAt` del grant y una sesión OP activa: un refresh
 reciente o una concesión offline no lo reemplazan. No constituye WebAuthn ni el step-up por
 acción de MFA-03. Verificar la dirección tampoco equivale a verificar identidad civil, ni convierte
@@ -132,7 +132,7 @@ independientes. Basic/Config conserva 72 módulos con 48 aprobados, 8 avisos, 8 
 omisiones, sin fallos. Cobertura 96,082%/90,990% con umbrales 90/90. Estos resultados
 identifican las fuentes de REC-02 y no acreditan el futuro despliegue ni certificación.
 
-REC-03 completa la [recuperación de contraseña](PASSWORD_RECOVERY.md) sobre el correo verificado.
+REC-03 completa la [recuperación de contraseña](../PASSWORD_RECOVERY.md) sobre el correo verificado.
 La respuesta pública no resuelve cuentas ni revela su estado: una intención cifrada dirige el trabajo
 asíncrono, con límites por cuenta y origen. El secreto viaja solo en el cuerpo de la confirmación,
 con política global, historial y consumo atómico. Se revocan todos los accesos del usuario, incluso

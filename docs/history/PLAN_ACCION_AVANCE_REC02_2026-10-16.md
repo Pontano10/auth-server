@@ -2,8 +2,8 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **REC-02 completada; 28 controles finales aprobados**.
 
-El [ADR 0012](adr/0012-verificacion-del-correo-actual.md) fija el contrato y la
-[guía de verificación](EMAIL_VERIFICATION.md) explica API, portal, límites y operación.
+El [ADR 0012](../adr/0012-verificacion-del-correo-actual.md) fija el contrato y la
+[guía de verificación](../EMAIL_VERIFICATION.md) explica API, portal, límites y operación.
 El [análisis OIDC actualizado](OIDC_ANALISIS_2026-10-16.md) compara estándar y extensiones.
 
 ## Cambios
@@ -36,9 +36,9 @@ El [análisis OIDC actualizado](OIDC_ANALISIS_2026-10-16.md) compara estándar y
 
 ## Validación
 
-Las [evidencias coordinadas](audit/identity-action-rec02-results-2026-10-16.json),
-los [resultados oficiales locales](audit/identity-action-rec02-official-2026-10-16.json) y el
-[contraste de fuentes](audit/identity-action-rec02-changes-2026-10-16.json) identifican la pasada aceptada.
+Las [evidencias coordinadas](../audit/identity-action-rec02-results-2026-10-16.json),
+los [resultados oficiales locales](../audit/identity-action-rec02-official-2026-10-16.json) y el
+[contraste de fuentes](../audit/identity-action-rec02-changes-2026-10-16.json) identifican la pasada aceptada.
 
 | Control | Resultado |
 | --- | --- |

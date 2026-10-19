@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **SES-04 completada; G1 abierta**.
 
-Se entrega el [contrato de administración de sesiones](adr/0005-api-sesiones-y-portal.md) sobre las barreras de SES-03. Las [evidencias](audit/identity-action-ses04-results-2026-10-15.json) corresponden al runner completo final `.tmp/ses04-verified.log`.
+Se entrega el [contrato de administración de sesiones](../adr/0005-api-sesiones-y-portal.md) sobre las barreras de SES-03. Las [evidencias](../audit/identity-action-ses04-results-2026-10-15.json) corresponden al runner completo final `.tmp/ses04-verified.log`.
 
 ## Cambios entregados
 
@@ -51,7 +51,7 @@ python scripts/collect_security_evidence.py --portal-test-log .tmp/ses04-verifie
 
 Runtime verificado: JDK 21.0.2, Node 24.21.0 y npm 11.19.0. Los 381 archivos inventariados tras SES-03 coincidían al empezar. El manifiesto actual contiene 442 entradas y amplía el inventario a scripts/E2E; no significa que se hayan creado esa cantidad de archivos. Fuentes, informes y hashes quedan trazados en `.tmp/ses04-delivery-2026-10-15/`. El trabajo local previo se conserva, sin commits ni despliegue.
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **7 tareas completadas, 2 en curso y 40 pendientes**. Sigue **SES-06**, para completar la aceptación de ventanas JWT/caché en un consumidor independiente y los casos restantes de la matriz. BAS-03 mantiene pendiente la ejecución en la forja real; **G1 continúa abierta**.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **7 tareas completadas, 2 en curso y 40 pendientes**. Sigue **SES-06**, para completar la aceptación de ventanas JWT/caché en un consumidor independiente y los casos restantes de la matriz. BAS-03 mantiene pendiente la ejecución en la forja real; **G1 continúa abierta**.
 
 Estas APIs son una ampliación administrativa del producto. No añaden Back-Channel Logout ni invalidación push en consumidores que solo validan JWT por firma; mantienen su ventana `exp` y tolerancia. La actividad mostrada no mide uso de APIs. Las páginas reflejan estado actual, no un snapshot histórico estable durante cambios concurrentes. La retención de OP/credenciales y la detección de refresh reutilizado mantienen sus reglas existentes.
 

@@ -129,4 +129,4 @@ La revisión y ejecución de OID-03 distinguen:
 - `claims` esencial: no se anuncia negociación por claims y puede ignorarse; el aviso se conserva. EXT-06 mantiene su implementación por cliente.
 - `acr_values`: se acepta la petición sin fabricar un `acr`. La omisión del claim recomendado deja un aviso; niveles de garantía y step-up siguen en MFA-03.
 
-El smoke local de OID-01 cubre una base de interoperabilidad. El incremento posterior [OID-02](PLAN_ACCION_AVANCE_OID02_2026-10-15.md) añade el RP servidor y la API independientes, rotación de JWKS y logout, conforme al [ADR 0008](adr/0008-rp-y-api-independientes.md). SDK productivo y revalidación final OID-04 mantienen sus propias tareas.
+El smoke local de OID-01 cubre una base de interoperabilidad. El incremento posterior [OID-02](history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md) añade el RP servidor y la API independientes, rotación de JWKS y logout, conforme al [ADR 0008](adr/0008-rp-y-api-independientes.md). SDK productivo y revalidación final OID-04 mantienen sus propias tareas.

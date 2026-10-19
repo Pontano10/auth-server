@@ -2,8 +2,8 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **SES-05 completada; 28 controles finales aprobados**.
 
-El [ADR 0010](adr/0010-outbox-y-backchannel-logout.md) fija el contrato y la
-[guía de configuración](BACKCHANNEL_LOGOUT.md) permite registrar un RP y operar la entrega.
+El [ADR 0010](../adr/0010-outbox-y-backchannel-logout.md) fija el contrato y la
+[guía de configuración](../BACKCHANNEL_LOGOUT.md) permite registrar un RP y operar la entrega.
 El [análisis OIDC](OIDC_ANALISIS_2026-10-16.md) compara protocolo, ampliaciones y límites.
 
 ## Cambios
@@ -30,8 +30,8 @@ El [análisis OIDC](OIDC_ANALISIS_2026-10-16.md) compara protocolo, ampliaciones
 
 ## Validación
 
-Las [evidencias coordinadas](audit/identity-action-ses05-results-2026-10-16.json) conservan
-los resultados y el inventario de fuentes. Los [resultados oficiales locales](audit/identity-action-ses05-official-2026-10-16.json)
+Las [evidencias coordinadas](../audit/identity-action-ses05-results-2026-10-16.json) conservan
+los resultados y el inventario de fuentes. Los [resultados oficiales locales](../audit/identity-action-ses05-official-2026-10-16.json)
 se guardan por separado, con sus avisos, revisiones y omisiones.
 
 | Control | Resultado confirmado |
@@ -95,7 +95,7 @@ Las pruebas usan bases, certificados y destinos efímeros locales. No se ha soli
 ni desplegado staging. Tampoco se ha cambiado la confianza del equipo ni enviado correo real.
 BAS-03 conserva pendiente la ejecución de CI en la forja real y G1 continúa abierta.
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **12 tareas completadas,
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **12 tareas completadas,
 1 en curso y 36 pendientes**. El siguiente incremento de implementación es **REC-01**,
 notificaciones seguras de identidad sobre esta outbox, con expiración e idempotencia y pruebas
 de correo simulado. La entrega SMTP real conserva su aceptación posterior con buzón autorizado.

@@ -2,8 +2,8 @@
 
 Fecha: **16 de octubre de 2026**. Estado: **REC-01 completada; 28 controles finales aprobados**.
 
-El [ADR 0011](adr/0011-notificaciones-seguras-de-identidad.md) fija el contrato y la
-[guía de configuración](IDENTITY_NOTIFICATIONS.md) explica garantías y operación.
+El [ADR 0011](../adr/0011-notificaciones-seguras-de-identidad.md) fija el contrato y la
+[guía de configuración](../IDENTITY_NOTIFICATIONS.md) explica garantías y operación.
 
 ## Cambios
 
@@ -25,9 +25,9 @@ El [ADR 0011](adr/0011-notificaciones-seguras-de-identidad.md) fija el contrato 
 
 ## Validación
 
-Las [evidencias coordinadas](audit/identity-action-rec01-results-2026-10-16.json),
-los [resultados oficiales locales](audit/identity-action-rec01-official-2026-10-16.json)
-y la [comprobación del texto empaquetado](audit/identity-action-rec01-static-2026-10-16.json)
+Las [evidencias coordinadas](../audit/identity-action-rec01-results-2026-10-16.json),
+los [resultados oficiales locales](../audit/identity-action-rec01-official-2026-10-16.json)
+y la [comprobación del texto empaquetado](../audit/identity-action-rec01-static-2026-10-16.json)
 conservan los resultados y sus límites.
 
 | Control | Resultado |
@@ -88,6 +88,6 @@ una aceptación multiinstancia. No se ha enviado correo real ni validado entrega
 REC-02 y REC-03 mantienen verificación de correo y recuperación pendientes. BAS-03/G1 conservan
 la ejecución en la forja real; no se ha solicitado certificación ni desplegado staging.
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **13 tareas completadas,
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **13 tareas completadas,
 1 en curso y 35 pendientes**. El siguiente incremento es **REC-02: verificación del correo
 actual con evidencia real**. `email_verified` sigue siendo false hasta implementar ese contrato.

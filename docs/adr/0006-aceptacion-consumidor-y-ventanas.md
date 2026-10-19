@@ -32,7 +32,7 @@ Los helpers OAuth de navegador se comparten entre las ocho regresiones anteriore
 
 El portal real se ejecuta por separado en modos OPAQUE y JWT. La prueba comprueba el formato del token recibido; no considera suficiente una variable de entorno. Los informes se conservan como `playwright-server.json` y `playwright-server-jwt.json`, sin sobrescribir la aceptación de un modo con el otro.
 
-El runner coordinado exige ambos informes, las siete pruebas del recolector y el resumen de los once casos en procesos distintos. Un informe ausente, incompleto, fallido o con PID compartido impide aprobar. El inventario de fuentes incluye también scripts/E2E y el audit npm comprueba las dependencias del consumidor de prueba. Los resultados definitivos están en el [informe de avance de SES-06](../PLAN_ACCION_AVANCE_SES06_2026-10-15.md).
+El runner coordinado exige ambos informes, las siete pruebas del recolector y el resumen de los once casos en procesos distintos. Un informe ausente, incompleto, fallido o con PID compartido impide aprobar. El inventario de fuentes incluye también scripts/E2E y el audit npm comprueba las dependencias del consumidor de prueba. Los resultados definitivos están en el [informe de avance de SES-06](../history/PLAN_ACCION_AVANCE_SES06_2026-10-15.md).
 
 ## Límites que permanecen en sus tareas
 

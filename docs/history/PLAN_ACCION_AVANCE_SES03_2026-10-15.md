@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **SES-03 completada; G1 abierta**.
 
-Se completa el núcleo de revocación por ámbito del [ADR 0004](adr/0004-barreras-revocacion-y-aislamiento.md). Las [evidencias actuales](audit/identity-action-ses03-results-2026-10-15.json) corresponden a una ejecución completa final; las cifras e intentos anteriores se conservan como históricos.
+Se completa el núcleo de revocación por ámbito del [ADR 0004](../adr/0004-barreras-revocacion-y-aislamiento.md). Las [evidencias actuales](../audit/identity-action-ses03-results-2026-10-15.json) corresponden a una ejecución completa final; las cifras e intentos anteriores se conservan como históricos.
 
 ## Cambios implementados
 
@@ -59,6 +59,6 @@ python scripts/collect_security_evidence.py --portal-test-log .tmp/ses03-verifie
 
 Runtime: JDK 21.0.2, Node 24.21.0 y npm 11.19.0. Informes y hashes se conservan en `.tmp/ses03-delivery-2026-10-15/`.
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **6 tareas completadas, 3 en curso y 40 pendientes**. Siguiente: **SES-04**, sesiones/dispositivos en API y portal. BAS-03 y SES-06 conservan sus criterios restantes; G1 continúa abierta.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **6 tareas completadas, 3 en curso y 40 pendientes**. Siguiente: **SES-04**, sesiones/dispositivos en API y portal. BAS-03 y SES-06 conservan sus criterios restantes; G1 continúa abierta.
 
 No se ejecutó certificación oficial, CI remota, staging HTTPS, consumidor independiente ni varias instancias. No hubo despliegue, publicación, correo real ni cambio de bases ajenas a las suites.

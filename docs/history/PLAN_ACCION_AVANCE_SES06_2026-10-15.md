@@ -2,7 +2,7 @@
 
 Fecha: **15 de octubre de 2026**. Estado: **SES-06 completada; G1 abierta por BAS-03**.
 
-Se contrasta el contrato de revocación con un consumidor HTTP en otro proceso y un validador independiente. El [ADR 0006](adr/0006-aceptacion-consumidor-y-ventanas.md) fija el alcance; las [evidencias](audit/identity-action-ses06-results-2026-10-15.json) proceden íntegramente de `.tmp/ses06-verified.log`.
+Se contrasta el contrato de revocación con un consumidor HTTP en otro proceso y un validador independiente. El [ADR 0006](../adr/0006-aceptacion-consumidor-y-ventanas.md) fija el alcance; las [evidencias](../audit/identity-action-ses06-results-2026-10-15.json) proceden íntegramente de `.tmp/ses06-verified.log`.
 
 ## Entrega
 
@@ -45,7 +45,7 @@ Los 442 inputs de SES-04 coincidían al empezar. El inventario actual tiene 449 
 python scripts/collect_security_evidence.py --portal-test-log .tmp/ses06-verified.log --output-directory .tmp/ses06-evidence
 ```
 
-El [backlog](plan/identity-action-backlog-2026-10-15.json) queda con **8 tareas completadas, 1 en curso y 40 pendientes**. Solo BAS-03 permanece pendiente para G1: debe ejecutarse el pipeline coordinado en la forja real. El siguiente incremento de implementación será **OID-01**, configuración de la suite oficial y requisitos del perfil.
+El [backlog](../plan/identity-action-backlog-2026-10-15.json) queda con **8 tareas completadas, 1 en curso y 40 pendientes**. Solo BAS-03 permanece pendiente para G1: debe ejecutarse el pipeline coordinado en la forja real. El siguiente incremento de implementación será **OID-01**, configuración de la suite oficial y requisitos del perfil.
 
 La fixture es una herramienta de aceptación local, no la implementación productiva de los modos bearer/caché de auth-rs-lib. SDK-01/02/03/04 y el RP independiente OID-02 conservan sus criterios; tampoco se acepta con ella una caché de políticas/roles de la biblioteca. El JWT local conserva la ventana residual acordada; no se ha añadido invalidación push.
 

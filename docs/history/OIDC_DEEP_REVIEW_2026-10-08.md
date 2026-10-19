@@ -15,7 +15,7 @@ Se revisaron `auth-server`, `auth-rs-lib` y **`C:/Dev/Proyectos/Release/portal-a
 
 ### R1 — P1: el formulario puede desviar la política y el contador de contraseña
 
-En [RequestCacheUtils.java](../src/main/java/es/construk/authserver/web/RequestCacheUtils.java#L19), el `client_id` directo del POST tiene prioridad sobre la autorización guardada. Un login iniciado para la aplicación A puede enviar el cliente de B. [AuthHandlers.java](../src/main/java/es/construk/authserver/web/AuthHandlers.java#L77) registra el fallo usando B, y el filtro consulta también ese cliente.
+En [RequestCacheUtils.java](../src/main/java/es/construk/authserver/web/RequestCacheUtils.java#L19), el `client_id` directo del POST tiene prioridad sobre la autorización guardada. Un login iniciado para la aplicación A puede enviar el cliente de B. [AuthHandlers.java](../../src/main/java/es/construk/authserver/web/AuthHandlers.java#L77) registra el fallo usando B, y el filtro consulta también ese cliente.
 
 La prueba comienza con una autorización válida para A, conserva su SavedRequest y envía una contraseña incorrecta junto al cliente de B. Resultado: **A tiene 0 intentos; B tiene 1**. Así se puede eludir la acumulación de intentos para A y aplicar la política de otra aplicación. El límite por IP reduce la frecuencia, pero no sustituye ese control por usuario/aplicación. El controlador de autorización vuelve a comprobar los bloqueos antes del código: la prueba acredita el desvío del control de contraseña, no una emisión de tokens sin autenticación.
 
@@ -23,7 +23,7 @@ Corrección: resolver el cliente de la continuación validada de esta transacci�
 
 ### R2 — P2: cliente desconocido provoca excepciones fuera de MVC
 
-[LoginLockCheckFilter.java](../src/main/java/es/construk/authserver/web/LoginLockCheckFilter.java#L57) y el failure handler llegan a [SecurityPolicyService.forClient](../src/main/java/es/construk/authserver/security/SecurityPolicyService.java#L26), que lanza `IllegalArgumentException` si el cliente no existe. El advice de controladores no captura excepciones de estos filtros/handlers.
+[LoginLockCheckFilter.java](../../src/main/java/es/construk/authserver/web/LoginLockCheckFilter.java#L57) y el failure handler llegan a [SecurityPolicyService.forClient](../../src/main/java/es/construk/authserver/security/SecurityPolicyService.java#L26), que lanza `IllegalArgumentException` si el cliente no existe. El advice de controladores no captura excepciones de estos filtros/handlers.
 
 Se reprodujo con un usuario existente y con uno inexistente. MockMvc, configurado con el servlet path real `/login`, recibe ambas excepciones. Un servidor Tomcat real con H2 aislada registra **dos excepciones sin controlar**; la respuesta observada acaba en **302 a `/login.html`**, por la gestión de seguridad del error. No se observó un HTTP 500 expuesto al cliente en esta configuración.
 
@@ -31,7 +31,7 @@ Corrección: validar existencia y contexto del cliente antes de consultar polít
 
 ### R3 — P2: los parámetros vacíos de `/token` no equivalen a omitidos
 
-[AuthController.java](../src/main/java/es/construk/authserver/controller/AuthController.java#L264) exige los parámetros, pero acepta strings vacíos y los servicios los procesan como valores. La regla de [RFC 6749 §3.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-3.2) exige tratar los parámetros sin valor como omitidos.
+[AuthController.java](../../src/main/java/es/construk/authserver/controller/AuthController.java#L264) exige los parámetros, pero acepta strings vacíos y los servicios los procesan como valores. La regla de [RFC 6749 §3.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-3.2) exige tratar los parámetros sin valor como omitidos.
 
 | Petición, con cliente válido | Resultado actual    | Resultado requerido                  |
 | ---------------------------- | ------------------- | ------------------------------------ |
@@ -40,7 +40,7 @@ Corrección: validar existencia y contexto del cliente antes de consultar polít
 | `refresh_token=`             | 400 `invalid_grant` | 400 `invalid_request`                |
 | Refresh válido con `scope=`  | 400 `invalid_scope` | Renovación con los scopes originales |
 
-El control con `code` ausente sí devuelve `invalid_request`. [TokenService.effectiveScope](../src/main/java/es/construk/authserver/service/TokenService.java#L329) conserva la concesión si recibe null, pero rechaza el string vacío.
+El control con `code` ausente sí devuelve `invalid_request`. [TokenService.effectiveScope](../../src/main/java/es/construk/authserver/service/TokenService.java#L329) conserva la concesión si recibe null, pero rechaza el string vacío.
 
 Corrección: normalizar **el valor exactamente vacío** antes del binding/validación del endpoint. Centralizar la regla para los campos OAuth aplicables, incluyendo autenticación de cliente. No recortar arbitrariamente secretos, state, códigos o redirects; un valor compuesto por espacios no equivale automáticamente a un valor omitido.
 
@@ -48,7 +48,7 @@ Los controles de revocación con token desconocido e introspección de token ina
 
 ### R4 — P2: autorización acepta una gramática de scope diferente a refresh
 
-[AuthorizationService.java](../src/main/java/es/construk/authserver/service/AuthorizationService.java#L67) usa `trim().split("\\s+")`. Se emiten códigos para `openid\tprofile` y `openid\nprofile`. El scope original se conserva y se devuelve en tokens; refresh, en cambio, ya valida una expresión más estricta.
+[AuthorizationService.java](../../src/main/java/es/construk/authserver/service/AuthorizationService.java#L67) usa `trim().split("\\s+")`. Se emiten códigos para `openid\tprofile` y `openid\nprofile`. El scope original se conserva y se devuelve en tokens; refresh, en cambio, ya valida una expresión más estricta.
 
 [RFC 6749 §3.3](https://www.rfc-editor.org/rfc/rfc6749.html#section-3.3) define tokens separados por espacio ASCII, con una gramática que excluye tabuladores y saltos de línea. Es un fallo de interoperabilidad y consistencia del parser, sin ampliación de privilegios demostrada por estos dos casos.
 
@@ -56,7 +56,7 @@ Corrección: compartir un parser de scopes que valide esa gramática antes de co
 
 ### R5 — P2: un fallo del canal entre pestañas bloquea funciones esenciales del portal
 
-[AuthService](../../portal-admin/src/app/auth/auth.service.ts#L17) construye `BroadcastChannel` sin fallback para una excepción del constructor. En [logout](../../portal-admin/src/app/auth/auth.service.ts#L79), `postMessage` ocurre antes de iniciar el cierre local. Si lanza una excepción, no se llama a `OidcSession.logout`.
+[AuthService](../../../portal-admin/src/app/auth/auth.service.ts#L17) construye `BroadcastChannel` sin fallback para una excepción del constructor. En [logout](../../../portal-admin/src/app/auth/auth.service.ts#L79), `postMessage` ocurre antes de iniciar el cierre local. Si lanza una excepción, no se llama a `OidcSession.logout`.
 
 Dos pruebas con fallos **inyectados** reproducen ambos comportamientos. La prueba de control con API ausente sí pasa. No se observó que el navegador normal del despliegue falle; se verifica la tolerancia a excepciones de una dependencia opcional. El estándar HTML contempla `InvalidStateError` al enviar por un canal cerrado; la excepción del constructor es una simulación de un entorno que bloquea/falla al crear la API, no una obligación atribuida a todos los navegadores. [HTML: BroadcastChannel](https://html.spec.whatwg.org/multipage/web-messaging.html#broadcastchannel).
 
@@ -64,7 +64,7 @@ Corrección: crear/cerrar/notificar el canal con fallback, descartar primero la 
 
 ### R6 — P2: el runner verifica el frontend anterior
 
-[scripts/verify_security.ps1](../scripts/verify_security.ps1#L34) todavía apunta a `e3-front`. Sus comandos usan las carpetas Nx/Vitest y Rspack anteriores. `-Frontend` y `-Secrets` pueden revisar el proyecto sustituido o fallar si se elimina, y no validan `portal-admin`.
+[scripts/verify_security.ps1](../../scripts/verify_security.ps1#L34) todavía apunta a `e3-front`. Sus comandos usan las carpetas Nx/Vitest y Rspack anteriores. `-Frontend` y `-Secrets` pueden revisar el proyecto sustituido o fallar si se elimina, y no validan `portal-admin`.
 
 Corrección: hacer configurable la ruta, usar el portal actual y sus scripts Angular, validar su versión de Node/npm y conservar las puertas de pruebas, contrato, build y dependencias. Es un defecto de mantenimiento/cobertura, ajeno a OIDC.
 
@@ -111,7 +111,7 @@ Revocación, introspección y PKCE pertenecen a OAuth y sus extensiones. RP-Init
 
 Los roles por aplicación y `auth-rs-lib` son autorización del producto. `IdentityClaims` centraliza profile/email y no marca el correo como verificado sin evidencia. Los claims propios usan **`urn:construk:auth:authorization:v1`**, nombre verificado en el código; no `construk_authz_v1`. Los customizers tienen protegidos los claims estructurales del token. La revisión anterior empleaba ese nombre incorrecto en su explicación y se aclara aquí.
 
-La configuración del formato de access token **ya existe** con prioridad **cliente → aplicación → global**: aplicación/cliente admiten INHERIT/OPAQUE/JWT y el global OPAQUE/JWT. El ID token continúa como JWT firmado y el refresh como credencial opaca. La elección de formato de acceso es compatible con OIDC. La API y el portal permiten configurarlo. Ver [guía de configuración](OIDC_CONFIGURATION.md).
+La configuración del formato de access token **ya existe** con prioridad **cliente → aplicación → global**: aplicación/cliente admiten INHERIT/OPAQUE/JWT y el global OPAQUE/JWT. El ID token continúa como JWT firmado y el refresh como credencial opaca. La elección de formato de acceso es compatible con OIDC. La API y el portal permiten configurarlo. Ver [guía de configuración](../OIDC_CONFIGURATION.md).
 
 La introspección de ambos formatos consulta estado actual. Un consumidor que valida JWT solo localmente conoce la instantánea firmada hasta su caducidad; para observar revocación/bloqueos antes necesita consulta o una estrategia distribuida. El cambio de formato afecta a emisiones posteriores, incluido refresh.
 
@@ -152,4 +152,4 @@ Se conservaron los probes fuera de las suites habituales, porque documentan prob
 
 No se repitieron en esta ejecución las 101 pruebas MariaDB ni toda la batería Chromium de la revisión anterior. No se ejecutó la suite oficial de conformidad, ni un RP externo completo, ni un despliegue público TLS/proxy o multiinstancia. La búsqueda de fallos no garantiza ausencia de todos los defectos posibles.
 
-Fuentes reproducibles: [probes Java](audit/OidcDeepReviewProbe.java), [probes del portal](audit/PortalAuthDeepReviewProbe.spec.ts), [login HTTP](audit/OidcLoginHttpProbe.cjs). Resultados, hashes y comandos: [evidencia estructurada](audit/oidc-deep-review-results.json). Los logs completos quedan en `.tmp/oidc-deep-review-*` y los XML en `target/oidc-deep-review-*`.
+Fuentes reproducibles: [probes Java](../audit/OidcDeepReviewProbe.java), [probes del portal](../audit/PortalAuthDeepReviewProbe.spec.ts), [login HTTP](../audit/OidcLoginHttpProbe.cjs). Resultados, hashes y comandos: [evidencia estructurada](../audit/oidc-deep-review-results.json). Los logs completos quedan en `.tmp/oidc-deep-review-*` y los XML en `target/oidc-deep-review-*`.

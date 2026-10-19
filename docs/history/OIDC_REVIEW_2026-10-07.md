@@ -1,6 +1,6 @@
 # Revisión de OpenID Connect — 7 de octubre de 2026
 
-> Informe histórico previo a las correcciones. La implementación y configuración posteriores se describen en [OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md); las comprobaciones corregidas están integradas en la suite habitual. Los resultados de este informe conservan el estado observado el 7 de octubre.
+> Informe histórico previo a las correcciones. La implementación y configuración posteriores se describen en [OIDC_CONFIGURATION.md](../OIDC_CONFIGURATION.md); las comprobaciones corregidas están integradas en la suite habitual. Los resultados de este informe conservan el estado observado el 7 de octubre.
 
 ## Dictamen y alcance
 

@@ -164,7 +164,7 @@ contador, política UP/UV y entradas incompletas. No demuestran compatibilidad d
 navegador, biometría, PIN, dispositivo físico o proveedor de sincronización. Esa matriz tiene
 aceptación propia; no se afirma certificación WebAuthn, FIDO u OpenID.
 
-El [informe de MFA-02](PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) identifica resultados y límites
+El [informe de MFA-02](history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) identifica resultados y límites
 de la integración actual; el de MFA-01 conserva la evidencia histórica del motor. El formato OPAQUE/JWT continúa afectando al access token;
 WebAuthn no cambia el formato firmado del ID token ni añade grants OAuth/OIDC.
 

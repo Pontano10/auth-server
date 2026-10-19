@@ -5,12 +5,12 @@ obligatorio en `main`, que configura el propietario).
 
 ## BAS-05: tests y gates en cada pull request
 
-- Nuevo [`.github/workflows/verify.yml`](../.github/workflows/verify.yml) en los runners Linux
+- Nuevo [`.github/workflows/verify.yml`](../../.github/workflows/verify.yml) en los runners Linux
   self-hosted, en cada PR y push a `main`:
   - `verify`: `./mvnw -Psecurity-audit clean verify spotbugs:spotbugs` (tests con H2, JaCoCo 90% de
     líneas y ramas, CycloneDX), `scripts/check_static_analysis.py` sobre el XML de SpotBugs y
     los tests de `scripts/tests`. Sube informes como artefacto.
-  - `mariadb`: [`scripts/verify_mariadb.sh`](../scripts/verify_mariadb.sh), equivalente Linux de
+  - `mariadb`: [`scripts/verify_mariadb.sh`](../../scripts/verify_mariadb.sh), equivalente Linux de
     `verify_mariadb.ps1` (misma imagen fijada por digest, mismas suites, contenedor aleatorio que
     se elimina siempre). Adelanta parte de BAS-06.
 - `image.yml` no cambia: construye y publica la imagen y lanza auth-e2e; ya no es el único workflow.
@@ -26,7 +26,7 @@ obligatorio en `main`, que configura el propietario).
 - `server.forward-headers-strategy: native` con `server.tomcat.remoteip.internal-proxies` tomado de
   `AUTH_TRUSTED_PROXIES` (regex de IP de proxies propios). Sin la variable no se confía en ningún
   proxy y `X-Forwarded-For` del cliente se ignora; `getRemoteAddr()` (limitador y auditoría)
-  devuelve la IP real tras un proxy de confianza. Documentado en [OPERATIONS](OPERATIONS.md).
+  devuelve la IP real tras un proxy de confianza. Documentado en [OPERATIONS](../OPERATIONS.md).
 - Límite adicional por cuenta (10/minuto, usuario normalizado) en `/login` y
   `/password/recovery/request`; no se consume si la IP ya está limitada.
 

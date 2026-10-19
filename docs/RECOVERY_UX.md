@@ -1,7 +1,7 @@
 # Experiencia y aceptación de recuperación
 
 REC-05 cierra los flujos de [correo](EMAIL_VERIFICATION.md), [contraseña](PASSWORD_RECOVERY.md)
-y [factores](FACTOR_RECOVERY.md). La [aceptación del incremento](PLAN_ACCION_AVANCE_REC05_2026-10-16.md)
+y [factores](FACTOR_RECOVERY.md). La [aceptación del incremento](history/PLAN_ACCION_AVANCE_REC05_2026-10-16.md)
 identifica las fuentes y las pruebas. Estos contratos son funciones del producto; no añaden grants
 OIDC ni cambian las capacidades publicadas en Discovery.
 

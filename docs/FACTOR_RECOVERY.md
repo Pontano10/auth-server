@@ -2,7 +2,7 @@
 
 REC-04 añade respaldos y reposición de los factores actuales: correo y tarjeta de coordenadas.
 El [ADR 0014](adr/0014-recuperacion-de-factores.md) fija el contrato. La aceptación y evidencia
-de REC-04 se registran en el [informe de avance](PLAN_ACCION_AVANCE_REC04_2026-10-16.md).
+de REC-04 se registran en el [informe de avance](history/PLAN_ACCION_AVANCE_REC04_2026-10-16.md).
 
 MFA-02 añade un procedimiento distinto para cuentas o clientes que exigen WEBAUTHN:
 el respaldo solo habilita sustituir llaves y no aprueba MFA ni añade AMR. El registro posterior

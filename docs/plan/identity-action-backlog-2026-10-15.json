@@ -191,7 +191,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
         "delivered": "Snapshot, new baseline and current local verification with MariaDB and both browser suites.",
         "remaining": []
       }
@@ -221,7 +221,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
         "delivered": "ADR 0001: OP/RP boundaries, model contracts, permissions and grant endpoint semantics.",
         "remaining": []
       }
@@ -253,7 +253,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
         "delivered": "Sequential local runner including both browsers; collected staged evidence.",
         "remaining": [
           "Run coordinated pipeline in the actual forge."
@@ -262,17 +262,17 @@
       "execution_history": [
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
           "scope": "Local runner now has 25 gates, both real portal token formats and independent-consumer evidence checks. Execution in the actual forge remains pending."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
           "scope": "Added offline OIDC preparation catalogue check (26 checks with all runner switches) and tracked config inputs. Only the affected checks were run in this increment; actual forge execution remains pending."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
           "scope": "27 coordinated local gates passed; final scoped reruns require 62 interop scenarios, specific rejection reasons and Python dependency evidence. Actual forge execution remains pending."
         }
       ]
@@ -302,7 +302,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
         "evidence": "docs/audit/identity-action-bas04-results-2026-10-15.json",
         "delivered": "ADR 0003 fixes target profile, capability catalogue, invariants, revocation latency and privileged-action policy. JWT lifetime cap and extension collision protection implemented and verified.",
         "remaining": []
@@ -310,7 +310,7 @@
       "execution_history": [
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
           "delivered": "Preserved protocol and token-format invariants; documented local JWT revocation limits.",
           "remaining": [
             "Close target conformance profile, latency and privileged-action policies."
@@ -343,7 +343,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
         "delivered": "Six failing regressions before the fix, sixteen passing lifecycle cases and browser/API isolation checks.",
         "remaining": []
       }
@@ -374,7 +374,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
         "evidence": "docs/audit/identity-action-ses02-results-2026-10-15.json",
         "delivered": "Sesión OP, binding OP/cliente, concesión y familia persistidos con FKs, unicidad, versiones, expiración, razón de revocación y fixtures. La familia tiene identidad y bloqueo independientes de Token.",
         "remaining": []
@@ -407,7 +407,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
         "evidence": "docs/audit/identity-action-ses03-results-2026-10-15.json",
         "delivered": "Persistent subject epochs and consent receipts, coordinated consent/OP/global/credential revocation, final issuance and exchange revalidation, current-state subject locking, explicit READ_COMMITTED and controlled failure. Offline JWT emitter bounds and online revocation preserved.",
         "remaining": []
@@ -415,12 +415,12 @@
       "execution_history": [
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
           "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
           "delivered": "Individual family revocation serializes with refresh and invalidates descendants.",
           "remaining": [
             "Unified revocation service and persistent barriers for consent, recovery, logout, SSO and global revocation."
@@ -454,7 +454,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
         "evidence": "docs/audit/identity-action-ses04-results-2026-10-15.json",
         "delivered": "Database-paginated family/OP APIs, explicit activity/lifetimes/states, shared portal controls with confirmation, transactional auditing, owner/superadmin isolation and current-session cleanup.",
         "remaining": []
@@ -462,17 +462,17 @@
       "execution_history": [
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
           "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
           "scope": "Backend OP/global revocation core is available; API, pagination and portal are still pending."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
           "delivered": "Stable renewable-grant listing, explicit lifetimes and family revocation in API and portal.",
           "remaining": [
             "Pagination, activity, device/OP session and all-session actions."
@@ -510,7 +510,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
         "evidence": "docs/audit/identity-action-ses05-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-ses05-official-2026-10-16.json",
         "delivered": "Transactional reusable outbox, atomic leases and completion fencing, bounded retries and visible dead letters. OIDC Back-Channel Logout with per-client/session sid, signed short-lived tokens, registration/discovery and portal fields. Explicit pinned HTTPS egress and real TLS/deadline tests. Full 28-gate verification: 387 Java, 201 MariaDB, 70 independent scenarios and 72 local official Basic/Config modules with no failures.",
@@ -550,7 +550,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
         "evidence": "docs/audit/identity-action-ses06-results-2026-10-15.json",
         "delivered": "Independent-process HTTP JWT/introspection/cache validation, exact TTL/clock-tolerance boundaries, real expiration cases and full real portal matrix for OPAQUE/JWT. Earlier MariaDB/concurrency regressions rerun successfully.",
         "remaining": []
@@ -558,22 +558,22 @@
       "execution_history": [
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
           "scope": "SES-02 aporta estado efectivo, serialización por usuario, recarga de versión bajo bloqueo y cobertura del esquema; la tarea conserva sus criterios pendientes."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
           "scope": "Added 28 integration cases including both code issuance/revocation orders by consent/device/global, unbound exchange/global races, stale JPA state, unsupported-isolation rollback and new-subject transactions. Browser UI and independent-consumer/cache matrix remain pending."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
           "scope": "Added OP/global HTTP matrix for OPAQUE/JWT on H2 and MariaDB, plus real portal device/global/current-session closure and fresh-login checks. Consumer/cache window acceptance remains open."
         },
         {
           "date": "2026-10-15",
-          "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
           "delivered": "OPAQUE/JWT, refresh/no-refresh, isolation and both refresh/revoke orders on H2 and MariaDB; browser selective revocation.",
           "remaining": [
             "Independent consumer validation of the agreed JWT/cache revocation window and any remaining cross-format consumer/browser cases."
@@ -609,7 +609,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
         "delivered": "Pinned official Basic OP/Config OP configuration and requirement catalogue; isolated loopback HTTPS issuer and clients; OPAQUE/JWT lab acceptance. Preparation only, official suite not run.",
         "remaining": [],
         "acceptance_limits": [
@@ -649,7 +649,7 @@
       ],
       "execution": {
         "date": "2026-10-15",
-        "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
         "delivered": "Separate Authlib/joserfc HTTPS server RP and oauth4webapi resource-server processes. Both OPAQUE/JWT matrices validate login, refresh, UserInfo, warm-JWKS rotation, logout, explicit revoke and adversarial identity/permission cases; 62 scenarios passed.",
         "remaining": [],
         "acceptance_limits": [
@@ -683,7 +683,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
         "evidence": "docs/audit/identity-action-oid03-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-oid03-official-2026-10-16.json",
         "delivered": "Revocacion persistida de la familia derivada de un codigo reutilizado, con aislamiento de cliente/redirect/PKCE y concurrencia. Recarga centralizada con rechazo OAuth ante borrado concurrente; errores tipados y regresion Chromium alineada. Suite oficial fijada y sin modificar, Basic/Config completos con OPAQUE/JWT, 72 modulos, 0 fallos; 28 gates finales aprobados, con avisos, omisiones y revision visual conservados.",
@@ -750,7 +750,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
         "evidence": "docs/audit/identity-action-rec01-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-rec01-official-2026-10-16.json",
         "static_evidence": "docs/audit/identity-action-rec01-static-2026-10-16.json",
@@ -791,7 +791,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
         "evidence": "docs/audit/identity-action-rec02-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-rec02-official-2026-10-16.json",
         "changes_evidence": "docs/audit/identity-action-rec02-changes-2026-10-16.json",
@@ -839,7 +839,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
         "evidence": "docs/audit/identity-action-rec03-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-rec03-official-2026-10-16.json",
         "changes_evidence": "docs/audit/identity-action-rec03-changes-2026-10-16.json",
@@ -886,7 +886,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
         "evidence": "docs/audit/identity-action-rec04-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-rec04-official-2026-10-16.json",
         "changes_evidence": "docs/audit/identity-action-rec04-changes-2026-10-16.json",
@@ -934,7 +934,7 @@
       ],
       "execution": {
         "date": "2026-10-16",
-        "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
         "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
         "official_evidence": "docs/audit/identity-action-rec05-official-2026-10-16.json",
         "custom_context_evidence": "docs/audit/identity-action-rec05-custom-context-2026-10-16.json",
@@ -980,7 +980,7 @@
       ],
       "execution": {
         "date": "2026-10-18",
-        "report": "docs/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
         "evidence": "docs/audit/identity-action-mfa01-results-2026-10-18.json",
         "adr": "docs/adr/0015-webauthn-y-contrato-de-factores.md",
         "implemented": [
@@ -1033,7 +1033,7 @@
       ],
       "execution": {
         "date": "2026-10-18",
-        "report": "docs/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
         "evidence": "docs/audit/identity-action-mfa02-results-2026-10-18.json",
         "adr": "docs/adr/0016-passkeys-interactivas-y-recuperacion.md",
         "implemented": [
@@ -1081,7 +1081,7 @@
       ],
       "progress": {
         "date": "2026-10-18",
-        "report": "docs/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
         "done": [
           "Step-up de servidor (ADR 0017) en claves, clientes, privilegios, tarjeta y políticas, auditado."
         ],
@@ -1808,7 +1808,7 @@
       },
       "progress": {
         "date": "2026-10-18",
-        "report": "docs/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
         "done": [
           "verify.yml en runners Linux: tests H2, JaCoCo 90%, SpotBugs/FindSecBugs con check_static_analysis.py, tests de scripts y suites MariaDB en contenedor (scripts/verify_mariadb.sh)."
         ],
@@ -1901,7 +1901,7 @@
       },
       "progress": {
         "date": "2026-10-18",
-        "report": "docs/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
         "done": [
           "Tabla LRU: con 10.000 claves se descartan caducadas y luego las menos usadas; nunca 429 global.",
           "IP de cliente por RemoteIpValve solo desde AUTH_TRUSTED_PROXIES; sin configurar, X-Forwarded-For se ignora.",
@@ -1943,7 +1943,7 @@
       "title": "Configurar la forja y consolidar la documentación viva",
       "priority": "P1",
       "effort": "S",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "BAS-01"
       ],
@@ -1966,22 +1966,22 @@
     }
   ],
   "execution": {
-    "date": "2026-10-18",
-    "report": "docs/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
+    "date": "2026-10-19",
+    "report": "docs/history/PLAN_ACCION_AVANCE_MFA03_2026-10-18.md",
     "summary": {
       "completed": 21,
-      "in_progress": 3,
-      "planned": 31
+      "in_progress": 4,
+      "planned": 30
     },
-    "next_task": "BAS-07 (auth-e2e #6, portal-admin #12, image.yml de auth-server)",
-    "next_implementation_task": "BAS-07",
+    "next_task": "GOV-01 (ajustes de la forja por el propietario), BAS-06",
+    "next_implementation_task": "BAS-06",
     "G1": "open",
     "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
   },
   "execution_history": [
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
       "evidence": "docs/audit/identity-action-results-2026-10-15.json",
       "summary": {
         "completed": 3,
@@ -1993,7 +1993,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md",
       "evidence": "docs/audit/identity-action-ses02-results-2026-10-15.json",
       "summary": {
         "completed": 4,
@@ -2006,7 +2006,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md",
       "evidence": "docs/audit/identity-action-bas04-results-2026-10-15.json",
       "summary": {
         "completed": 5,
@@ -2019,7 +2019,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md",
       "evidence": "docs/audit/identity-action-ses03-results-2026-10-15.json",
       "summary": {
         "completed": 6,
@@ -2032,7 +2032,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_SES04_2026-10-15.md",
       "evidence": "docs/audit/identity-action-ses04-results-2026-10-15.json",
       "summary": {
         "completed": 7,
@@ -2045,7 +2045,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_SES06_2026-10-15.md",
       "evidence": "docs/audit/identity-action-ses06-results-2026-10-15.json",
       "summary": {
         "completed": 8,
@@ -2058,7 +2058,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_OID01_2026-10-15.md",
       "evidence": "docs/audit/identity-action-oid01-results-2026-10-15.json",
       "summary": {
         "completed": 9,
@@ -2071,7 +2071,7 @@
     },
     {
       "date": "2026-10-15",
-      "report": "docs/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md",
       "evidence": "docs/audit/identity-action-oid02-results-2026-10-15.json",
       "summary": {
         "completed": 10,
@@ -2084,7 +2084,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_OID03_2026-10-16.md",
       "evidence": "docs/audit/identity-action-oid03-results-2026-10-16.json",
       "summary": {
         "completed": 11,
@@ -2097,7 +2097,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_SES05_2026-10-16.md",
       "evidence": "docs/audit/identity-action-ses05-results-2026-10-16.json",
       "summary": {
         "completed": 12,
@@ -2110,7 +2110,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_REC01_2026-10-16.md",
       "evidence": "docs/audit/identity-action-rec01-results-2026-10-16.json",
       "summary": {
         "completed": 13,
@@ -2123,7 +2123,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_REC02_2026-10-16.md",
       "evidence": "docs/audit/identity-action-rec02-results-2026-10-16.json",
       "summary": {
         "completed": 14,
@@ -2136,7 +2136,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_REC03_2026-10-16.md",
       "evidence": "docs/audit/identity-action-rec03-results-2026-10-16.json",
       "summary": {
         "completed": 15,
@@ -2149,7 +2149,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_REC04_2026-10-16.md",
       "evidence": "docs/audit/identity-action-rec04-results-2026-10-16.json",
       "summary": {
         "completed": 16,
@@ -2162,7 +2162,7 @@
     },
     {
       "date": "2026-10-16",
-      "report": "docs/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_REC05_2026-10-16.md",
       "evidence": "docs/audit/identity-action-rec05-results-2026-10-16.json",
       "summary": {
         "completed": 17,
@@ -2175,7 +2175,7 @@
     },
     {
       "date": "2026-10-18",
-      "report": "docs/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_MFA01_2026-10-18.md",
       "evidence": "docs/audit/identity-action-mfa01-results-2026-10-18.json",
       "summary": {
         "completed": 18,
@@ -2189,7 +2189,7 @@
     },
     {
       "date": "2026-10-18",
-      "report": "docs/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md",
       "evidence": "docs/audit/identity-action-mfa02-results-2026-10-18.json",
       "summary": {
         "completed": 19,
@@ -2203,7 +2203,7 @@
     },
     {
       "date": "2026-10-18",
-      "report": "docs/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+      "report": "docs/history/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
       "summary": {
         "completed": 20,
         "in_progress": 2,

@@ -34,7 +34,7 @@ Atacantes de prueba: anónimo, usuario propio, usuario de otra app, cliente púb
 
 Las gravedades son valoraciones de impacto y condiciones observadas, no CVSS calculado ni explotación del despliegue real. Para PT-03/PT-04 no se ha demostrado toma de una cuenta real. PT-05 demuestra cambio de origen lógico de políticas; no afirma exfiltración de Basic a otro host.
 
-El informe anterior [SECURITY_REVIEW_2026-10-07.md](../SECURITY_REVIEW_2026-10-07.md) documenta correcciones que ya existían al empezar: aislamiento de roles/audiencias, límites de administración delegada, digests, cifrado GCM, PKCE, refresh reuse, revocación y concurrencia. No se atribuyen a esta ejecución ni se asume que estuvieran desplegadas. Se volvieron a ejecutar las suites existentes.
+El informe anterior [SECURITY_REVIEW_2026-10-07.md](../history/SECURITY_REVIEW_2026-10-07.md) documenta correcciones que ya existían al empezar: aislamiento de roles/audiencias, límites de administración delegada, digests, cifrado GCM, PKCE, refresh reuse, revocación y concurrencia. No se atribuyen a esta ejecución ni se asume que estuvieran desplegadas. Se volvieron a ejecutar las suites existentes.
 
 ## Pendientes que impiden declarar el estándar alcanzado
 

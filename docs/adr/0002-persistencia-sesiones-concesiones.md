@@ -1,6 +1,6 @@
 # ADR 0002: persistencia de sesiones OP, concesiones y familias
 
-Fecha: 2026-10-15. Estado: implementado en SES-02; verificación y límites en el [segundo avance](../PLAN_ACCION_AVANCE_SES02_2026-10-15.md).
+Fecha: 2026-10-15. Estado: implementado en SES-02; verificación y límites en el [segundo avance](../history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md).
 
 Se concreta la dirección del [ADR 0001](0001-sesiones-concesiones-y-revocacion.md). El motor OAuth/OIDC y el contrato del portal se conservan; cambia el almacenamiento canónico para una instalación nueva.
 

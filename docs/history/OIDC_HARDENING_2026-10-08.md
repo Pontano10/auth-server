@@ -83,11 +83,11 @@ El formato de access token se configura con prioridad **cliente → aplicación 
 | OPAQUE | Introspección central con estado actual de revocación, bloqueo y roles | La API consulta al proveedor; su caché define el retraso observable |
 | JWT | Verificación local con JWKS; `typ=at+jwt` y audiencia de recurso | La verificación local observa la instantánea firmada hasta caducar; requiere consulta o mecanismo adicional para revocación inmediata |
 
-Ambos pueden introspectarse y revocarse. El formato del access token es compatible con OIDC, que define el ID token como evidencia de identidad. El perfil JWT usa los claims de [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html). El consumidor debe validar firma/algoritmo, issuer, audiencia, expiración y tipo, y separar ID tokens de bearer. `auth-rs-lib` resuelve políticas; configurar validación bearer y audiencia sigue correspondiendo al resource server. Los detalles están en la [guía de configuración](OIDC_CONFIGURATION.md).
+Ambos pueden introspectarse y revocarse. El formato del access token es compatible con OIDC, que define el ID token como evidencia de identidad. El perfil JWT usa los claims de [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html). El consumidor debe validar firma/algoritmo, issuer, audiencia, expiración y tipo, y separar ID tokens de bearer. `auth-rs-lib` resuelve políticas; configurar validación bearer y audiencia sigue correspondiendo al resource server. Los detalles están en la [guía de configuración](../OIDC_CONFIGURATION.md).
 
 ## Validación reproducible
 
-El resultado detallado se guarda en [oidc-hardening-results.json](audit/oidc-hardening-results.json). Incluye tests, escáneres, regresiones y límites de ejecución. Las verificaciones usan H2/MariaDB efímeras, correo simulado y Chromium; no se han aplicado cambios a una base de producción.
+El resultado detallado se guarda en [oidc-hardening-results.json](../audit/oidc-hardening-results.json). Incluye tests, escáneres, regresiones y límites de ejecución. Las verificaciones usan H2/MariaDB efímeras, correo simulado y Chromium; no se han aplicado cambios a una base de producción.
 
 | Verificación | Resultado |
 | --- | --- |
@@ -113,9 +113,9 @@ La siguiente frontera de validación es la suite oficial de conformidad para el 
 
 ## Archivos principales para revisar
 
-- [PreAuthContext](../src/main/java/es/construk/authserver/web/PreAuthContext.java), [AuthHandlers](../src/main/java/es/construk/authserver/web/AuthHandlers.java) y [LoginLockCheckFilter](../src/main/java/es/construk/authserver/web/LoginLockCheckFilter.java): binding del login y sesión.
-- [OAuthParameters](../src/main/java/es/construk/authserver/util/OAuthParameters.java), [OAuthScopes](../src/main/java/es/construk/authserver/util/OAuthScopes.java) y [TokenService](../src/main/java/es/construk/authserver/service/TokenService.java): parsing compartido, emisión y rotación.
-- [OidcRobustnessTest](../src/test/java/es/construk/authserver/OidcRobustnessTest.java): regresiones del análisis ampliado y entrada del portal.
-- [AuthService](../../portal-admin/src/app/auth/auth.service.ts) y [OidcSession](../../portal-admin/src/app/auth/oidc-session.ts): cierre recuperable y sincronización opcional.
-- [verify_security.ps1](../scripts/verify_security.ps1), [verify_mariadb.ps1](../scripts/verify_mariadb.ps1) y [verify_browser.ps1](../scripts/verify_browser.ps1): reproducción de checks.
+- [PreAuthContext](../../src/main/java/es/construk/authserver/web/PreAuthContext.java), [AuthHandlers](../../src/main/java/es/construk/authserver/web/AuthHandlers.java) y [LoginLockCheckFilter](../../src/main/java/es/construk/authserver/web/LoginLockCheckFilter.java): binding del login y sesión.
+- [OAuthParameters](../../src/main/java/es/construk/authserver/util/OAuthParameters.java), [OAuthScopes](../../src/main/java/es/construk/authserver/util/OAuthScopes.java) y [TokenService](../../src/main/java/es/construk/authserver/service/TokenService.java): parsing compartido, emisión y rotación.
+- [OidcRobustnessTest](../../src/test/java/es/construk/authserver/OidcRobustnessTest.java): regresiones del análisis ampliado y entrada del portal.
+- [AuthService](../../../portal-admin/src/app/auth/auth.service.ts) y [OidcSession](../../../portal-admin/src/app/auth/oidc-session.ts): cierre recuperable y sincronización opcional.
+- [verify_security.ps1](../../scripts/verify_security.ps1), [verify_mariadb.ps1](../../scripts/verify_mariadb.ps1) y [verify_browser.ps1](../../scripts/verify_browser.ps1): reproducción de checks.
 
