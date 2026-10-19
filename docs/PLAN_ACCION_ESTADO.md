@@ -38,7 +38,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **SDK-04**: ejemplos y pruebas de consumo independientes (depende también de OID-02).
+1. **SDK-04**: ejemplos y pruebas de consumo independientes; OID-02 ya está completada.
 2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja
