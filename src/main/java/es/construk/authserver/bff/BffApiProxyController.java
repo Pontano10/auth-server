@@ -145,8 +145,14 @@ public class BffApiProxyController {
                   ? current.tokens().refreshToken()
                   : tokens.refreshToken(),
               tokens.idToken() == null ? current.tokens().idToken() : tokens.idToken());
-      return sessions.update(rawId, s -> s.withTokens(renewed)).orElseThrow(
-          () -> new BffOidcClient.InvalidGrantException("Session ended"));
+      var updated = sessions.update(rawId, s -> s.withTokens(renewed));
+      if (updated.isEmpty()) {
+        // Logout or back-channel logout won the race: the late refresh never restores the
+        // session, and the rotated refresh token it obtained is revoked rather than orphaned.
+        if (tokens.refreshToken() != null) oidc.revokeRefreshToken(tokens.refreshToken());
+        throw new BffOidcClient.InvalidGrantException("Session ended");
+      }
+      return updated.get();
     }
   }
 

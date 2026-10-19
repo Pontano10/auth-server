@@ -163,6 +163,24 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void aRefreshThatFinishesAfterLogoutDoesNotRestoreTheSession() throws Exception {
+    String id = session(Instant.now().minusSeconds(1));
+    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+        .thenAnswer(
+            inv -> {
+              store.delete(id); // logout lands while the refresh is in flight
+              return new BffHttp.Response(200,
+                  "{\"token_type\":\"Bearer\",\"access_token\":\"at-2\",\"expires_in\":300,\"refresh_token\":\"rt-2\"}",
+                  Map.of());
+            });
+    mvc.perform(get("/bff/portal-admin/api/apps").cookie(new Cookie(BffCookies.SESSION, id)))
+        .andExpect(status().isUnauthorized());
+    assertTrue(store.find(id).isEmpty());
+    verify(http, never()).send(any());
+    verify(http).postForm(eq(URI.create(ISSUER + "/revoke")), anyString(), contains("token=rt-2"));
+  }
+
+  @Test
   void aRejectedRefreshEndsTheSession() throws Exception {
     when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
         .thenReturn(new BffHttp.Response(400, "{\"error\":\"invalid_grant\"}", Map.of()));

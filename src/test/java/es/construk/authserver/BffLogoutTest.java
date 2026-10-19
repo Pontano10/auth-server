@@ -146,6 +146,13 @@ class BffLogoutTest extends SecurityFlowTestSupport {
             .contentType("application/x-www-form-urlencoded").param("logout_token", token))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error").value("invalid_request"));
+    // An OP retry (new jti) for a session already closed is idempotent and spares the others.
+    mvc.perform(post("/bff/portal-admin/backchannel-logout")
+            .contentType("application/x-www-form-urlencoded")
+            .param("logout_token", token("logout+jwt", c -> c.jwtID("retry-1"))))
+        .andExpect(status().isOk());
+    assertTrue(store.find(target).isEmpty());
+    assertTrue(store.find(other).isPresent());
   }
 
   @Test
