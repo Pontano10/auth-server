@@ -97,8 +97,9 @@ async function drive(page, url, item, method = "GET") {
       }
       await page.locator("#username").fill(lab.username);
       await page.locator("#password").fill(lab.password);
-      // Respect the product's 20 login POSTs/minute/IP protection during a long plan.
-      await delay(Math.max(0, 3500 - (Date.now() - lastLoginSubmit)));
+      // Respect the product's login limits during a long plan: 20 POSTs/minute/IP and
+      // 10/minute/account (SEC-01), so at most one submit every 6.5 s.
+      await delay(Math.max(0, 6500 - (Date.now() - lastLoginSubmit)));
       lastLoginSubmit = Date.now();
       await page.locator("#submitBtn").click();
     } else if (current.pathname.endsWith("/consent")) {
