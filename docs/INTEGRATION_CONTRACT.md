@@ -58,7 +58,7 @@ auth:
 | auth-rs-lib | Java | Spring Boot | Spring Security | Auth Server |
 | --- | --- | --- | --- | --- |
 | 0.1.x | 21+ | 4.0.x, 4.1.x | 7.x | cualquier versión con `/audiences/{aud}/endpoint-policies` |
-| siguiente versión (SDK-01…04) | 21+ | 4.0.x, 4.1.x | 7.x | `main` desde 2026-10-19: `/introspect` solo activa access tokens; JWT `at+jwt` |
+| 0.2.x (SDK-01…03) | 21+ | 4.0.x, 4.1.x | 7.x | `main` desde 2026-10-19: `/introspect` solo activa access tokens; JWT `at+jwt` |
 
 La biblioteca compila con Java 21 (baseline declarado) aunque Auth Server use Java 25. Spring Boot se gestiona como BOM de compilación; la aplicación aporta su propia versión dentro de la matriz.
 
