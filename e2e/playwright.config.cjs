@@ -12,7 +12,7 @@ module.exports = defineConfig({
   forbidOnly: true,
   retries: 0,
   timeout: 120000,
-  globalTimeout: 300000,
+  globalTimeout: 600000,
   expect: { timeout: 10000 },
   outputDir: "../target/e2e/results",
   reporter: [

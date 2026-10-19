@@ -111,6 +111,9 @@ public class BackchannelHttpClient {
         manager.close(CloseMode.IMMEDIATE);
         response.setEntity(null);
         return code;
+      } catch (IllegalStateException ex) {
+        // A deadline cancellation that races the connection lease surfaces as a state error.
+        throw new IOException("Back-channel delivery aborted", ex);
       } finally {
         deadline.cancel(false);
       }
