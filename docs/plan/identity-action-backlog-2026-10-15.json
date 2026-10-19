@@ -1235,7 +1235,7 @@
       "title": "Validar logout, callbacks y carreras del portal",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BFF-03",
         "SES-05",
@@ -1253,7 +1253,15 @@
       "acceptance": [
         "Un callback o refresh tardío no restaura una sesión cerrada; la notificación duplicada es idempotente.",
         "El RP-Initiated Logout conserva sus protecciones; un id_token_hint estándar no se registra ni se confunde con access token."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BFF04_2026-10-19.md",
+        "delivered": "auth-server #26 display names from UserInfo; #27 late refresh after logout is revoked and never restores the session, tests for OP retries of back-channel notices; auth-e2e #16 retires portal-admin-spa and requires the BFF login with the real username.",
+        "remaining": [
+          "Real back-channel delivery in e2e needs HTTPS destinations; validate in staging."
+        ]
+      }
     },
     {
       "id": "SDK-01",
