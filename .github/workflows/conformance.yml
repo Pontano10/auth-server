@@ -1,0 +1,100 @@
+name: Conformance
+
+# OID-04: repeats the OpenID evidence on the current code, after the authentication, session
+# and BFF changes. Runs the pinned official OpenID conformance suite (Basic OP + Config OP, both
+# token formats) and the independent Node/Python relying parties, as documented in
+# docs/OIDC_CONFORMANCE.md. Passing here is local conformance evidence, not certification.
+#   official -> scripts/verify_oidc_official.sh (target/e2e/oidc-official.json)
+#   interop  -> scripts/verify_oidc_interop.sh (target/e2e/oidc-interop.json)
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/conformance.yml
+      - scripts/*oidc*
+      - e2e/conformance/**
+      - e2e/interop/**
+      - e2e/rp/**
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MAVEN_OPTS: -Djava.awt.headless=true
+  # Must match the revision checked by scripts/prepare_oidc_conformance.py.
+  SUITE_REVISION: bc8674283d8f78f5b8e7e5a9348eb4d44e1a49c9
+
+jobs:
+  official:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+          cache: maven
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Pinned official suite checkout
+        run: |
+          rm -rf .tmp/oidc-conformance-suite
+          git clone --quiet https://gitlab.com/openid/conformance-suite.git .tmp/oidc-conformance-suite
+          git -C .tmp/oidc-conformance-suite checkout --quiet --detach "$SUITE_REVISION"
+      - name: Official suite with both token formats
+        env:
+          OIDC_SUITE_JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        run: scripts/verify_oidc_official.sh
+      - name: Keep the safe projection
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oidc-official
+          path: target/e2e/oidc-official.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  interop:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Independent relying parties with both token formats
+        run: scripts/verify_oidc_interop.sh
+      - name: Keep the safe projection
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oidc-interop
+          path: |
+            target/e2e/oidc-interop.json
+            target/security/oidc-rp-osv.json
+          if-no-files-found: ignore
+          retention-days: 90

@@ -701,7 +701,7 @@
       "title": "Revalidar el perfil de la entrega final",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OID-02",
         "OID-03",
@@ -720,6 +720,17 @@
       "acceptance": [
         "Se repiten los tests afectados después de cambiar autenticación, sesión y BFF.",
         "Solo se declara certificación tras completar el procedimiento externo; pasar tests locales no activa esa etiqueta."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-19",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OID04_2026-10-19.md",
+          "delivered": "conformance.yml runs the pinned official OpenID suite (Basic+Config, OPAQUE and JWT) and the Node/Python interop RPs on self-hosted runners; both green on auth-server #31 against code with BFF, MFA and SDK changes.",
+          "remaining": [
+            "Certification only after the external OpenID Foundation procedure, if the owner requests it.",
+            "REVIEW screenshots still need human review."
+          ]
+        }
       ]
     },
     {
@@ -1365,7 +1376,7 @@
       "title": "Publicar ejemplos y pruebas de consumo independientes",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "SDK-03",
         "OID-02"
@@ -1382,7 +1393,16 @@
       "acceptance": [
         "Los ejemplos prueban revocación, audiencias, scopes, roles, políticas y fallos de red con credenciales de fixture.",
         "No se presenta un Resource Server alojado dentro del propio auth-server como única prueba independiente."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SDK04_2026-10-19.md",
+        "delivered": "auth-rs-lib 0.2.0 published to Maven Central (#9); auth-e2e #18: the demo resource server relies only on the library (INTROSPECTION, application DEMO, BearerAuthenticationManager), out of process from the OP; e2e covers missing/forged token 401, role 200, no role 403, revoked 401.",
+        "remaining": [
+          "A JWT-mode consumer needs an application configured with JWT access tokens in the e2e seed.",
+          "Network-failure checks (OP down) are covered by unit tests, not yet by e2e."
+        ]
+      }
     },
     {
       "id": "OPS-01",
