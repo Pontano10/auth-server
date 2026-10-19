@@ -122,15 +122,6 @@ function client({ id, app, confidential = false, requirePkce = !confidential, se
   for (const aud_id of audiences) sql.push(insert('oidc_client_audience', { client_id: id, aud_id }));
 }
 client({
-  id: 'portal-admin-spa',
-  app: 1,
-  redirects: [`${ISSUER}/portal-admin/auth/callback`],
-  logouts: [`${ISSUER}/portal-admin/login`],
-  scopes: ['openid', 'profile', 'email', 'offline_access'],
-  grants: ['authorization_code', 'refresh_token'],
-  audiences: [1],
-});
-client({
   id: 'portal-admin-bff',
   app: 1,
   confidential: true,
