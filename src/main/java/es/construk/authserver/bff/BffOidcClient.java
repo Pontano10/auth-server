@@ -55,6 +55,13 @@ public class BffOidcClient {
     }
   }
 
+  /** The OP rejected the grant (expired, revoked or reused refresh token): end the session. */
+  public static class InvalidGrantException extends OidcException {
+    public InvalidGrantException(String message) {
+      super(message);
+    }
+  }
+
   private final BffPortalAdminProperties properties;
   private final BffHttp http;
   private final Clock clock;
@@ -181,6 +188,8 @@ public class BffOidcClient {
     } catch (IOException ex) {
       throw new OidcException("Token endpoint unreachable", ex);
     }
+    if (response.status() == 400 || response.status() == 401)
+      throw new InvalidGrantException("Token endpoint answered " + response.status());
     if (response.status() != 200)
       throw new OidcException("Token endpoint answered " + response.status());
     Map<String, Object> body = json(response.body());
