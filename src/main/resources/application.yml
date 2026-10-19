@@ -30,6 +30,16 @@ oidc:
   provisioning-clients: ${OIDC_PROVISIONING_CLIENTS:datisa-loader}
   admin-audience: ${OIDC_ADMIN_AUDIENCE:GLOBAL_ADMIN}
 
+# BFF de portal-admin (ADR 0018). Desactivado mientras falte el secreto del cliente.
+bff:
+  portal-admin:
+    issuer: ${OIDC_ISSUER:https://construk.es/auth-server}
+    client-id: ${BFF_PORTAL_ADMIN_CLIENT_ID:portal-admin-bff}
+    client-secret: ${BFF_PORTAL_ADMIN_CLIENT_SECRET:}
+    origin: ${BFF_PORTAL_ADMIN_ORIGIN:https://construk.es}
+    idle-timeout-seconds: ${BFF_PORTAL_ADMIN_IDLE_TIMEOUT_SECONDS:1800}
+    absolute-timeout-seconds: ${BFF_PORTAL_ADMIN_ABSOLUTE_TIMEOUT_SECONDS:28800}
+
 portal-admin:
   static-location: ${PORTAL_ADMIN_STATIC_LOCATION:file:/app/static/portal-admin/}
 

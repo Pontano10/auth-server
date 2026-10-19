@@ -7,4 +7,13 @@
         <Method name="~lambda\$(adminApi|audiencePolicies|userinfo)\$[0-9]+"/>
         <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
     </Match>
+    <!-- The portal-admin BFF (ADR 0018) has no Spring session for Spring's CSRF token to live in.
+         It applies its own check instead: X-CSRF-Token equal to the BFF session token plus Origin,
+         on every state-changing route, with a SameSite=Strict session cookie as second barrier.
+         Every new state-changing BFF route must go through that check. -->
+    <Match>
+        <Class name="es.construk.authserver.config.SecurityConfig"/>
+        <Method name="~lambda\$portalAdminBff\$[0-9]+"/>
+        <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+    </Match>
 </FindBugsFilter>

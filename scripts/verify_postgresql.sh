@@ -16,15 +16,17 @@ trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$container" -e "POSTGRES_PASSWORD=$password" -p "$bind" "$image" >/dev/null
 ready=false
 for _ in $(seq 60); do
-  # pg_isready answers before the init scripts finish; execute a real query.
-  if docker exec "$container" psql -U postgres -Atc 'SELECT 1' >/dev/null 2>&1; then
+  # The entrypoint first runs a temporary server on the Unix socket only and restarts it after
+  # the init scripts, so a socket query can succeed and the next one hit "starting up". Probe
+  # over TCP, which only the final server listens on.
+  if docker exec "$container" psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' >/dev/null 2>&1; then
     ready=true; break
   fi
   sleep 1
 done
 $ready || { echo 'The isolated PostgreSQL did not become ready' >&2; exit 1; }
 # Same layout as the deployment: the application account owns its database but is not superuser.
-docker exec "$container" psql -U postgres -v ON_ERROR_STOP=1 -q \
+docker exec "$container" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE ROLE authserver LOGIN PASSWORD '$password'" -c 'CREATE DATABASE auth OWNER authserver'
 docker cp db/schema.sql "$container:/tmp/schema.sql"
 docker exec -e "PGPASSWORD=$password" "$container" \

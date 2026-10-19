@@ -139,9 +139,33 @@ public class SecurityConfig {
     return http.build();
   }
 
-  // === Cadena 3: web (login por formulario + /authorize) ===
+  // === Cadena 3: BFF de portal-admin (ADR 0018) ===
+  // RP separado del OP: sin login por formulario ni sesión HTTP de Spring. Su sesión, su CSRF y
+  // su control de acceso son propios del módulo bff; sin esta cadena la web la denegaría.
   @Bean
   @Order(3)
+  SecurityFilterChain portalAdminBff(
+      HttpSecurity http, es.construk.authserver.bff.BffPortalAdminProperties bff)
+      throws Exception {
+    bff.validate(oidcProperties.getIssuer());
+    http.securityMatcher(es.construk.authserver.bff.BffPortalAdminProperties.PATH + "/**")
+        .cors(cors -> cors.disable())
+        .csrf(csrf -> csrf.disable())
+        .formLogin(form -> form.disable())
+        .httpBasic(basic -> basic.disable())
+        .logout(logout -> logout.disable())
+        .requestCache(
+            c ->
+                c.requestCache(
+                    new org.springframework.security.web.savedrequest.NullRequestCache()))
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(a -> a.anyRequest().permitAll());
+    return http.build();
+  }
+
+  // === Cadena 4: web (login por formulario + /authorize) ===
+  @Bean
+  @Order(4)
   SecurityFilterChain web(
       HttpSecurity http,
       LoginLockCheckFilter loginLockCheckFilter,

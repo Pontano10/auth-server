@@ -29,6 +29,44 @@ public final class PortalE2eServer {
     }
   }
 
+  /** Fixture-only secret of the portal-admin BFF client (ADR 0018). */
+  static final String BFF_SECRET = "portal-e2e-bff-fixture-secret-32-characters";
+
+  /** Confidential Code+PKCE client of the BFF, registered like any other RP. */
+  static Client bffClient(
+      org.springframework.context.ApplicationContext context, App global, String frontendOrigin) {
+    var bffProperties = context.getBean(es.construk.authserver.bff.BffPortalAdminProperties.class);
+    Client client = new Client(bffProperties.getClientId());
+    client.setApp(global);
+    client.setConfidential(true);
+    client.setClientSecretHash(context.getBean(PasswordEncoder.class).encode(BFF_SECRET));
+    client.setRequirePkce(true);
+    client.setAccessTokenFormat(es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE);
+    client.setBackchannelLogoutUri(bffProperties.backchannelLogoutUri());
+    client.setBackchannelLogoutSessionRequired(true);
+    ClientRedirectUri redirect = new ClientRedirectUri();
+    redirect.setClient(client);
+    redirect.setUri(bffProperties.redirectUri());
+    client.getRedirectUris().add(redirect);
+    ClientPostLogoutRedirectUri logout = new ClientPostLogoutRedirectUri();
+    logout.setClient(client);
+    logout.setUri(bffProperties.postLogoutRedirectUri());
+    client.getPostLogoutRedirectUris().add(logout);
+    for (String name : new String[] {"openid", "profile", "email", "offline_access"}) {
+      ClientScope scope = new ClientScope();
+      scope.setClient(client);
+      scope.setScope(name);
+      client.getAllowedScopes().add(scope);
+    }
+    for (String name : new String[] {"authorization_code", "refresh_token"}) {
+      ClientGrantType grant = new ClientGrantType();
+      grant.setClient(client);
+      grant.setGrantType(name);
+      client.getAllowedGrantTypes().add(grant);
+    }
+    return context.getBean(ClientRepository.class).save(client);
+  }
+
   public static void main(String[] args) {
     int port = Integer.parseInt(args[0]);
     String origin = "http://" + (args.length > 2 ? "localhost" : "127.0.0.1") + ":" + port;
@@ -54,6 +92,9 @@ public final class PortalE2eServer {
             Map.entry("app.key-encryption-key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
             Map.entry("oidc.issuer", origin + "/auth-server"),
             Map.entry("oidc.allowed-origins", origin + "," + frontendOrigin),
+            Map.entry("bff.portal-admin.issuer", origin + "/auth-server"),
+            Map.entry("bff.portal-admin.client-secret", BFF_SECRET),
+            Map.entry("bff.portal-admin.origin", frontendOrigin),
             Map.entry("portal-admin.static-location", bundle.toUri().toString() + "/"),
             Map.entry("sendmail.smtp.host", "127.0.0.1"),
             Map.entry("sendmail.smtp.port", "1"),
@@ -146,6 +187,7 @@ public final class PortalE2eServer {
                 client.getAllowedGrantTypes().add(grant);
               }
               context.getBean(ClientRepository.class).save(client);
+              Client bff = bffClient(context, global, frontendOrigin);
               Audience audience = new Audience();
               audience.setApp(global);
               audience.setAud("GLOBAL_ADMIN");
@@ -155,6 +197,11 @@ public final class PortalE2eServer {
               binding.setClient(client);
               binding.setAudience(audience);
               context.getBean(ClientAudienceRepository.class).save(binding);
+              ClientAudience bffBinding = new ClientAudience();
+              bffBinding.setId(new ClientAudienceId(bff.getClientId(), audience.getId()));
+              bffBinding.setClient(bff);
+              bffBinding.setAudience(audience);
+              context.getBean(ClientAudienceRepository.class).save(bffBinding);
               context
                   .getBean(OperationalLockRepository.class)
                   .save(new OperationalLock("signing_keys"));
