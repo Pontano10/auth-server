@@ -4,9 +4,9 @@ Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server
 y abre en auth-e2e el pull request que la valida contra el resto de componentes.
 El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
-## 0.1.0 — 2026-10-19
+## 0.1.0 — sin publicar
 
-Primera versión numerada. Recoge el estado del plan de acción a 19 de octubre de 2026:
+Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
 - Persistencia en PostgreSQL 18 (esquema canónico `db/schema.sql`).
 - Sesiones OP y concesiones persistidas, revocación unificada, listado y cierre desde la API y el portal, y Back-Channel Logout mediante outbox.

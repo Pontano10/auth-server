@@ -17,7 +17,8 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
   - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
   - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
   - **REL-01**: proceso de releases listo ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md),
-    [procedimiento](RELEASES.md)); falta que el propietario decida publicar 0.1.0.
+    [procedimiento](RELEASES.md)); el propietario aplaza la primera versión hasta que el proyecto esté más pulido
+    (19-10-2026); `main` vuelve a `0.1.0-SNAPSHOT` y el borrador `v0.1.0` antiguo puede borrarse.
 - La migración a PostgreSQL (antes PR #9) se fusionó como #13; el check de base de datos es `postgresql`.
 
 ## Pendiente del propietario (forja)
@@ -31,8 +32,9 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **REL-01**: publicar 0.1.0 cuando el propietario lo apruebe (pasos en [RELEASES.md](RELEASES.md)).
-2. **BFF-02**: implementar login, sesión y proxy del BFF según el [ADR 0018](adr/0018-bff-portal-sesion-rp.md).
+1. **BFF-02**: implementar login, sesión y proxy del BFF según el [ADR 0018](adr/0018-bff-portal-sesion-rp.md),
+   como módulo dentro de auth-server (elegido por el propietario el 19-10-2026).
+2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja
 
