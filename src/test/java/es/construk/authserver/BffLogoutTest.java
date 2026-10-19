@@ -54,7 +54,7 @@ class BffLogoutTest extends SecurityFlowTestSupport {
                 """
                 {"issuer":"%1$s","authorization_endpoint":"%1$s/authorize",
                  "token_endpoint":"%1$s/token","jwks_uri":"%1$s/jwks",
-                 "revocation_endpoint":"%1$s/revoke","end_session_endpoint":"%1$s/logout"}"""
+                 "revocation_endpoint":"%1$s/revoke","end_session_endpoint":"%1$s/logout","userinfo_endpoint":"%1$s/userinfo"}"""
                     .formatted(ISSUER),
                 Map.of()));
     when(http.get(URI.create(ISSUER + "/jwks")))

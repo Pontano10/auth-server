@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -133,14 +134,15 @@ public class BffLoginController {
                     .ifPresent(s -> oidc.revokeRefreshToken(s.tokens().refreshToken()));
                 sessions.delete(previous);
               });
+      Map<String, Object> profile = oidc.userInfo(tokens.accessToken(), claims.getSubject());
       Instant now = transactions.now();
       String rawId =
           sessions.create(
               new BffSession(
                   claims.getSubject(),
                   claims.getStringClaim("sid"),
-                  claims.getStringClaim("preferred_username"),
-                  claims.getStringClaim("name"),
+                  displayClaim(profile, claims, "preferred_username"),
+                  displayClaim(profile, claims, "name"),
                   stringList(claims.getClaim("amr")),
                   authTime,
                   new BffSession.Tokens(
@@ -157,6 +159,14 @@ public class BffLoginController {
     } catch (BffOidcClient.OidcException | java.text.ParseException ex) {
       return failed(ex.getMessage());
     }
+  }
+
+  /** UserInfo first, then the ID token; only non-blank strings of bounded length. */
+  static String displayClaim(Map<String, Object> profile, JWTClaimsSet claims, String name)
+      throws java.text.ParseException {
+    Object value = profile.get(name);
+    String text = value instanceof String s ? s : claims.getStringClaim(name);
+    return text == null || text.isBlank() || text.length() > 256 ? null : text;
   }
 
   /** Relative path under the portal, without traversal, scheme, authority or odd characters. */

@@ -32,6 +32,15 @@ public class BffHttp {
     return send(HttpRequest.newBuilder(uri).GET().header("Accept", "application/json"));
   }
 
+  /** GET with a bearer access token (the OP UserInfo endpoint). */
+  public Response getWithBearer(URI uri, String accessToken) throws IOException {
+    return send(
+        HttpRequest.newBuilder(uri)
+            .GET()
+            .header("Accept", "application/json")
+            .header("Authorization", "Bearer " + accessToken));
+  }
+
   /** Form POST with HTTP Basic client authentication (client_secret_basic). */
   public Response postForm(URI uri, String basicAuthorization, String form) throws IOException {
     return send(
