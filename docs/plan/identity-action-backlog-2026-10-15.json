@@ -1164,7 +1164,7 @@
       "title": "Implementar login, sesión y proxy del BFF",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BFF-01"
       ],
@@ -1181,7 +1181,17 @@
       "acceptance": [
         "Access y refresh tokens permanecen en servidor; no aparecen en JSON de sesión, URLs propias, logs ni headers añadidos por JavaScript.",
         "Cookie Secure/HttpOnly/SameSite acorde al flujo, CSRF y validación de origen protegen las operaciones que cambian estado."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BFF02_2026-10-19.md",
+        "delivered": "BFF module in auth-server (PRs #19-#23): bff.portal-admin properties and security chain, in-memory session store with __Host- cookies and /session, /login and /callback (Nimbus OIDC client: state, nonce, PKCE, iss, ID token, step-up), bounded /api proxy to {issuer}/admin with CSRF+Origin and single-flight refresh, /logout with refresh revocation and end-session URL, /backchannel-logout with jti replay cache.",
+        "remaining": [
+          "BFF-03: portal-admin uses the BFF.",
+          "BFF-04: portal-admin-bff in the auth-e2e seed and end-to-end regressions.",
+          "Shared session store in CLU-01."
+        ]
+      }
     },
     {
       "id": "BFF-03",
