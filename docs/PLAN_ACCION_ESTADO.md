@@ -6,13 +6,14 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **27 completadas, 4 en curso, 24 pendientes** (55 tareas).
+- **28 completadas, 4 en curso, 23 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
   dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
   [ADR 0018](adr/0018-bff-portal-sesion-rp.md)) y **BFF-02**
   ([avance](history/PLAN_ACCION_AVANCE_BFF02_2026-10-19.md): módulo BFF en auth-server, PR #19 a #23) y **BFF-03**
-  ([avance](history/PLAN_ACCION_AVANCE_BFF03_2026-10-19.md): portal-admin #14 usa el BFF; sin tokens en el navegador).
+  ([avance](history/PLAN_ACCION_AVANCE_BFF03_2026-10-19.md): portal-admin #14 usa el BFF; sin tokens en el navegador) y **BFF-04**
+  ([avance](history/PLAN_ACCION_AVANCE_BFF04_2026-10-19.md): nombre real, carreras de refresh/logout, cliente SPA retirado).
 - En curso:
   - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` y
     la suite oficial en un runner.
@@ -34,8 +35,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **BFF-04**: URI de back-channel en el seed de auth-e2e y regresiones de logout, callbacks y
-   carreras. De paso: `preferred_username` en la sesión del BFF y retirar el cliente `portal-admin-spa`.
+1. **SDK-01** (biblioteca de resource servers, auth-rs-lib), siguiente en el orden del plan.
 2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja
