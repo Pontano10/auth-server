@@ -6,8 +6,7 @@
 #   scripts/stack.sh logs   print the logs of every service
 #
 # Components default to versions.yml; override with AUTH_SERVER_TAG, PORTAL_ADMIN_TAG and
-# AUTH_RS_LIB_VERSION. auth-rs-lib is a Maven version, or sha-<commit> to build the library from
-# that commit of construk/auth-rs-lib (unreleased changes). E2E_HOST is where the published port is reachable (default
+# AUTH_RS_LIB_VERSION. E2E_HOST is where the published port is reachable (default
 # localhost; "docker" on the self-hosted runners, whose Docker daemon is a sidecar).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,16 +44,6 @@ case "${1:-}" in
     fi
     echo "database     $(engine)"
     node scripts/seed.mjs .work "$(engine)"
-    if [[ "$AUTH_RS_LIB_VERSION" =~ ^sha-([0-9a-f]{40})$ ]]; then
-      commit=${BASH_REMATCH[1]}
-      mkdir -p .work/auth-rs-lib
-      curl --silent --show-error --fail --location \
-        "https://codeload.github.com/construk/auth-rs-lib/tar.gz/$commit" \
-        | tar -xz -C .work/auth-rs-lib --strip-components=1
-      AUTH_RS_LIB_VERSION="0.0.0-$commit"
-      (cd .work/auth-rs-lib && ./mvnw --batch-mode --no-transfer-progress --quiet \
-        "-Drevision=$AUTH_RS_LIB_VERSION" -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true install)
-    fi
     (cd resource-server && ./mvnw --batch-mode --no-transfer-progress --quiet --update-snapshots \
       "-Dauth-rs-lib.version=$AUTH_RS_LIB_VERSION" -DskipTests clean package)
     compose up --detach --build --wait --wait-timeout 240 db auth-server portal-admin gateway

@@ -6,7 +6,7 @@ Pruebas end-to-end del conjunto de identidad de construk.es y tabla de compatibi
 | --- | --- | --- |
 | auth-server | `construk/auth-server` | `ghcr.io/construk/auth-server` |
 | portal-admin | `construk/portal-admin` | `ghcr.io/construk/portal-admin` |
-| auth-rs-lib | `construk/auth-rs-lib` | `es.construk.security:auth-rs-lib` (Maven Central, o `sha-<commit>` en `versions.yml` para compilarla desde ese commit) |
+| auth-rs-lib | `construk/auth-rs-lib` | `es.construk.security:auth-rs-lib` (Maven Central) |
 
 Cada componente tiene su propio semver. [`versions.yml`](versions.yml) es la combinación validada; cada etiqueta `AAAA.MM.N` de este repositorio congela un conjunto desplegable.
 
