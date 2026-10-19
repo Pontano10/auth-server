@@ -2,7 +2,7 @@ name: Image
 
 # Builds the portal-admin container image (Angular production build served by nginx)
 # and publishes it to the private GHCR package ghcr.io/construk/portal-admin:
-#   push to main      -> :sha-<commit> and :main
+#   push to main      -> :sha-<commit> and :main (then proposed to auth-e2e versions.yml)
 #   pull request      -> :pr-<number>   (then validated by the auth-e2e suite)
 #   release published -> :X.Y.Z         (tag vX.Y.Z)
 
@@ -131,11 +131,15 @@ jobs:
 
   notify-e2e:
     needs: image
-    if: github.event_name == 'release' && needs.image.outputs.pushed == 'true'
+    # Releases and every image built from main (sha-<commit>): auth-e2e keeps versions.yml
+    # at most one pending pull request behind main.
+    if: >-
+      needs.image.outputs.pushed == 'true' && (github.event_name == 'release' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: [self-hosted, linux, x64, docker]
     timeout-minutes: 5
     steps:
-      - name: Ask auth-e2e to validate this release and open its versions.yml pull request
+      - name: Ask auth-e2e to validate this image and open its versions.yml pull request
         env:
           # Fine-grained PAT limited to construk/auth-e2e with Contents: read and write.
           DISPATCH_TOKEN: ${{ secrets.AUTH_E2E_DISPATCH_TOKEN }}
