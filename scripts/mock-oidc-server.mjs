@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 
@@ -7,61 +7,20 @@ import { extname, resolve, sep } from 'node:path';
 const origin = 'http://127.0.0.1:8187';
 const issuer = `${origin}/auth-server`;
 const root = resolve('dist/portal-admin/browser');
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'fixture', alg: 'RS256', use: 'sig' };
-const codes = new Map();
-const tokens = new Map();
-const refreshTokens = new Map();
-const base64 = (value) => Buffer.from(value).toString('base64url');
+const sessions = new Map();
+const transactions = new Map();
+const COOKIE = 'portal-admin-session';
+const BFF = '/auth-server/bff/portal-admin';
 const random = () => randomBytes(32).toString('base64url');
-const jwt = (payload) => {
-  const content = `${base64(JSON.stringify({ alg: 'RS256', kid: 'fixture' }))}.${base64(JSON.stringify(payload))}`;
-  return `${content}.${sign('RSA-SHA256', Buffer.from(content), privateKey).toString('base64url')}`;
+const cookieSession = (request) => {
+  const match = /(?:^|;\s*)portal-admin-session=([^;]+)/.exec(request.headers.cookie ?? '');
+  const session = match && sessions.get(match[1]);
+  return session ? { id: match[1], ...session } : null;
 };
-function pair(username, nonce, fault, original) {
-  const access = random();
-  const refresh = random();
-  const now = Math.floor(Date.now() / 1000);
-  const payload = {
-    iss: issuer,
-    sub: username,
-    aud: 'portal-admin-spa',
-    iat: now,
-    exp: now + 120,
-    auth_time: original?.authTime ?? now,
-    at_hash: createHash('sha256').update(access).digest().subarray(0, 16).toString('base64url'),
-    ...(nonce ? { nonce } : {}),
-  };
-  if (fault === 'nonce') payload.nonce = 'invalid';
-  if (fault === 'nonce-original') payload.nonce = original?.nonce;
-  if (fault === 'auth-time') payload.auth_time += 60;
-  if (fault === 'audience-expanded') {
-    payload.aud = ['portal-admin-spa', 'other'];
-    payload.azp = 'portal-admin-spa';
-  }
-  if (fault === 'issuer') payload.iss = 'https://different.example/auth-server';
-  if (fault === 'audience') payload.aud = 'different-client';
-  if (fault === 'expiration') payload.exp = now - 60;
-  if (fault === 'short-id-expiration') payload.exp = now + 1;
-  if (fault === 'hash') payload.at_hash = 'invalid';
-  if (fault === 'subject') payload.sub = 'different-user';
-  tokens.set(access, { username, expiresAt: Date.now() + 3000 });
-  refreshTokens.set(refresh, {
-    username,
-    nonce: original?.nonce ?? nonce,
-    authTime: payload.auth_time,
-  });
-  let idToken = jwt(payload);
-  if (fault === 'signature')
-    idToken = idToken.slice(0, -10) + (idToken.at(-10) === 'A' ? 'B' : 'A') + idToken.slice(-9);
-  return {
-    access_token: access,
-    refresh_token: refresh,
-    ...(fault === 'no-id-token' ? {} : { id_token: idToken }),
-    token_type: 'Bearer',
-    expires_in: 3,
-  };
-}
+const sameOrigin = (request) =>
+  request.headers.origin
+    ? request.headers.origin === origin
+    : request.headers['sec-fetch-site'] === 'same-origin';
 function json(response, value, status = 200) {
   response.writeHead(status, { 'Content-Type': 'application/json' });
   response.end(JSON.stringify(value));
@@ -88,74 +47,70 @@ createServer(async (request, response) => {
   let body = '';
   for await (const chunk of request) body += chunk;
   const form = new URLSearchParams(body);
-  if (url.pathname === '/auth-server/.well-known/openid-configuration') {
-    return json(response, {
-      issuer,
-      authorization_endpoint: `${issuer}/authorize`,
-      token_endpoint: `${issuer}/token`,
-      userinfo_endpoint: `${issuer}/userinfo`,
-      jwks_uri: `${issuer}/jwks`,
-      revocation_endpoint: `${issuer}/revoke`,
-      end_session_endpoint: `${issuer}/logout`,
-      response_types_supported: ['code'],
-      subject_types_supported: ['public'],
-      id_token_signing_alg_values_supported: ['RS256'],
-      code_challenge_methods_supported: ['S256'],
-      token_endpoint_auth_methods_supported: ['none'],
-    });
+  // BFF emulation (ADR 0018 in auth-server): the browser only holds an HttpOnly cookie.
+  if (url.pathname === `${BFF}/session`) {
+    const session = cookieSession(request);
+    return json(
+      response,
+      session
+        ? {
+            authenticated: true,
+            sub: session.username,
+            preferred_username: session.username,
+            name: session.username,
+            amr: ['pwd'],
+            authTime: session.authTime,
+            expiresAt: session.authTime + 28_800,
+            csrfToken: session.csrf,
+          }
+        : { authenticated: false },
+    );
   }
-  if (url.pathname === '/auth-server/jwks') return json(response, { keys: [jwk] });
-  if (url.pathname === '/auth-server/authorize') {
+  if (url.pathname === `${BFF}/login`) {
+    const returnTo = url.searchParams.get('returnTo') ?? '/auth-server/portal-admin/app';
+    if (!/^\/auth-server\/portal-admin(\/|$)/.test(returnTo) || returnTo.includes('//'))
+      return json(response, {}, 400);
     const id = random();
-    codes.set(id, Object.fromEntries(url.searchParams));
+    transactions.set(id, { returnTo, prompt: url.searchParams.get('prompt') });
     return html(
       response,
       `<html lang="es"><body><h1>Iniciar sesión</h1><form method="post" action="/fixture/login"><input name="transaction" type="hidden" value="${id}"><label>Usuario <input name="username"></label><label>Contraseña <input name="password" type="password"></label><button type="submit">Continuar</button></form></body></html>`,
     );
   }
   if (url.pathname === '/fixture/login') {
-    const id = form.get('transaction');
-    const transaction = codes.get(id);
+    const transaction = transactions.get(form.get('transaction'));
+    transactions.delete(form.get('transaction'));
     if (!transaction) return json(response, {}, 400);
-    transaction.username = form.get('username');
-    const callback = new URL(transaction.redirect_uri);
-    callback.searchParams.set('code', id);
-    callback.searchParams.set('state', transaction.state);
-    response.writeHead(302, { Location: callback.href });
+    const previous = cookieSession(request);
+    if (previous) sessions.delete(previous.id);
+    const id = random();
+    sessions.set(id, {
+      username: form.get('username'),
+      csrf: random(),
+      authTime: Math.floor(Date.now() / 1000),
+    });
+    response.writeHead(302, {
+      Location: transaction.returnTo,
+      'Set-Cookie': `${COOKIE}=${id}; Path=/; HttpOnly; SameSite=Strict`,
+    });
     return response.end();
   }
-  if (url.pathname === '/auth-server/token') {
-    if (form.get('grant_type') === 'authorization_code') {
-      const code = form.get('code');
-      const transaction = codes.get(code);
-      codes.delete(code);
-      if (
-        !transaction ||
-        createHash('sha256')
-          .update(form.get('code_verifier') ?? '')
-          .digest('base64url') !== transaction.code_challenge
-      )
-        return json(response, { error: 'invalid_grant' }, 400);
-      return json(
-        response,
-        pair(transaction.username, transaction.nonce, request.headers['x-fixture-fault']),
-      );
-    }
-    const previous = form.get('refresh_token');
-    const original = refreshTokens.get(previous);
-    refreshTokens.delete(previous);
-    if (!original) return json(response, { error: 'invalid_grant' }, 400);
-    return json(
-      response,
-      pair(original.username, undefined, request.headers['x-fixture-fault'], original),
-    );
-  }
-  if (url.pathname === '/auth-server/revoke') {
-    const username = refreshTokens.get(form.get('token'))?.username;
-    for (const [key, owner] of refreshTokens)
-      if (owner.username === username) refreshTokens.delete(key);
-    for (const [key, token] of tokens) if (token.username === username) tokens.delete(key);
-    return json(response, {});
+  if (url.pathname === `${BFF}/logout` && request.method === 'POST') {
+    const session = cookieSession(request);
+    if (
+      session
+        ? request.headers['x-csrf-token'] !== session.csrf || !sameOrigin(request)
+        : !sameOrigin(request)
+    )
+      return json(response, {}, 403);
+    if (session) sessions.delete(session.id);
+    response.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+    const target = `${origin}/auth-server/portal-admin/login`;
+    return json(response, {
+      logoutUrl: session
+        ? `${issuer}/logout?client_id=portal-admin-bff&post_logout_redirect_uri=${encodeURIComponent(target)}`
+        : target,
+    });
   }
   if (url.pathname === '/auth-server/logout') {
     if (request.method === 'POST') {
@@ -167,15 +122,18 @@ createServer(async (request, response) => {
       `<html lang="es"><body><h1>Cerrar sesión</h1><form method="post" action="/auth-server/logout"><input name="redirect" type="hidden" value="${escape(url.searchParams.get('post_logout_redirect_uri'))}"><button>Confirmar cierre de sesión</button></form></body></html>`,
     );
   }
-  if (url.pathname === '/auth-server/userinfo' || url.pathname.startsWith('/auth-server/admin/')) {
-    const token = tokens.get(request.headers.authorization?.replace(/^Bearer /, ''));
-    if (!token || token.expiresAt <= Date.now()) return json(response, {}, 401);
+  if (url.pathname.startsWith(`${BFF}/api/`)) {
+    const session = cookieSession(request);
+    if (!session) return json(response, {}, 401);
+    if (
+      !['GET', 'HEAD'].includes(request.method) &&
+      (request.headers['x-csrf-token'] !== session.csrf || !sameOrigin(request))
+    )
+      return json(response, {}, 403);
+    if (request.headers.authorization) return json(response, { error: 'unexpected_bearer' }, 400);
+    url.pathname = `/auth-server/admin/${url.pathname.slice(`${BFF}/api/`.length)}`;
+    const token = { username: session.username };
     const superadmin = token.username === 'superadmin-e2e';
-    if (url.pathname.endsWith('/userinfo'))
-      return json(response, {
-        sub: request.headers['x-fixture-fault'] === 'subject' ? 'different-user' : token.username,
-        preferred_username: token.username,
-      });
     if (url.pathname.endsWith('/me'))
       return json(response, {
         userId: token.username,

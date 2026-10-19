@@ -12,7 +12,7 @@ test.describe('UX de recuperación de factores', () => {
   test('entrega respaldos una vez, mueve el foco y Escape elimina los secretos', async ({
     page,
   }) => {
-    await page.route('**/admin/user/*/factor-recovery/codes', (route) =>
+    await page.route('**/api/user/*/factor-recovery/codes', (route) =>
       route.fulfill({ json: { codes: ['one-time-backup-private'], expiresAt: '2030-01-01' } }),
     );
     await login(page);
@@ -33,7 +33,7 @@ test.describe('UX de recuperación de factores', () => {
     page,
   }) => {
     let posts = 0;
-    await page.route('**/admin/user/*/factor-recovery/codes', (route) => {
+    await page.route('**/api/user/*/factor-recovery/codes', (route) => {
       posts++;
       return route.fulfill({
         status: posts === 1 ? 403 : 503,
@@ -87,29 +87,39 @@ test('una ruta protegida no acepta una sesión inexistente', async ({ page }) =>
   await expect(page).toHaveURL(new RegExp(`${root}login$`));
 });
 
-test('login S256 con firma, perfil y permisos; sin tokens persistidos ni fallos CSP', async ({
+test('login por el BFF: S256, sesión en cookie HttpOnly y ningún token en el navegador ni fallos CSP', async ({
   page,
 }) => {
   const errors: string[] = [];
   const authorizationRequests: string[] = [];
+  const browserTokenCalls: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.text().includes('Content Security Policy')) errors.push(message.text());
   });
   page.on('request', (request) => {
     if (request.url().includes('/authorize?')) authorizationRequests.push(request.url());
+    if (/\/auth-server\/(token|userinfo|revoke)$/.test(new URL(request.url()).pathname))
+      browserTokenCalls.push(request.url());
+    expect(request.headers()['authorization']).toBeUndefined();
   });
-  const exchanged = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/auth-server/token' && response.ok(),
-  );
   await login(page);
-  const issued = (await (await exchanged).json()) as { access_token: string };
-  if (realServer) expect(issued.access_token.split('.').length).toBe(tokenFormat === 'JWT' ? 3 : 1);
-
   await expect(page.getByRole('link', { name: 'Seguridad', exact: true })).toBeVisible();
-  const authorize = new URL(authorizationRequests[0]);
-  expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
-  expect(authorize.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(browserTokenCalls).toEqual([]);
+  if (realServer) {
+    const authorize = new URL(authorizationRequests[0]);
+    expect(authorize.searchParams.get('client_id')).toBe('portal-admin-bff');
+    expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(authorize.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  }
+  const cookie = (await page.context().cookies()).find((c) => /portal-admin-session$/.test(c.name));
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe('Strict');
+  const session = await page.evaluate(async () =>
+    (await fetch('/auth-server/bff/portal-admin/session')).text(),
+  );
+  expect(session).toContain('"authenticated":true');
+  expect(session).not.toMatch(/access_token|refresh_token|id_token/);
   const persisted = await page.evaluate(() => ({
     local: { ...localStorage },
     session: { ...sessionStorage },
@@ -120,12 +130,13 @@ test('login S256 con firma, perfil y permisos; sin tokens persistidos ni fallos 
   expect(errors).toEqual([]);
 });
 
-test('al recargar se exige reentrada SSO sin recuperar credenciales del navegador', async ({
+test('al recargar conserva la sesión del BFF sin guardar credenciales en el navegador', async ({
   page,
 }) => {
   await login(page);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
 test('el administrador de aplicación tiene vistas acotadas a sus permisos', async ({ page }) => {
@@ -140,37 +151,15 @@ test('el administrador de aplicación tiene vistas acotadas a sus permisos', asy
   await expect(page.getByRole('button', { name: 'Generar tarjeta', exact: true })).toHaveCount(0);
 });
 
-test('una renovación atiende varias llamadas concurrentes sin reutilizar el refresh token', async ({
-  page,
-}) => {
-  const refreshes: string[] = [];
-  page.on('request', (request) => {
-    if (
-      request.url().endsWith('/token') &&
-      request.postData()?.includes('grant_type=refresh_token')
-    )
-      refreshes.push(request.url());
-  });
-  await login(page);
-  await page.clock.install();
-  await page.clock.fastForward(3500);
-  await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
-  expect(refreshes).toHaveLength(1);
-});
-
-test('logout revoca, limpia otras pestañas y conserva la confirmación del servidor', async ({
+test('logout cierra la sesión del BFF, limpia otras pestañas y conserva la confirmación del servidor', async ({
   page,
   context,
 }) => {
   await login(page);
+  // A second tab shares the BFF session cookie; it does not sign in again.
   const other = await context.newPage();
-  if (!realServer) await login(other);
-  else {
-    await other.goto(root + 'login');
-    await other.getByRole('button', { name: 'Entrar con SSO' }).click();
-    await expect(other.getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
-  }
+  await other.goto(root + 'app/apps');
+  await expect(other.getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar sesion', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(other.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
@@ -178,20 +167,16 @@ test('logout revoca, limpia otras pestañas y conserva la confirmación del serv
   await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
 });
 
-test('el bloqueo del almacenamiento muestra un error recuperable sin romper la página', async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(window, 'sessionStorage', {
-      get: () => {
-        throw new DOMException('Blocked', 'SecurityError');
-      },
-    }),
-  );
-  await page.goto(root + 'login');
-  await page.getByRole('button', { name: 'Entrar con SSO' }).click();
-  await expect(page.getByRole('alert')).toContainText('almacenamiento de sesión');
-  await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeEnabled();
+test('el login no depende del almacenamiento del navegador', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['sessionStorage', 'localStorage'])
+      Object.defineProperty(window, name, {
+        get: () => {
+          throw new DOMException('Blocked', 'SecurityError');
+        },
+      });
+  });
+  await login(page);
 });
 
 test('el portal permite navegar en una pantalla móvil sin desbordar el documento', async ({
@@ -218,7 +203,7 @@ test('muestra un acceso renovable aunque su token actual haya caducado', async (
   );
   const sessionId = 'renewable-grant';
   let revoked = false;
-  await page.route('**/admin/user/*/sessions?*', (route) =>
+  await page.route('**/api/user/*/sessions?*', (route) =>
     route.fulfill({
       json: {
         total: revoked ? 0 : 1,
@@ -267,45 +252,20 @@ test('muestra un acceso renovable aunque su token actual haya caducado', async (
 
 test.describe('Administración contra el servidor real', () => {
   test.skip(!realServer, 'Las escrituras se verifican con auth-server y su base H2 efímera.');
-  test('conserva el identificador tras renovar y revoca solo el acceso elegido', async ({
+  test('revocar el acceso de otro navegador cierra su portal y conserva el actual', async ({
     page,
     browser,
     baseURL,
   }) => {
-    let refreshToken = '';
-    page.on('response', async (response) => {
-      if (new URL(response.url()).pathname === '/auth-server/token' && response.ok()) {
-        const body = (await response.json()) as { refresh_token?: string };
-        if (body.refresh_token) refreshToken = body.refresh_token;
-      }
-    });
     const sessionResponse = (response: import('@playwright/test').Response) =>
-      /\/admin\/user\/[^/]+\/sessions$/.test(new URL(response.url()).pathname) && response.ok();
+      /\/api\/user\/[^/]+\/sessions$/.test(new URL(response.url()).pathname) && response.ok();
     await login(page);
-    let listed = page.waitForResponse(sessionResponse);
+    const listed = page.waitForResponse(sessionResponse);
     await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-    const original = (
-      (await (await listed).json()) as { items: { id: string; createdAt: string }[] }
-    ).items;
-    const current = original[0];
+    const current = (
+      (await (await listed).json()) as { items: { id: string; current: boolean }[] }
+    ).items.find((session) => session.current)!;
     expect(current).toBeDefined();
-    await page.clock.install();
-    await page.clock.fastForward(3500);
-    const refreshed = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/auth-server/token' &&
-        response.request().postData()?.includes('grant_type=refresh_token') === true &&
-        response.ok(),
-    );
-    await page.getByRole('link', { name: 'Apps', exact: true }).click();
-    await refreshed;
-    listed = page.waitForResponse(sessionResponse);
-    await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-    const rotated = (
-      (await (await listed).json()) as { items: { id: string; createdAt: string }[] }
-    ).items;
-    expect(rotated.find((session) => session.id === current.id)?.createdAt).toBe(current.createdAt);
-    expect(rotated).toHaveLength(original.length);
     const otherContext = await browser.newContext({ baseURL });
     try {
       const other = await otherContext.newPage();
@@ -320,17 +280,8 @@ test.describe('Administración contra el servidor real', () => {
         .getByRole('button', { name: 'Revocar acceso', exact: true })
         .click();
       await revoked;
-      const rejected = await page.context().request.post('/auth-server/token', {
-        form: {
-          grant_type: 'refresh_token',
-          client_id: 'portal-admin-spa',
-          refresh_token: refreshToken,
-        },
-      });
-      expect(rejected.status()).toBe(400);
-      expect((await rejected.json()) as { error: string }).toMatchObject({
-        error: 'invalid_grant',
-      });
+      await page.getByRole('link', { name: 'Apps', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
       await other.getByRole('link', { name: 'Apps', exact: true }).click();
       await expect(
         other.locator('.app-row').filter({ hasText: 'Aplicación de pruebas' }),
@@ -394,11 +345,12 @@ test.describe('Administración contra el servidor real', () => {
       await format.selectOption(value);
       const updated = page.waitForResponse(
         (response) =>
-          response.url().endsWith('/admin/superadmin/apps/DEMO') &&
+          response.url().endsWith('/api/superadmin/apps/DEMO') &&
           response.request().method() === 'PUT',
       );
       await page.locator('form').getByRole('button', { name: 'Guardar', exact: true }).click();
-      expect((await (await updated).json()).accessTokenFormat).toBe(value);
+      // The PUT body may already be gone from devtools; the status and the form show the result.
+      expect((await updated).status()).toBe(200);
       await expect(format).toHaveValue(value);
     }
   });
@@ -431,239 +383,57 @@ test.describe('Administración contra el servidor real', () => {
   });
 });
 
-test.describe('Rechazo de respuestas OIDC manipuladas', () => {
-  test.skip(
-    realServer,
-    'Los errores de protocolo se inyectan exclusivamente en el servidor simulado.',
-  );
-  for (const fault of ['nonce', 'issuer', 'audience', 'expiration', 'signature', 'hash']) {
-    test(`rechaza ${fault} aunque la respuesta llegue del endpoint esperado`, async ({ page }) => {
-      await page.route('**/auth-server/token', (route) =>
-        route.continue({ headers: { ...route.request().headers(), 'x-fixture-fault': fault } }),
-      );
-      await startLogin(page);
-      await finishLogin(page);
-      await expect(page.getByRole('alert')).toContainText('No se ha podido validar');
-      await expect(page.getByRole('link', { name: 'Mi perfil', exact: true })).toHaveCount(0);
-    });
-  }
-  test('rechaza un state ajeno antes del intercambio de tokens', async ({ page }) => {
-    let exchanges = 0;
-    page.on('request', (request) => {
-      if (request.url().endsWith('/token')) exchanges++;
-    });
-    await startLogin(page);
-    await page.goto(root + 'auth/callback?code=invalid&state=invalid');
+test.describe('Contrato con el BFF', () => {
+  test.skip(realServer, 'Las respuestas del BFF se controlan en el servidor simulado.');
+  test('muestra el fallo de login que devuelve el BFF', async ({ page }) => {
+    await page.goto(root + 'login?error=login_failed');
     await expect(page.getByRole('alert')).toContainText('No se ha podido validar');
-    expect(exchanges).toBe(0);
+    await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeEnabled();
   });
-  test('una transacción caducada no puede consumir un código', async ({ page }) => {
-    await startLogin(page);
-    await page.evaluate(() => {
-      const key = 'construk.portal.oidc.transaction';
-      const value = JSON.parse(sessionStorage.getItem(key)!);
-      sessionStorage.setItem(
-        key,
-        JSON.stringify({ ...value, createdAt: Date.now() - 11 * 60_000 }),
-      );
-    });
-    await finishLogin(page);
-    await expect(page.getByRole('alert')).toContainText('No se ha podido validar');
-  });
-  test('rechaza un userinfo de otra identidad', async ({ page }) => {
-    await page.route('**/auth-server/userinfo', (route) =>
-      route.continue({ headers: { ...route.request().headers(), 'x-fixture-fault': 'subject' } }),
-    );
-    await startLogin(page);
-    await finishLogin(page);
-    await expect(page.getByRole('alert')).toContainText('No se ha podido validar');
-  });
-  test('no reintenta un refresh cuya respuesta se pierde', async ({ page }) => {
+  test('una sesión que el BFF ya no reconoce vuelve al login', async ({ page, context }) => {
     await login(page);
-    let refreshes = 0;
-    await page.route('**/auth-server/token', async (route) => {
-      refreshes++;
-      await route.abort();
-    });
-    await page.clock.install();
-    await page.clock.fastForward(3500);
+    await context.clearCookies();
+    await page.goto(root + 'app/apps');
+    await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
+  });
+  test('las escrituras llevan el token CSRF de la sesión y ningún bearer', async ({ page }) => {
+    await login(page);
+    const csrf = await page.evaluate(
+      async () =>
+        (
+          (await (await fetch('/auth-server/bff/portal-admin/session')).json()) as {
+            csrfToken: string;
+          }
+        ).csrfToken,
+    );
+    const write = page.waitForRequest(
+      (r) => r.url().includes('/bff/portal-admin/api/') && !['GET', 'HEAD'].includes(r.method()),
+    );
     await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
-    expect(refreshes).toBe(1);
+    await page.getByRole('button', { name: 'Solicitar código', exact: true }).click();
+    const request = await write;
+    expect(request.headers()['x-csrf-token']).toBe(csrf);
+    expect(request.headers()['authorization']).toBeUndefined();
   });
-  test('impide endpoints publicados en un origen ajeno', async ({ page }) => {
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch();
-      const metadata: Record<string, unknown> = await response.json();
-      await route.fulfill({
-        json: { ...metadata, token_endpoint: 'https://different.example/token' },
-      });
-    });
-    await page.goto(root + 'login');
-    await page.getByRole('button', { name: 'Entrar con SSO' }).click();
-    await expect(page.getByRole('alert')).toContainText('No se ha podido iniciar');
-  });
-
-  for (const fault of ['no-id-token', 'nonce-original']) {
-    test(`acepta refresh ${fault} con firma y rotación reales`, async ({ page }) => {
-      await login(page);
-      await page.route('**/auth-server/token', (route) =>
-        route.continue({ headers: { ...route.request().headers(), 'x-fixture-fault': fault } }),
-      );
-      await page.clock.install();
-      await page.clock.fastForward(3500);
-      await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
-      expect(
-        await page.evaluate(() =>
-          Object.values(sessionStorage).some((value) => value.includes('access_token')),
-        ),
-      ).toBe(false);
-    });
-  }
-  for (const fault of ['nonce', 'auth-time', 'audience-expanded']) {
-    test(`rechaza refresh ${fault} tras una renovación que omitió nonce`, async ({ page }) => {
-      await login(page);
-      await page.clock.install();
-      await page.clock.fastForward(3500);
-      await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
-      await page.route('**/auth-server/token', (route) =>
-        route.continue({ headers: { ...route.request().headers(), 'x-fixture-fault': fault } }),
-      );
-      await page.clock.fastForward(3500);
-      await page.getByRole('link', { name: 'Apps', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
-    });
-  }
-  test('usa el endpoint de logout publicado y envía el ID token verificado como hint', async ({
-    page,
-  }) => {
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch();
-      const metadata: Record<string, unknown> = await response.json();
-      await route.fulfill({
-        json: {
-          ...metadata,
-          end_session_endpoint: new URL('/auth-server/session/end?tenant=demo', page.url()).href,
-        },
-      });
-    });
-    await login(page);
-    const logout = page.waitForRequest(
-      (request) => new URL(request.url()).pathname === '/auth-server/session/end',
-    );
-    await page.route('**/auth-server/session/end?*', async (route) => {
-      const url = new URL(route.request().url());
-      url.pathname = '/auth-server/logout';
-      await route.fulfill({ response: await route.fetch({ url: url.href }) });
-    });
-    await page.getByRole('button', { name: 'Cerrar sesion', exact: true }).click();
-    const logoutUrl = new URL((await logout).url());
-    expect(logoutUrl.searchParams.get('tenant')).toBe('demo');
-    expect(logoutUrl.searchParams.get('id_token_hint')?.split('.')).toHaveLength(3);
-    await expect(page.getByRole('heading', { name: 'Cerrar sesión' })).toBeVisible();
-  });
-  test('acepta endpoints con rutas distintas dentro del emisor', async ({ page }) => {
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch();
-      const metadata: Record<string, unknown> = await response.json();
-      await route.fulfill({
-        json: {
-          ...metadata,
-          token_endpoint: new URL('/auth-server/oauth/tokens', page.url()).href,
-        },
-      });
-    });
-    await page.route('**/auth-server/oauth/tokens', async (route) => {
-      await route.fulfill({
-        response: await route.fetch({ url: new URL('/auth-server/token', page.url()).href }),
-      });
-    });
-    await login(page);
-  });
-  test('login y logout local funcionan sin las extensiones opcionales de revocación y logout', async ({
-    page,
-  }) => {
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch();
-      const metadata: Record<string, unknown> = await response.json();
-      delete metadata['revocation_endpoint'];
-      delete metadata['end_session_endpoint'];
-      await route.fulfill({ json: metadata });
-    });
-    await login(page);
-    await page.getByRole('button', { name: 'Cerrar sesion', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
-  });
-
-  test('acepta un emisor en la raíz conservando endpoints dentro de su origen', async ({
-    page,
-  }) => {
+  test('una marca configurada se aplica sin más configuración del navegador', async ({ page }) => {
     await page.route('**/portal-config.js', (route) =>
       route.fulfill({
         contentType: 'text/javascript',
-        body: 'window.portalAdminConfig = { issuer: "http://127.0.0.1:8187", brandName: "Marca de prueba" };',
+        body: 'window.portalAdminConfig = { brandName: "Marca de prueba" };',
       }),
     );
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch({
-        url: 'http://127.0.0.1:8187/auth-server/.well-known/openid-configuration',
-      });
-      const metadata: Record<string, unknown> = await response.json();
-      await route.fulfill({ json: { ...metadata, issuer: 'http://127.0.0.1:8187' } });
-    });
     await page.goto(root + 'login');
     await expect(page.getByText('Marca de prueba', { exact: true })).toBeVisible();
     await expect(page).toHaveTitle('Marca de prueba · Administración');
     await page.getByRole('button', { name: 'Entrar con SSO' }).click();
     await expect(page.locator('input[name=username]')).toBeVisible();
   });
-
-  test('refresh sin ID token nuevo conserva la sesión aunque el ID token anterior haya caducado', async ({
-    page,
-  }) => {
-    await page.route('**/auth-server/token', (route) =>
-      route.continue({
-        headers: { ...route.request().headers(), 'x-fixture-fault': 'short-id-expiration' },
-      }),
-    );
-    await login(page);
-    await page.unroute('**/auth-server/token');
-    await page.route('**/auth-server/token', (route) =>
-      route.continue({
-        headers: { ...route.request().headers(), 'x-fixture-fault': 'no-id-token' },
-      }),
-    );
-    await page.clock.install();
-    await page.clock.fastForward(7000);
-    await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
-  });
-  test('conserva los parámetros de query publicados en el endpoint de autorización', async ({
-    page,
-  }) => {
-    await page.route('**/.well-known/openid-configuration', async (route) => {
-      const response = await route.fetch();
-      const metadata: Record<string, unknown> = await response.json();
-      await route.fulfill({
-        json: {
-          ...metadata,
-          authorization_endpoint: String(metadata['authorization_endpoint']) + '?tenant=demo',
-        },
-      });
-    });
-    await startLogin(page);
-    expect(new URL(page.url()).searchParams.get('tenant')).toBe('demo');
-    await finishLogin(page);
-    await expect(page.getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
-  });
 });
 
 test('pagina accesos y exige confirmar antes de revocar por cualquier ámbito', async ({ page }) => {
   test.skip(realServer, 'Contrato paginado y cancelaciones con respuestas controladas.');
   let writes = 0;
-  await page.route('**/admin/user/*/sessions?*', (route) => {
+  await page.route('**/api/user/*/sessions?*', (route) => {
     const currentPage = Number(new URL(route.request().url()).searchParams.get('page'));
     return route.fulfill({
       json: {
@@ -693,7 +463,7 @@ test('pagina accesos y exige confirmar antes de revocar por cualquier ámbito', 
       },
     });
   });
-  await page.route('**/admin/user/*/op-sessions?*', (route) =>
+  await page.route('**/api/user/*/op-sessions?*', (route) =>
     route.fulfill({
       json: {
         items: [
@@ -713,7 +483,7 @@ test('pagina accesos y exige confirmar antes de revocar por cualquier ámbito', 
       },
     }),
   );
-  await page.route('**/admin/user/*/**/revoke*', (route) => {
+  await page.route('**/api/user/*/**/revoke*', (route) => {
     writes++;
     return route.fulfill({ json: { currentSessionRevoked: false } });
   });
@@ -744,13 +514,9 @@ test.describe('Cierre de navegadores y global contra el servidor real', () => {
     browser,
     baseURL,
   }) => {
-    const tokenResponse = (response: import('@playwright/test').Response) =>
-      new URL(response.url()).pathname === '/auth-server/token' && response.ok();
     const deviceResponse = (response: import('@playwright/test').Response) =>
-      /\/admin\/user\/[^/]+\/op-sessions$/.test(new URL(response.url()).pathname) && response.ok();
-    const issued = page.waitForResponse(tokenResponse);
+      /\/api\/user\/[^/]+\/op-sessions$/.test(new URL(response.url()).pathname) && response.ok();
     await login(page);
-    const firstToken = (await (await issued).json()) as { refresh_token: string };
     const devices = page.waitForResponse(deviceResponse);
     await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
     const firstDevice = (
@@ -760,9 +526,7 @@ test.describe('Cierre de navegadores y global contra el servidor real', () => {
     const context = await browser.newContext({ baseURL });
     try {
       const other = await context.newPage();
-      const otherIssued = other.waitForResponse(tokenResponse);
       await login(other);
-      const otherToken = (await (await otherIssued).json()) as { refresh_token: string };
       await other.getByRole('link', { name: 'Mi perfil', exact: true }).click();
       const closed = other.waitForResponse(
         (response) =>
@@ -774,18 +538,9 @@ test.describe('Cierre de navegadores y global contra el servidor real', () => {
         .getByRole('button', { name: 'Cerrar navegador y revocar accesos' })
         .click();
       expect(await (await closed).json()).toEqual({ currentSessionRevoked: false });
-      const rejectRefresh = async (refresh: string) => {
-        const response = await context.request.post('/auth-server/token', {
-          form: {
-            grant_type: 'refresh_token',
-            client_id: 'portal-admin-spa',
-            refresh_token: refresh,
-          },
-        });
-        expect(response.status()).toBe(400);
-        expect(await response.json()).toMatchObject({ error: 'invalid_grant' });
-      };
-      await rejectRefresh(firstToken.refresh_token);
+      // The first browser's BFF session can no longer reach the admin API.
+      await page.getByRole('link', { name: 'Apps', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
       await expect(other.getByRole('button', { name: 'Cerrar todas las sesiones' })).toBeEnabled();
       const global = other.waitForResponse(
         (response) => response.url().endsWith('/sessions/revoke-all') && response.ok(),
@@ -794,7 +549,6 @@ test.describe('Cierre de navegadores y global contra el servidor real', () => {
       await other.getByRole('button', { name: 'Cerrar todas las sesiones' }).click();
       expect(await (await global).json()).toEqual({ currentSessionRevoked: true });
       await expect(other.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
-      await rejectRefresh(otherToken.refresh_token);
       // An old server cookie cannot silently re-establish the closed OP session.
       await startLogin(page);
       await finishLogin(page);
@@ -826,7 +580,7 @@ test('el perfil solicita verificación por POST y permite reautenticación expl�
   page,
 }) => {
   if (!realServer) {
-    await page.route('**/admin/user/*/email-verification/request', (route) =>
+    await page.route('**/api/user/*/email-verification/request', (route) =>
       route.fulfill({
         json: {
           email: 'fixture@example.test',
@@ -838,7 +592,7 @@ test('el perfil solicita verificación por POST y permite reautenticación expl�
         },
       }),
     );
-    await page.route('**/admin/user/*/email-verification/confirm', (route) =>
+    await page.route('**/api/user/*/email-verification/confirm', (route) =>
       route.fulfill({ status: 400, body: '' }),
     );
   }
@@ -855,7 +609,7 @@ test('el perfil solicita verificación por POST y permite reautenticación expl�
   expect(request.method()).toBe('POST');
   expect(request.url()).not.toContain('00000000');
   await expect(page.getByLabel('Código de ocho dígitos')).toHaveValue('');
-  const fresh = page.waitForRequest((r) => r.url().includes('/authorize?'));
+  const fresh = page.waitForRequest((r) => r.url().includes('/bff/portal-admin/login?'));
   await page.getByRole('button', { name: 'Volver a autenticarme', exact: true }).click();
   const url = new URL((await fresh).url());
   expect(url.searchParams.get('prompt')).toBe('login');
@@ -871,7 +625,7 @@ test('la confirmación actualiza el estado del correo sin persistir el código',
     'La prueba de posesión real se cubre con MockMvc y outbox cifrada; el navegador usa SMTP simulado',
   );
   let verified = false;
-  await page.route('**/admin/user/*/email-verification', (route) =>
+  await page.route('**/api/user/*/email-verification', (route) =>
     route.fulfill({
       json: {
         email: 'fixture@example.test',
@@ -883,7 +637,7 @@ test('la confirmación actualiza el estado del correo sin persistir el código',
       },
     }),
   );
-  await page.route('**/admin/user/*/email-verification/request', (route) =>
+  await page.route('**/api/user/*/email-verification/request', (route) =>
     route.fulfill({
       json: {
         email: 'fixture@example.test',
@@ -894,7 +648,7 @@ test('la confirmación actualiza el estado del correo sin persistir el código',
       },
     }),
   );
-  await page.route('**/admin/user/*/email-verification/confirm', (route) => {
+  await page.route('**/api/user/*/email-verification/confirm', (route) => {
     verified = true;
     return route.fulfill({ status: 204, body: '' });
   });

@@ -14,11 +14,6 @@ export const appRoutes: Route[] = [
       import('./pages/auth/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
-    path: 'auth/callback',
-    loadComponent: () =>
-      import('./pages/auth/auth-callback.component').then((m) => m.AuthCallbackComponent),
-  },
-  {
     path: 'app',
     canActivate: [authGuard],
     canMatch: [authGuard],
