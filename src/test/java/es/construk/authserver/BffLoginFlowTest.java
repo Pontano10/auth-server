@@ -36,7 +36,7 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
       """
       {"issuer":"%1$s","authorization_endpoint":"%1$s/authorize","token_endpoint":"%1$s/token",
        "jwks_uri":"%1$s/jwks","revocation_endpoint":"%1$s/revoke",
-       "end_session_endpoint":"%1$s/logout"}"""
+       "end_session_endpoint":"%1$s/logout","userinfo_endpoint":"%1$s/userinfo"}"""
           .formatted(ISSUER);
 
   @MockitoBean BffHttp http;
@@ -154,6 +154,42 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
     // The transaction is single use: replaying the callback fails without a new session.
     callback(login, "?code=c1&state=" + p.get("state"))
         .andExpect(header().string("Location", ISSUER + "/portal-admin/login?error=login_failed"));
+  }
+
+  @Test
+  void displayNamesComeFromUserInfoForTheSameSubjectOnly() throws Exception {
+    URI userinfo = URI.create(ISSUER + "/userinfo");
+    when(http.getWithBearer(userinfo, "at-1"))
+        .thenReturn(
+            new BffHttp.Response(
+                200, "{\"sub\":\"user-1\",\"preferred_username\":\"cons\",\"name\":\"Cons\"}", Map.of()));
+    var stored = loginSession();
+    assertEquals("cons", stored.preferredUsername());
+    assertEquals("Cons", stored.name());
+
+    // Another subject, an error or an unreachable OP keep the ID token claims and the login.
+    when(http.getWithBearer(userinfo, "at-1"))
+        .thenReturn(new BffHttp.Response(200, "{\"sub\":\"other\",\"name\":\"Eve\"}", Map.of()));
+    stored = loginSession();
+    assertEquals("alice", stored.preferredUsername());
+    assertNull(stored.name());
+    when(http.getWithBearer(userinfo, "at-1")).thenReturn(new BffHttp.Response(500, "", Map.of()));
+    assertEquals("alice", loginSession().preferredUsername());
+    when(http.getWithBearer(userinfo, "at-1")).thenThrow(new java.io.IOException("down"));
+    assertEquals("alice", loginSession().preferredUsername());
+  }
+
+  BffSession loginSession() throws Exception {
+    Login login = login("");
+    var p = login.params();
+    tokenResponse(idToken(c -> c.claim("nonce", p.get("nonce"))));
+    String session =
+        callback(login, "?code=c1&state=" + p.get("state")).andReturn().getResponse()
+            .getHeaders("Set-Cookie").stream()
+            .filter(c -> c.startsWith(BffCookies.SESSION + "="))
+            .findFirst()
+            .orElseThrow();
+    return store.find(session.substring(session.indexOf('=') + 1, session.indexOf(';'))).orElseThrow();
   }
 
   @Test

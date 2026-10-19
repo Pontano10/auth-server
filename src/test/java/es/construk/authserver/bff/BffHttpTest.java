@@ -58,6 +58,8 @@ class BffHttpTest {
     var get = http.get(base.resolve("/json"));
     assertEquals(200, get.status());
     assertTrue(get.body().contains("\"method\":\"GET\""));
+    var bearer = http.getWithBearer(base.resolve("/json"), "at-1");
+    assertTrue(bearer.body().contains("\"auth\":\"Bearer at-1\""));
     String basic = "Basic " + Base64.getEncoder().encodeToString("a:b".getBytes());
     var post = http.postForm(base.resolve("/json"), basic, "x=1");
     assertTrue(post.body().contains(basic) && post.body().contains("x=1"), post.body());

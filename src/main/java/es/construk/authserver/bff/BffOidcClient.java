@@ -33,7 +33,12 @@ public class BffOidcClient {
 
   /** OP endpoints from discovery. */
   public record Discovery(
-      URI authorization, URI token, URI jwks, URI revocation, URI endSession) {}
+      URI authorization,
+      URI token,
+      URI jwks,
+      URI revocation,
+      URI endSession,
+      URI userInfo) {}
 
   /** Successful token response. */
   public record TokenSet(
@@ -92,7 +97,8 @@ public class BffOidcClient {
             endpoint(doc, "token_endpoint", true),
             endpoint(doc, "jwks_uri", true),
             endpoint(doc, "revocation_endpoint", false),
-            endpoint(doc, "end_session_endpoint", false));
+            endpoint(doc, "end_session_endpoint", false),
+            endpoint(doc, "userinfo_endpoint", false));
     discovery = current;
     return current;
   }
@@ -109,6 +115,25 @@ public class BffOidcClient {
 
   public TokenSet refresh(String refreshToken) throws OidcException {
     return tokenRequest("grant_type=refresh_token&refresh_token=" + enc(refreshToken));
+  }
+
+  /**
+   * Display claims from UserInfo (the ID token carries no profile claims). Best effort: any
+   * failure, or a response for another subject, yields an empty map and the login continues.
+   */
+  public Map<String, Object> userInfo(String accessToken, String expectedSub) {
+    try {
+      URI endpoint = discovery().userInfo();
+      if (endpoint == null) return Map.of();
+      BffHttp.Response response = http.getWithBearer(endpoint, accessToken);
+      if (response == null || response.status() != 200) return Map.of();
+      Map<String, Object> body = json(response.body());
+      return expectedSub.equals(body.get("sub")) ? body : Map.of();
+    } catch (OidcException | IOException ex) {
+      org.slf4j.LoggerFactory.getLogger(BffOidcClient.class)
+          .warn("BFF UserInfo request failed: {}", ex.getMessage());
+      return Map.of();
+    }
   }
 
   /** RFC 7009 revocation of a refresh token; best effort, failures are only logged. */
