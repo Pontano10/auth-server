@@ -1269,7 +1269,7 @@
       "title": "Definir modos bearer y contratos de integración",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BAS-04",
         "SES-03"
@@ -1286,7 +1286,15 @@
       "acceptance": [
         "Introspección puede validar ambos formatos; JWT local acepta exclusivamente su perfil configurado.",
         "Se conserva el baseline Java/Spring declarado por la biblioteca y se documenta su matriz de compatibilidad."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SDK01_2026-10-19.md",
+        "delivered": "auth-rs-lib #6: auth.server.bearer.* (NONE default, INTROSPECTION, JWT at+jwt with asymmetric algorithms) validated at startup; contracts BearerTokenValidator, EndpointPolicySource, ResourceOwnershipCheck; docs/INTEGRATION_CONTRACT.md with compatibility matrix.",
+        "remaining": [
+          "Validators themselves are SDK-02."
+        ]
+      }
     },
     {
       "id": "SDK-02",
