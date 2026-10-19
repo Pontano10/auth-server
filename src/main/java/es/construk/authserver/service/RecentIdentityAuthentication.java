@@ -71,9 +71,15 @@ public class RecentIdentityAuthentication {
         || grant.getAuthenticationMethods() == null
         || !Arrays.asList(grant.getAuthenticationMethods().split(" ")).contains("pwd")
         || binding == null
-        || binding.getRevokedAt() != null) throw required();
+        || binding.getRevokedAt() != null
+        || binding.getClient() == null
+        || !grant.getClient().getClientId().equals(binding.getClient().getClientId()))
+      throw required();
     var session = binding.getSession();
-    if (session.getRevokedAt() != null
+    // Evidence from another user's or another client's session never elevates this token.
+    if (session.getUser() == null
+        || !actor.equals(session.getUser().getUserId())
+        || session.getRevokedAt() != null
         || !session.getExpiresAt().isAfter(now)
         || !session.getAbsoluteExpiresAt().isAfter(now)
         || session.getSecurityEpoch() != token.getUser().getSecurityEpoch()) throw required();

@@ -1096,7 +1096,7 @@
       "title": "Validar passkeys, recuperación y acciones privilegiadas",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "MFA-03",
         "REC-05"
@@ -1113,7 +1113,15 @@
       "acceptance": [
         "Una verificación previa de otro usuario, cliente o sesión no eleva la operación.",
         "Las pruebas virtuales y las pruebas con dispositivos físicos se registran separadamente."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md",
+        "delivered": "Step-up bound to the presented token's user, client, OP session and grant (fix), backend and virtual-authenticator tests (UV, claims) and a separate manual matrix for physical devices.",
+        "remaining": [
+          "Ejecutar y registrar la matriz manual con dispositivos físicos (docs/MFA_MANUAL_MATRIX.md)."
+        ]
+      }
     },
     {
       "id": "BFF-01",

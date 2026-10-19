@@ -250,3 +250,36 @@ test("passkeys: recuperación limitada sustituye llaves sin conceder acceso", as
   await expect(page.locator("#credentials")).toContainText("Recuperada");
   await expect(page.locator("#credentials")).not.toContainText("Perdida");
 });
+
+test("passkeys: sin user verification no hay MFA y los claims reflejan la prueba real", async ({
+  page,
+}) => {
+  const authenticator = await virtual(page);
+  await signedIn(page, "passkey-uv");
+  await enroll(page, "Sin UV");
+  await authenticator.cdp.send("WebAuthn.setUserVerified", {
+    authenticatorId: authenticator.authenticatorId,
+    isUserVerified: false,
+  });
+  await login(page, "passkey-uv", password, flow({ prompt: "login consent" }));
+  await expect(
+    page.getByRole("heading", { name: "Verificar con passkey" }),
+  ).toBeVisible();
+  await pace();
+  await page.getByRole("button", { name: "Usar passkey", exact: true }).click();
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page).not.toHaveURL(/\/consent(?:\.html)?\?/);
+  await authenticator.cdp.send("WebAuthn.setUserVerified", {
+    authenticatorId: authenticator.authenticatorId,
+    isUserVerified: true,
+  });
+  const before = Math.floor(Date.now() / 1000);
+  const tokens = await signInPasskey(page, "passkey-uv");
+  const claims = JSON.parse(
+    Buffer.from(tokens.id_token.split(".")[1], "base64url").toString(),
+  );
+  expect(claims.amr).toEqual(
+    expect.arrayContaining(["pwd", "mfa", "urn:construk:amr:webauthn"]),
+  );
+  expect(claims.auth_time).toBeGreaterThanOrEqual(before - 5);
+});

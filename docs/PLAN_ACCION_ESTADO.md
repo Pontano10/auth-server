@@ -6,8 +6,10 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **23 completadas, 3 en curso, 29 pendientes** (55 tareas).
-- Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)).
+- **24 completadas, 3 en curso, 28 pendientes** (55 tareas).
+- Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
+  ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
+  dispositivos físicos).
 - En curso:
   - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` y
     la suite oficial en un runner.
@@ -27,8 +29,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **MFA-04**: validar passkeys, recuperación y acciones privilegiadas.
-2. **REL-01**: versionar y publicar releases de auth-server (antes de OPS-01).
+1. **REL-01**: versionar y publicar releases de auth-server (antes de OPS-01).
 
 ## Cómo se trabaja
 

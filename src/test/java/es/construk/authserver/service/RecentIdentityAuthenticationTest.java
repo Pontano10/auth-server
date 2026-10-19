@@ -49,6 +49,7 @@ class RecentIdentityAuthenticationTest {
     grant.setBinding(binding);
     grant.setExpiresAt(now.plusSeconds(600));
     binding.setSession(session);
+    binding.setClient(client);
     session.setUser(user);
     session.setExpiresAt(now.plusSeconds(600));
     session.setAbsoluteExpiresAt(now.plusSeconds(3600));
@@ -121,6 +122,12 @@ class RecentIdentityAuthenticationTest {
         f -> f.session.setExpiresAt(f.now.minusSeconds(1)),
         f -> f.session.setAbsoluteExpiresAt(f.now.minusSeconds(1)),
         f -> f.session.setSecurityEpoch(1),
+        f -> f.session.setUser(f.otherUser()),
+        f -> f.session.setUser(null),
+        f -> f.binding.setClient(new Client("other-client")),
+        f -> f.binding.setClient(null),
+        f -> f.grant.setUser(f.otherUser()),
+        f -> f.grant.setClient(new Client("other-client")),
         f ->
             when(f.tokens.findByAccessToken(TokenDigests.digest(f.raw)))
                 .thenReturn(Optional.empty()));
@@ -136,6 +143,39 @@ class RecentIdentityAuthenticationTest {
         assertThrows(ResponseStatusException.class, () -> service.require("owner", false))
             .getStatusCode()
             .value());
+  }
+
+  User otherUser() {
+    var other = new User();
+    other.setUserId("other");
+    return other;
+  }
+
+  @Test
+  void stepUpExpiresWithThePresentedGrantEvenIfAnotherSessionIsFresh() {
+    // Only the grant behind the presented token counts; a fresh login elsewhere cannot refresh it.
+    grant.setAuthenticationMethods("pwd mfa otp");
+    assertEquals("owner", service.requireMfa("owner", false));
+    grant.setAuthenticatedAt(now.minusSeconds(301));
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    assertThrows(ResponseStatusException.class, () -> service.require("owner", false));
+  }
+
+  @Test
+  void passkeyStepUpNeedsAFreshUserVerifiedProofOnTheSameGrant() {
+    grant.setAuthenticationMethods("pwd mfa urn:construk:amr:webauthn");
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    String webauthn = "urn:construk:amr:webauthn";
+    grant.setFactorProof(new FactorProof(webauthn, now.minusSeconds(1), "cred", false, "p"));
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    grant.setFactorProof(new FactorProof(webauthn, now.minusSeconds(1), "cred", null, "p"));
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    grant.setFactorProof(new FactorProof(webauthn, now.minusSeconds(301), "cred", true, "p"));
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    grant.setFactorProof(new FactorProof(webauthn, now.minusSeconds(1), null, true, "p"));
+    assertThrows(ResponseStatusException.class, () -> service.requireMfa("owner", false));
+    grant.setFactorProof(new FactorProof(webauthn, now.minusSeconds(1), "cred", true, "p"));
+    assertEquals("owner", service.requireMfa("owner", false));
   }
 
   @Test

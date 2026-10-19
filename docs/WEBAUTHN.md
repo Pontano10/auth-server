@@ -172,7 +172,8 @@ WebAuthn no cambia el formato firmado del ID token ni añade grants OAuth/OIDC.
 La batería de navegador dedicada se ejecuta con `scripts/verify_browser.sh --passkeys` (`verify_passkeys_browser.ps1` en Windows):
 Chromium, HTTPS local y autenticador virtual CTAP2 con UV y credenciales sincronizables,
 para access tokens OPAQUE y JWT. Utiliza las [operaciones WebAuthn de CDP](https://chromedevtools.github.io/devtools-protocol/tot/WebAuthn/).
-No sustituye aceptación con llaves físicas, plataformas, PIN o biometría reales.
+No sustituye aceptación con llaves físicas, plataformas, PIN o biometría reales; esa aceptación se
+registra aparte en la [matriz manual](MFA_MANUAL_MATRIX.md) (MFA-04).
 
 Al pasar de otro método a WEBAUTHN obligatorio se invalidan también los respaldos anteriores.
 El titular genera un lote nuevo después de entrar con su passkey y UV. Añadir una llave a una

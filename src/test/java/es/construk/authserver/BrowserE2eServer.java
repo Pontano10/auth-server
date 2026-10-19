@@ -142,6 +142,7 @@ public final class BrowserE2eServer {
                       "temporary",
                       "denied",
                       "race",
+                      "passkey-uv",
                       "csrf",
                       "recovery",
                       "recovery-mfa",
