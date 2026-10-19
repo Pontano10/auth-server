@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,16 +55,20 @@ public class BffApiProxyController {
     for (int i = 0; i < LOCK_STRIPES; i++) locks[i] = new Object();
   }
 
+  @GetMapping(BffPortalAdminProperties.PATH + "/api/**")
+  public void read(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    proxy(request, response);
+  }
+
+  /** State-changing calls; {@link #proxy} requires the CSRF token and the same origin. */
   @RequestMapping(
       value = BffPortalAdminProperties.PATH + "/api/**",
-      method = {
-        RequestMethod.GET,
-        RequestMethod.POST,
-        RequestMethod.PUT,
-        RequestMethod.PATCH,
-        RequestMethod.DELETE
-      })
-  public void proxy(HttpServletRequest request, HttpServletResponse response) throws IOException {
+      method = {RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
+  public void write(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    proxy(request, response);
+  }
+
+  private void proxy(HttpServletRequest request, HttpServletResponse response) throws IOException {
     if (!properties.isEnabled()) {
       response.sendError(HttpStatus.NOT_FOUND.value());
       return;
