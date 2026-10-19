@@ -273,27 +273,29 @@ class BearerValidatorsTest {
 
   @Test
   void managerTurnsAVerifiedBearerIntoAnAuthentication() {
-    var verified = new VerifiedBearer(null, "svc", List.of("orders"), null, NOW,
-        java.util.Map.of("authorities", List.of("ROLE_a", "ROLE_a", " ", "ROLE_b")));
-    var manager = new BearerAuthenticationManager(token -> verified);
+    var settings = props(BearerMode.INTROSPECTION).resolveBearer();
+    var verified = new VerifiedBearer(null, "svc", List.of("orders"), java.util.Set.of("read"), NOW,
+        java.util.Map.of("roles", List.of("ROLE_ORDERS_admin"),
+            "authorities", List.of("ROLE_GLOBAL_superadmin")));
+    var manager = new BearerAuthenticationManager(token -> verified, settings);
     var auth = manager.authenticate(new BearerTokenAuthenticationToken("tok"));
     assertTrue(auth.isAuthenticated());
     assertEquals("svc", auth.getName());
     assertSame(verified, auth.getPrincipal());
     assertEquals("tok", auth.getCredentials());
-    assertEquals(List.of("ROLE_a", "ROLE_b"),
+    assertEquals(List.of("SCOPE_read", "ROLE_ORDERS_admin"),
         auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
     var user = new VerifiedBearer("u1", "web", List.of("orders"), null, NOW, null);
-    assertEquals("u1", new BearerAuthenticationManager(t -> user)
+    assertEquals("u1", new BearerAuthenticationManager(t -> user, settings)
         .authenticate(new BearerTokenAuthenticationToken("tok")).getName());
-    assertTrue(new BearerAuthenticationManager(t -> user)
+    assertTrue(new BearerAuthenticationManager(t -> user, settings)
         .authenticate(new BearerTokenAuthenticationToken("tok")).getAuthorities().isEmpty());
     assertNull(manager.authenticate(new UsernamePasswordAuthenticationToken("a", "b")));
   }
 
   @Test
   void managerAnswersInvalidTokenOnRejection() {
-    var manager = new BearerAuthenticationManager(t -> { throw new InvalidBearerException("no"); });
+    var manager = new BearerAuthenticationManager(t -> { throw new InvalidBearerException("no"); }, null);
     var ex = assertThrows(OAuth2AuthenticationException.class,
         () -> manager.authenticate(new BearerTokenAuthenticationToken("tok")));
     assertEquals("invalid_token", ex.getError().getErrorCode());
@@ -314,7 +316,7 @@ class BearerValidatorsTest {
     var p = props(BearerMode.INTROSPECTION);
     var v = cfg.authBearerTokenValidator(p.resolveBearer(), cfg.authRestTemplate(p), p);
     assertInstanceOf(IntrospectionBearerTokenValidator.class, v);
-    assertNotNull(cfg.authBearerAuthenticationManager(v));
+    assertNotNull(cfg.authBearerAuthenticationManager(v, p.resolveBearer()));
     var none = new AuthProperties();
     assertThrows(IllegalStateException.class,
         () -> cfg.authBearerTokenValidator(none.resolveBearer(), new RestTemplate(), none));

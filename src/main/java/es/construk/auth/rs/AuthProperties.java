@@ -59,6 +59,14 @@ public class AuthProperties {
 
     private List<String> jwtAlgorithms = List.of("RS256", "ES256", "PS256");
     private Duration clockSkew = Duration.ofSeconds(60);
+
+    /** Application code (e.g. {@code ORDERS}); only its {@code ROLE_<code>_*} roles are kept. */
+    private String application;
+
+    /** Reuse of active introspection results; 0 (default) asks Auth Server on every request. */
+    private Duration introspectionCacheTtl = Duration.ZERO;
+
+    private int introspectionCacheMaxEntries = BearerSettings.DEFAULT_CACHE_ENTRIES;
   }
 
   static final Set<String> ASYMMETRIC_ALGORITHMS =
@@ -66,6 +74,25 @@ public class AuthProperties {
           "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512",
           "EdDSA");
   static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
+  static final Duration MAX_INTROSPECTION_CACHE_TTL = Duration.ofMinutes(5);
+  static final Duration MAX_POLICY_CACHE_TTL = Duration.ofHours(1);
+  private static final java.util.regex.Pattern APPLICATION_CODE =
+      java.util.regex.Pattern.compile("[A-Za-z0-9-]{1,64}");
+
+  /**
+   * Policy cache TTL as applied: at most one hour, so a revoked route grant cannot outlive it.
+   *
+   * @throws IllegalStateException when the TTL exceeds one hour
+   */
+  public Duration effectivePolicyCacheTtl() {
+    if (policyCacheTtl == null || policyCacheTtl.isNegative() || policyCacheTtl.isZero()) {
+      return Duration.ZERO;
+    }
+    if (policyCacheTtl.compareTo(MAX_POLICY_CACHE_TTL) > 0) {
+      throw new IllegalStateException("auth.server.policy-cache-ttl must be at most 1h");
+    }
+    return policyCacheTtl;
+  }
 
   /**
    * Validates the bearer profile. Introspection needs the confidential client; local JWT accepts
@@ -95,6 +122,21 @@ public class AuthProperties {
       throw new IllegalStateException("auth.server.bearer.clock-skew must be between 0 and 5m");
     }
     String base = iss;
+    String app = isBlank(b.getApplication()) ? null : b.getApplication().trim();
+    if (app != null && !APPLICATION_CODE.matcher(app).matches()) {
+      throw new IllegalStateException("auth.server.bearer.application must be an application code");
+    }
+    Duration cacheTtl =
+        b.getIntrospectionCacheTtl() == null ? Duration.ZERO : b.getIntrospectionCacheTtl();
+    if (cacheTtl.isNegative() || cacheTtl.compareTo(MAX_INTROSPECTION_CACHE_TTL) > 0) {
+      throw new IllegalStateException(
+          "auth.server.bearer.introspection-cache-ttl must be between 0 and 5m");
+    }
+    int maxEntries = b.getIntrospectionCacheMaxEntries();
+    if (maxEntries < 1 || maxEntries > 1_000_000) {
+      throw new IllegalStateException(
+          "auth.server.bearer.introspection-cache-max-entries must be between 1 and 1000000");
+    }
     if (mode == BearerMode.INTROSPECTION) {
       if (isBlank(clientId) || isBlank(clientSecret)) {
         throw new IllegalStateException(
@@ -102,7 +144,8 @@ public class AuthProperties {
       }
       String raw = isBlank(b.getIntrospectionUri()) ? base + "/introspect" : b.getIntrospectionUri();
       URI uri = sameOrigin(issuerUri, raw.trim(), "auth.server.bearer.introspection-uri");
-      return new BearerSettings(mode, iss, aud.trim(), uri, null, List.of(), null, skew);
+      return new BearerSettings(
+          mode, iss, aud.trim(), uri, null, List.of(), null, skew, app, cacheTtl, maxEntries);
     }
     List<String> algs = b.getJwtAlgorithms() == null ? List.of() : b.getJwtAlgorithms();
     List<String> normalized = algs.stream().map(a -> a == null ? "" : a.trim()).distinct().toList();
@@ -122,7 +165,10 @@ public class AuthProperties {
         jwks,
         normalized,
         BearerSettings.ACCESS_TOKEN_JWT_TYPE,
-        skew);
+        skew,
+        app,
+        Duration.ZERO,
+        maxEntries);
   }
 
   public String buildPolicyUrl() {
