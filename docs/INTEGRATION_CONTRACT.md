@@ -1,6 +1,6 @@
 # Contrato de integración de resource servers (SDK-01)
 
-Estado: aceptado el 2026-10-19. Implementación de la validación en SDK-02; authorities y cachés en SDK-03; consumidores de ejemplo en SDK-04.
+Estado: aceptado el 2026-10-19. Validación implementada en SDK-02; authorities y cachés en SDK-03; consumidores de ejemplo en SDK-04.
 
 ## Tres pasos separados
 
@@ -59,6 +59,28 @@ auth:
 
 La biblioteca compila con Java 21 (baseline declarado) aunque Auth Server use Java 25. Spring Boot se gestiona como BOM de compilación; la aplicación aporta su propia versión dentro de la matriz.
 
-## Decisión pendiente para SDK-02
+## Uso (SDK-02)
 
-SDK-02 decide si los validadores se apoyan en `spring-security-oauth2-resource-server` (Nimbus) o implementan la verificación con Nimbus directamente. El contrato anterior no cambia en ningún caso.
+Con `auth.server.bearer.mode` en `INTROSPECTION` o `JWT`, `AuthRsConfiguration` publica un `BearerTokenValidator` y un `BearerAuthenticationManager`:
+
+```java
+@Bean
+SecurityFilterChain api(HttpSecurity http, EndpointPolicyClient policies,
+    BearerAuthenticationManager bearer) throws Exception {
+  return http
+      .authorizeHttpRequests(authz -> {
+        authz.requestMatchers("/health").permitAll();
+        DynamicAuthConfigurer.applyRules(authz, policies);
+      })
+      .oauth2ResourceServer(o -> o.authenticationManagerResolver(req -> bearer))
+      .build();
+}
+```
+
+El principal es el `VerifiedBearer`; las authorities son los valores del claim `authorities` emitido por Auth Server. Un token rechazado responde 401 `invalid_token`.
+
+- `INTROSPECTION` llama a `/introspect` con el cliente confidencial (sin redirecciones, timeouts finitos) y exige `active=true`. Si el OP falla o no responde, el token se rechaza.
+- `JWT` usa `NimbusJwtDecoder` de Spring Security (`spring-security-oauth2-jose`): firma con los algoritmos configurados, `typ=at+jwt` y JWKS del origen del issuer (configurado o tomado del discovery, cuyo `issuer` debe coincidir).
+- Ambos modos aplican después las mismas comprobaciones: `iss` exacto, audiencia en `aud`, `exp` obligatorio, `nbf`/`iat` no futuros (con `clock-skew`) y `client_id` presente.
+
+Decisión: la biblioteca se apoya en el soporte de resource server de Spring Security y en Nimbus para la criptografía; las reglas propias se limitan a los claims, compartidos por ambos modos.
