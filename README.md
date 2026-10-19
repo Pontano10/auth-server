@@ -54,12 +54,15 @@ bootstrap administrativo en el bundle.
 
 ## Verificación
 
-```powershell
+```bash
 npx --no-install playwright install chromium
-.\scripts\verify.ps1 -Install -Browser
-.\scripts\verify.ps1 -AuthServer -AuthServerProject ..\auth-server
+scripts/verify.sh --install --browser
+scripts/verify.sh --auth-server ../auth-server
 npm run e2e:dev
 ```
+
+En Windows, `scripts/verify.ps1` hace lo mismo (`-Install -Browser`, `-AuthServer
+-AuthServerProject ..\auth-server`). CI ejecuta `scripts/verify.sh --browser`.
 
 La primera verificación comprueba formato, tipos y plantillas, lint, pruebas,
 construcción, dependencias y navegador. La segunda añade el contrato de **65
