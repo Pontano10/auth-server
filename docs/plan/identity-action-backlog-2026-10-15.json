@@ -1199,7 +1199,7 @@
       "title": "Adaptar el portal y retirar el manejo de bearer propio",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BFF-02",
         "MFA-03"
@@ -1217,7 +1217,17 @@
       "acceptance": [
         "Recarga y pestañas consultan la sesión backend y toleran fallos de storage o BroadcastChannel.",
         "Se conservan branding, prefijos de despliegue, accesibilidad, móvil y administración por aplicación."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BFF03_2026-10-19.md",
+        "delivered": "portal-admin #14: session via BFF /session, login/logout through the BFF with X-CSRF-Token, cookie-only /api proxy calls, bearer handling, oauth4webapi and callback route removed; auth-e2e #13 seeds portal-admin-bff; auth-e2e #14 bumps the matrix to auth-server main.",
+        "remaining": [
+          "preferred_username in the BFF session (userinfo in callback).",
+          "BFF-04: back-channel URI in the e2e seed and regressions.",
+          "Retire the portal-admin-spa client."
+        ]
+      }
     },
     {
       "id": "BFF-04",
