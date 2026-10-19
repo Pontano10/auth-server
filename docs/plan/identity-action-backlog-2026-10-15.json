@@ -1926,7 +1926,7 @@
       "title": "Versionar y publicar releases de auth-server",
       "priority": "P1",
       "effort": "S",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "BAS-05"
       ],
@@ -1943,6 +1943,14 @@
       "added": {
         "date": "2026-10-18",
         "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      },
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md",
+        "delivered": "pom 0.1.0-SNAPSHOT, CHANGELOG.md, prepare-release.yml (draft release vX.Y.Z after Verify on main), release tag checked against the pom in image.yml, docs/RELEASES.md.",
+        "remaining": [
+          "Publicar la primera versión 0.1.0 (decisión del propietario) y congelar su combinación en una etiqueta de auth-e2e."
+        ]
       }
     },
     {

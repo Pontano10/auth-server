@@ -6,7 +6,7 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **24 completadas, 3 en curso, 28 pendientes** (55 tareas).
+- **24 completadas, 4 en curso, 27 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
   dispositivos físicos).
@@ -15,21 +15,23 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
     la suite oficial en un runner.
   - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
   - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
-- auth-server PR #9 (migración a PostgreSQL, de otra sesión): pendiente de resolver conflictos.
-  Al fusionarlo, `verify.sh` y `verify_security.sh` ya usan `verify_postgresql.sh` si existe.
+  - **REL-01**: proceso de releases listo ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md),
+    [procedimiento](RELEASES.md)); falta que el propietario decida publicar 0.1.0.
+- La migración a PostgreSQL (antes PR #9) se fusionó como #13; el check de base de datos es `postgresql`.
 
 ## Pendiente del propietario (forja)
 
 En los cuatro repositorios:
 1. Proteger `main` con checks obligatorios: en auth-server `Verify / verify`, el check de base de
-   datos (`mariadb`, o `postgresql` tras el PR #9) y `Image / e2e / e2e`.
+   datos `postgresql` y `Image / e2e / e2e`.
 2. Activar *Automatically delete head branches* y borrar las ramas ya fusionadas.
 3. En auth-e2e y auth-rs-lib, *Allow GitHub Actions to create and approve pull requests*.
 4. Activar *Private vulnerability reporting* (lo usa `SECURITY.md`).
 
 ## Siguiente paso
 
-1. **REL-01**: versionar y publicar releases de auth-server (antes de OPS-01).
+1. **REL-01**: publicar 0.1.0 cuando el propietario lo apruebe (pasos en [RELEASES.md](RELEASES.md)).
+2. **BFF-01**: diseñar la sesión RP y el cliente backend del portal.
 
 ## Cómo se trabaja
 

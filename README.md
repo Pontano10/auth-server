@@ -139,6 +139,6 @@ Cada cliente puede tener varias audiencias permitidas. La autorización seleccio
 
 ## Operación
 
-Construir con `verify` y desplegar `target/auth-server.jar` mediante el mecanismo del entorno. El repositorio conserva las eliminaciones previas de Dockerfile y CI: los scripts de comprobación no despliegan ni publican.
+Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server:X.Y.Z`; `main` publica `sha-<commit>`. El procedimiento está en [RELEASES.md](docs/RELEASES.md) y los cambios en [CHANGELOG.md](CHANGELOG.md). Los scripts de comprobación no despliegan ni publican.
 
 El límite de intentos por IP protege cada instancia. Un despliegue con varias instancias necesita límites compartidos en el proxy y una estrategia de sesiones. Los headers reenviados se ignoran por defecto; su confianza debe configurarse en la capa de proxy del entorno. Ver [OPERATIONS.md](docs/OPERATIONS.md) para secretos, cifrado de claves existentes, rollback y comprobaciones posteriores al despliegue.

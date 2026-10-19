@@ -1,0 +1,84 @@
+name: Prepare release
+
+# After Verify passes on a main commit whose pom version is a release version (X.Y.Z, not
+# -SNAPSHOT), leave a draft GitHub Release vX.Y.Z on that commit with its CHANGELOG section.
+# Publishing the draft is the approval: GitHub creates the tag, image.yml publishes
+# ghcr.io/construk/auth-server:X.Y.Z and auth-e2e validates it (REL-01, docs/RELEASES.md).
+
+on:
+  workflow_run:
+    workflows: [Verify]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  draft:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether this commit is a release
+        id: version
+        run: |
+          version=$(scripts/project_version.sh)
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "Development version $version: no release to prepare." >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Unexpected version '$version'; use X.Y.Z or X.Y.Z-SNAPSHOT."
+            exit 1
+          fi
+          tag="v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "$tag already exists: version $version was released." >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "release=true"
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+      - name: Leave the draft release
+        if: steps.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          notes=$(scripts/changelog_section.sh "$VERSION")
+          if [ -z "$notes" ]; then
+            echo "CHANGELOG.md has no section for $VERSION."
+            exit 1
+          fi
+          existing=$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$TAG\" and .isDraft) | .tagName")
+          if [ -n "$existing" ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --notes "$notes"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$RELEASE_SHA" \
+              --title "auth-server $VERSION" --notes "$notes"
+          fi
+          echo "Draft release $TAG on \`$RELEASE_SHA\`: publish it to release the image." >> "$GITHUB_STEP_SUMMARY"

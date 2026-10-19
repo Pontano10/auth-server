@@ -58,6 +58,11 @@ jobs:
                 echo "Release tags must be vX.Y.Z; got '$RELEASE_TAG'."
                 exit 1
               fi
+              pom=$(scripts/project_version.sh)
+              if [ "$pom" != "$version" ]; then
+                echo "Release $RELEASE_TAG does not match the pom version $pom."
+                exit 1
+              fi
               tag="$version" ;;
             *)
               tag="sha-$GITHUB_SHA"

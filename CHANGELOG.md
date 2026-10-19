@@ -1,0 +1,16 @@
+# Changelog
+
+Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server:X.Y.Z`
+y abre en auth-e2e el pull request que la valida contra el resto de componentes.
+El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
+
+## 0.1.0 — sin publicar
+
+Primera versión numerada. Recoge el estado del plan de acción a 19 de octubre de 2026:
+
+- Persistencia en PostgreSQL 18 (esquema canónico `db/schema.sql`).
+- Sesiones OP y concesiones persistidas, revocación unificada, listado y cierre desde la API y el portal, y Back-Channel Logout mediante outbox.
+- Perfil OpenID Connect probado con la suite oficial y con RPs y resource servers independientes.
+- Notificaciones de identidad, verificación de correo y recuperación de contraseña y de factores.
+- Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
+- Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
