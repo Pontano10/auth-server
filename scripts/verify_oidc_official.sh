@@ -24,7 +24,8 @@ trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 host=$(docker_host); bind=127.0.0.1::27017; [ "$host" = 127.0.0.1 ] || bind=27017
 docker run -d --name "$container" -p "$bind" "$image" >/dev/null
 OIDC_OFFICIAL_MONGO_PORT=$(docker port "$container" 27017/tcp | head -1 | sed 's/.*://')
-export OIDC_OFFICIAL_MONGO_PORT
+OIDC_OFFICIAL_MONGO_HOST=$host
+export OIDC_OFFICIAL_MONGO_PORT OIDC_OFFICIAL_MONGO_HOST
 reports=()
 for format in OPAQUE JWT; do
   dir="$PWD/.tmp/oidc-official-${format,,}-$(random_hex 4)"

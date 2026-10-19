@@ -111,17 +111,20 @@ async function drive(page, url, item, method = "GET") {
   throw new Error("Official module requires manual browser interaction");
 }
 try {
-  execFileSync("python", ["scripts/prepare_oidc_conformance.py", "check", "--source-directory", source], { cwd: root, stdio: "pipe" });
+  execFileSync(process.platform === "win32" ? "python" : "python3", ["scripts/prepare_oidc_conformance.py", "check", "--source-directory", source], { cwd: root, stdio: "pipe" });
   if (execFileSync("git", ["-C", source, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).trim())
     throw new Error("Official suite tracked sources must be unmodified");
   const mongoPort = process.env.OIDC_OFFICIAL_MONGO_PORT ?? "27028";
+  // Loopback locally; the Docker sidecar named by DOCKER_HOST on the self-hosted runners.
+  const mongoHost = process.env.OIDC_OFFICIAL_MONGO_HOST ?? "127.0.0.1";
+  if (!/^[A-Za-z0-9.-]+$/.test(mongoHost)) throw new Error("Invalid isolated MongoDB host");
   if (!/^\d{1,5}$/.test(mongoPort) || +mongoPort < 1 || +mongoPort > 65535) throw new Error("Invalid isolated MongoDB port");
   api = await request.newContext({ ignoreHTTPSErrors: true, timeout: 10000 });
   const properties = ["spring.profiles.active=dev", "server.address=127.0.0.1",
     "server.port=" + new URL(lab.suite_base_url).port, "server.ssl.enabled=true",
     "server.ssl.key-store=" + new URL("file:///" + path.join(directory, "server.p12").replaceAll("\\", "/")).href,
     "server.ssl.key-store-password=" + lab.keystore_password, "server.ssl.key-store-type=PKCS12",
-    "spring.mongodb.uri=mongodb://127.0.0.1:" + mongoPort + "/" + lab.alias.replaceAll("-", "_"),
+    "spring.mongodb.uri=mongodb://" + mongoHost + ":" + mongoPort + "/" + lab.alias.replaceAll("-", "_"),
     "fintechlabs.base_url=" + lab.suite_base_url, "fintechlabs.base_mtls_url=" + lab.suite_base_url,
     "fintechlabs.startredir=false", "logging.level.root=WARN", "logging.level.net.openid.conformance=WARN"];
   fs.writeFileSync(path.join(directory, "suite.private.properties"), properties.join("\n") + "\n");
@@ -191,7 +194,10 @@ try {
   report.completed = !selected.size && results.every(p => p.modules.length === p.applicable_modules.length
     && p.modules.every(m => !m.harness_error && ["FINISHED", "SKIPPED"].includes(m.status)));
   report.accepted = report.completed && results.every(p => p.modules.every(m => ["PASSED", "WARNING", "REVIEW", "SKIPPED"].includes(m.result)));
-} catch (error) { report.official_suite = "interrupted"; report.harness_error = error.message; }
+} catch (error) {
+  report.official_suite = "interrupted"; report.harness_error = error.message;
+  console.error("Official OIDC harness error: " + error.message);
+}
 finally {
   report.finished_at = new Date().toISOString(); save();
   if (browser) await browser.close();
