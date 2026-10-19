@@ -28,37 +28,27 @@ test('login OIDC del portal con PKCE S256, sin tokens persistidos ni fallos CSP'
     if (request.url().includes('/authorize?')) authorizations.push(request.url());
     if (new URL(request.url()).pathname === '/auth-server/token') browserExchanges.push(request.url());
   });
-  const exchanged = page
-    .waitForResponse(
-      (response) => new URL(response.url()).pathname === '/auth-server/token' && response.ok(),
-      { timeout: 60_000 },
-    )
-    .catch(() => null);
 
   await portalLogin(page);
 
   const authorize = new URL(authorizations[0]);
   expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
-  if (authorize.searchParams.get('client_id') === 'portal-admin-bff') {
-    // Portal on the BFF (ADR 0018): the code is exchanged server-side and no token reaches
-    // the browser; the session lives in an HttpOnly __Host- cookie.
-    expect(browserExchanges).toEqual([]);
-    const cookie = (await page.context().cookies()).find(
-      (c) => c.name === '__Host-portal-admin-session',
-    );
-    expect(cookie?.httpOnly).toBe(true);
-    expect(cookie?.sameSite).toBe('Strict');
-    const session = await page.evaluate(async () =>
-      (await fetch('/auth-server/bff/portal-admin/session')).json(),
-    );
-    expect(session.authenticated).toBe(true);
-    expect(JSON.stringify(session)).not.toMatch(/access_token|refresh_token|id_token/);
-  } else {
-    expect(authorize.searchParams.get('client_id')).toBe('portal-admin-spa');
-    const issued = (await (await exchanged)!.json()) as { access_token: string; id_token: string };
-    expect(issued.access_token).toBeTruthy();
-    expect(issued.id_token.split('.')).toHaveLength(3);
-  }
+  expect(authorize.searchParams.get('client_id')).toBe('portal-admin-bff');
+  // Portal on the BFF (ADR 0018): the code is exchanged server-side and no token reaches
+  // the browser; the session lives in an HttpOnly __Host- cookie.
+  expect(browserExchanges).toEqual([]);
+  const cookie = (await page.context().cookies()).find(
+    (c) => c.name === '__Host-portal-admin-session',
+  );
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe('Strict');
+  const session = await page.evaluate(async () =>
+    (await fetch('/auth-server/bff/portal-admin/session')).json(),
+  );
+  expect(session.authenticated).toBe(true);
+  // Display name from UserInfo (the ID token carries no profile claims).
+  expect(session.preferred_username).toBe('superadmin-e2e');
+  expect(JSON.stringify(session)).not.toMatch(/access_token|refresh_token|id_token/);
   expect(page.url()).not.toContain('code=');
   const persisted = await page.evaluate(() => ({ ...localStorage, ...sessionStorage }));
   expect(persisted).toEqual({});
