@@ -6,10 +6,11 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **24 completadas, 4 en curso, 27 pendientes** (55 tareas).
+- **25 completadas, 4 en curso, 26 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
-  dispositivos físicos).
+  dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
+  [ADR 0018](adr/0018-bff-portal-sesion-rp.md)).
 - En curso:
   - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` y
     la suite oficial en un runner.
@@ -31,7 +32,7 @@ En los cuatro repositorios:
 ## Siguiente paso
 
 1. **REL-01**: publicar 0.1.0 cuando el propietario lo apruebe (pasos en [RELEASES.md](RELEASES.md)).
-2. **BFF-01**: diseñar la sesión RP y el cliente backend del portal.
+2. **BFF-02**: implementar login, sesión y proxy del BFF según el [ADR 0018](adr/0018-bff-portal-sesion-rp.md).
 
 ## Cómo se trabaja
 

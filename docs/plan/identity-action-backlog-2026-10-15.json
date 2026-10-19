@@ -1129,7 +1129,7 @@
       "title": "Diseñar la sesión RP y el cliente backend del portal",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BAS-02",
         "SES-03"
@@ -1147,7 +1147,16 @@
       "acceptance": [
         "Issuer, redirects, scopes y audiencia siguen registrados de forma explícita.",
         "No se reutiliza automáticamente la cookie SSO como autorización administrativa ni se crea un proxy de destino arbitrario."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md",
+        "delivered": "ADR 0018: BFF as a separate RP module in auth-server under /bff/portal-admin, confidential client portal-admin-bff (Code+PKCE, explicit issuer/redirects/scopes/audience GLOBAL_ADMIN), __Host- session cookie, bounded /admin proxy, CSRF, refresh single-flight, back-channel logout and step-up; plan reference fixed.",
+        "remaining": [
+          "Confirmar con el propietario la ubicación del BFF en auth-server y la vida de sesión (30 min inactividad, 8 h absoluta).",
+          "Implementación en BFF-02/03/04."
+        ]
+      }
     },
     {
       "id": "BFF-02",
