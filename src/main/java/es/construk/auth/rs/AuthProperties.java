@@ -82,6 +82,8 @@ public class AuthProperties {
     }
     if (isBlank(issuer)) throw new IllegalStateException("auth.server.issuer must be configured");
     String iss = issuer.trim();
+    // Auth Server publishes its issuer without a trailing slash; compare tokens to that form.
+    while (iss.endsWith("/")) iss = iss.substring(0, iss.length() - 1);
     URI issuerUri = requireSafeUri(iss, "auth.server.issuer");
     String aud = isBlank(b.getAudience()) ? audience : b.getAudience();
     if (isBlank(aud)) {
@@ -92,7 +94,7 @@ public class AuthProperties {
     if (skew.isNegative() || skew.compareTo(MAX_CLOCK_SKEW) > 0) {
       throw new IllegalStateException("auth.server.bearer.clock-skew must be between 0 and 5m");
     }
-    String base = iss.endsWith("/") ? iss.substring(0, iss.length() - 1) : iss;
+    String base = iss;
     if (mode == BearerMode.INTROSPECTION) {
       if (isBlank(clientId) || isBlank(clientSecret)) {
         throw new IllegalStateException(

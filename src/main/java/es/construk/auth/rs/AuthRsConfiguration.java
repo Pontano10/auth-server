@@ -4,7 +4,11 @@ import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
@@ -24,6 +28,17 @@ public class AuthRsConfiguration {
       throw new IllegalStateException(
           "auth.server.client-id and auth.server.client-secret must be configured");
     }
+    RestTemplate restTemplate = plainRestTemplate(props);
+    restTemplate
+        .getInterceptors()
+        .add(
+            new BasicAuthenticationInterceptor(
+                props.getClientId().trim(), props.getClientSecret()));
+    return restTemplate;
+  }
+
+  /** Same timeouts and redirect policy, without client credentials (discovery and JWKS). */
+  static RestTemplate plainRestTemplate(AuthProperties props) {
 
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory() {
       @Override
@@ -47,11 +62,6 @@ public class AuthRsConfiguration {
           return execution.execute(request, body);
         };
     restTemplate.getInterceptors().add(acceptJson);
-    restTemplate
-        .getInterceptors()
-        .add(
-            new BasicAuthenticationInterceptor(
-                props.getClientId().trim(), props.getClientSecret()));
     return restTemplate;
   }
 
@@ -65,6 +75,34 @@ public class AuthRsConfiguration {
   @Bean
   public BearerSettings authBearerSettings(AuthProperties props) {
     return props.resolveBearer();
+  }
+
+  /** Present only when {@code auth.server.bearer.mode} is INTROSPECTION or JWT. */
+  @Bean
+  @Conditional(BearerEnabled.class)
+  public BearerTokenValidator authBearerTokenValidator(
+      BearerSettings authBearerSettings, RestTemplate authRestTemplate, AuthProperties props) {
+    return switch (authBearerSettings.mode()) {
+      case INTROSPECTION ->
+          new IntrospectionBearerTokenValidator(authBearerSettings, authRestTemplate);
+      case JWT -> JwtBearerTokenValidator.create(authBearerSettings, plainRestTemplate(props));
+      case NONE -> throw new IllegalStateException("Bearer validation is disabled");
+    };
+  }
+
+  @Bean
+  @Conditional(BearerEnabled.class)
+  public BearerAuthenticationManager authBearerAuthenticationManager(
+      BearerTokenValidator authBearerTokenValidator) {
+    return new BearerAuthenticationManager(authBearerTokenValidator);
+  }
+
+  static final class BearerEnabled implements Condition {
+    @Override
+    public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+      String mode = context.getEnvironment().getProperty("auth.server.bearer.mode");
+      return StringUtils.hasText(mode) && !"NONE".equalsIgnoreCase(mode.trim());
+    }
   }
 
   private static int toTimeoutMillis(Duration configured, Duration defaultTimeout) {

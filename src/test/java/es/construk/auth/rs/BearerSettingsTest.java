@@ -41,7 +41,7 @@ class BearerSettingsTest {
         BearerSettings s = props(BearerMode.INTROSPECTION).resolveBearer();
         assertEquals(URI.create("https://auth.local/auth-server/introspect"), s.introspectionUri());
         assertEquals("test-api", s.audience());
-        assertEquals("https://auth.local/auth-server/", s.issuer());
+        assertEquals("https://auth.local/auth-server", s.issuer());
         assertEquals(Duration.ofSeconds(60), s.clockSkew());
         assertNull(s.jwksUri());
         assertTrue(s.jwtAlgorithms().isEmpty());
