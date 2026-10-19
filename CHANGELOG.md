@@ -4,7 +4,7 @@ Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server
 y abre en auth-e2e el pull request que la valida contra el resto de componentes.
 El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
-## 0.1.0 — sin publicar
+## 0.1.0 — 2026-10-19
 
 Primera versión numerada. Recoge el estado del plan de acción a 19 de octubre de 2026:
 
