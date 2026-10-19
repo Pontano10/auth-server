@@ -61,6 +61,12 @@ public class AuthRsConfiguration {
     return new EndpointPolicyClient(authRestTemplate, props);
   }
 
+  /** Fails startup when {@code auth.server.bearer.*} is incomplete or unsafe. */
+  @Bean
+  public BearerSettings authBearerSettings(AuthProperties props) {
+    return props.resolveBearer();
+  }
+
   private static int toTimeoutMillis(Duration configured, Duration defaultTimeout) {
     Duration effective =
         (configured == null || configured.isZero() || configured.isNegative())

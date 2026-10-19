@@ -10,7 +10,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 @Slf4j
-public class EndpointPolicyClient {
+public class EndpointPolicyClient implements EndpointPolicySource {
 
   private static final List<SecurityRuleDto> DENY_ALL_RULES =
       List.of(new SecurityRuleDto("/**", null, List.of()));
@@ -69,6 +69,7 @@ public class EndpointPolicyClient {
   }
 
   /** Successful responses, including revocations, are refreshed at most once per configured TTL. */
+  @Override
   public synchronized List<SecurityRuleDto> currentRules() {
     var cached = snapshot;
     var ttl = props.getPolicyCacheTtl();
