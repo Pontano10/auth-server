@@ -6,7 +6,7 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (19 de octubre de 2026)
 
-- **30 completadas, 4 en curso, 21 pendientes** (55 tareas).
+- **31 completadas, 4 en curso, 20 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
   dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
@@ -15,7 +15,8 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
   ([avance](history/PLAN_ACCION_AVANCE_BFF03_2026-10-19.md): portal-admin #14 usa el BFF; sin tokens en el navegador) y **BFF-04**
   ([avance](history/PLAN_ACCION_AVANCE_BFF04_2026-10-19.md): nombre real, carreras de refresh/logout, cliente SPA retirado) y **SDK-01**
   ([avance](history/PLAN_ACCION_AVANCE_SDK01_2026-10-19.md): modos bearer y contratos en auth-rs-lib #6) y **SDK-02**
-  ([avance](history/PLAN_ACCION_AVANCE_SDK02_2026-10-19.md): validación bearer en auth-rs-lib #7).
+  ([avance](history/PLAN_ACCION_AVANCE_SDK02_2026-10-19.md): validación bearer en auth-rs-lib #7) y **SDK-03**
+  ([avance](history/PLAN_ACCION_AVANCE_SDK03_2026-10-19.md): authorities y cachés en auth-rs-lib #8).
 - En curso:
   - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` y
     la suite oficial en un runner.
@@ -37,7 +38,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. **SDK-03** (auth-rs-lib): resolver authorities y cachés sin ampliar permisos.
+1. **SDK-04**: ejemplos y pruebas de consumo independientes; OID-02 ya está completada.
 2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja

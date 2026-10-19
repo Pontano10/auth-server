@@ -1333,7 +1333,7 @@
       "title": "Resolver authorities y cachés sin ampliar permisos",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "SDK-02"
       ],
@@ -1349,7 +1349,15 @@
       "acceptance": [
         "Una política vacía o expirada no conserva un grant; las caídas respetan el contrato fail-closed.",
         "El retraso máximo de revocación/cambio de roles se configura y se comprueba sin reactivar permisos GLOBAL ajenos."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-19",
+        "report": "docs/history/PLAN_ACCION_AVANCE_SDK03_2026-10-19.md",
+        "delivered": "auth-rs-lib #8: AuthorityResolver (SCOPE_* plus well-formed application roles; never foreign ROLE_GLOBAL_* nor the free-form authorities claim), optional bounded introspection cache (TTL <= 5m and <= exp, SHA-256 keys, no negative caching) as the configurable revocation delay, policy cache TTL capped at 1h, both caches observable.",
+        "remaining": [
+          "Measure delays against a live stack in SDK-04 consumers."
+        ]
+      }
     },
     {
       "id": "SDK-04",
