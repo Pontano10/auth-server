@@ -211,6 +211,6 @@ export class ShellComponent {
   readonly showSecurity = computed(() => this.perms.isSuperadmin());
 
   logout(): void {
-    this.auth.logout();
+    void this.auth.logout();
   }
 }

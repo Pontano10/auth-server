@@ -30,24 +30,17 @@ npm start
 
 Abrir `http://localhost:4200/auth-server/portal-admin/`. El servidor debe estar en
 `http://localhost:8080/auth-server`, con su perfil local y base de desarrollo.
-El proxy de Angular reenvía únicamente los endpoints necesarios. Los formularios
+El proxy de Angular reenvía únicamente el BFF (`/auth-server/bff/**`). Los formularios
 de acceso y consentimiento pertenecen al servidor.
 
-Registrar el cliente mediante una operación de administración de confianza:
+El portal no tiene cliente OIDC propio: usa el BFF de auth-server (ADR 0018), que
+registra el cliente confidencial `portal-admin-bff` con Code+PKCE S256, scopes
+`openid profile email offline_access` y audiencia única `GLOBAL_ADMIN`. Su redirect es
+`{issuer}/bff/portal-admin/callback` y su logout `{issuer}/portal-admin/login`; el secreto
+se configura en el servidor con `BFF_PORTAL_ADMIN_CLIENT_SECRET` y el origen del portal
+con `BFF_PORTAL_ADMIN_ORIGIN`. En desarrollo el origen es `http://localhost:4200`.
 
-| Propiedad              | Valor                                                          |
-| ---------------------- | -------------------------------------------------------------- |
-| Aplicación             | `GLOBAL`                                                       |
-| ID del cliente         | `portal-admin-spa`                                             |
-| Tipo                   | Público, sin secreto                                           |
-| PKCE                   | Obligatorio, S256                                              |
-| Grants                 | `authorization_code`, `refresh_token`                          |
-| Scopes                 | `openid`, `profile`, `email`, `offline_access`                 |
-| Audiencia única        | `GLOBAL_ADMIN`                                                 |
-| Redirect de desarrollo | `http://localhost:4200/auth-server/portal-admin/auth/callback` |
-| Logout de desarrollo   | `http://localhost:4200/auth-server/portal-admin/login`         |
-
-Usar `localhost` en desarrollo, conservando las URIs registradas. El usuario
+Usar `localhost` en desarrollo. El usuario
 necesita el rol GLOBAL correspondiente; un administrador de aplicación necesita
 además su asignación a la aplicación gestionada. No hay credenciales reales ni
 bootstrap administrativo en el bundle.
@@ -81,19 +74,21 @@ No hay despliegue automático. No se ha inicializado, limpiado ni publicado Git.
 
 ## Autenticación
 
-`oauth4webapi` procesa OIDC. Se comprueban PKCE, state, nonce, emisor, audiencia,
-caducidad, firma con JWKS, hash del access token e identidad del perfil. Los tokens
-se mantienen **en memoria de cada pestaña**. `sessionStorage` solo contiene la
-transacción PKCE temporal; nunca access, refresh o ID tokens.
+El navegador no recibe tokens. El login va a `/auth-server/bff/portal-admin/login`, que
+hace Code+PKCE con el OP y valida state, nonce, emisor, firma y claims en el servidor.
+La sesión del portal es la cookie `__Host-portal-admin-session` (`HttpOnly`, `Secure`,
+`SameSite=Strict`); `GET /session` devuelve la identidad y el token CSRF, nunca tokens.
+Recargar conserva la sesión hasta su caducidad (30 minutos de inactividad, 8 horas en
+total). No se usa `localStorage` ni `sessionStorage`.
 
-Recargar requiere reentrada; la sesión SSO del servidor puede evitar introducir
-de nuevo la contraseña. La renovación comparte una petición por pestaña y no
-se reintenta cuando falla o se pierde su respuesta. Las pestañas tienen refresh
-tokens independientes. Logout revoca tokens, limpia las demás pestañas mediante
-un aviso sin credenciales y abre la confirmación CSRF del servidor.
+Las llamadas a la API van a `/auth-server/bff/portal-admin/api/`, que reenvía solo a
+`/auth-server/admin/` con el access token y renueva el refresh en el servidor. Las
+escrituras llevan `X-CSRF-Token` y deben salir del mismo origen. Logout cierra la sesión
+del BFF, revoca el refresh, limpia las demás pestañas mediante un aviso sin credenciales
+y abre la confirmación del servidor. La reautenticación pide al BFF `prompt=login` y
+`max_age=0` y vuelve a la pantalla actual.
 
-El bearer solo se adjunta a `/auth-server/admin/` del mismo origen. Los permisos
-se consultan en el servidor, que mantiene la autorización definitiva. Las
+Los permisos se consultan en el servidor, que mantiene la autorización definitiva. Las
 mutaciones globales de identidad, contraseña, bloqueo y MFA requieren superadmin;
 la asignación de roles de aplicación se gestiona separadamente.
 
@@ -109,11 +104,11 @@ El bundle es **`dist/portal-admin/browser/`**. Montarlo con
 Es una URI de directorio terminada en `/`. No publicar fuentes, herramientas,
 `.tmp` ni material de pruebas.
 
-URL: `https://construk.es/auth-server/portal-admin/`. Registrar el callback
-`https://construk.es/auth-server/portal-admin/auth/callback` y logout
-`https://construk.es/auth-server/portal-admin/login`, conservando las propiedades
-del cliente indicadas arriba. El issuer es `https://construk.es/auth-server`.
-La SPA y API comparten origen; HTTP solo se permite en loopback de desarrollo.
+URL: `https://construk.es/auth-server/portal-admin/`. El cliente `portal-admin-bff`
+registra el callback `https://construk.es/auth-server/bff/portal-admin/callback` y el
+logout `https://construk.es/auth-server/portal-admin/login`. El issuer es
+`https://construk.es/auth-server`. El portal, el BFF y la API comparten origen; HTTP solo
+se permite en loopback de desarrollo.
 
 `oidc.allowed-origins` debe contener los orígenes exactos de los clientes web de
 confianza. Se utiliza para CORS y las redirecciones de formularios en CSP. El
@@ -144,27 +139,14 @@ Puede sustituirse en `dist/portal-admin/browser/portal-config.js` sin recompilar
 
 ```javascript
 window.portalAdminConfig = {
-  issuer: 'https://identity.example/identity',
-  clientId: 'my-admin-spa',
   brandName: 'Mi organización',
 };
 ```
 
-Nunca incluir secretos ni tokens. El `base-href` define por defecto callback,
-logout local y API. Para un prefijo `/identity`, compilar con
-`ng build --base-href /identity/portal-admin/` y registrar las URIs resultantes.
-Los overrides `redirectUri`, `postLogoutRedirectUri`, `apiBase` y
-`transportOrigin` deben conservar el origen del portal. Discovery admite rutas
-diferentes dentro del origen/prefijo del issuer y conserva parámetros de query.
-La revocación y el logout del OP son extensiones opcionales: sin endpoint de
-logout se cierra solo la sesión local.
+Nunca incluir secretos ni tokens. El `base-href` define el BFF y la API: para un prefijo
+`/identity`, compilar con `ng build --base-href /identity/portal-admin/`. Los overrides
+`bffBase`, `apiBase` y `transportOrigin` deben conservar el origen del portal.
 
 Los formularios de aplicaciones y clientes permiten elegir `INHERIT`, `OPAQUE`
 o `JWT`. La prioridad del servidor es cliente → aplicación → global. Afecta a
 emisiones posteriores, incluido refresh; el ID token sigue siendo JWT firmado.
-
-El refresh acepta que el proveedor omita un ID token nuevo. Cuando lo devuelve,
-la firma y claims se vinculan a la autenticación original, incluido su nonce
-aunque una renovación previa lo omitiese. No se guardan tokens en storage ni se
-restaura una sesión tras recargar. La evidencia de esta revisión está en
-`../auth-server/docs/OIDC_REVIEW_2026-10-08_UPDATED.md`.

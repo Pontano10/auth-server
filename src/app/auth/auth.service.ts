@@ -1,36 +1,46 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { OidcSession, SessionState, LOGOUT_NOTICE_KEY } from './oidc-session';
 import { PORTAL_CONFIG } from './portal-config';
-import { SessionStorageUnavailable, sessionStorageSafe } from './session-storage';
+
+/** What `GET {bff}/session` reports; the tokens never leave the BFF (ADR 0018). */
+export interface BffSessionState {
+  sub: string;
+  preferred_username?: string | null;
+  name?: string | null;
+  amr?: string[];
+  authTime?: number | null;
+  expiresAt: number;
+  csrfToken: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly state = signal<SessionState | null>(null);
+  private readonly state = signal<BffSessionState | null>(null);
   private readonly router = inject(Router);
   private readonly config = inject(PORTAL_CONFIG);
+  private loading: Promise<boolean> | null = null;
+  private loaded = false;
   readonly revision = signal(0);
-  private readonly session = new OidcSession(this.config, (state) => {
-    this.state.set(state);
-    this.revision.update((value) => value + 1);
-  });
   private readonly channel = this.createChannel();
   readonly isAuthenticated = computed(() => this.state() !== null);
-  readonly userId = computed(() => this.state()?.claims.sub ?? null);
+  readonly userId = computed(() => this.state()?.sub ?? null);
   readonly username = computed(() => {
-    const info = this.state()?.userInfo;
-    const value = info?.preferred_username ?? info?.name;
-    return typeof value === 'string' ? value : null;
+    const state = this.state();
+    const value = state?.preferred_username ?? state?.name;
+    return typeof value === 'string' && value ? value : null;
   });
+  readonly csrfToken = computed(() => this.state()?.csrfToken ?? null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   /** Set when the server asks for fresh authentication before a privileged operation. */
   readonly reauthenticationRequired = signal(false);
 
   constructor() {
-    const notice = sessionStorageSafe.getItem(LOGOUT_NOTICE_KEY);
-    sessionStorageSafe.removeItem(LOGOUT_NOTICE_KEY);
-    if (notice) this.error.set(notice);
+    // The BFF sends a failed login back to /login?error=login_failed.
+    if (new URLSearchParams(window.location.search).get('error') === 'login_failed')
+      this.error.set(
+        'No se ha podido validar el inicio de sesión. Vuelve a entrar desde el portal.',
+      );
     if (this.channel)
       this.channel.onmessage = (event: MessageEvent<unknown>) => {
         if (event.data === 'logout') this.invalidate();
@@ -44,43 +54,51 @@ export class AuthService {
     });
   }
 
-  async login(fresh = false): Promise<void> {
+  /** Loads the BFF session once; later calls reuse it until the session changes. */
+  ensureSession(): Promise<boolean> {
+    if (this.loaded) return Promise.resolve(this.isAuthenticated());
+    return this.reload();
+  }
+
+  /** Asks the BFF again who is signed in. */
+  reload(): Promise<boolean> {
+    if (this.loading) return this.loading;
+    this.loading = this.fetchSession().finally(() => {
+      this.loading = null;
+    });
+    return this.loading;
+  }
+
+  /**
+   * Starts the login at the BFF, which runs Code+PKCE with the OP and comes back to `returnTo`.
+   * `fresh` asks the OP for a new authentication (step-up).
+   */
+  login(fresh = false): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    try {
-      await this.session.login(fresh);
-    } catch (error) {
-      this.error.set(
-        error instanceof SessionStorageUnavailable
-          ? 'El navegador bloquea el almacenamiento de sesión necesario para iniciar sesión. Habilítalo para este portal.'
-          : 'No se ha podido iniciar sesión. Comprueba la conexión con el servidor de autenticación.',
-      );
-      this.busy.set(false);
+    const returnTo = fresh
+      ? `${window.location.pathname}${window.location.search}`
+      : `${this.config.portalPath}/app`;
+    const url = new URL(`${this.config.bffBase}/login`);
+    url.searchParams.set(
+      'returnTo',
+      returnTo.startsWith(`${this.config.portalPath}/`)
+        ? returnTo
+        : `${this.config.portalPath}/app`,
+    );
+    if (fresh) {
+      url.searchParams.set('prompt', 'login');
+      url.searchParams.set('max_age', '0');
     }
+    window.location.assign(url.href);
   }
 
-  async handleAuthCallback(url: string): Promise<void> {
-    try {
-      await this.session.callback(url);
-      if (!this.isAuthenticated()) throw new Error('Sesión cancelada.');
-      await this.router.navigateByUrl('/app');
-    } catch {
-      this.session.clear();
-      this.error.set(
-        'No se ha podido validar el inicio de sesión. Vuelve a entrar desde el portal.',
-      );
-      await this.navigateToLogin();
-    }
-  }
-
-  getValidAccessToken(): Promise<string | null> {
-    return this.session.getValidAccessToken();
-  }
   invalidate(): void {
-    this.session.clear();
+    this.setState(null);
     void this.navigateToLogin();
   }
+
   sessionRevoked(): void {
     this.invalidate();
     try {
@@ -89,19 +107,63 @@ export class AuthService {
       /* The server and local session are already closed. */
     }
   }
-  logout(): void {
-    const logout = this.session.logout();
+
+  /** Ends the BFF session and continues to the OP end-session page it returns. */
+  async logout(): Promise<void> {
+    const csrf = this.csrfToken();
+    this.setState(null);
     try {
       this.channel?.postMessage('logout');
     } catch {
       /* Local logout has already cleared the session. */
     }
-    void logout.catch(() => {
+    try {
+      const response = await fetch(`${this.config.bffBase}/logout`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: csrf ? { 'X-CSRF-Token': csrf } : {},
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const { logoutUrl } = (await response.json()) as { logoutUrl?: unknown };
+      if (typeof logoutUrl !== 'string' || new URL(logoutUrl).origin !== window.location.origin)
+        throw new Error('Unexpected logout URL');
+      window.location.assign(logoutUrl);
+    } catch {
       this.error.set(
         'La sesión local se ha cerrado, pero no se ha podido completar la salida del servidor.',
       );
-      void this.navigateToLogin();
-    });
+      await this.navigateToLogin();
+    }
+  }
+
+  private async fetchSession(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.config.bffBase}/session`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const body = (await response.json()) as Partial<BffSessionState> & {
+        authenticated?: boolean;
+      };
+      const valid =
+        body.authenticated === true &&
+        typeof body.sub === 'string' &&
+        typeof body.csrfToken === 'string' &&
+        typeof body.expiresAt === 'number';
+      this.setState(valid ? (body as BffSessionState) : null);
+    } catch {
+      this.setState(null);
+      this.error.set('No se ha podido comprobar la sesión. Comprueba la conexión con el servidor.');
+    }
+    this.loaded = true;
+    return this.isAuthenticated();
+  }
+
+  private setState(state: BffSessionState | null): void {
+    if (this.state()?.sub === state?.sub && this.state()?.csrfToken === state?.csrfToken) return;
+    this.state.set(state);
+    this.revision.update((value) => value + 1);
   }
 
   private async navigateToLogin(): Promise<void> {
@@ -116,7 +178,7 @@ export class AuthService {
     try {
       return typeof BroadcastChannel === 'undefined'
         ? null
-        : new BroadcastChannel(`construk.portal.logout.${this.config.clientId}`);
+        : new BroadcastChannel('construk.portal.logout.portal-admin-bff');
     } catch {
       return null;
     }
