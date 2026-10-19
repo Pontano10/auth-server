@@ -4,4 +4,4 @@
 # Maven (es.construk.security:auth-rs-lib) con la que se compila el resource server de ejemplo.
 auth-server: sha-b48a8ac4e33a004eb088a5177d82e7b1f13cd563
 portal-admin: sha-31dbe3901da55be79a1e5d37f29d482a2f5bc3a3
-auth-rs-lib: 0.1.0
+auth-rs-lib: 0.2.0
