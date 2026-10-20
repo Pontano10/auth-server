@@ -40,4 +40,7 @@ public class AuditLog {
 
     @Column(name = "details", columnDefinition = "TEXT")
     private String details;
+
+    @Column(name = "request_id", length = 64)
+    private String requestId; // correlates with the server log; never a credential
 }

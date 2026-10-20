@@ -68,6 +68,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         && "POST".equals(request.getMethod())
         && !(allow("ip:" + request.getRemoteAddr() + ":" + path, limit)
             && allowAccount(request, path))) {
+      es.construk.authserver.ops.AuthMetrics.rateLimited(path);
       response.setStatus(429);
       response.setHeader("Retry-After", "60");
       response.setContentType("application/json");

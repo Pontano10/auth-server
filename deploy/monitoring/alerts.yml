@@ -1,0 +1,62 @@
+# Prometheus alert rules for auth-server (OPS-02).
+# Scrape http://<auth-server>:8081/actuator/prometheus from inside the private network only.
+# Every series has fixed tags (factor, outcome, grant type, endpoint, status): no user,
+# client, token or address appears in a metric or in these alerts.
+groups:
+  - name: auth-server
+    rules:
+      - alert: AuthServerNotReady
+        expr: up{job="auth-server"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: auth-server is down or its readiness probe fails (database, signing key, outbox).
+
+      - alert: AuthRefreshTokenReuse
+        expr: increase(auth_refresh_reuse_total[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: A rotated refresh token was replayed; its grant family was revoked. Check the audit log.
+
+      - alert: AuthPasswordFailureSpike
+        expr: sum(increase(auth_login_factor_total{factor="PASSWORD",outcome!="success"}[10m])) > 50
+        labels: {severity: warning}
+        annotations:
+          summary: Many failed password checks in 10 minutes; possible credential stuffing.
+
+      - alert: AuthAccountLockouts
+        expr: sum(increase(auth_login_factor_total{outcome="locked"}[15m])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: Several accounts were locked in 15 minutes.
+
+      - alert: AuthMfaFailureSpike
+        expr: sum(increase(auth_login_factor_total{factor="MFA",outcome!="success"}[10m])) > 20
+        labels: {severity: warning}
+        annotations:
+          summary: Many failed second-factor checks in 10 minutes.
+
+      - alert: AuthRateLimiting
+        expr: sum(increase(auth_rate_limited_total[10m])) > 100
+        labels: {severity: info}
+        annotations:
+          summary: The request limiter rejected over 100 requests in 10 minutes.
+
+      - alert: AuthOutboxBacklog
+        expr: auth_outbox_oldest_pending_age_seconds > 900
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: The oldest pending outbox event (mail, back-channel logout) is over 15 minutes old.
+
+      - alert: AuthOutboxDeadEvents
+        expr: auth_outbox_events{status="dead"} > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Outbox events gave up after their retries; deliveries were lost.
+
+      - alert: AuthOutboxHandlerFailures
+        expr: increase(auth_outbox_handler_failures_total[15m]) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: Outbox handlers keep failing; the server log names the event id and exception class.

@@ -247,6 +247,7 @@ public class AuthController {
     Map<String, Object> body =
         tokenService.exchangeCodeForTokens(
             authorization, code, redirectUri, clientId, clientSecret, codeVerifier);
+    es.construk.authserver.ops.AuthMetrics.tokenIssued("authorization_code");
     return ResponseEntity.ok(body);
   }
 
@@ -266,6 +267,7 @@ public class AuthController {
     Map<String, Object> body =
         tokenService.exchangeRefreshToken(
             authorization, refreshToken, clientId, clientSecret, scope);
+    es.construk.authserver.ops.AuthMetrics.tokenIssued("refresh_token");
     return ResponseEntity.ok(body);
   }
 

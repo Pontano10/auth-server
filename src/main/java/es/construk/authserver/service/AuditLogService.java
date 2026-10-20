@@ -24,6 +24,7 @@ public class AuditLogService {
         log.setTargetId(targetId);
         log.setAppCode(appCode);
         log.setDetails(details);
+        log.setRequestId(org.slf4j.MDC.get(es.construk.authserver.web.RequestCorrelationFilter.MDC_KEY));
         auditLogRepository.save(log);
     }
 

@@ -382,4 +382,71 @@ class AdminApiIntegrationTest {
     call("DELETE", policy, null);
     assertFalse(json.readTree(call("GET", policy, null)).get("hasOverride").asBoolean());
   }
+
+  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+  @Test
+  void auditRowsCarryTheRequestIdAndCanBeExported() throws Exception {
+    String app = code + "C";
+    String requestId = "it-corr-" + app;
+    var created =
+        mvc.perform(
+                post("/admin/superadmin/apps")
+                    .with(identity(id, "superadmin"))
+                    .header("X-Request-Id", requestId)
+                    .contentType("application/json")
+                    .content(json.writeValueAsString(Map.of("code", app, "name", "Correlated"))))
+            .andExpect(status().isOk())
+            .andExpect(header().string("X-Request-Id", requestId))
+            .andReturn();
+    assertNotNull(created);
+    mvc.perform(get("/admin/me").with(identity(id, "superadmin")).header("X-Request-Id", "bad\nid"))
+        .andExpect(header().string("X-Request-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f-]{36}")));
+
+    var now = java.time.Instant.now();
+    var rows =
+        json.readTree(
+            call("GET", "/admin/superadmin/audit?from=" + now.minusSeconds(600) + "&to=" + now.plusSeconds(60) + "&limit=1000", null));
+    boolean found = false;
+    for (var row : rows)
+      if ("CREATE_APP".equals(row.get("action").asText()) && app.equals(row.get("targetId").asText())) {
+        assertEquals(requestId, row.get("requestId").asText());
+        found = true;
+      }
+    assertTrue(found, "the creation is exported with its request id");
+    assertTrue(
+        jdbc.queryForObject("select count(*) from audit_log where action='AUDIT_EXPORT'", Integer.class) > 0,
+        "exports are audited");
+  }
+
+  @Test
+  void auditExportIsBoundedAndSuperadminOnly() throws Exception {
+    var now = java.time.Instant.now();
+    for (String query :
+        new String[] {
+          "from=" + now + "&to=" + now,
+          "from=" + now.minusSeconds(60) + "&to=" + now + "&limit=1001",
+          "from=" + now.minusSeconds(60) + "&to=" + now + "&limit=0"
+        })
+      mvc.perform(get("/admin/superadmin/audit?" + query).with(identity(id, "superadmin")))
+          .andExpect(status().isBadRequest());
+    mvc.perform(
+            get("/admin/superadmin/audit?from=" + now.minusSeconds(60) + "&to=" + now)
+                .with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void theAuditTrailIsAppendOnlyOnPostgresql() {
+    Assumptions.assumeTrue(
+        String.valueOf(System.getProperty("audit.jdbc.url")).startsWith("jdbc:postgresql:"),
+        "the trigger lives in db/schema.sql, loaded only in the PostgreSQL run");
+    assertTrue(jdbc.queryForObject("select count(*) from audit_log", Integer.class) > 0);
+    assertThrows(
+        org.springframework.dao.DataAccessException.class,
+        () -> jdbc.update("update audit_log set actor = 'forged'"));
+    assertThrows(
+        org.springframework.dao.DataAccessException.class,
+        () -> jdbc.update("delete from audit_log"));
+  }
 }

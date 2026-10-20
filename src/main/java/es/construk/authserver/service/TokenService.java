@@ -231,6 +231,7 @@ public class TokenService {
       tokenRepo.saveAndFlush(old);
       family.setReuseDetected(true);
       grants.revokeLocked(family, "REFRESH_REUSE");
+      es.construk.authserver.ops.AuthMetrics.refreshReuse();
       throw new RefreshTokenReuseException();
     }
     if (!old.getUser().isEnabled()) throw oauth("invalid_grant");

@@ -1,6 +1,6 @@
 -- Esquema de auth-server para PostgreSQL 18. Solo estructura: sin usuarios, credenciales,
 -- claves, consentimientos ni tokens. Cargarlo con la cuenta propietaria de la base vacía.
--- Seguro de repetir: no modifica tablas ya creadas.
+-- Seguro de repetir: en tablas ya creadas solo añade las columnas que falten.
 
 -- Comparación sin distinguir mayúsculas ni acentos para el login y el email, como hacían las
 -- collations _ci de MariaDB. El resto de columnas compara de forma exacta.
@@ -26,8 +26,23 @@ CREATE TABLE IF NOT EXISTS audit_log (
   details text,
   target_id varchar(256),
   target_type varchar(64) NOT NULL,
+  request_id varchar(64),
   CONSTRAINT pk_audit_log PRIMARY KEY (id)
 );
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS request_id varchar(64);
+
+-- Append-only: the application account can add audit rows but never rewrite or remove them.
+-- Retention (OPS-04) deletes old rows inside a transaction that first runs
+-- SET LOCAL auth.audit_purge = 'on'; nothing else can delete, and nothing can update.
+CREATE OR REPLACE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND current_setting('auth.audit_purge', true) = 'on' THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'audit_log is append-only' USING ERRCODE = 'insufficient_privilege';
+END $$;
+CREATE OR REPLACE TRIGGER trg_audit_log_append_only BEFORE UPDATE OR DELETE ON audit_log
+  FOR EACH ROW EXECUTE FUNCTION audit_log_append_only();
 
 CREATE TABLE IF NOT EXISTS oidc_app (
   access_token_format varchar(16) DEFAULT 'INHERIT' NOT NULL,
@@ -642,6 +657,7 @@ COMMENT ON COLUMN audit_log.app_code IS 'Código de aplicación asociada si apli
 COMMENT ON COLUMN audit_log.created_at IS 'Fecha/hora del evento';
 COMMENT ON COLUMN audit_log.details IS 'Detalle adicional (JSON o texto)';
 COMMENT ON COLUMN audit_log.target_id IS 'Identificador del objeto afectado';
+COMMENT ON COLUMN audit_log.request_id IS 'Id de petición (X-Request-Id) para correlacionar con el log';
 COMMENT ON COLUMN audit_log.target_type IS 'Tipo de objeto (APP, CLIENT, ROLE, USER, SESSION, CONSENT)';
 COMMENT ON COLUMN oidc_app.id IS 'PK autoincremental';
 COMMENT ON COLUMN oidc_app.code IS 'Código único de la aplicación';

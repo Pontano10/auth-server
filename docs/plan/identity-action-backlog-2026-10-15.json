@@ -1459,7 +1459,7 @@
       "title": "Añadir métricas, alertas y auditoría operativa",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OPS-01"
       ],
@@ -1476,6 +1476,17 @@
       "acceptance": [
         "Las alertas se disparan mediante fallos simulados y no exponen payloads sensibles.",
         "Los endpoints de operación están restringidos y su cardinalidad no crece por usuario/token arbitrario."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-20",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS02_2026-10-20.md",
+          "delivered": "Actuator on management port 8081 (liveness, readiness with database/signing key/outbox, Prometheus; image HEALTHCHECK uses readiness); bounded counters for login factors, issued tokens, refresh reuse, rate limiting and outbox failures; deploy/monitoring/alerts.yml; request id in logs and audit_log; append-only audit_log trigger on PostgreSQL; superadmin audit export.",
+          "remaining": [
+            "Wire Prometheus/Alertmanager in a real staging and fire the alerts there (OPS-05).",
+            "Audit retention through auth.audit_purge (OPS-04)."
+          ]
+        }
       ]
     },
     {

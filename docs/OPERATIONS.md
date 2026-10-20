@@ -82,6 +82,33 @@ lo alcanzan el orquestador y Prometheus desde la red interna. Expone únicamente
 
 Las respuestas de health no muestran detalles. El resto de endpoints de Actuator están desactivados.
 
+Métricas de seguridad (contadores, con etiquetas de un conjunto fijo):
+
+- `auth_login_factor_total{factor,outcome}`: comprobaciones de contraseña y de segundo factor;
+  `outcome` es `success`, `failure` o `locked` (el intento que bloquea la cuenta).
+- `auth_tokens_issued_total{grant_type}`: tokens emitidos por `authorization_code` y `refresh_token`.
+- `auth_refresh_reuse_total`: reutilizaciones de refresh token; cada una revoca su familia.
+- `auth_rate_limited_total{endpoint}`: peticiones rechazadas con 429 por el limitador.
+- `auth_outbox_handler_failures_total`: fallos de entrega del outbox. El log registra el id del evento,
+  su tipo y la clase de la excepción, nunca el mensaje ni el contenido.
+
+Las reglas de alerta para Prometheus están en [deploy/monitoring/alerts.yml](../deploy/monitoring/alerts.yml):
+servidor no listo, reutilización de refresh token, picos de fallos de contraseña o MFA, bloqueos de
+cuentas, limitador activo, outbox atascado, eventos muertos y fallos repetidos de entrega. Un test
+simula esos eventos y comprueba que cada métrica que usan las reglas existe y no lleva identidades.
+
+### Auditoría y correlación
+
+Cada petición recibe un id (`X-Request-Id`): se acepta el del proxy si es un token corto de
+`[A-Za-z0-9._-]` y, si no, se genera uno. Aparece en cada línea del log (`[id]`), en la respuesta y en
+`audit_log.request_id`, así que una acción auditada se enlaza con su log sin guardar credenciales.
+
+En PostgreSQL `audit_log` es solo de inserción: un trigger rechaza cualquier `UPDATE` y los `DELETE`,
+salvo dentro de una transacción que haga antes `SET LOCAL auth.audit_purge = 'on'` (reservado a la
+retención de OPS-04). `GET /admin/superadmin/audit?from=&to=&limit=` exporta en JSON, del más reciente
+al más antiguo, una ventana `[from, to)` de hasta 1000 filas; solo superadmin, y cada exportación queda
+a su vez auditada (`AUDIT_EXPORT`).
+
 ## Comprobaciones de staging
 
 La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la

@@ -48,6 +48,9 @@ app:
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
 
 logging:
+  pattern:
+    # Request id from RequestCorrelationFilter; the same value is stored in audit_log.request_id.
+    correlation: "[%X{requestId:-}] "
   level:
     org.springframework.security: INFO
 

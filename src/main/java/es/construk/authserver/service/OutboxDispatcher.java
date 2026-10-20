@@ -42,6 +42,13 @@ public class OutboxDispatcher {
                 .map(h -> h.deliver(delivery))
                 .orElseGet(() -> OutboxStore.Result.dead("UNKNOWN_EVENT"));
       } catch (RuntimeException ex) {
+        // Class and event id only: messages may carry recipient data.
+        log.warn(
+            "Outbox handler failed for event {} ({}): {}",
+            delivery.id(),
+            delivery.type(),
+            ex.getClass().getName());
+        es.construk.authserver.ops.AuthMetrics.outboxHandlerFailure();
         result = OutboxStore.Result.retry("HANDLER_FAILURE");
       }
       store.complete(delivery, result);

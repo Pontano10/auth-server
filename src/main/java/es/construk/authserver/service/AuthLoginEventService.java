@@ -38,6 +38,7 @@ public class AuthLoginEventService {
       String ip,
       String ua) {
     eventsRepo.insertNative(userId, clientId, kind, ok, reason, hash(ip), hash(ua));
+    es.construk.authserver.ops.AuthMetrics.factor(kind, ok, reason);
   }
 
   @Transactional

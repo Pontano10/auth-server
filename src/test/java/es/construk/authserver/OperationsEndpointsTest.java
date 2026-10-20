@@ -88,6 +88,31 @@ class OperationsEndpointsTest {
     assertTrue(response.body().contains("auth_outbox_oldest_pending_age_seconds"));
   }
 
+  /** Simulated security events reach every series the alert rules use, without identities. */
+  @Test
+  void alertRulesOnlyUseExportedBoundedMetrics() throws Exception {
+    es.construk.authserver.ops.AuthMetrics.factor("PASSWORD", false, "LOCKED");
+    es.construk.authserver.ops.AuthMetrics.factor("MFA", false, "MFA_CODE_MISMATCH");
+    es.construk.authserver.ops.AuthMetrics.factor("unexpected-user-input", true, null);
+    es.construk.authserver.ops.AuthMetrics.refreshReuse();
+    es.construk.authserver.ops.AuthMetrics.rateLimited("/login");
+    es.construk.authserver.ops.AuthMetrics.outboxHandlerFailure();
+    String scrape = get(managementPort, "/actuator/prometheus").body();
+    assertTrue(scrape.contains("auth_login_factor_total{factor=\"PASSWORD\",outcome=\"locked\""));
+    assertTrue(scrape.contains("factor=\"OTHER\""), "unknown kinds collapse into one series");
+    assertFalse(scrape.contains("unexpected-user-input"));
+
+    String rules =
+        java.nio.file.Files.readString(java.nio.file.Path.of("deploy/monitoring/alerts.yml"));
+    var names = java.util.regex.Pattern.compile("\\b(auth_[a-z_]+)").matcher(rules);
+    int checked = 0;
+    while (names.find()) {
+      assertTrue(scrape.contains(names.group(1)), names.group(1) + " is exported");
+      checked++;
+    }
+    assertTrue(checked >= 8);
+  }
+
   @Test
   void otherEndpointsAreNotExposed() throws Exception {
     for (String path : new String[] {"/actuator/env", "/actuator/heapdump", "/actuator/beans"})
