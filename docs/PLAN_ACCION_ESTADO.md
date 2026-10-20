@@ -4,9 +4,9 @@ Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). Se
 incremento; el detalle de cada tarea sigue en su informe `docs/history/PLAN_ACCION_AVANCE_*` y el estado
 máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`execution`).
 
-## Situación (19 de octubre de 2026)
+## Situación (20 de octubre de 2026)
 
-- **33 completadas, 4 en curso, 18 pendientes** (55 tareas).
+- **34 completadas, 3 en curso, 18 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
   dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
@@ -18,10 +18,9 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
   ([avance](history/PLAN_ACCION_AVANCE_SDK02_2026-10-19.md): validación bearer en auth-rs-lib #7) y **SDK-03**
   ([avance](history/PLAN_ACCION_AVANCE_SDK03_2026-10-19.md): authorities y cachés en auth-rs-lib #8) y **SDK-04**
   ([avance](history/PLAN_ACCION_AVANCE_SDK04_2026-10-19.md): auth-rs-lib 0.2.0 publicada; la API de ejemplo de auth-e2e usa solo la biblioteca) y **OID-04**
-  ([avance](history/PLAN_ACCION_AVANCE_OID04_2026-10-19.md): suite oficial OpenID e interoperabilidad en verde en CI sobre el código actual; sin certificación).
+  ([avance](history/PLAN_ACCION_AVANCE_OID04_2026-10-19.md): suite oficial OpenID e interoperabilidad en verde en CI sobre el código actual; sin certificación) y **BAS-03**
+  ([avance](history/PLAN_ACCION_AVANCE_BAS03_2026-10-20.md): secretos, OSV y SBOM en el CI; pipeline coordinado de los tres proyectos).
 - En curso:
-  - **BAS-03**: aceptación de forja; falta ejecutar `verify_security.sh --browser --frontend` en un runner
-    (la suite oficial ya corre en CI, workflow `Conformance`).
   - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
   - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
   - **REL-01**: proceso de releases listo ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md),
@@ -40,7 +39,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. Siguiente tarea del plan por orden y dependencias; OPS-01 depende de cerrar BAS-03.
+1. Siguiente tarea del plan por orden y dependencias; OPS-01 (staging) ya tiene sus dependencias.
 2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja
