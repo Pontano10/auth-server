@@ -28,6 +28,10 @@ public class AdminKeyService {
   private final KeyEncryptionService keyEncryptionService;
   private final OperationalLockRepository operationalLocks;
   private final AuditLogService auditLogService;
+  private final es.construk.authserver.jpa.repository.ClientRepository clients;
+
+  /** Allowance for clock differences between the OP and the relying parties. */
+  static final java.time.Duration CLOCK_SKEW = java.time.Duration.ofSeconds(60);
 
   @Transactional(readOnly = true)
   public List<Key> listKeys() {
@@ -82,13 +86,16 @@ public class AdminKeyService {
       target.setPublished(true);
     }
 
+    Instant now = Instant.now();
     for (Key k : keyRepository.findByActiveTrue()) {
       if (!k.getKid().equals(target.getKid())) {
         k.setActive(false);
+        k.setDeactivatedAt(now);
         keyRepository.save(k);
       }
     }
     target.setActive(true);
+    target.setDeactivatedAt(null);
     keyRepository.save(target);
     auditLogService.record("ACTIVATE_SIGNING_KEY", "KEY", kid, "GLOBAL", null);
   }
@@ -105,24 +112,60 @@ public class AdminKeyService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "No se puede despublicar la clave activa");
     }
+    Instant retirable = retirableAt(target);
+    if (!published && retirable != null && Instant.now().isBefore(retirable)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT,
+          "Tokens signed by " + kid + " may still be valid until " + retirable);
+    }
     target.setPublished(published);
     keyRepository.save(target);
     auditLogService.record("PUBLISH_SIGNING_KEY", "KEY", kid, "GLOBAL", "published=" + published);
   }
 
-  /** Explicit migration for existing plaintext PEMs, under the same mutex as key rotation. */
+  /**
+   * Encrypts plaintext PEMs and rewraps PEMs sealed with a previous key encryption key, under the
+   * same mutex as key rotation. All or nothing: a key that cannot be opened aborts the transaction
+   * and is named by kid, never by content.
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public int encryptExistingPrivateKeys() {
     lockSigningKeys();
     int count = 0;
     for (Key key : keyRepository.findAll()) {
-      if (key.getPrivatePem().startsWith("enc:v1:")) continue;
-      key.setPrivatePem(keyEncryptionService.encrypt(key.getPrivatePem()));
+      String stored = key.getPrivatePem();
+      if (!keyEncryptionService.needsRewrap(stored)) continue;
+      String pem;
+      try {
+        pem = stored.startsWith("enc:") ? keyEncryptionService.decrypt(stored) : stored;
+      } catch (IllegalStateException ex) {
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Signing key " + key.getKid() + " cannot be opened with the configured key encryption keys");
+      }
+      key.setPrivatePem(keyEncryptionService.encrypt(pem));
       keyRepository.save(key);
       count++;
     }
-    auditLogService.record("ENCRYPT_SIGNING_KEYS", "KEY", "existing", "GLOBAL", "count=" + count);
+    auditLogService.record(
+        "ENCRYPT_SIGNING_KEYS",
+        "KEY",
+        "existing",
+        "GLOBAL",
+        "count=" + count + " kek=" + keyEncryptionService.currentKeyId());
     return count;
+  }
+
+  /**
+   * Earliest instant the public key can leave the JWKS: when it stopped signing plus the longest
+   * token lifetime any client can get, plus clock skew. Null for a key that never signed.
+   */
+  public Instant retirableAt(Key key) {
+    if (key.isActive()) return null;
+    if (key.getDeactivatedAt() == null) return null;
+    return key.getDeactivatedAt()
+        .plusSeconds(clients.maxSignedTokenLifetimeSeconds())
+        .plus(CLOCK_SKEW);
   }
 
   private static KeyPair generatePair(String alg) {

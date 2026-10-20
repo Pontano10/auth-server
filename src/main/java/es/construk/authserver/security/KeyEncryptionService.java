@@ -25,4 +25,13 @@ public final class KeyEncryptionService {
   public String decrypt(String value) {
     return envelope.open(value, CONTEXT);
   }
+
+  /** True for plaintext PEMs and for values sealed with a previous key encryption key. */
+  public boolean needsRewrap(String value) {
+    return envelope.needsRewrap(value);
+  }
+
+  public String currentKeyId() {
+    return envelope.currentKeyId();
+  }
 }

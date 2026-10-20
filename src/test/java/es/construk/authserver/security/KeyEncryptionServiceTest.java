@@ -22,11 +22,11 @@ class KeyEncryptionServiceTest {
   @Test
   void modifiedCiphertextIsRejected() {
     String value = service.encrypt("private PEM");
-    byte[] bytes = Base64.getDecoder().decode(value.substring(7));
+    byte[] bytes = Base64.getDecoder().decode(value.substring(10));
     bytes[15] ^= 1;
     assertThrows(
         IllegalStateException.class,
-        () -> service.decrypt("enc:v1:" + Base64.getEncoder().encodeToString(bytes)));
+        () -> service.decrypt("enc:v2:v1:" + Base64.getEncoder().encodeToString(bytes)));
   }
 
   @Test

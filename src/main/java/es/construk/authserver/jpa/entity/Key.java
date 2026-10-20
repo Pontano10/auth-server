@@ -32,4 +32,8 @@ public class Key {
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
+
+  /** When this key stopped signing; tokens it signed stay verifiable until they expire (OPS-03). */
+  @Column(name = "deactivated_at")
+  private Instant deactivatedAt;
 }

@@ -38,6 +38,7 @@ class OperationsEndpointsTest {
   @LocalServerPort int port;
   @LocalManagementPort int managementPort;
   @Autowired KeyRepository keys;
+  @Autowired es.construk.authserver.security.KeyEncryptionService encryption;
 
   static HttpResponse<String> get(int port, String path) throws Exception {
     return HttpClient.newHttpClient()
@@ -69,7 +70,7 @@ class OperationsEndpointsTest {
     key.setKid("ops-test");
     key.setAlg("RS256");
     key.setPublicPem("public");
-    key.setPrivatePem("enc:v1:private");
+    key.setPrivatePem(encryption.encrypt("private"));
     key.setActive(true);
     key.setPublished(true);
     keys.save(key);

@@ -7,7 +7,9 @@ public record KeyResponse(
         String alg,
         boolean active,
         boolean published,
-        Instant createdAt
+        Instant createdAt,
+        Instant deactivatedAt,
+        Instant retirableAt
 ) {
 }
 

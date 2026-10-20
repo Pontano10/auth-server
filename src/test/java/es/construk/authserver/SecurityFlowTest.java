@@ -222,9 +222,53 @@ class SecurityFlowTest extends SecurityFlowTestSupport {
     keys.save(key);
     assertEquals(1, keyService.encryptExistingPrivateKeys());
     var encrypted = keys.findById(key.getKid()).orElseThrow();
-    assertTrue(encrypted.getPrivatePem().startsWith("enc:v1:"));
+    assertTrue(encrypted.getPrivatePem().startsWith("enc:v2:"));
     assertEquals(publicPem, encrypted.getPublicPem());
     assertEquals(0, keyService.encryptExistingPrivateKeys());
+  }
+
+  /** OPS-03: the retirement window comes from the longest client token lifetime in the database. */
+  @Test
+  void retirementWindowUsesTheLongestStoredTokenLifetime() throws Exception {
+    fixture(false);
+    long longest = clients.maxSignedTokenLifetimeSeconds();
+    assertTrue(longest > 0, "fixtures register clients with token lifetimes");
+    var key = new es.construk.authserver.jpa.entity.Key();
+    key.setActive(false);
+    key.setDeactivatedAt(java.time.Instant.parse("2026-10-20T00:00:00Z"));
+    assertEquals(
+        java.time.Instant.parse("2026-10-20T00:01:00Z").plusSeconds(longest),
+        keyService.retirableAt(key));
+  }
+
+  /** OPS-03: a key no configured KEK can open aborts the rewrap without touching the others. */
+  @Test
+  void rewrapIsAllOrNothingAndNamesTheUnreadableKey() {
+    var plain = keyService.create(new KeyCreateRequest("ES256", false, true));
+    plain.setPrivatePem(keyEncryption.decrypt(plain.getPrivatePem()));
+    keys.save(plain);
+    var foreign = keyService.create(new KeyCreateRequest("ES256", false, true));
+    byte[] other = new byte[32];
+    other[0] = 9;
+    foreign.setPrivatePem(
+        new es.construk.authserver.security.SecretEnvelope(
+                java.util.Base64.getEncoder().encodeToString(other), "lost", "")
+            .seal("PEM", "auth-server/signing-key/v1"));
+    keys.save(foreign);
+    try {
+      var error =
+          assertThrows(
+              org.springframework.web.server.ResponseStatusException.class,
+              keyService::encryptExistingPrivateKeys);
+      assertEquals(409, error.getStatusCode().value());
+      assertTrue(error.getReason().contains(foreign.getKid()));
+      assertFalse(
+          keys.findById(plain.getKid()).orElseThrow().getPrivatePem().startsWith("enc:"),
+          "the failed rewrap rolled back");
+    } finally {
+      keys.deleteById(foreign.getKid());
+      keys.deleteById(plain.getKid());
+    }
   }
 
   @Test

@@ -15,14 +15,17 @@ class SigningKeyLifecycleTest {
   KeyRepository keys = mock(KeyRepository.class);
   OperationalLockRepository locks = mock(OperationalLockRepository.class);
   KeyEncryptionService encryption = mock(KeyEncryptionService.class);
+  ClientRepository clients = mock(ClientRepository.class);
   AdminKeyService service =
-      new AdminKeyService(keys, encryption, locks, mock(AuditLogService.class));
+      new AdminKeyService(keys, encryption, locks, mock(AuditLogService.class), clients);
   Map<String, Key> stored = new HashMap<>();
 
   void fixture() {
     when(locks.acquire("signing_keys"))
         .thenReturn(Optional.of(new OperationalLock("signing_keys")));
     when(encryption.encrypt(anyString())).thenAnswer(i -> "enc:v1:" + i.getArgument(0));
+    when(encryption.needsRewrap(anyString()))
+        .thenAnswer(i -> !i.<String>getArgument(0).startsWith("enc:"));
     when(keys.save(any()))
         .thenAnswer(
             i -> {
@@ -97,5 +100,39 @@ class SigningKeyLifecycleTest {
         () -> service.setPublished("absent", true));
     when(locks.acquire("signing_keys")).thenReturn(Optional.empty());
     assertThrows(IllegalStateException.class, service::encryptExistingPrivateKeys);
+  }
+
+  /** OPS-03: a replaced key stays in the JWKS until every token it may have signed expired. */
+  @Test
+  void aReplacedKeyCannotLeaveTheJwksWhileItsTokensMayBeValid() {
+    fixture();
+    when(clients.maxSignedTokenLifetimeSeconds()).thenReturn(900L);
+    Key old = service.create(new KeyCreateRequest("ES256", true, false));
+    Key fresh = service.create(new KeyCreateRequest("ES256", false, true));
+    assertNull(service.retirableAt(old), "the active key is never retirable");
+    assertNull(service.retirableAt(fresh), "a key that never signed can go at once");
+
+    var before = java.time.Instant.now();
+    service.setActive(fresh.getKid());
+    assertNotNull(old.getDeactivatedAt());
+    assertFalse(old.getDeactivatedAt().isBefore(before));
+    assertNull(fresh.getDeactivatedAt());
+    var retirable = service.retirableAt(old);
+    assertEquals(old.getDeactivatedAt().plusSeconds(960), retirable, "900 s lifetime + 60 s skew");
+
+    var refused =
+        assertThrows(
+            org.springframework.web.server.ResponseStatusException.class,
+            () -> service.setPublished(old.getKid(), false));
+    assertEquals(409, refused.getStatusCode().value());
+    assertTrue(old.isPublished());
+
+    old.setDeactivatedAt(java.time.Instant.now().minusSeconds(961));
+    service.setPublished(old.getKid(), false);
+    assertFalse(old.isPublished());
+
+    service.setActive(old.getKid());
+    assertNull(old.getDeactivatedAt(), "reactivation restarts the window on the next switch");
+    assertNotNull(fresh.getDeactivatedAt());
   }
 }

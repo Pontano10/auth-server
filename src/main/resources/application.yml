@@ -1,6 +1,10 @@
 spring:
   application:
     name: auth-server
+  config:
+    # Secrets manager adapter: one file per variable (AUTH_KEY_ENCRYPTION_KEY, AUTH_DB_PASSWORD...),
+    # as Docker/Kubernetes secrets or a Vault agent write them. Environment variables still work.
+    import: optional:configtree:${AUTH_SECRETS_DIR:/run/secrets/}
   datasource:
     url: ${AUTH_DB_URL}
     username: ${AUTH_DB_USERNAME}
@@ -46,6 +50,10 @@ portal-admin:
 app:
   pepper: ${AUTH_AUDIT_PEPPER}
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
+  # OPS-03: id of the current key, and id:base64 pairs of retired keys still needed to read
+  # values that have not been rewrapped yet (comma separated).
+  key-encryption-key-id: ${AUTH_KEY_ENCRYPTION_KEY_ID:v1}
+  previous-key-encryption-keys: ${AUTH_PREVIOUS_KEY_ENCRYPTION_KEYS:}
 
 logging:
   pattern:

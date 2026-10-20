@@ -378,9 +378,9 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
     if (corruption.equals("ciphertext")) {
       byte[] bytes =
           Base64.getDecoder()
-              .decode(e.getPayload().substring(e.getPayload().indexOf("enc:v1:") + 7));
+              .decode(e.getPayload().substring(e.getPayload().indexOf("enc:v2:v1:") + 10));
       bytes[15] ^= 1;
-      e.setPayload(id + ":enc:v1:" + Base64.getEncoder().encodeToString(bytes));
+      e.setPayload(id + ":enc:v2:v1:" + Base64.getEncoder().encodeToString(bytes));
     }
     if (corruption.equals("cleartext")) e.setPayload(id + ":not-encrypted");
     if (corruption.equals("format")) e.setPayload("not-an-envelope");

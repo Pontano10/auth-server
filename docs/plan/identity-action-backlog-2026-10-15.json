@@ -1495,7 +1495,7 @@
       "title": "Rotar claves, secretos y material de cifrado",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OPS-01"
       ],
@@ -1512,6 +1512,17 @@
       "acceptance": [
         "Rotar o recuperar una clave no deja ilegibles registros vigentes ni retira prematuramente una clave pública necesaria.",
         "Se prueban fallos parciales, acceso denegado y restauración; no se afirma inmutabilidad de auditoría sin un anclaje externo real."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-20",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS03_2026-10-20.md",
+          "delivered": "Versioned key encryption keys (enc:v2:<id>), previous keys readable until rewrap, all-or-nothing rewrap endpoint naming unreadable kids, readiness DOWN when the active signing key cannot be opened, file-based secrets (configtree); signing keys record deactivated_at and cannot leave the JWKS before deactivation + longest client token lifetime + 60 s.",
+          "remaining": [
+            "Rehearse a real KEK and signing-key rotation and a restore in staging (OPS-05).",
+            "No audit immutability claim without an external anchor (append-only trigger only)."
+          ]
+        }
       ]
     },
     {

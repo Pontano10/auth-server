@@ -16,16 +16,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.health.contributor.Status;
 
 class OpsIndicatorsTest {
+  static final es.construk.authserver.security.KeyEncryptionService KEK =
+      new es.construk.authserver.security.KeyEncryptionService(
+          java.util.Base64.getEncoder().encodeToString(new byte[32]));
+
   static Key key(boolean published) {
     var key = new Key();
     key.setPublished(published);
+    key.setPrivatePem(KEK.encrypt("PEM"));
     return key;
   }
 
   @Test
   void signingKeyNeedsExactlyOneActivePublishedKey() {
     var keys = mock(KeyRepository.class);
-    var indicator = new SigningKeyHealthIndicator(keys);
+    var indicator = new SigningKeyHealthIndicator(keys, KEK);
     when(keys.findByActiveTrue()).thenReturn(List.of());
     assertEquals(Status.DOWN, indicator.health().getStatus());
     when(keys.findByActiveTrue()).thenReturn(List.of(key(true), key(true)));
@@ -34,6 +39,19 @@ class OpsIndicatorsTest {
     assertEquals(Status.DOWN, indicator.health().getStatus());
     when(keys.findByActiveTrue()).thenReturn(List.of(key(true)));
     assertEquals(Status.UP, indicator.health().getStatus());
+
+    var other = new byte[32];
+    other[0] = 1;
+    var unreadable = new Key();
+    unreadable.setPublished(true);
+    unreadable.setPrivatePem(
+        new es.construk.authserver.security.KeyEncryptionService(
+                java.util.Base64.getEncoder().encodeToString(other))
+            .encrypt("PEM"));
+    when(keys.findByActiveTrue()).thenReturn(List.of(unreadable));
+    var down = indicator.health();
+    assertEquals(Status.DOWN, down.getStatus(), "a key the configured KEKs cannot open is not ready");
+    assertEquals(false, down.getDetails().get("decryptable"));
   }
 
   @Test

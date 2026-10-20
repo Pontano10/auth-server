@@ -7,6 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ClientRepository extends JpaRepository<Client, String> {
   Client findByClientId(String clientId);
 
+  /** Longest lifetime any client gives to a signed token, in seconds (0 without clients). */
+  @org.springframework.data.jpa.repository.Query(
+      "select coalesce(max(case when c.idTokenTtl > c.accessTokenTtl then c.idTokenTtl"
+          + " else c.accessTokenTtl end), 0) from Client c")
+  long maxSignedTokenLifetimeSeconds();
+
   List<Client> findByApp_Code(String appCode);
 
   @org.springframework.data.jpa.repository.Query(

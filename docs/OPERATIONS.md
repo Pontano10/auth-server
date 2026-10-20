@@ -30,9 +30,47 @@ POST /auth-server/admin/superadmin/keys/encrypt-existing
 Authorization: Bearer <access token de superadmin para GLOBAL_ADMIN>
 ```
 
-La operación cifra todos los PEM antiguos en una transacción, conserva las claves públicas y registra el número convertido. Repetirla no vuelve a cifrar registros que ya tienen formato `enc:v1:`. Se verifica por prueba de integración, pero no se ha ejecutado en la base real.
+La operación cifra todos los PEM antiguos en una transacción, conserva las claves públicas y registra el número convertido. Repetirla no toca los registros que ya están cifrados con la clave actual. Se verifica por prueba de integración, pero no se ha ejecutado en la base real.
 
-El cifrado no revoca una clave que ya haya quedado expuesta. Si el volcado local o las configuraciones antiguas se han compartido, rotar las credenciales y claves afectadas como operación del entorno. Mantener publicadas las claves públicas antiguas durante el tiempo necesario para validar ID tokens aún vigentes y comprobar después su retirada.
+### Rotación de la clave de firma (OPS-03)
+
+1. Crear la clave nueva publicada sin activar (`POST /admin/superadmin/keys` con `published: true`,
+   `activate: false`). Los clientes la ven en el JWKS antes de que firme nada; esperar a que caduque su
+   caché del JWKS.
+2. Activarla (`PUT /admin/superadmin/keys/{kid}/active`). La anterior deja de firmar y guarda
+   `deactivatedAt`.
+3. La anterior sigue publicada. `GET /admin/superadmin/keys` muestra `retirableAt`: `deactivatedAt` más
+   la vida más larga de un token firmado de cualquier cliente (ID token o access token) más 60 s de
+   margen. Despublicarla antes responde 409; después, `PUT .../published` con `false`.
+
+Las claves que ya estaban inactivas al añadir `deactivated_at` empiezan su ventana en ese momento.
+
+### Rotación de la clave de cifrado (OPS-03)
+
+Cada valor cifrado lleva el id de su clave (`enc:v2:<id>:...`; los anteriores, `enc:v1:`, pertenecen al id
+`v1`). Para rotar:
+
+1. Generar una clave nueva y desplegar con `AUTH_KEY_ENCRYPTION_KEY=<nueva>`,
+   `AUTH_KEY_ENCRYPTION_KEY_ID=<id nuevo>` y la anterior en
+   `AUTH_PREVIOUS_KEY_ENCRYPTION_KEYS=<id anterior>:<anterior>` (varias, separadas por comas). Todas
+   las instancias a la vez.
+2. Llamar a `POST /auth-server/admin/superadmin/keys/rewrap` (alias de `encrypt-existing`, con step-up).
+   Recifra las claves de firma con la clave nueva en una sola transacción. Si alguna no se puede abrir,
+   no cambia nada y responde 409 con el `kid` afectado.
+3. Esperar a que el outbox quede vacío (`auth_outbox_events{status="pending"}` a 0): sus mensajes
+   pendientes siguen cifrados con la clave anterior.
+4. Quitar la clave anterior de `AUTH_PREVIOUS_KEY_ENCRYPTION_KEYS` y conservar su copia de seguridad
+   protegida mientras haya copias de la base cifradas con ella.
+
+La readiness pasa a DOWN si la clave de firma activa no se puede abrir con las claves configuradas
+(clave equivocada, falta la anterior o acceso denegado al gestor de secretos), antes del primer token
+fallido. Una clave mal formada o un id repetido impiden arrancar.
+
+Los secretos pueden llegar como variables de entorno o como un fichero por variable en
+`AUTH_SECRETS_DIR` (por defecto `/run/secrets/`), que es como los escriben Docker/Kubernetes secrets o
+un agente de Vault: `/run/secrets/AUTH_KEY_ENCRYPTION_KEY`, `/run/secrets/AUTH_DB_PASSWORD`, etc.
+
+El cifrado no revoca una clave que ya haya quedado expuesta. Si el volcado local o las configuraciones antiguas se han compartido, rotar las credenciales y claves afectadas como operación del entorno. La retirada de claves públicas sigue la rotación de la clave de firma descrita abajo.
 
 ## Tokens y sesiones
 
