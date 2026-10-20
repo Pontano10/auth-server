@@ -1420,7 +1420,7 @@
       "title": "Preparar despliegue reproducible de staging",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "BAS-03",
         "SEC-01",
@@ -1439,6 +1439,18 @@
       "acceptance": [
         "La configuración se valida al inicio y las credenciales están fuera de Git y bundle.",
         "No se restaura ni publica automáticamente una configuración de CI o infraestructura antigua sin adaptarla al entorno elegido."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-20",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS01_2026-10-20.md",
+          "delivered": "deploy/staging reference stack (Caddy HTTPS, digest-pinned auth-server and portal-admin, internal PostgreSQL 18.6, single trusted proxy IP) and scripts/check_staging_env.py validating configuration before start without printing values.",
+          "remaining": [
+            "Choose and deploy a real staging host (OPS-05 validates it).",
+            "Non-superuser database owner for shared environments.",
+            "Signed image provenance attestations."
+          ]
+        }
       ]
     },
     {

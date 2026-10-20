@@ -70,6 +70,9 @@ El correo requiere STARTTLS, verificación de identidad del servidor y timeouts.
 
 ## Comprobaciones de staging
 
+La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la
+configuración antes de arrancar) está en [deploy/staging](../deploy/staging/README.md).
+
 El portal se ha extraído a un proyecto Angular independiente `portal-admin`.
 Su README define el cliente público `portal-admin-spa`, con PKCE S256 y una sola
 audiencia `GLOBAL_ADMIN`, y las URIs exactas de callback/logout. El bundle
