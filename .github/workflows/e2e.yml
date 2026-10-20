@@ -167,6 +167,12 @@ jobs:
           mkdir -p test-results
           scripts/stack.sh logs > test-results/services.log 2>&1 || true
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' > test-results/memory.txt 2>&1 || true
+      - name: Show the auth-server log tail on failure
+        if: failure()
+        working-directory: auth-e2e
+        # Artifacts are not always reachable by whoever diagnoses the run; the e2e stack holds
+        # only seeded test data, so its log is safe to print.
+        run: grep -E '^auth-server' test-results/services.log | tail -n 150 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
