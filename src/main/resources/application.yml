@@ -109,3 +109,31 @@ identity:
     token-lifetime-seconds: ${IDENTITY_RECOVERY_TOKEN_LIFETIME_SECONDS:900}
     resend-seconds: ${IDENTITY_RECOVERY_RESEND_SECONDS:60}
     requests-per-hour: ${IDENTITY_RECOVERY_REQUESTS_PER_HOUR:5}
+
+# Operations (OPS-02): own port, never published by the proxy (deploy/staging only exposes the
+# public port). Only health and Prometheus metrics are exposed; health details stay hidden.
+management:
+  server:
+    port: ${AUTH_MANAGEMENT_PORT:8081}
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      access: read-only
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,signingKey,outbox
+    prometheus:
+      access: read-only
+  health:
+    mail:
+      enabled: false

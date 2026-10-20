@@ -51,6 +51,24 @@ public class SecurityConfig {
     return new ProviderManager(new ClientAuthenticationProvider(repo, enc));
   }
 
+  /**
+   * OPS-02: the actuator only listens on the management port, which the proxy never publishes,
+   * and exposes nothing but health (no details) and Prometheus metrics.
+   */
+  @Bean
+  @Order(-1)
+  SecurityFilterChain management(HttpSecurity http) throws Exception {
+    http.securityMatcher(
+            org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest
+                .toAnyEndpoint())
+        .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+        .requestCache(c -> c.disable())
+        .sessionManagement(
+            s -> s.sessionCreationPolicy(
+                org.springframework.security.config.http.SessionCreationPolicy.STATELESS));
+    return http.build();
+  }
+
   @Bean
   @Order(0)
   SecurityFilterChain adminApi(

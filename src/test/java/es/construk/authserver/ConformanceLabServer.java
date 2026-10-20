@@ -64,6 +64,7 @@ public final class ConformanceLabServer {
             Map.entry("spring.profiles.active", ""),
             Map.entry("server.address", "127.0.0.1"),
             Map.entry("server.port", Integer.toString(port)),
+            Map.entry("management.server.port", "0"),
             Map.entry("server.servlet.context-path", "/auth-server"),
             Map.entry("server.servlet.session.cookie.secure", "true"),
             Map.entry("server.ssl.enabled", "true"),

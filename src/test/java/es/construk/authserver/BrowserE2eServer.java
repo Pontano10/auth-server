@@ -78,6 +78,7 @@ public final class BrowserE2eServer {
                 "spring.web.resources.static-locations", bundle.toUri() + ",classpath:/static/"),
             Map.entry("browser-fixture.output", output.toString()),
             Map.entry("server.port", "" + port),
+            Map.entry("management.server.port", "0"),
             Map.entry("server.servlet.session.cookie.secure", "false"),
             Map.entry(
                 "spring.datasource.url",

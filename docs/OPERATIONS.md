@@ -68,6 +68,20 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 
 El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza `sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`. La revisión no envió mensajes a SMTP real.
 
+## Supervisión (OPS-02)
+
+Actuator escucha en `AUTH_MANAGEMENT_PORT` (8081 por defecto). Ese puerto no se publica en el proxy: solo
+lo alcanzan el orquestador y Prometheus desde la red interna. Expone únicamente:
+
+- `/actuator/health/liveness`: el proceso responde. No consulta dependencias.
+- `/actuator/health/readiness`: base de datos, una clave de firma activa y publicada, y el outbox legible. El
+  `HEALTHCHECK` de la imagen usa este endpoint. Un atasco del outbox (por ejemplo, SMTP caído) no saca la
+  instancia del balanceador; se vigila con métricas.
+- `/actuator/prometheus`: métricas JVM, HTTP y de base de datos, más `auth_outbox_events{status}` y
+  `auth_outbox_oldest_pending_age_seconds`. Ninguna serie lleva usuario, cliente ni token como etiqueta.
+
+Las respuestas de health no muestran detalles. El resto de endpoints de Actuator están desactivados.
+
 ## Comprobaciones de staging
 
 La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la

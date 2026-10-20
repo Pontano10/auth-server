@@ -80,6 +80,7 @@ public final class PortalE2eServer {
         Map.ofEntries(
             Map.entry("server.address", "127.0.0.1"),
             Map.entry("server.port", "" + port),
+            Map.entry("management.server.port", "0"),
             Map.entry("server.servlet.session.cookie.secure", "false"),
             Map.entry(
                 "spring.datasource.url",

@@ -30,4 +30,9 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, String
       @Param("token") String token,
       @Param("now") Instant now,
       @Param("until") Instant until);
+
+  long countByStatus(String status);
+
+  @Query("select min(e.availableAt) from OutboxEvent e where e.status='PENDING'")
+  Optional<Instant> oldestPendingSince();
 }
