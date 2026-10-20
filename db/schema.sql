@@ -790,3 +790,15 @@ COMMENT ON COLUMN oidc_token.token_type IS 'Tipo de token (Bearer)';
 COMMENT ON COLUMN oidc_token.expires_at IS 'Expiración del access token';
 COMMENT ON COLUMN oidc_token.revoked IS 'Token revocado';
 COMMENT ON COLUMN oidc_token.created_at IS 'Creación del token';
+
+-- OPS-04: retention job lookups (see RetentionService).
+CREATE INDEX IF NOT EXISTS ix_outbox_completed ON identity_outbox (status, completed_at);
+CREATE INDEX IF NOT EXISTS ix_notification_expiry ON identity_notification (expires_at);
+CREATE INDEX IF NOT EXISTS ix_passkey_challenge_expiry ON oidc_passkey_challenge (expires_at);
+CREATE INDEX IF NOT EXISTS ix_passkey_challenge_session ON oidc_passkey_challenge (op_session_id);
+CREATE INDEX IF NOT EXISTS ix_factor_recovery_expiry ON oidc_factor_recovery_code (expires_at);
+CREATE INDEX IF NOT EXISTS ix_op_session_absolute_expiry ON oidc_op_session (absolute_expires_at);
+CREATE INDEX IF NOT EXISTS ix_op_binding_session ON oidc_op_client_binding (op_session_id);
+CREATE INDEX IF NOT EXISTS ix_family_grant ON oidc_token_family (grant_id);
+CREATE INDEX IF NOT EXISTS ix_login_event_created ON oidc_auth_login_event (created_at);
+CREATE INDEX IF NOT EXISTS ix_audit_log_created ON audit_log (created_at);

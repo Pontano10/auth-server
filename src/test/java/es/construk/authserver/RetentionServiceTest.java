@@ -1,0 +1,144 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import es.construk.authserver.exception.OAuthJsonException;
+import es.construk.authserver.ops.RetentionProperties;
+import es.construk.authserver.ops.RetentionService;
+import es.construk.authserver.service.GrantLifecycleService;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+
+class RetentionServiceTest extends BrowserSessionTestSupport {
+  @Autowired RetentionService retention;
+  @Autowired PlatformTransactionManager transactions;
+  @Autowired GrantLifecycleService grants;
+
+  @Test
+  void purgesFamiliesOnlyAfterGraceAndRerunIsIdempotent() throws Exception {
+    var f = fixture(false);
+    var expired = exchange(f);
+    var g = fixture(false);
+    var recent = exchange(g);
+    String old = family(expired);
+    String kept = family(recent);
+    backdateFamily(old, Duration.ofDays(8));
+    backdateFamily(kept, Duration.ofDays(1));
+
+    retention.run();
+
+    assertEquals(0, count("select count(*) from oidc_token_family where id=?", old));
+    assertEquals(0, count("select count(*) from oidc_token where family_id=?", old));
+    assertEquals(1, count("select count(*) from oidc_token_family where id=?", kept));
+    assertTrue(count("select count(*) from oidc_token where family_id=?", kept) > 0);
+    // Inside the grace window a replayed refresh still finds its family and is refused.
+    assertThrows(OAuthJsonException.class, () -> refresh(g, recent));
+
+    Map<String, Integer> again = retention.run();
+    assertEquals(0, again.getOrDefault("oidc_token_family", 0));
+    assertEquals(1, count("select count(*) from oidc_token_family where id=?", kept));
+  }
+
+  @Test
+  void keepsPendingOutboxAndRemovesFinishedEventsPastTheirWindow() {
+    Instant now = Instant.now();
+    String delivered = outbox("DELIVERED", now.minus(Duration.ofDays(8)));
+    String fresh = outbox("DELIVERED", now.minus(Duration.ofDays(1)));
+    String dead = outbox("DEAD", now.minus(Duration.ofDays(31)));
+    String pending = outbox("PENDING", null);
+    jdbc.update(
+        "update identity_outbox set created_at=? where id=?",
+        Timestamp.from(now.minus(Duration.ofDays(400))),
+        pending);
+
+    retention.run();
+
+    assertEquals(0, count("select count(*) from identity_outbox where id=?", delivered));
+    assertEquals(0, count("select count(*) from identity_outbox where id=?", dead));
+    assertEquals(1, count("select count(*) from identity_outbox where id=?", fresh));
+    assertEquals(1, count("select count(*) from identity_outbox where id=?", pending));
+  }
+
+  @Test
+  void auditAndLoginEventsAreDeletedInBoundedBatches() {
+    String user = "ret-" + UUID.randomUUID();
+    Timestamp ancient = Timestamp.from(Instant.now().minus(Duration.ofDays(400)));
+    for (int i = 0; i < 5; i++) {
+      jdbc.update(
+          "insert into oidc_auth_login_event (user_id, kind, success, created_at) values"
+              + " (?, 'PASSWORD', true, ?)",
+          user,
+          ancient);
+    }
+    String audit = UUID.randomUUID().toString();
+    jdbc.update(
+        "insert into audit_log (id, action, actor, created_at, target_type) values"
+            + " (?, 'TEST', 'retention', ?, 'TEST')",
+        audit,
+        ancient);
+    var limited =
+        new RetentionService(
+            jdbc,
+            transactions,
+            grants,
+            new RetentionProperties(true, 2, 2, null, null, null, null, null));
+
+    limited.run();
+    assertEquals(
+        1, count("select count(*) from oidc_auth_login_event where user_id=?", user));
+    limited.run();
+    assertEquals(
+        0, count("select count(*) from oidc_auth_login_event where user_id=?", user));
+    assertEquals(0, count("select count(*) from audit_log where id=?", audit));
+  }
+
+  @Test
+  void rejectsUnsafeWindows() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new RetentionProperties(true, 0, 1, null, null, null, null, null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new RetentionProperties(
+                true, 10, 1, Duration.ofMinutes(5), null, null, null, null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new RetentionProperties(true, 10, 1, null, null, null, null, Duration.ofDays(1)));
+  }
+
+  private void backdateFamily(String family, Duration age) {
+    Timestamp at = Timestamp.from(Instant.now().minus(age));
+    jdbc.update(
+        "update oidc_token_family set expires_at=?, refresh_expires_at=? where id=?",
+        at,
+        at,
+        family);
+  }
+
+  private String outbox(String status, Instant completedAt) {
+    String id = UUID.randomUUID().toString();
+    Timestamp now = Timestamp.from(Instant.now());
+    jdbc.update(
+        "insert into identity_outbox (id, event_key, event_type, payload, erase_on_completion,"
+            + " status, attempts, created_at, available_at, completed_at) values (?, ?, 'TEST', '{}',"
+            + " false, ?, 0, ?, ?, ?)",
+        id,
+        "retention-" + id,
+        status,
+        now,
+        now,
+        completedAt == null ? null : Timestamp.from(completedAt));
+    return id;
+  }
+
+  private int count(String sql, String arg) {
+    return jdbc.queryForObject(sql, Integer.class, arg);
+  }
+}

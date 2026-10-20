@@ -60,3 +60,10 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: Outbox handlers keep failing; the server log names the event id and exception class.
+
+      - alert: AuthRetentionStale
+        expr: time() - auth_retention_last_success > 7200
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: The data retention job has not finished a run in two hours; expired rows are piling up.

@@ -6,7 +6,7 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
 
 ## Situación (20 de octubre de 2026)
 
-- **37 completadas, 3 en curso, 15 pendientes** (55 tareas).
+- **38 completadas, 3 en curso, 14 pendientes** (55 tareas).
 - Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
   ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
   dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
@@ -22,7 +22,8 @@ máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`ex
   ([avance](history/PLAN_ACCION_AVANCE_BAS03_2026-10-20.md): secretos, OSV y SBOM en el CI; pipeline coordinado de los tres proyectos) y **OPS-01**
   ([avance](history/PLAN_ACCION_AVANCE_OPS01_2026-10-20.md): pila de staging de referencia y validación de configuración; sin desplegar) y **OPS-02**
   ([avance](history/PLAN_ACCION_AVANCE_OPS02_2026-10-20.md): salud y métricas en un puerto interno, reglas de alerta, auditoría solo de inserción con exportación y correlación) y **OPS-03**
-  ([avance](history/PLAN_ACCION_AVANCE_OPS03_2026-10-20.md): clave de cifrado versionada con recifrado, secretos desde ficheros y retirada segura de claves de firma).
+  ([avance](history/PLAN_ACCION_AVANCE_OPS03_2026-10-20.md): clave de cifrado versionada con recifrado, secretos desde ficheros y retirada segura de claves de firma) y **OPS-04**
+  ([avance](history/PLAN_ACCION_AVANCE_OPS04_2026-10-20.md): limpieza periódica por lotes de datos caducados, con periodo de gracia para detectar reutilización de refresh).
 - En curso:
   - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
   - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
@@ -42,7 +43,7 @@ En los cuatro repositorios:
 
 ## Siguiente paso
 
-1. Siguiente tarea del plan por orden y dependencias (OPS-04 limpieza y retención).
+1. Siguiente tarea del plan por orden y dependencias (OPS-05 validar entorno, carga, contingencias y restauración; necesita que el propietario elija dominio y máquina).
 2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
 
 ## Cómo se trabaja

@@ -1531,7 +1531,7 @@
       "title": "Implementar limpieza y retención seguras",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OPS-03",
         "SES-02"
@@ -1548,6 +1548,16 @@
       "acceptance": [
         "Nunca se elimina la raíz/estado de una familia mientras deba coordinar una renovación o detectar reuse.",
         "La limpieza concurrente con refresh/revocación es segura y tiene métricas, límites y reintento idempotente."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-20",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS04_2026-10-20.md",
+          "delivered": "Scheduled RetentionService deletes expired codes, passkey challenges, notifications, recovery codes, finished outbox events, token families (under the refresh lock, after a 7-day grace past absolute expiry), unreferenced grants/bindings/OP sessions, login events (180 d) and audit (365 d, PostgreSQL purge mode) in bounded idempotent batches; expiry indexes, metrics auth.retention.deleted / last.success and the AuthRetentionStale alert.",
+          "remaining": [
+            "Measure batch sizes against real volumes in staging (OPS-05)."
+          ]
+        }
       ]
     },
     {

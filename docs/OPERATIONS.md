@@ -147,6 +147,25 @@ retención de OPS-04). `GET /admin/superadmin/audit?from=&to=&limit=` exporta en
 al más antiguo, una ventana `[from, to)` de hasta 1000 filas; solo superadmin, y cada exportación queda
 a su vez auditada (`AUDIT_EXPORT`).
 
+## Retención y limpieza (OPS-04)
+
+`RetentionService` borra datos caducados cada 15 minutos (`retention.interval`, primer pase a los 10
+minutos) en lotes pequeños (`retention.batch-size`, 500; `retention.max-batches-per-run`, 20), cada
+lote en su propia transacción. Si un pase se corta, el siguiente continúa; repetirlo no hace nada.
+
+| Datos | Se borran |
+| --- | --- |
+| Códigos de autorización sin familia, retos passkey, avisos por correo, códigos de recuperación | 1 día después de caducar |
+| Familias de refresh con sus tokens y códigos | `retention.grace` (7 días) después de su caducidad absoluta, bajo el mismo bloqueo usuario→familia que un refresh |
+| Grants, vínculos cliente y sesiones OP | Tras `retention.grace`, y solo cuando nada los referencia |
+| Outbox entregado / muerto | 7 días / 30 días tras terminar (`retention.outbox-delivered`, `retention.outbox-dead`); los pendientes nunca |
+| Eventos de login | 180 días (`retention.login-events`) |
+| Auditoría | 365 días (`retention.audit-log`, mínimo 30); en PostgreSQL el borrado activa `auth.audit_purge` solo en esa transacción |
+
+Mientras una familia está dentro del periodo de gracia, un refresh repetido la sigue encontrando y se
+rechaza como reutilización. Métricas: `auth_retention_deleted_total{table}` y
+`auth_retention_last_success` (alerta `AuthRetentionStale`). `retention.enabled=false` lo desactiva.
+
 ## Comprobaciones de staging
 
 La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la
