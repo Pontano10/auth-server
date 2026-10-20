@@ -232,7 +232,7 @@
       "title": "Coordinar CI y evidencias de los tres proyectos",
       "priority": "P0",
       "effort": "M",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "BAS-01"
       ],
@@ -251,14 +251,24 @@
         "Se mantienen gates de 90% de líneas y ramas y análisis de seguridad completos.",
         "El build no compila simultáneamente el mismo target Maven; usa runtimes declarados y no registra secretos."
       ],
-      "execution": {
-        "date": "2026-10-15",
-        "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
-        "delivered": "Sequential local runner including both browsers; collected staged evidence.",
-        "remaining": [
-          "Run coordinated pipeline in the actual forge."
-        ]
-      },
+      "execution": [
+        {
+          "date": "2026-10-15",
+          "report": "docs/history/PLAN_ACCION_AVANCE_2026-10-15.md",
+          "delivered": "Sequential local runner including both browsers; collected staged evidence.",
+          "remaining": [
+            "Run coordinated pipeline in the actual forge."
+          ]
+        },
+        {
+          "date": "2026-10-20",
+          "report": "docs/history/PLAN_ACCION_AVANCE_BAS03_2026-10-20.md",
+          "delivered": "Coordinated pipeline in the real forge: auth-server Verify adds a security job (gitleaks source+history, OSV) and keeps the SBOM; Conformance runs the official OpenID suite; portal-admin and auth-rs-lib run their gates in their own Verify; auth-e2e runs cross-repo e2e.",
+          "remaining": [
+            "Owner marks the checks as required on main (BAS-05/GOV-01)."
+          ]
+        }
+      ],
       "execution_history": [
         {
           "date": "2026-10-15",

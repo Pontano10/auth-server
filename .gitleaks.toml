@@ -6,8 +6,8 @@ description = "Local backups, generated caches, third-party installed packages a
 paths = ['''(^|/)(\.tmp|target|\.git|node_modules|\.angular)/''', '''(^|/)db/script\.sql$''']
 
 [[allowlists]]
-description = "Computed SHA-256 digests in the historical source evidence manifest are not credentials"
+description = "Computed SHA-256 digests in source evidence manifests and audit records are not credentials"
 condition = "AND"
-paths = ['''(^|/)docs/security/evidence/source-hashes\.json$''']
+paths = ['''(^|/)docs/security/evidence/source-hashes\.json$''', '''(^|/)docs/audit/[^/]+\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
