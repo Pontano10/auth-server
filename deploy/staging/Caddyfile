@@ -1,0 +1,20 @@
+# Single public origin, like production: https://<domain>/auth-server/...
+# Caddy obtains and renews the certificate for STAGING_DOMAIN (ports 80/443 must reach it).
+{$STAGING_DOMAIN} {
+	request_body {
+		max_size 64KB
+	}
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+	handle /auth-server/portal-admin* {
+		reverse_proxy portal-admin:8080
+	}
+	handle /auth-server/* {
+		reverse_proxy auth-server:8080
+	}
+	handle {
+		respond 404
+	}
+}

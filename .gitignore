@@ -45,3 +45,7 @@ __pycache__/
 
 # Browser test dependencies (reports remain under target/).
 e2e/node_modules/
+
+# Staging secrets and extracted schema (OPS-01)
+deploy/staging/staging.env
+deploy/staging/initdb/
