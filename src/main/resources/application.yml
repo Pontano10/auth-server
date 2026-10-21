@@ -88,7 +88,7 @@ sendmail:
     host: ${SMTP_HOST}
     username: ${SMTP_USERNAME}
     password: ${SMTP_PASSWORD}
-    default-from: ${SMTP_FROM:no-reply@construk.es}
+    default-from: ${SMTP_FROM}
     port: ${SMTP_PORT:587}
     auth: true
     debug: false
