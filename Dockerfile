@@ -27,6 +27,6 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 # Readiness on the management port (OPS-02): database, signing key and outbox. The port is
 # internal; only 8080 is meant to be published behind the proxy.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=6 \
-  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf "GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -1 <&3 | grep -q " 200 "'
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf "GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -1 <&3 | grep -q " 200"'
 
 ENTRYPOINT ["java", "-jar", "/app/auth-server.jar"]

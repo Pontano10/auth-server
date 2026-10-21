@@ -1597,6 +1597,17 @@
             "Real SMTP acceptance using the owner's authorised Gmail account (not SES; not configured or verified yet), DB TLS and resource-limit checks.",
             "Network-failure drills (DB or proxy down) and key/config restore."
           ]
+        },
+        {
+          "date": "2026-10-21",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-21.md",
+          "delivered": "Staging OPS-05: PostgreSQL TLS verify-full, HBA rejection of plaintext TCP, 20 TLS client connections and resource caps; 80 dummy Argon2 failures measured under caps; Gmail accepted one STARTTLS test message; DB outage/recovery exercised; backups of data, runtime configuration and TLS material validated; stale-backup resurrection reproduced in isolation and restore-invalidation SQL guard tested; auth-server started healthy against a guarded restored database on a temporary internal network with 10 TLS and 0 plaintext DB connections. Local JDK 21 clean verify passed (771 tests, 0 failures, 1 skipped; 96.50% line and 90.06% branch coverage). PR #38 merged.",
+          "remaining": [
+            "Confirm receipt of the Gmail message and test the application's notification outbox path.",
+            "Repeat a valid login/token/revocation load under final resource limits; the staging alta file contains client credentials but no superadmin login password, and the available client receives HTTP 403 from the provisioning API.",
+            "Owner to approve RTO/RPO objectives and verify periodic off-host backups; no RPO schedule is established yet.",
+            "Define the residual JWT validity window and RP-local session handling after disaster recovery."
+          ]
         }
       ]
     },

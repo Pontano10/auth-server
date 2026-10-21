@@ -4,12 +4,13 @@ Pila mínima y reproducible para un staging con issuer público:
 
 - `proxy`: Caddy, con HTTPS automático para `STAGING_DOMAIN`, cuerpo máximo de 64 KB y HSTS.
 - `auth-server` y `portal-admin`: imágenes de GHCR fijadas por digest.
-- `db`: PostgreSQL 18.6 en una red interna sin salida.
+- `db`: PostgreSQL 18.6 en una red interna sin salida; TLS obligatorio entre auth-server y PostgreSQL.
 
 El origen público es único, como en producción: `https://<dominio>/auth-server/`. auth-server solo confía
 en `X-Forwarded-*` cuando la petición viene de la IP fija del proxy (`AUTH_TRUSTED_PROXIES`, SEC-01).
 
-No se ha desplegado en ningún servidor: es la infraestructura de referencia para el entorno que se elija.
+Esta plantilla de referencia no se despliega automáticamente y no sustituye el Compose del VPS de OPS-05.
+El TLS público del túnel y el TLS de PostgreSQL son capas distintas; la plantilla exige ambos.
 
 ## Despliegue
 
@@ -23,25 +24,38 @@ La variante de túnel usa `!override` y requiere Docker Compose v2.24.4 o poster
 2. Elegir las versiones por digest. El job `image` publica el digest de cada imagen en el resumen del run;
    también se obtiene con `docker buildx imagetools inspect ghcr.io/construk/auth-server:<versión>`. Comprobar
    que la etiqueta `org.opencontainers.image.revision` de la imagen es el commit esperado.
-3. Validar la configuración. Falla con valores vacíos, de ejemplo o débiles, con imágenes sin digest o con
+3. Crear la CA local y el certificado del nombre DNS interno `db`:
+   ```bash
+   bash deploy/staging/generate-db-tls.sh
+   ```
+   El script usa la imagen de PostgreSQL fijada por digest, verifica SAN y pareja de claves, y crea los
+   ficheros privados en `deploy/staging/postgres-tls/`. `ca.key` y `server.key` están excluidos de Git;
+   PostgreSQL lee `server.key` como `root:999`, modo `0640`. Mantener también la CA y sus claves en la
+   copia protegida de configuración.
+4. Validar la configuración. Falla con valores vacíos, de ejemplo o débiles, con imágenes sin digest o con
    un issuer que no sea `https://<dominio>/auth-server`:
    ```bash
    python3 scripts/check_staging_env.py deploy/staging/staging.env
    ```
-4. Extraer el esquema que valida esa versión. Va dentro de la imagen.
+5. Extraer el esquema que valida esa versión. Va dentro de la imagen.
    ```bash
    mkdir -p deploy/staging/initdb
    id=$(docker create "$AUTH_SERVER_IMAGE")
    docker cp "$id:/app/db/schema.sql" deploy/staging/initdb/10-schema.sql
    docker rm "$id"
    ```
-5. Arrancar. Los puertos 80 y 443 deben llegar al host para emitir el certificado.
+6. Arrancar. Los puertos 80 y 443 deben llegar al host para emitir el certificado.
    ```bash
    docker compose -f deploy/staging/compose.yml --env-file deploy/staging/staging.env up -d
    ```
-6. Hacer el bootstrap (aplicaciones, cliente `portal-admin-bff` con su secreto, administrador y clave de
+7. Hacer el bootstrap (aplicaciones, cliente `portal-admin-bff` con su secreto, administrador y clave de
    firma) por un canal de confianza y ejecutar las comprobaciones de staging de
    [OPERATIONS.md](../../docs/OPERATIONS.md#comprobaciones-de-staging).
+
+La conexión JDBC usa `sslmode=verify-full` y confía solo en la CA montada en el contenedor. `pg_hba.conf`
+rechaza conexiones TCP sin TLS y exige SCRAM en las conexiones TLS. La sonda de salud de auth-server usa
+`/actuator/health/readiness`, que incluye la base de datos, la clave de firma y la outbox. Los límites son
+auth-server: 2 GiB, 2 CPU y 512 procesos; PostgreSQL: 1 GiB, 1,5 CPU y 256 procesos, sin swap adicional.
 
 ## Detrás de un túnel de Cloudflare
 
@@ -71,4 +85,8 @@ Sin acceso al registro, las imágenes pueden construirse en el propio host desde
   propietaria sin superusuario y cargar el esquema con ella, como indica OPERATIONS.md.
 - Una sola instancia de auth-server. Las sesiones compartidas y las pruebas de dos nodos son CLU-01..03.
 - Las métricas y alertas son OPS-02, la rotación de claves OPS-03 y las pruebas de carga y restauración OPS-05.
+- Una copia restaurada puede retroceder revocaciones; antes de iniciar auth-server se debe ejecutar el
+  [guard de restauración](../../scripts/restore-invalidate-authentication.sql). Esto fuerza a todas las
+  personas a autenticarse de nuevo; los JWT firmados aceptados sin introspección pueden seguir válidos hasta
+  su `exp`.
 - No se reutiliza ninguna configuración de CI ni de infraestructura antigua.

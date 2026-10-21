@@ -49,3 +49,10 @@ e2e/node_modules/
 # Staging secrets and extracted schema (OPS-01)
 deploy/staging/staging.env
 deploy/staging/initdb/
+deploy/staging/postgres-tls/ca.key
+deploy/staging/postgres-tls/ca.crt
+deploy/staging/postgres-tls/server.key
+deploy/staging/postgres-tls/server.crt
+deploy/staging/postgres-tls/*.csr
+deploy/staging/postgres-tls/*.srl
+deploy/staging/postgres-tls/server.ext

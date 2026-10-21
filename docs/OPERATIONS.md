@@ -104,9 +104,41 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Para varias instancias, establecer afinidad de sesión o una implementación de sesiones compartidas y probar MFA, consentimiento y cambios de contraseña con esa topología.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
 
-El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza `sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`. La revisión no envió mensajes a SMTP real.
+### Restauración de la base de autenticación
 
-Para la aceptación OPS-05, el propietario ha elegido una cuenta Gmail autorizada en vez de SES. La configuración SMTP existente admite `smtp.gmail.com` por el puerto 587 con autenticación y STARTTLS. Como esta integración usa usuario y contraseña, la cuenta Gmail necesita una contraseña de aplicación con la verificación en dos pasos activa. Configurar `SMTP_FROM` con la misma cuenta o un alias autorizado y guardar la contraseña solo en el gestor de secretos; no añadir la dirección personal ni la credencial al repositorio. La aceptación sigue pendiente hasta probar la entrega real.
+Un volcado de PostgreSQL puede retroceder el estado de revocación: en una prueba aislada se restauró una
+instantánea previa a una revocación y la sesión volvió a estar activa. No publiques un `auth-server` restaurado
+antes de aplicar el guard de recuperación:
+
+1. Detén auth-server y restaura `auth`, los roles globales y la configuración/CA que corresponden a ese backup.
+2. Antes de arrancar auth-server, ejecuta como operador de base de datos:
+   ```bash
+   psql -v ON_ERROR_STOP=1 -d auth -f scripts/restore-invalidate-authentication.sql
+   ```
+3. El script transaccional revoca todas las sesiones OP, concesiones, familias y tokens; consume códigos de
+   autorización, retos y códigos de recuperación pendientes; cancela notificaciones no consumidas e incrementa
+   `security_epoch` para cada identidad. Verifica que no queda ningún artefacto activo y revierte toda la
+   operación si una aserción falla. Todas las personas deberán autenticarse de nuevo.
+4. Arranca auth-server y verifica readiness, TLS de PostgreSQL, JWKS, outbox y el flujo de autorización antes
+   de volver a abrir tráfico.
+
+El guard evita que la base restaurada acepte sesiones OP o refresh tokens que aparecían activos en una copia
+antigua. Un resource server que acepta JWT sin introspección puede seguir aceptando un access token ya emitido
+hasta su expiración (el valor predeterminado máximo es 300 s, más el margen de reloj del consumidor); mantener
+las APIs protegidas en mantenimiento durante esa ventana o usar introspección online. El guard no envía por sí
+mismo Back-Channel Logout a las sesiones locales que mantengan los RP.
+
+En el staging OPS-05, restaurar la base pequeña de auth tardó 0,52 s y el reinicio anterior volvió a readiness
+en unos 16 s. Esos tiempos no fijan el RTO para un volumen de producción. No se ha verificado una frecuencia de
+copia periódica/remota, así que el RPO sigue sin establecerse; proteger fuera del host las copias y el material
+de claves/configuración.
+
+### SMTP de correo
+
+El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza
+`sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`.
+
+Para OPS-05 se usa Gmail, no SES. Gmail SMTP admite el host `smtp.gmail.com` por el puerto 587 con autenticación y STARTTLS. Esta integración usa una contraseña de aplicación con la verificación en dos pasos activa; configurar `SMTP_FROM` con la misma cuenta o un alias autorizado y guardar el secreto en un gestor de secretos o archivo runtime protegido, nunca en Git. La aceptación exige comprobar el envío por la ruta de la aplicación y confirmar que el mensaje llega al buzón autorizado; una conexión SMTP aceptada por el proveedor no demuestra por sí sola la entrega final.
 
 ## Supervisión (OPS-02)
 
