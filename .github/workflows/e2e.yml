@@ -167,6 +167,7 @@ jobs:
           mkdir -p test-results
           scripts/stack.sh logs > test-results/services.log 2>&1 || true
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' > test-results/memory.txt 2>&1 || true
+          docker ps -aq --filter label=com.docker.compose.project=auth-e2e | xargs -r docker inspect --format '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' > test-results/container-state.txt 2>&1 || true
       - name: Show the server log, gateway errors and page snapshots on failure
         if: failure()
         working-directory: auth-e2e
@@ -176,6 +177,8 @@ jobs:
           grep -E '^auth-server' test-results/services.log | tail -n 150 || true
           echo '--- gateway responses with status >= 400'
           grep -E '^gateway' test-results/services.log | grep -E '" (4|5)[0-9]{2} ' | tail -n 60 || true
+          echo '--- container state and OOM status'
+          cat test-results/container-state.txt || true
           for f in test-results/*/error-context.md; do
             [ -f "$f" ] || continue
             echo "--- $f"; head -c 4000 "$f"; echo

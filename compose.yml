@@ -8,6 +8,9 @@ services:
   auth-server:
     image: ghcr.io/construk/auth-server:${AUTH_SERVER_TAG:?set AUTH_SERVER_TAG}
     env_file: .work/auth-server.env
+    # The nightly suite reached 588 MiB of the old 640 MiB cap. Leave headroom for heap growth
+    # and native memory during the full login/token flow while keeping the test stack bounded.
+    mem_limit: 1g
     environment:
       OIDC_ISSUER: http://localhost:8080/auth-server
       OIDC_ALLOWED_ORIGINS: http://localhost:8080
@@ -18,8 +21,7 @@ services:
       SMTP_HOST: smtp.invalid
       SMTP_USERNAME: e2e
       SMTP_PASSWORD: e2e
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Xss512k
-    mem_limit: 640m
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Xss512k
 
   portal-admin:
     image: ghcr.io/construk/portal-admin:${PORTAL_ADMIN_TAG:?set PORTAL_ADMIN_TAG}
