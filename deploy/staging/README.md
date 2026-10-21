@@ -13,6 +13,8 @@ No se ha desplegado en ningún servidor: es la infraestructura de referencia par
 
 ## Despliegue
 
+La variante de túnel usa `!override` y requiere Docker Compose v2.24.4 o posterior.
+
 1. Copiar la configuración y rellenarla desde el gestor de secretos del entorno. `staging.env` está en
    `.gitignore` y no forma parte de ninguna imagen ni bundle.
    ```bash
@@ -40,6 +42,28 @@ No se ha desplegado en ningún servidor: es la infraestructura de referencia par
 6. Hacer el bootstrap (aplicaciones, cliente `portal-admin-bff` con su secreto, administrador y clave de
    firma) por un canal de confianza y ejecutar las comprobaciones de staging de
    [OPERATIONS.md](../../docs/OPERATIONS.md#comprobaciones-de-staging).
+
+## Detrás de un túnel de Cloudflare
+
+Si el servidor ya publica servicios con `cloudflared` (sin abrir 80/443), el TLS lo pone Cloudflare:
+
+Desde la raíz del repositorio, con `STAGING_DOMAIN` y las imágenes configurados en `staging.env`:
+
+```sh
+docker compose --env-file deploy/staging/staging.env \
+  -f deploy/staging/compose.yml \
+  -f deploy/staging/compose.tunnel.yml up -d
+```
+
+Caddy escucha solo en `127.0.0.1:${STAGING_TUNNEL_PORT:-18084}` por HTTP y acepta
+`X-Forwarded-Proto` únicamente desde redes privadas (el propio `cloudflared` del host). En
+Cloudflare Zero Trust se añade un *public hostname* `STAGING_DOMAIN` → `http://localhost:18084`.
+Portal y servidor comparten ese único origen, así que basta un hostname.
+
+Sin acceso al registro, las imágenes pueden construirse en el propio host desde un commit conocido
+(`auth-staging/auth-server:<sha>`, `auth-staging/portal-admin:<sha>`) y validarse con
+`python3 scripts/check_staging_env.py --local-images staging.env`. La red `edge` usa
+`10.231.0.0/24` para no chocar con las redes `172.17-31.x` de los runners autoalojados.
 
 ## Límites conocidos
 

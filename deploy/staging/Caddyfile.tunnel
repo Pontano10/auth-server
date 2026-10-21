@@ -1,0 +1,32 @@
+# Behind a Cloudflare Tunnel: cloudflared (on the host, reaching us through the Docker gateway)
+# terminates TLS and sends X-Forwarded-Proto: https. Same single public origin as the Caddyfile.
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+# Any other Host gets 404.
+:8080 {
+	respond 404
+}
+
+http://{$STAGING_DOMAIN}:8080 {
+	request_body {
+		max_size 64KB
+	}
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+	handle /auth-server/portal-admin* {
+		reverse_proxy portal-admin:8080
+	}
+	handle /auth-server/* {
+		reverse_proxy auth-server:8080
+	}
+	handle {
+		respond 404
+	}
+}

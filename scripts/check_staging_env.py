@@ -36,7 +36,7 @@ def parse(text):
     return values
 
 
-def problems(values):
+def problems(values, local_images=False):
     found = []
     for name in REQUIRED:
         value = values.get(name, "")
@@ -47,6 +47,10 @@ def problems(values):
     if found:
         return found
     for name, repository in IMAGES.items():
+        # --local-images: built on the host from a known commit (no registry access).
+        local = "auth-staging/" + repository.rsplit("/", 1)[1]
+        if local_images and re.fullmatch(re.escape(local) + r":[0-9a-f]{7,40}", values[name]):
+            continue
         if not re.fullmatch(re.escape(repository) + r"@sha256:[0-9a-f]{64}", values[name]):
             found.append(f"{name} must be {repository}@sha256:<digest>")
     domain = values["STAGING_DOMAIN"]
@@ -81,9 +85,11 @@ def problems(values):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("env_file", type=Path)
-    path = parser.parse_args(argv).env_file
+    parser.add_argument("--local-images", action="store_true", help="accept auth-staging/<name>:<commit> built on the host")
+    args = parser.parse_args(argv)
+    path = args.env_file
     try:
-        found = problems(parse(path.read_text(encoding="utf-8")))
+        found = problems(parse(path.read_text(encoding="utf-8")), args.local_images)
     except (OSError, ValueError) as error:
         found = [f"{path}: {error}"]
     for problem in found:

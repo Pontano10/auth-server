@@ -32,18 +32,18 @@ services:
     environment:
       AUTH_DB_URL: jdbc:postgresql://db:5432/auth
       # Only the proxy below may set X-Forwarded-For/-Proto (SEC-01).
-      AUTH_TRUSTED_PROXIES: '172\.30\.0\.10'
+      AUTH_TRUSTED_PROXIES: '10\.231\.0\.10'
     networks:
       backend: {}
       edge:
-        ipv4_address: 172.30.0.20
+        ipv4_address: 10.231.0.20
     restart: unless-stopped
 
   portal-admin:
     image: ${PORTAL_ADMIN_IMAGE:?set PORTAL_ADMIN_IMAGE (ghcr.io/construk/portal-admin@sha256:...)}
     networks:
       edge:
-        ipv4_address: 172.30.0.30
+        ipv4_address: 10.231.0.30
     restart: unless-stopped
 
   proxy:
@@ -59,7 +59,7 @@ services:
       - caddy-data:/data
     networks:
       edge:
-        ipv4_address: 172.30.0.10
+        ipv4_address: 10.231.0.10
     restart: unless-stopped
 
 networks:
@@ -68,7 +68,7 @@ networks:
   edge:
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        - subnet: 10.231.0.0/24
 
 volumes:
   db-data:

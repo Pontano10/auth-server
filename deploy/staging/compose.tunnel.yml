@@ -1,0 +1,11 @@
+# Tunnel variant (OPS-05): TLS ends at Cloudflare and cloudflared on the host forwards plain HTTP
+# to Caddy on loopback. Use: docker compose -f compose.yml -f compose.tunnel.yml up -d
+services:
+  proxy:
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?set STAGING_DOMAIN}
+    ports: !override
+      - 127.0.0.1:${STAGING_TUNNEL_PORT:-18084}:8080
+    volumes: !override
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data

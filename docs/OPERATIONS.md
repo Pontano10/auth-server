@@ -106,6 +106,8 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 
 El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza `sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`. La revisión no envió mensajes a SMTP real.
 
+Para la aceptación OPS-05, el propietario ha elegido una cuenta Gmail autorizada en vez de SES. La configuración SMTP existente admite `smtp.gmail.com` por el puerto 587 con autenticación y STARTTLS. Como esta integración usa usuario y contraseña, la cuenta Gmail necesita una contraseña de aplicación con la verificación en dos pasos activa. Configurar `SMTP_FROM` con la misma cuenta o un alias autorizado y guardar la contraseña solo en el gestor de secretos; no añadir la dirección personal ni la credencial al repositorio. La aceptación sigue pendiente hasta probar la entrega real.
+
 ## Supervisión (OPS-02)
 
 Actuator escucha en `AUTH_MANAGEMENT_PORT` (8081 por defecto). Ese puerto no se publica en el proxy: solo

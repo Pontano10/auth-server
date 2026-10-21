@@ -1566,7 +1566,7 @@
       "title": "Validar entorno, carga, contingencias y restauración",
       "priority": "P1",
       "effort": "L",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "OPS-01",
         "REC-05",
@@ -1585,6 +1585,19 @@
       "acceptance": [
         "Se miden p95/p99 y capacidad bajo un perfil de carga acordado; se registran objetivos y resultados de recuperación.",
         "El SMTP real usa un buzón autorizado; restaurar datos no resucita sesiones revocadas ni pierde su garantía de revocación definida."
+      ],
+      "execution": [
+        {
+          "date": "2026-10-21",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-21.md",
+          "delivered": "Test environment (consbonela-gestion stack on the owner's VPS, auth.construk.es behind a Cloudflare Tunnel) upgraded to main; backup restored into a scratch DB in 0.6 s with matching rows; auth-server restart gives ~16 s of downtime; 50 rps for 60 s on discovery/JWKS: 3001 requests, 0 errors, p95 40 ms, p99 63 ms; retention job ran; back-channel logout to gestion fixed by authorising destinations (3 events DELIVERED); staging recipe gains a Cloudflare Tunnel variant, a non-colliding network and --local-images.",
+          "remaining": [
+            "Load profile for Argon2/login and token endpoints, agreed with the owner.",
+            "Restore test proving revoked sessions are not resurrected (or the defined revocation guarantee after restore).",
+            "Real SMTP acceptance using the owner's authorised Gmail account (not SES; not configured or verified yet), DB TLS and resource-limit checks.",
+            "Network-failure drills (DB or proxy down) and key/config restore."
+          ]
+        }
       ]
     },
     {

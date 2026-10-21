@@ -47,6 +47,13 @@ class CheckStagingEnvTest(unittest.TestCase):
         values = valid() | {"AUTH_SERVER_IMAGE": "ghcr.io/construk/auth-server:latest"}
         self.assertIn("AUTH_SERVER_IMAGE must be ghcr.io/construk/auth-server@sha256:<digest>", checker.problems(values))
 
+    def test_local_images_need_the_flag_and_a_commit_tag(self):
+        local = valid() | {"AUTH_SERVER_IMAGE": "auth-staging/auth-server:74b3089"}
+        self.assertTrue(checker.problems(local))
+        self.assertEqual([], checker.problems(local, local_images=True))
+        untagged = valid() | {"AUTH_SERVER_IMAGE": "auth-staging/auth-server:latest"}
+        self.assertTrue(checker.problems(untagged, local_images=True))
+
     def test_issuer_must_be_https_on_the_staging_domain(self):
         for issuer in ("http://staging.construk.es/auth-server", "https://other.construk.es/auth-server",
                        "https://staging.construk.es/auth"):
