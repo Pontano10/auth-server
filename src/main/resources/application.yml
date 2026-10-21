@@ -85,7 +85,7 @@ server:
 
 sendmail:
   smtp:
-    host: ${SMTP_HOST:email-smtp.eu-west-1.amazonaws.com}
+    host: ${SMTP_HOST}
     username: ${SMTP_USERNAME}
     password: ${SMTP_PASSWORD}
     default-from: ${SMTP_FROM:no-reply@construk.es}

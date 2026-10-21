@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
       "oidc.issuer=https://auth.test/auth-server",
       "oidc.allowed-origins=https://client.test",
+      "sendmail.smtp.host=127.0.0.1",
       "sendmail.smtp.username=test",
       "sendmail.smtp.password=test",
       "logging.level.root=WARN",
