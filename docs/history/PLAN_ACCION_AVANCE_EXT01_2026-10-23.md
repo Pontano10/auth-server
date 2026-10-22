@@ -1,6 +1,6 @@
 # EXT-01: client_credentials para identidades de servicio
 
-Estado: implementación preparada para revisión en la rama `codex/ext01-client-credentials`. No se ha publicado un release ni desplegado el cambio.
+Estado: implementación en curso en la [PR #48](https://github.com/construk/auth-server/pull/48). No se ha publicado un release ni desplegado el cambio.
 
 ## Cambio
 
@@ -17,8 +17,16 @@ Estado: implementación preparada para revisión en la rama `codex/ext01-client-
 - `mvnw -B -ntp -Psecurity-audit spotbugs:spotbugs` y `scripts/check_static_analysis.py target/spotbugsXml.xml`: 361 observaciones registradas, 0 hallazgos P1 sin revisar.
 - `git diff --check`: sin errores.
 
+## Seguimiento de la prueba de clúster
+
+La primera ejecución de CI pasó `security`, `verify` y `postgresql`, pero falló en el escenario de clúster antes de la primera petición: `node-a` terminó con código 137 y `OOMKilled=true` bajo su límite de 2,5 GiB; `node-b` permaneció activo alrededor de 525 MiB. El host tenía memoria disponible, por lo que el límite del contenedor es la evidencia directa; los logs no determinan por sí solos la causa del consumo.
+
+El fixture E2E codificaba con Argon2 la misma contraseña desechable para 14 cuentas. Ahora calcula esa huella una sola vez y la reutiliza, reduciendo trabajo de inicialización sin alterar las cuentas ni el comportamiento de la aplicación. Es una mitigación de presión de recursos, no una causa raíz confirmada. También se eliminaron SAN duplicados al generar el certificado local del clúster.
+
+En el host Windows, la verificación completa del clúster aún no se ha reproducido: los intentos locales arrancaron los nodos sin OOM, pero quedaron bloqueados por interoperabilidad de shell, rutas y versiones de Node/Docker antes de ejecutar Playwright. No se contabilizan como una prueba E2E satisfactoria; la validación pendiente es la nueva ejecución requerida de CI.
+
 ## Límites y siguiente paso
 
 La selección `resource` actual elige una sola audiencia configurada y admite identificadores internos. No es soporte completo de RFC 8707: no acepta varios indicadores ni valida URI absoluta; esa formalización sigue en EXT-05. Un consumidor que valida JWT localmente no observa revocación inmediata y debe respetar el TTL; la introspección online aplica los cambios en la siguiente consulta.
 
-EXT-01 permanece en curso hasta la revisión y fusión del cambio. No se publica un release como parte de esta iteración.
+EXT-01 permanece en curso hasta que la verificación requerida de CI quede en verde y el propietario fusione el cambio. No se publica un release como parte de esta iteración.

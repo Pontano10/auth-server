@@ -252,6 +252,9 @@ public final class BrowserE2eServer {
               role.setName("user");
               context.getBean(RoleRepository.class).save(role);
               var passwordEncoder = context.getBean(PasswordEncoder.class);
+              // These disposable fixture identities share one known password. Reuse its
+              // Argon2 hash instead of allocating the memory-hard encoder for every user.
+              var fixturePasswordHash = passwordEncoder.encode("BrowserE2e!2026");
               for (String name :
                   List.of(
                       "alice",
@@ -271,7 +274,7 @@ public final class BrowserE2eServer {
                 User user = new User();
                 user.setUsername(name);
                 user.setEmail(name + "@example.test");
-                user.setPasswordHash(passwordEncoder.encode("BrowserE2e!2026"));
+                user.setPasswordHash(fixturePasswordHash);
                 user.setPasswordChangedAt(
                     name.equals("temporary")
                         ? TemporaryPasswordSupport.changedAtFor(true)
