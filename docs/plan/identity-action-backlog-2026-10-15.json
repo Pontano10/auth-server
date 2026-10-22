@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-10-15",
+  "date": "2026-10-22",
   "timezone": "Europe/Madrid",
   "status": "in_progress",
   "scope": [
@@ -1566,7 +1566,7 @@
       "title": "Validar entorno, carga, contingencias y restauración",
       "priority": "P1",
       "effort": "L",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "OPS-01",
         "REC-05",
@@ -1607,6 +1607,17 @@
             "Repeat a valid login/token/revocation load under final resource limits; the staging alta file contains client credentials but no superadmin login password, and the available client receives HTTP 403 from the provisioning API.",
             "Owner to approve RTO/RPO objectives and verify periodic off-host backups; no RPO schedule is established yet.",
             "Define the residual JWT validity window and RP-local session handling after disaster recovery."
+          ]
+        },
+        {
+          "date": "2026-10-22",
+          "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md",
+          "delivered": "Staging: SMTP real por la outbox de auth-server (IDENTITY_MAIL DELIVERED); 80 logins válidos, intercambios y revocaciones a 8/min en 623,9 s (login p50 313,1 ms, p95 394,5 ms, p99 609,3 ms); TLS PostgreSQL y caída/recuperación; snapshot cifrado diario en Google Drive leído con restic check --read-data y restaurado/verificado en 22 s (17 SQLite, auth 39 tablas, consgest 8; checksums correctos). Objetivos aprobados: RTO <=30 min, RPO <=24 h.",
+          "remaining": [],
+          "residual_limits": [
+            "La restauración medida corresponde a datos pequeños de staging, no demuestra RTO a escala de producción.",
+            "No se registró un cronómetro único desde el inicio de recuperación hasta que el servicio restaurado quedó healthy; restore/verificación y disponibilidad se comprobaron por separado.",
+            "JWT validados offline pueden seguir vigentes hasta exp (máximo 300 s más margen de reloj); el guard no invalida sesiones locales de los RP."
           ]
         }
       ]
@@ -1953,7 +1964,7 @@
       "title": "Ejecutar tests y gates de auth-server en cada pull request",
       "priority": "P0",
       "effort": "S",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "BAS-01"
       ],
@@ -1974,14 +1985,14 @@
         "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
       },
       "progress": {
-        "date": "2026-10-18",
-        "report": "docs/history/PLAN_ACCION_AVANCE_BAS05_SEC01_2026-10-18.md",
+        "date": "2026-10-22",
+        "report": "docs/PLAN_ACCION_ESTADO.md#configuración-github-y-ramas",
         "done": [
-          "verify.yml en runners Linux: tests H2, JaCoCo 90%, SpotBugs/FindSecBugs con check_static_analysis.py, tests de scripts y suites MariaDB en contenedor (scripts/verify_mariadb.sh)."
+          "Protección de main activa con checks requeridos y enforce_admins en auth-server, auth-e2e, auth-rs-lib y portal-admin.",
+          "En auth-server son obligatorios verify, browser, security, postgresql, image y e2e / e2e.",
+          "Los checks requeridos impiden fusionar PRs que fallen las pruebas o cobertura mínima configurada."
         ],
-        "remaining": [
-          "El propietario marca los checks 'Verify / verify' y 'Verify / mariadb' como obligatorios en la protección de main."
-        ]
+        "remaining": []
       }
     },
     {
@@ -2137,21 +2148,32 @@
       "added": {
         "date": "2026-10-18",
         "review": "docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md#12-revisión-del-18-de-octubre-de-2026"
+      },
+      "progress": {
+        "date": "2026-10-22",
+        "done": [
+          "main protegido, borrado al fusionar y runner self-hosted online en los cuatro repositorios.",
+          "Actions puede aprobar PRs; los flujos que crean PRs declaran permisos de escritura por job y el permiso base permanece en lectura.",
+          "SECURITY.md y CODEOWNERS comprobados en auth-server; estado vivo actualizado."
+        ],
+        "remaining": [
+          "Confirmar en la configuración de la organización si Private vulnerability reporting está disponible para los repositorios privados y habilitarlo si corresponde; la API devolvió 404."
+        ]
       }
     }
   ],
   "execution": {
-    "date": "2026-10-19",
-    "report": "docs/history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md",
+    "date": "2026-10-22",
+    "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md",
     "summary": {
-      "completed": 23,
-      "in_progress": 3,
-      "planned": 29
+      "completed": 40,
+      "in_progress": 2,
+      "planned": 13
     },
-    "next_task": "GOV-01 (ajustes de la forja por el propietario), BAS-06",
-    "next_implementation_task": "BAS-06",
+    "next_task": "OPS-06 (dossier de aceptación y riesgos residuales); GOV-01 (private vulnerability reporting) y REL-01 siguen en curso.",
+    "next_implementation_task": "OPS-06",
     "G1": "open",
-    "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
+    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; falta confirmar disponibilidad de private vulnerability reporting."
   },
   "execution_history": [
     {
@@ -2388,6 +2410,19 @@
       "next_implementation_task": "MFA-03",
       "G1": "open",
       "forge_acceptance": "verify.yml añadido; falta marcarlo como check obligatorio en main."
+    },
+    {
+      "date": "2026-10-22",
+      "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md",
+      "summary": {
+        "completed": 40,
+        "in_progress": 2,
+        "planned": 13
+      },
+      "next_task": "OPS-06",
+      "next_implementation_task": "OPS-06",
+      "G1": "open",
+      "forge_acceptance": "GitHub checks, auto-delete, Actions approval permission and self-hosted runners verified; private vulnerability reporting remains unverified."
     }
   ]
 }

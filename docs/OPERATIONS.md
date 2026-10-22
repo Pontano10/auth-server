@@ -128,17 +128,18 @@ hasta su expiración (el valor predeterminado máximo es 300 s, más el margen d
 las APIs protegidas en mantenimiento durante esa ventana o usar introspección online. El guard no envía por sí
 mismo Back-Channel Logout a las sesiones locales que mantengan los RP.
 
-En el staging OPS-05, restaurar la base pequeña de auth tardó 0,52 s y el reinicio anterior volvió a readiness
-en unos 16 s. Esos tiempos no fijan el RTO para un volumen de producción. No se ha verificado una frecuencia de
-copia periódica/remota, así que el RPO sigue sin establecerse; proteger fuera del host las copias y el material
-de claves/configuración.
+Para el staging OPS-05, el propietario aprobó RTO ≤30 min y RPO ≤24 h. La copia cifrada de Google Drive con Restic se programa diariamente a las 03:15 Europe/Madrid; el cron la invoca cada hora y el script sale sin copiar el resto del día. El 22-10-2026 se ejecutó restic check --read-data sin errores y se restauró el snapshot 20261021T234634Z en un directorio aislado. Restore y verificación tardaron 22 s; checksums correctos, 17 bases SQLite, 39 tablas en auth y 8 en consgest. Es evidencia de staging de tamaño pequeño, no un RTO demostrado para producción. El RPO depende de que el job diario termine; supervisar su marcador de éxito y errores.
+
+La contraseña de Restic no se guarda en Git. El job la recibe mediante RESTIC_PASSWORD_FILE, que apunta al archivo protegido de runtime (modo 0600) necesario para la ejecución desatendida. Mantener además la copia independiente de la clave fuera del VPS. No borrar el archivo del servidor mientras el job siga usándolo.
+
+En la restauración aislada se restauraron base y configuración/TLS, se ejecutó el guard anterior y auth-server llegó a readiness con TLS. El guard evita reactivar sesiones OP, grants, tokens y códigos presentes en una instantánea antigua. Los resource servers que validan JWT localmente aún pueden aceptar un access token emitido hasta su exp (máximo configurado 300 s, más el margen de reloj); mantener las APIs sensibles en mantenimiento durante esa ventana o exigir introspección online. El guard no cierra sesiones locales que mantengan los RP ni envía por sí solo Back-Channel Logout. El informe de [OPS-05](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md) conserva el alcance de la prueba y sus límites.
 
 ### SMTP de correo
 
 El correo requiere STARTTLS, verificación de identidad del servidor y timeouts. La configuración utiliza
 `sendmail.smtp`, con `mail.smtp.starttls.required=true` y `mail.smtp.ssl.checkserveridentity=true`.
 
-Para OPS-05 se usa Gmail, no SES. Gmail SMTP admite el host `smtp.gmail.com` por el puerto 587 con autenticación y STARTTLS. Esta integración usa una contraseña de aplicación con la verificación en dos pasos activa; configurar `SMTP_FROM` con la misma cuenta o un alias autorizado y guardar el secreto en un gestor de secretos o archivo runtime protegido, nunca en Git. La aceptación exige comprobar el envío por la ruta de la aplicación y confirmar que el mensaje llega al buzón autorizado; una conexión SMTP aceptada por el proveedor no demuestra por sí sola la entrega final.
+Para OPS-05 se usa Gmail, no SES. El entorno de staging quedó configurado con smtp.gmail.com:587, autenticación y STARTTLS con identidad verificada; SMTP_FROM y SMTP_USERNAME coinciden con la cuenta autorizada. Una petición de verificación por la ruta de auth-server produjo un evento IDENTITY_MAIL en estado DELIVERED. El proveedor SMTP aceptó el mensaje; ese estado no garantiza su colocación en la bandeja. La configuración de auth-server requiere un remitente explícito y no usa fallback. Guardar la contraseña de aplicación solo en el gestor de secretos o archivo de runtime protegido, nunca en Git.
 
 ## Supervisión (OPS-02)
 

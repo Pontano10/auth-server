@@ -1,106 +1,57 @@
 # Estado vivo del plan de acción de identidad
 
-Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). Se actualiza en cada
-incremento; el detalle de cada tarea sigue en su informe `docs/history/PLAN_ACCION_AVANCE_*` y el estado
-máquina en el [backlog JSON](plan/identity-action-backlog-2026-10-15.json) (`execution`).
+Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El backlog detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); cada cierre tiene su informe fechado en docs/history/.
 
-## Situación (21 de octubre de 2026)
+## Situación (22 de octubre de 2026)
 
-- **38 completadas, 4 en curso, 13 pendientes** (55 tareas).
-- Completadas hoy: **BAS-07** y **BAS-06** ([avance](history/PLAN_ACCION_AVANCE_BAS06_BAS07_2026-10-19.md)) y **MFA-04**
-  ([avance](history/PLAN_ACCION_AVANCE_MFA04_2026-10-19.md); falta registrar la matriz con
-  dispositivos físicos) y **BFF-01** ([avance](history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md),
-  [ADR 0018](adr/0018-bff-portal-sesion-rp.md)) y **BFF-02**
-  ([avance](history/PLAN_ACCION_AVANCE_BFF02_2026-10-19.md): módulo BFF en auth-server, PR #19 a #23) y **BFF-03**
-  ([avance](history/PLAN_ACCION_AVANCE_BFF03_2026-10-19.md): portal-admin #14 usa el BFF; sin tokens en el navegador) y **BFF-04**
-  ([avance](history/PLAN_ACCION_AVANCE_BFF04_2026-10-19.md): nombre real, carreras de refresh/logout, cliente SPA retirado) y **SDK-01**
-  ([avance](history/PLAN_ACCION_AVANCE_SDK01_2026-10-19.md): modos bearer y contratos en auth-rs-lib #6) y **SDK-02**
-  ([avance](history/PLAN_ACCION_AVANCE_SDK02_2026-10-19.md): validación bearer en auth-rs-lib #7) y **SDK-03**
-  ([avance](history/PLAN_ACCION_AVANCE_SDK03_2026-10-19.md): authorities y cachés en auth-rs-lib #8) y **SDK-04**
-  ([avance](history/PLAN_ACCION_AVANCE_SDK04_2026-10-19.md): auth-rs-lib 0.2.0 publicada; la API de ejemplo de auth-e2e usa solo la biblioteca) y **OID-04**
-  ([avance](history/PLAN_ACCION_AVANCE_OID04_2026-10-19.md): suite oficial OpenID e interoperabilidad en verde en CI sobre el código actual; sin certificación) y **BAS-03**
-  ([avance](history/PLAN_ACCION_AVANCE_BAS03_2026-10-20.md): secretos, OSV y SBOM en el CI; pipeline coordinado de los tres proyectos) y **OPS-01**
-  ([avance](history/PLAN_ACCION_AVANCE_OPS01_2026-10-20.md): pila de staging de referencia y validación de configuración; sin desplegar) y **OPS-02**
-  ([avance](history/PLAN_ACCION_AVANCE_OPS02_2026-10-20.md): salud y métricas en un puerto interno, reglas de alerta, auditoría solo de inserción con exportación y correlación) y **OPS-03**
-  ([avance](history/PLAN_ACCION_AVANCE_OPS03_2026-10-20.md): clave de cifrado versionada con recifrado, secretos desde ficheros y retirada segura de claves de firma) y **OPS-04**
-  ([avance](history/PLAN_ACCION_AVANCE_OPS04_2026-10-20.md): limpieza periódica por lotes de datos caducados, con periodo de gracia para detectar reutilización de refresh).
+- **40 tareas completadas, 2 en curso y 13 pendientes** (55 en total).
+- **BAS-05** se cierra: las verificaciones requeridas de main están configuradas y la política protege también a administradores. Evidencia en la configuración de GitHub comprobada el 22-10-2026.
+- **OPS-05** se cierra tras probar en staging SMTP de aplicación, carga válida bajo los límites finales y copia externa/restauración. Véase el [informe de cierre](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md).
 - En curso:
-  - **OPS-05**: probado en el entorno real de staging ([avance](history/PLAN_ACCION_AVANCE_OPS05_2026-10-21.md)):
-    Gmail aceptó un mensaje, DB TLS y límites están activos, se midió Argon2, se restauró una copia y se probó
-    una caída DB. La salvaguarda evita revivir sesiones tras una restauración antigua. Siguen pendientes la
-    confirmación del correo, carga válida bajo los límites finales (la credencial de cliente disponible no tiene
-    permiso de aprovisionamiento; HTTP 403),
-    objetivos/periodicidad RTO-RPO y cierre operativo.
-  - **BAS-05**: falta que el propietario marque los checks obligatorios en `main`.
-  - **GOV-01**: hecho lo del repositorio; faltan los ajustes de la forja (abajo).
-  - **REL-01**: proceso de releases listo ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md),
-    [procedimiento](RELEASES.md)); el propietario aplaza la primera versión hasta que el proyecto esté más pulido
-    (19-10-2026); `main` vuelve a `0.1.0-SNAPSHOT` y el borrador `v0.1.0` antiguo puede borrarse.
-- La migración a PostgreSQL (antes PR #9) se fusionó como #13; el check de base de datos es `postgresql`.
+  - **GOV-01**: protección, borrado automático, permisos de Actions y runners están verificados. La API de GitHub devuelve 404 para private vulnerability reporting en los cuatro repositorios privados; falta confirmar su disponibilidad/estado desde la configuración de la organización.
+  - **REL-01**: el proceso de release está preparado ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md), [procedimiento](RELEASES.md)); la primera publicación 0.1.0 queda a decisión del propietario.
+- **OPS-06** sigue planificada: dossier de aceptación, riesgos residuales y triage SAST/ASVS; no se marca como completada por actualizar este estado.
 
-## Pendiente del propietario (forja)
+## Configuración GitHub y ramas
 
-En los cuatro repositorios:
-1. Proteger `main` con checks obligatorios: en auth-server `Verify / verify`, el check de base de
-   datos `postgresql` y `Image / e2e / e2e`.
-2. Activar *Automatically delete head branches* y borrar las ramas ya fusionadas.
-3. En auth-e2e y auth-rs-lib, *Allow GitHub Actions to create and approve pull requests*.
-4. Activar *Private vulnerability reporting* (lo usa `SECURITY.md`).
+Comprobación en GitHub el 22-10-2026. Las cuatro ramas main están protegidas, exigen sus checks y tienen enforce_admins activo. El borrado automático al fusionar está activo en los cuatro repositorios.
 
-## Cómo reanudar desde otra cuenta (21-10-2026)
+| Repositorio | Checks obligatorios en main | Runner registrado |
+| --- | --- | --- |
+| auth-server | verify, browser, security, postgresql, image, e2e / e2e | 5 self-hosted, online |
+| auth-e2e | verified, e2e / e2e | 1 self-hosted, online |
+| auth-rs-lib | verified | 1 self-hosted, online |
+| portal-admin | verified | 1 self-hosted, online |
 
-Estado exacto: 38 tareas completadas, 4 en curso (BAS-05, GOV-01, REL-01 y **OPS-05**), 13 pendientes. El PR
-[auth-server #38](https://github.com/construk/auth-server/pull/38) se fusionó como
-`5a9bdd3159f977164fc08b6df0a67c1359eae31e` y su rama se eliminó. Esta continuación está en una rama nueva
-`codex/ops-05-recovery-validation`; se abrirá una PR propia cuando el incremento esté revisado. Cada tarea usa
-una rama desde `origin/main` actualizado y una PR; no se reutilizan ni se reescriben ramas de tareas anteriores.
+Todos los jobs de los cuatro repositorios declaran runs-on self-hosted; no dependen de runners alojados por GitHub. Actions puede aprobar PRs en los cuatro repositorios; el permiso base del token sigue en lectura y los jobs que abren PRs piden permisos de escritura de forma explícita.
 
-**Cómo se trabaja** (lo acordado con el propietario, Cons; escribe en español y quiere resúmenes sencillos):
-una rama nueva y una PR por tarea, en orden del plan; Claude fusiona sus PR en verde pero **nunca publica
-releases**. Al cerrar cada tarea se actualizan este fichero, el backlog JSON
-(`docs/plan/identity-action-backlog-2026-10-15.json`, con `json.dumps(indent=2, ensure_ascii=False)`), el
-apartado 1 del plan y un informe `docs/history/PLAN_ACCION_AVANCE_*`.
-Compilar en local: `./mvnw -q -Djava.version=21 clean verify` (JDK 21; umbral de cobertura 90 % en líneas y
-ramas). Docker local no está disponible; PostgreSQL/Compose y la caída controlada se probaron en el VPS, y las
-suites de e2e siguen cubiertas por CI. Los cambios GitHub de GOV-01 siguen siendo tarea del propietario.
+Ramas revisadas: las refs remotas bump/auth-rs-lib-0.2.0 y bump/portal-admin-main de auth-e2e se eliminaron; sus cambios ya estaban incorporados o superados por main y no había PR abierto. bump/auth-server-main ya no existía. La rama local ci/ghcr-image de auth-server era ancestro de main y se eliminó. Las PR [auth-e2e #25](https://github.com/construk/auth-e2e/pull/25) e [infracons-ia #1](https://github.com/construk/infracons-ia/pull/1) y [#2](https://github.com/construk/infracons-ia/pull/2) están fusionadas.
 
-**Entorno de pruebas real (OPS-05).** Es el despliegue de *consbonela-gestion* en el VPS del propietario (alias SSH
-`infraestructura-ia`, Ubuntu 22.04, accesible desde su PC `CONS-PC` mediante una sesión de Remote Control; el
-dominio `construk.es` apunta a otra máquina, no a este VPS). Está en `~/consbonela-gestion/despliegue` (compose,
-`actualizar.sh`, `copia.sh`, `portal.sh`, `alta-inicial.mjs`): `auth.construk.es` → auth-server en `127.0.0.1:18083`
-y `gestion.construk.es` → la aplicación en `127.0.0.1:18082`, ambos por un túnel de Cloudflare (rutas en
-Cloudflare → Networking → Tunnels → infraestructura-ia; TLS público termina en Cloudflare). auth-server usa la
-imagen local `auth-server:local`; el portal lo sirve el propio auth-server. El propietario eligió Gmail SMTP,
-no SES. Compose ahora exige TLS PostgreSQL con `verify-full`, CA de solo lectura y límites de recursos; el
-healthcheck usa readiness DB-aware. Las copias se hacen con `copia.sh` (`despliegue/copias`).
-Cambios del VPS pendientes de sincronizar por el propietario en `consgest`: `despliegue/auth-server-local.yml`
-(`oidc.backchannel.destinations` para `https://gestion.construk.es`, 8 IPs de Cloudflare) y `compose.yaml`
-(TLS/CA, límites, healthcheck y snapshots). Si Cloudflare cambia sus IPs, los avisos de logout pueden fallar con
-`DESTINATION_BLOCKED` (alerta: `auth_outbox_events{status="dead"} > 0`). `despliegue/alta/credenciales.txt`
-permanece como tarea del propietario para retirar después de guardar los secretos. El entorno es de pruebas;
-las copias locales llevan permisos restringidos y no se muestran valores secretos.
+La antigua rama de OPS-05 no se fusiona completa: partía de una revisión anterior y retiraba TLS, el guard de restauración y otros endurecimientos que sí están en main. La variante de Cloudflare Tunnel, la red 10.231.0.0/24 y --local-images ya están integradas. En auth-e2e se conserva sin cambios una rama local antigua con modificaciones de resource-server/mvnw.cmd; no tiene rama remota ni PR pendiente.
 
-**Resultados medidos**: 3.001 discovery/JWKS a 50 rps durante 60 s, cero errores, p95 40 ms/p99 63 ms; reinicio
-anterior ~16 s; restore pequeño 0,52 s. Carga válida anterior a los topes finales: 80 logins completos con
-tokens/revocaciones y RP logout. Bajo los topes actuales: 80 rechazos dummy Argon2, cuatro simultáneos, p50
-724 ms/p95 1,37 s/p99 1,95 s, pico observado 1.316 MiB de 2 GiB y cero 429/errores. DB TLS: 20/20 conexiones
-TCP con SSL y HBA rechaza texto claro. En el outbox hay 84 BCL entregados y 3 eventos históricos DEAD.
+## OPS-05: resultados de staging
 
-**Qué falta para cerrar OPS-05**: confirmar recepción del correo Gmail y probar outbox de la aplicación; repetir
-login válido/token/revocación bajo límites finales (el archivo de alta solo contiene credenciales de cliente, no
-la contraseña del usuario); iniciar una instancia aislada con la DB/keys/config restauradas; y fijar RTO/RPO y
-verificar la periodicidad/copia externa. La prueba de una copia antigua confirmó que puede revivir una sesión;
-el guard `scripts/restore-invalidate-authentication.sql` se probó en una restauración aislada y obliga a todos a
-autenticarse de nuevo. El reinicio y restore medidos no fijan objetivos para datos de mayor tamaño. Al cerrar,
-seguir con OPS-06 por dependencias.
+Entorno de pruebas del propietario en infraestructura-ia, con auth.construk.es detrás de Cloudflare Tunnel. No es producción y la prueba no acredita alta disponibilidad.
 
-**Otros pendientes del propietario**: ajustes de GitHub de GOV-01 (apartado anterior), subir al repositorio de
-consgest los cambios de `despliegue/` y borrar `credenciales.txt`; REL-01 (0.1.0) solo cuando él lo pida. El
-portal tiene un fallo intermitente conocido en el e2e de login (pasa al reintentar; `auth-e2e` ya imprime
-diagnósticos).
+- **Flujo HTTPS/proxy/cookies y SMTP de aplicación**: un login OIDC válido atravesó el endpoint público, completó cookies/CSRF y consentimiento, intercambió código por tokens y revocó el token. El servidor generó una notificación de verificación por la ruta normal de auth-server; el outbox registró un evento IDENTITY_MAIL en DELIVERED. SMTP_HOST es Gmail:587 y SMTP_FROM coincide con SMTP_USERNAME; no se usó SES ni se imprimieron credenciales.
+- **Carga válida bajo límites finales**: 80 logins, 80 intercambios y 80 revocaciones, a 8/minuto durante 623,9 s; p50 313 ms, p95 395 ms y p99 609 ms para el POST de login. Sin errores HTTP ni 429. Las muestras de Docker observaron hasta 544,8 MiB/2 GiB para auth-server y 91,4 MiB/1 GiB para PostgreSQL.
+- **TLS y contingencia de base de datos**: se mantienen los resultados del avance anterior: 20 conexiones PostgreSQL con TLS, rechazo de TCP sin TLS, readiness baja con la base caída y recupera tras reponerla. TLS usa verify-full, CA de solo lectura y límites efectivos.
+- **Copia externa**: Google Drive mediante Restic, cifrada. La última copia verificada se creó como 20261021T234634Z; restic check --read-data leyó el repositorio sin errores. El restore aislado y su verificación tardaron 22 s: checksums correctos, 17 bases SQLite, 39 tablas de auth y 8 de consgest. La copia incluye datos y configuración necesarios para restaurar el servicio.
+- **Frecuencia y objetivos**: el trabajo programado corre cada hora, pero solo crea la copia diaria a las 03:15 Europe/Madrid. El propietario fijó RTO ≤30 min y RPO ≤24 h. La restauración y verificación observadas tardaron 22 s, y el servicio restaurado alcanzó healthy en una prueba aislada; no se guardó un cronómetro único desde el inicio de la recuperación hasta healthy. Estos resultados corresponden a staging y no se extrapolan a producción. La garantía RPO depende de que la copia diaria termine y su marcador se supervise.
+- **Revocación tras restore**: el guard scripts/restore-invalidate-authentication.sql se aplicó antes de iniciar auth-server en la restauración aislada y dejó inactivos sesiones, grants, tokens y códigos anteriores. Una cuenta sintética temporal de prueba, su rol, tokens, sesiones, grants y códigos se eliminaron al terminar; se conservó el evento DELIVERED del outbox como evidencia. superadmin-pruebas no se modificó.
 
-## Siguiente paso
+La contraseña Restic no se guarda en Git: el job la lee desde el archivo protegido mediante RESTIC_PASSWORD_FILE (modo 0600). Ese archivo sigue siendo necesario para copias desatendidas; el propietario confirmó que conserva una copia independiente de la clave.
 
-1. Cerrar OPS-05 cuando el propietario confirme el objetivo RTO/RPO y la recepción; terminar los tres ensayos
-   pendientes del apartado anterior y actualizar informe, backlog y plan.
-2. **REL-01**: publicar 0.1.0 cuando el propietario lo pida (pasos en [RELEASES.md](RELEASES.md)).
+Límites conocidos: los tiempos corresponden a datos de staging pequeños, no garantizan el RTO de producción ni HA. Un JWT validado localmente puede seguir siendo aceptado hasta su expiración (techo actual 300 s más el margen de reloj del consumidor); el guard no cierra sesiones locales que mantengan los RP. La recuperación debe mantener los servicios sensibles en mantenimiento durante esa ventana o exigir introspección online.
+
+## Pendientes del propietario
+
+- Sincronizar en el repositorio consgest los cambios locales de despliegue/ y retirar despliegue/alta/credenciales.txt después de guardar sus secretos, como acordó el propietario.
+- Confirmar desde la organización si private vulnerability reporting está disponible para estos repositorios privados y activarlo si corresponde (GOV-01).
+- Publicar 0.1.0 solo cuando el propietario lo solicite (REL-01).
+
+## Cómo continuar
+
+Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
+
+Siguiente tarea del plan: **OPS-06**, dossier de aceptación y riesgos residuales. GOV-01 y REL-01 siguen en curso por los puntos anteriores.
