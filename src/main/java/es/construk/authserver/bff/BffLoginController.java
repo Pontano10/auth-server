@@ -61,7 +61,7 @@ public class BffLoginController {
     try {
       discovery = oidc.discovery();
     } catch (BffOidcClient.OidcException ex) {
-      log.warn("BFF login unavailable: {}", ex.getMessage());
+      log.warn("BFF login unavailable ({})", ex.getClass().getSimpleName());
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
     String state = InMemoryBffSessionStore.newId();
@@ -106,16 +106,16 @@ public class BffLoginController {
     BffCookies.clearTransaction(response);
     var transaction =
         BffCookies.read(request, BffCookies.TRANSACTION).flatMap(transactions::consume);
-    if (transaction.isEmpty()) return failed("no live login transaction");
+    if (transaction.isEmpty()) return failed();
     var tx = transaction.get();
-    if (error != null) return failed("OP returned an error");
+    if (error != null) return failed();
     if (state == null || !MessageDigest.isEqual(bytes(state), bytes(tx.state())))
-      return failed("state mismatch");
-    if (iss != null && !properties.getIssuer().equals(iss)) return failed("iss mismatch");
-    if (code == null || code.isBlank()) return failed("missing code");
+      return failed();
+    if (iss != null && !properties.getIssuer().equals(iss)) return failed();
+    if (code == null || code.isBlank()) return failed();
     try {
       BffOidcClient.TokenSet tokens = oidc.exchangeCode(code, tx.codeVerifier());
-      if (tokens.idToken() == null) return failed("token response without ID token");
+      if (tokens.idToken() == null) return failed();
       JWTClaimsSet claims = oidc.validateIdToken(tokens.idToken(), tx.nonce());
       Instant authTime =
           claims.getDateClaim("auth_time") == null
@@ -124,7 +124,7 @@ public class BffLoginController {
       if (tx.stepUp()
           && (authTime == null
               || authTime.getEpochSecond() < tx.startedAt().getEpochSecond()))
-        return failed("step-up without fresh authentication");
+        return failed();
       // A previous session, injected or not, is never promoted: it ends and a new id is issued.
       BffCookies.read(request, BffCookies.SESSION)
           .ifPresent(
@@ -157,7 +157,7 @@ public class BffLoginController {
       BffCookies.writeSession(response, rawId);
       return redirect(properties.getOrigin() + tx.returnTo());
     } catch (BffOidcClient.OidcException | java.text.ParseException ex) {
-      return failed(ex.getMessage());
+      return failed();
     }
   }
 
@@ -193,8 +193,8 @@ public class BffLoginController {
     return URI.create(properties.getIssuer()).getRawPath() + "/portal-admin/";
   }
 
-  private ResponseEntity<Void> failed(String reason) {
-    log.warn("BFF login rejected: {}", reason);
+  private ResponseEntity<Void> failed() {
+    log.warn("BFF login rejected");
     return redirect(properties.postLogoutRedirectUri() + "?error=login_failed");
   }
 

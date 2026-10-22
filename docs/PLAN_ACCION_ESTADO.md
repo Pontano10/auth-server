@@ -4,13 +4,14 @@ Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El
 
 ## Situación (22 de octubre de 2026)
 
-- **40 tareas completadas, 2 en curso y 13 pendientes** (55 en total).
+- **42 tareas completadas, 2 en curso y 12 pendientes** (56 en total).
 - **BAS-05** se cierra: las verificaciones requeridas de main están configuradas y la política protege también a administradores. Evidencia en la configuración de GitHub comprobada el 22-10-2026.
 - **OPS-05** se cierra tras probar en staging SMTP de aplicación, carga válida bajo los límites finales y copia externa/restauración. Véase el [informe de cierre](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md).
+- **SEC-02** se cierra con el parche acotado de Vite 8.3.4 en portal-admin. El [PR #15](https://github.com/construk/portal-admin/pull/15) y sus checks de imagen/E2E están fusionados; npm audit completo y runtime quedaron en cero.
+- **OPS-06** se cierra como dossier y triage inicial: [informe](history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md) y [estado de aceptación](security/ACCEPTANCE_DOSSIER_2026-10-22.md). La aceptación de release, ASVS L3 y certificación OIDC siguen abiertas; 176 observaciones SAST mantienen revisión contextual diferida.
 - En curso:
   - **GOV-01**: protección, borrado automático, permisos de Actions y runners están verificados. La API de GitHub devuelve 404 para private vulnerability reporting en los cuatro repositorios privados; falta confirmar su disponibilidad/estado desde la configuración de la organización.
   - **REL-01**: el proceso de release está preparado ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md), [procedimiento](RELEASES.md)); la primera publicación 0.1.0 queda a decisión del propietario.
-- **OPS-06** sigue planificada: dossier de aceptación, riesgos residuales y triage SAST/ASVS; no se marca como completada por actualizar este estado.
 
 ## Configuración GitHub y ramas
 
@@ -54,4 +55,4 @@ Límites conocidos: los tiempos corresponden a datos de staging pequeños, no ga
 
 Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
 
-Siguiente tarea del plan: **OPS-06**, dossier de aceptación y riesgos residuales. GOV-01 y REL-01 siguen en curso por los puntos anteriores.
+Siguiente tarea del plan: **CLU-01**, compartir sesiones y límites con aislamiento. GOV-01 y REL-01 siguen en curso por los puntos anteriores.

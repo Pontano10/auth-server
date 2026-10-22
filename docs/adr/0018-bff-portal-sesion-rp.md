@@ -1,10 +1,10 @@
 # ADR 0018: BFF del portal y sesión RP
 
-Fecha: 2026-10-19. Estado: aceptado en BFF-01 (diseño); se implementa en BFF-02/03/04.
+Fecha: 2026-10-19. Estado: aceptado; BFF-02/03/04 implementados y desplegados en staging a 2026-10-22. El almacén compartido/cifrado de sesiones de CLU-01 sigue pendiente.
 
 ## Contexto
 
-Hoy portal-admin es una SPA Angular servida como estáticos (nginx en su imagen o
+Al iniciar este ADR, portal-admin era una SPA Angular servida como estáticos (nginx en su imagen o
 `PortalAdminStaticConfig` en auth-server). Es el cliente público `portal-admin-spa`: hace
 Code+PKCE desde el navegador (`src/app/auth/oidc-session.ts`), guarda transacción y tokens en
 `sessionStorage`, renueva con refresh desde JavaScript y `auth.interceptor.ts` añade
@@ -61,9 +61,9 @@ administración / seed de despliegue; `db/schema.sql` no siembra clientes y no c
 | App / formato | App `GLOBAL`; access token `OPAQUE` |
 
 El secreto llega por variable de entorno o fichero montado (`BFF_PORTAL_ADMIN_CLIENT_SECRET`),
-nunca en el bundle, `window.portalAdminConfig` ni el repositorio. `portal-admin-spa` sigue
-registrado hasta BFF-03 y se retira después; el servidor mantiene los demás clientes públicos
-Code+PKCE.
+nunca en el bundle, `window.portalAdminConfig` ni el repositorio. BFF-03/04 retiraron el cliente
+`portal-admin-spa`; el portal usa `portal-admin-bff`. El servidor mantiene los demás clientes
+públicos Code+PKCE.
 
 ### Sesión RP
 
@@ -175,25 +175,15 @@ identificador y revoca el refresh anterior. El portal no decide el nivel: lo sig
   y se revisa en cada cambio del módulo.
 - `oidc-session.ts`, `session-storage.ts` y el interceptor de bearer se retiran en BFF-03.
 
-## Pasos de implementación
+## Implementación y estado
 
-BFF-02 (auth-server):
-1. Propiedades `bff.portal-admin.*`, cliente `portal-admin-bff` en `PortalE2eServer` y en el seed
-   de auth-e2e; cadena de seguridad vacía con pruebas de que el resto de rutas no cambia.
-2. `BffSessionStore` en memoria, cookies y `/session`; pruebas de atributos, caducidad y rotación.
-3. `/login` y `/callback` (cliente OIDC sobre Nimbus): state, nonce, PKCE, `iss`, ID token,
-   fijación de sesión y `returnTo`.
-4. Proxy `/api/**` con allowlist, CSRF/Origin y refresh single-flight; pruebas de normalización
-   de rutas y de concurrencia.
-5. `/logout` y `/backchannel-logout`; pruebas de repetición y de `sid`.
+BFF-02/03/04 completaron la configuración confidencial, el RP de servidor, las sesiones/cookies,
+el proxy acotado, CSRF, logout, back-channel, step-up y la retirada del cliente y del manejo de
+tokens desde el navegador. Las regresiones viven en auth-server, portal-admin y auth-e2e; sus
+informes fechados están en `docs/history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md` hasta
+`BFF04_2026-10-19.md`. OPS-05 verificó el flujo integrado en staging; véase
+`docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md`.
 
-BFF-03 (portal-admin):
-1. `AuthService` sobre `/session`, login y logout por el BFF; `apiBase` pasa a
-   `/auth-server/bff/portal-admin/api`.
-2. Interceptor que añade solo `X-CSRF-Token`; step-up con redirección a `/login` del BFF.
-3. Retirar `oidc-session.ts`, `session-storage.ts`, `proxy.conf.json` hacia `/token` y el cliente
-   `portal-admin-spa`.
-
-BFF-04 (auth-e2e y regresiones): logout local y back-channel, callback manipulado o repetido,
-fijación de sesión, CSRF sin cabecera u origen ajeno, refresh concurrente en varias pestañas,
-step-up y recarga conservando sesión; los clientes públicos de la suite siguen funcionando.
+El BFF conserva un almacén en memoria por instancia. La distribución de sesión entre nodos y su
+cifrado en reposo pertenecen a CLU-01; hasta completar ese trabajo el perfil operativo es una
+instancia, y un reinicio obliga a autenticarse de nuevo.

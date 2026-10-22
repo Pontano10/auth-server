@@ -1628,13 +1628,14 @@
       "title": "Cerrar aceptación y actualizar documentación viva",
       "priority": "P1",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OPS-02",
         "OPS-03",
         "OPS-04",
         "OPS-05",
-        "OID-04"
+        "OID-04",
+        "SEC-02"
       ],
       "components": [
         "auth-server/docs",
@@ -1649,7 +1650,25 @@
       "acceptance": [
         "Se distinguen auditorías históricas y backlog actual; no reaparecen como activos los problemas Nx/npm ya resueltos.",
         "Una entrega no se considera aceptada por el mero porcentaje de cobertura o por escáneres sin resultados."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-22",
+        "report": "docs/history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md",
+        "done": [
+          "Dossier actual de aceptación, SAST, ASVS, staging y riesgos residuales publicado; no declara release, certificación OIDC ni ASVS L3.",
+          "334 observaciones SpotBugs exportadas con decisión/razón; avisos no resueltos quedan como revisión diferida y los desconocidos quedan abiertos.",
+          "SECURITY_PROGRAM, operaciones, releases, ADR BFF y configuración OIDC corregidos; baselines del 7 de octubre archivados.",
+          "README de auth-rs-lib actualizado y PR #11 fusionado; documentación portal-admin actualizada y PR #16 fusionado.",
+          "JDK 25: auth-server 771 pruebas y gate de cobertura aprobado; auth-rs-lib 48 pruebas y verify aprobado."
+        ],
+        "remaining": [],
+        "residual_limits": [
+          "176 filas SAST requieren revisión contextual de código, aplazada a una tarea futura.",
+          "ASVS: 333 controles con aplicabilidad POR_DETERMINAR y 12 N/A propuestos siguen pendientes de revisión/verificación.",
+          "Sin certificación oficial OIDC, pentest independiente ni aceptación de producción; OPS-05 solo valida staging.",
+          "GOV-01 y REL-01 permanecen en curso y el propietario mantiene sus tareas externas de despliegue/credenciales."
+        ]
+      }
     },
     {
       "id": "CLU-01",
@@ -2091,6 +2110,41 @@
       }
     },
     {
+      "id": "SEC-02",
+      "phase": "F7",
+      "title": "Corregir aviso de Vite transitivo en portal-admin",
+      "priority": "P1",
+      "effort": "S",
+      "status": "completed",
+      "depends_on": [
+        "BAS-05"
+      ],
+      "components": [
+        "portal-admin/package.json",
+        "portal-admin/package-lock.json",
+        "portal-admin/README.md"
+      ],
+      "deliverables": [
+        "Resolver el aviso alto de Vite bajo @angular/build con un override acotado, manteniendo Angular alineado y sin instalación forzada.",
+        "Conservar auditoría npm, pruebas, build y E2E como evidencia fechada."
+      ],
+      "acceptance": [
+        "npm audit de runtime y del lockfile completo devuelve cero vulnerabilidades.",
+        "La instalación limpia, CI del portal, imagen y E2E real pasan."
+      ],
+      "progress": {
+        "date": "2026-10-22",
+        "report": "https://github.com/construk/portal-admin/pull/15",
+        "evidence": "portal-admin/docs/audit/npm-remediation-2026-10-22.json",
+        "done": [
+          "Override @angular/build > vite fija 8.3.4; no se cambió Angular ni se usó --force.",
+          "npm audit completo/runtime sin advisories; 70 unitarias, 17 Playwright y build local aprobados.",
+          "PR #15 fusionado; imagen y E2E real de la combinación validada pasaron en CI."
+        ],
+        "remaining": []
+      }
+    },
+    {
       "id": "REL-01",
       "phase": "F7",
       "title": "Versionar y publicar releases de auth-server",
@@ -2164,14 +2218,14 @@
   ],
   "execution": {
     "date": "2026-10-22",
-    "report": "docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md",
+    "report": "docs/history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md",
     "summary": {
-      "completed": 40,
+      "completed": 42,
       "in_progress": 2,
-      "planned": 13
+      "planned": 12
     },
-    "next_task": "OPS-06 (dossier de aceptación y riesgos residuales); GOV-01 (private vulnerability reporting) y REL-01 siguen en curso.",
-    "next_implementation_task": "OPS-06",
+    "next_task": "CLU-01 (compartir sesiones y límites con aislamiento); GOV-01 y REL-01 siguen en curso.",
+    "next_implementation_task": "CLU-01",
     "G1": "open",
     "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; falta confirmar disponibilidad de private vulnerability reporting."
   },
@@ -2423,6 +2477,20 @@
       "next_implementation_task": "OPS-06",
       "G1": "open",
       "forge_acceptance": "GitHub checks, auto-delete, Actions approval permission and self-hosted runners verified; private vulnerability reporting remains unverified."
+    },
+    {
+      "date": "2026-10-22",
+      "report": "docs/history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md",
+      "evidence": "docs/security/ACCEPTANCE_DOSSIER_2026-10-22.md",
+      "summary": {
+        "completed": 42,
+        "in_progress": 2,
+        "planned": 12
+      },
+      "next_task": "CLU-01",
+      "next_implementation_task": "CLU-01",
+      "G1": "open",
+      "forge_acceptance": "Dossier/triage cerrado; ASVS L3, revisión diferida, certificación OIDC y aceptación de release permanecen abiertos."
     }
   ]
 }

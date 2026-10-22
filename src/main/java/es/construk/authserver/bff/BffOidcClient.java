@@ -131,7 +131,7 @@ public class BffOidcClient {
       return expectedSub.equals(body.get("sub")) ? body : Map.of();
     } catch (OidcException | IOException ex) {
       org.slf4j.LoggerFactory.getLogger(BffOidcClient.class)
-          .warn("BFF UserInfo request failed: {}", ex.getMessage());
+            .warn("BFF UserInfo request failed ({})", ex.getClass().getSimpleName());
       return Map.of();
     }
   }
@@ -147,7 +147,7 @@ public class BffOidcClient {
           "token=" + enc(refreshToken) + "&token_type_hint=refresh_token");
     } catch (OidcException | IOException ex) {
       org.slf4j.LoggerFactory.getLogger(BffOidcClient.class)
-          .warn("BFF refresh token revocation failed: {}", ex.getMessage());
+            .warn("BFF refresh token revocation failed ({})", ex.getClass().getSimpleName());
     }
   }
 

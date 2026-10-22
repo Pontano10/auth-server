@@ -66,20 +66,20 @@ public class BffLogoutController {
   public ResponseEntity<Map<String, String>> backchannel(
       @RequestParam(name = "logout_token", required = false) String logoutToken) {
     if (!properties.isEnabled()) return ResponseEntity.notFound().build();
-    if (logoutToken == null || logoutToken.length() > 16_384) return invalid("missing token");
+    if (logoutToken == null || logoutToken.length() > 16_384) return invalid();
     JWTClaimsSet claims;
     try {
       claims = oidc.validateLogoutToken(logoutToken);
     } catch (BffOidcClient.OidcException ex) {
-      return invalid(ex.getMessage());
+      return invalid();
     }
     Instant keepUntil =
         claims.getExpirationTime() == null
             ? claims.getIssueTime().toInstant().plusSeconds(600)
             : claims.getExpirationTime().toInstant().plusSeconds(BffOidcClient.CLOCK_SKEW_SECONDS);
     purgeSeen();
-    if (seenJti.size() >= MAX_SEEN_JTI) return invalid("replay cache full");
-    if (seenJti.putIfAbsent(claims.getJWTID(), keepUntil) != null) return invalid("replayed jti");
+    if (seenJti.size() >= MAX_SEEN_JTI) return invalid();
+    if (seenJti.putIfAbsent(claims.getJWTID(), keepUntil) != null) return invalid();
     Object sid = claims.getClaim("sid");
     int ended =
         sid instanceof String s && !s.isEmpty()
@@ -108,8 +108,8 @@ public class BffLogoutController {
     }
   }
 
-  private static ResponseEntity<Map<String, String>> invalid(String reason) {
-    log.warn("BFF back-channel logout rejected: {}", reason);
+  private static ResponseEntity<Map<String, String>> invalid() {
+    log.warn("BFF back-channel logout rejected");
     return ResponseEntity.badRequest()
         .cacheControl(CacheControl.noStore())
         .body(Map.of("error", "invalid_request"));

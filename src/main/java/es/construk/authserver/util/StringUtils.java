@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 public class StringUtils {
     private static final String SPANISH_CC = "+34";
     private static final String DNI_CHARS = "TRWAGMYFPDXBNJZSQVHLCKE";
+    private static final int MAX_ZERO_PAD_WIDTH = 4096;
     private static final Pattern EMAIL_RX = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     public static boolean isNullOrEmpty(String text) {
@@ -26,7 +27,7 @@ public class StringUtils {
         if (isNullOrEmpty(dni) || dni.trim().length() != 9) {
             return false;
         }
-        dni = dni.toUpperCase().trim();
+        dni = dni.toUpperCase(Locale.ROOT).trim();
         String num = dni.substring(0, 8);
         if (!num.chars().allMatch(Character::isDigit)) {
             return false;
@@ -170,7 +171,11 @@ public class StringUtils {
      * @param n   Longitud en caracteres de la cadena resultado
      */
     public static String padLeftZeros(String str, int n) {
-        return String.format("%1$" + n + "s", str).replace(' ', '0');
+        if (n < 0 || n > MAX_ZERO_PAD_WIDTH) {
+            throw new IllegalArgumentException("Padding width must be between 0 and 4096");
+        }
+        String value = String.valueOf(str);
+        return "0".repeat(Math.max(0, n - value.length())) + value;
     }
 
     public static List<Integer> toIntegerList(String csv) throws NumberFormatException {

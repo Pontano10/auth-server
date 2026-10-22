@@ -80,6 +80,10 @@ class UtilityContractsTest {
     assertEquals("   ", StringUtils.padRightWhiteSpaces(null, 3));
     assertEquals("", StringUtils.padRightWhiteSpaces(null, 0));
     assertEquals("00012", StringUtils.padLeftZeros("12", 5));
+    assertEquals("123", StringUtils.padLeftZeros("123", 2));
+    assertEquals("null", StringUtils.padLeftZeros(null, 0));
+    assertThrows(IllegalArgumentException.class, () -> StringUtils.padLeftZeros("1", -1));
+    assertThrows(IllegalArgumentException.class, () -> StringUtils.padLeftZeros("1", 4097));
   }
 
   @Test

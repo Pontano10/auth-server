@@ -40,7 +40,7 @@ public class PortalAdminStaticConfig implements WebMvcConfigurer {
                     return super.getResource("index.html", location);
                   }
                 } catch (IOException e) {
-                  logger.error(e, e);
+                  logger.error("Unable to load portal resource (" + e.getClass().getSimpleName() + ")");
                   return null;
                 }
                 return null;

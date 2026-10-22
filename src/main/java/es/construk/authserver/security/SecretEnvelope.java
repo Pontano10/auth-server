@@ -121,10 +121,11 @@ public final class SecretEnvelope {
   }
 
   private static SecretKeySpec key(String encodedKey, String name) {
+    if (encodedKey == null) throw new IllegalArgumentException(name + " must be Base64 encoded");
     byte[] decoded;
     try {
       decoded = Base64.getDecoder().decode(encodedKey);
-    } catch (IllegalArgumentException | NullPointerException ex) {
+    } catch (IllegalArgumentException ex) {
       throw new IllegalArgumentException(name + " must be Base64 encoded");
     }
     if (decoded.length != 32) throw new IllegalArgumentException(name + " must contain 32 bytes");

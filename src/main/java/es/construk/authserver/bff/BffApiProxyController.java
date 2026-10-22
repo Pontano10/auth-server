@@ -116,7 +116,7 @@ public class BffApiProxyController {
       endSession(rawId.get(), response);
       response.sendError(HttpStatus.UNAUTHORIZED.value());
     } catch (BffOidcClient.OidcException | IOException ex) {
-      log.warn("BFF proxy failed: {}", ex.getMessage());
+      log.warn("BFF proxy failed ({})", ex.getClass().getSimpleName());
       response.sendError(HttpStatus.BAD_GATEWAY.value());
     }
   }

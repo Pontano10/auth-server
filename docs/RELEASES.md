@@ -3,6 +3,14 @@
 auth-server usa versionado semántico. `pom.xml` lleva `X.Y.Z-SNAPSHOT` mientras se desarrolla la
 siguiente versión; las imágenes de `main` siguen publicándose como `sha-<commit>` y `main`.
 
+## Estado de aceptación (22 de octubre de 2026)
+
+El artefacto sigue en `0.1.0-SNAPSHOT`; no se ha publicado una versión de producción. OPS-05
+validó operaciones en staging, y OPS-06 documenta sus evidencias y riesgos restantes. Eso no
+declara aceptada una release: el objetivo ASVS L3 no está verificado, no se ha ejecutado una
+certificación OIDC oficial ni un pentest independiente, y todavía falta resolver la aplicabilidad
+y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/ACCEPTANCE_DOSSIER_2026-10-22.md).
+
 ## Publicar una versión
 
 1. En un pull request, cambiar `pom.xml` a `X.Y.Z` (sin `-SNAPSHOT`) y cerrar en `CHANGELOG.md` la

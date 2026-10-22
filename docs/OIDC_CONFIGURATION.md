@@ -1,6 +1,6 @@
 # Configuración OIDC y formatos de access token
 
-La actualización del 8 de octubre de 2026 incluye las correcciones de interoperabilidad anteriores y los seis hallazgos de la revisión ampliada. Mantiene Authorization Code + PKCE, las políticas de contraseña/MFA, los secretos cifrados y el almacenamiento de credenciales mediante digest. Las regresiones forman parte de `OidcComplianceTest`, `OidcRobustnessTest` y de la suite habitual. El [informe de esa revisión](history/OIDC_HARDENING_2026-10-08.md) distingue pruebas, extensiones y límites de validación. La persistencia de sesiones y concesiones añadida el 15 de octubre se documenta en el [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md).
+Actualizado el 22 de octubre de 2026. El [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) conserva la comparación y pruebas de aquella revisión; no representa por sí solo el estado actual. Las regresiones OIDC actuales incluyen `OidcComplianceTest`, `OidcRobustnessTest` y las suites de sesión/concesión. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) documenta la persistencia; el [ADR 0018](adr/0018-bff-portal-sesion-rp.md) describe el RP BFF vigente del portal.
 
 ## Formato de token
 
@@ -76,7 +76,7 @@ Las operaciones de seguridad requieren READ_COMMITTED, configurado con `spring.d
 
 Se conserva el motor actual y se separan política de token, evidencia, claims y continuaciones. Se evaluaron los puntos de extensión de [Spring Security Authorization Server 7.0](https://docs.spring.io/spring-security/reference/7.0/servlet/oauth2/authorization-server/configuration-model.html). Una sustitución completa necesita adaptar las autorizaciones persistidas y gates MFA/consentimiento, además de conservar bloqueo, digests y rotación; esa sustitución no forma parte de esta actualización. Las interfaces separadas permiten abordarla posteriormente con las regresiones presentes.
 
-Las páginas login/password/MFA/consentimiento usan rutas relativas. Su marca se configura con `assets/branding.json` (nombre y logo local). El portal tiene `portal-config.js` para cliente, issuer, rutas y marca; deriva el prefijo de su `base-href`. Las sesiones y límites por IP siguen siendo locales a la instancia; un despliegue con varias instancias requiere infraestructura compartida. PAR, DPoP, subjects pairwise, registro dinámico y client_credentials no se implementan ni se anuncian por esta actualización.
+Las páginas login/password/MFA/consentimiento usan rutas relativas. Su marca se configura con `assets/branding.json` (nombre y logo local). `portal-admin` publica únicamente configuración de marca; el issuer, secreto y origen del cliente `portal-admin-bff` se configuran en el servidor. Las sesiones y límites por IP siguen siendo locales a la instancia; un despliegue con varias instancias requiere infraestructura compartida. PAR, DPoP, subjects pairwise, registro dinámico y client_credentials no se implementan ni se anuncian por esta actualización.
 
 OID-02 aporta el RP y la API independientes; OID-03 ejecuta localmente la suite oficial del perfil elegido con ambos formatos, conservando avisos y revisiones. Estas pruebas no equivalen a certificación OpenID. El despliegue público/proxy, HA y la revalidación final tras BFF/SDK mantienen sus tareas. El [análisis actualizado](history/OIDC_ANALISIS_2026-10-16.md) y el [plan de acción](PLAN_ACCION_IDENTIDAD_2026-10-15.md) enlazan los resultados actuales; `docs/audit/oidc-hardening-results.json` conserva la auditoría histórica del 8 de octubre.
 
@@ -89,21 +89,29 @@ Se admite `response_type=code` con modo `query`, declarado en Discovery. Los mod
 
 ## Portal y configuración del despliegue
 
-`portal-admin` sustituye a `e3-front`. Usa `oauth4webapi` y Discovery; admite rutas de endpoints distintas dentro del origen y prefijo confiables. No exige las extensiones opcionales de revocación/logout. Sin `end_session_endpoint`, el cierre es local y no cierra la sesión del OP. Con endpoint, envía el ID token verificado como hint y conserva la confirmación del servidor.
+`portal-admin` es una SPA en el mismo origen que el BFF de auth-server. El navegador solo inicia
+sesión por `/auth-server/bff/portal-admin/login`, consulta `/session` y usa el proxy de API del
+BFF; no es un cliente OIDC y no recibe access, refresh ni ID tokens. El RP `portal-admin-bff` es
+confidencial, usa Authorization Code + PKCE S256 y `client_secret_basic`, y valida state, nonce,
+issuer, firma, audiencia y claims del ID token en el servidor. Su sesión usa cookies `Secure`,
+`HttpOnly` y `SameSite`; las escrituras validan CSRF y origen. El logout revoca el refresh, cierra
+la sesión del BFF y, cuando el OP publica `end_session_endpoint`, completa también el cierre del
+OP. Los detalles de rutas, cookies y límites están en el [ADR 0018](adr/0018-bff-portal-sesion-rp.md).
 
-Refresh exige rotación para este cliente público. El ID token nuevo es opcional; si existe, se valida su firma, hash y continuidad con la autenticación original (`iss`, `sub`, `aud`, y `nonce`/`auth_time` cuando aparezcan). El nonce original no se pierde si una renovación lo omite. Sin ID token nuevo se conserva el anterior como evidencia de identidad y no se compara su `at_hash` con el access token renovado. No se persisten tokens ni se restaura sesión desde storage: recargar requiere reentrada SSO.
-
-Ejemplo de `portal-config.js` (público, sin secretos):
+La configuración pública `portal-config.js` no contiene issuer, credenciales, rutas de API ni
+tokens; permite personalizar la marca:
 
 ```javascript
 window.portalAdminConfig = {
-  issuer: 'https://identity.example/identity',
-  clientId: 'my-admin-spa',
   brandName: 'Mi organización',
 };
 ```
 
-Compilar con `ng build --base-href /identity/portal-admin/` deriva callback, logout local y API de ese prefijo. Si se usa otro layout, se pueden configurar `redirectUri`, `postLogoutRedirectUri` y `apiBase`; deben compartir el origen del portal y estar registradas. El portal administrativo conserva su política de mismo origen (proxy local permitido en desarrollo).
+El secreto se inyecta en el servidor mediante `BFF_PORTAL_ADMIN_CLIENT_SECRET` o su fichero
+montado; `BFF_PORTAL_ADMIN_ORIGIN` y `bff.portal-admin.issuer` definen el origen y el issuer, que
+deben coincidir con las URIs exactas registradas para el cliente. En desarrollo el portal usa el
+proxy local al mismo origen; en staging/producción, portal, BFF y API comparten origen. No cambiar
+callback, logout ni destinos en JavaScript.
 
 Para sustituir la marca del servidor sin recompilar, poner `assets/branding.json` y el logo, por ejemplo `assets/logo.svg`, en un directorio externo y configurar `SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/app/auth-ui/,classpath:/static/`. Ejemplo JSON: `{"name":"Mi organización","logo":"assets/logo.svg"}`. Los recursos personalizados se priorizan; el logo queda restringido al mismo contexto y origen. Mantener las políticas de cookies, CSRF y CSP.
 

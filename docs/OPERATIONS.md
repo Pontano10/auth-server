@@ -1,6 +1,6 @@
 # Operación y actualización
 
-Esta guía corresponde al estado de preproducción del 8 de octubre de 2026. El trabajo se verificó con bases de datos desechables; no se aplicaron cambios al entorno real.
+Estado actualizado el 22 de octubre de 2026. OPS-05 validó el entorno de staging del propietario; el servicio sigue en preproducción y los resultados no acreditan aceptación de producción. El [estado vivo del plan](PLAN_ACCION_ESTADO.md) y el [dossier de aceptación](security/ACCEPTANCE_DOSSIER_2026-10-22.md) registran alcance y límites.
 
 ## Preparación de una instalación
 
@@ -206,11 +206,20 @@ rechaza como reutilización. Métricas: `auth_retention_deleted_total{table}` y
 La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la
 configuración antes de arrancar) está en [deploy/staging](../deploy/staging/README.md).
 
-El portal se ha extraído a un proyecto Angular independiente `portal-admin`.
-Su README define el cliente público `portal-admin-spa`, con PKCE S256 y una sola
-audiencia `GLOBAL_ADMIN`, y las URIs exactas de callback/logout. El bundle
+En el staging del propietario se verificaron el flujo público OIDC/BFF, SMTP con
+STARTTLS y certificado verificado, 80 ciclos login/intercambio/revocación a 8 por
+minuto, PostgreSQL con `verify-full`, readiness ante caída de la base y restauración
+de una copia Restic de Google Drive. Los objetivos acordados son RTO ≤30 minutos y
+RPO ≤24 horas. Son mediciones de una base pequeña de staging; no prueban alta
+disponibilidad ni garantizan el mismo RTO en producción. Los resultados y límites
+están en [el informe OPS-05](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md).
+
+El portal vive en el proyecto Angular independiente `portal-admin` y usa el BFF
+confidencial `portal-admin-bff`: Code + PKCE S256, sesión `HttpOnly` y audiencia
+`GLOBAL_ADMIN`. El navegador no recibe tokens OAuth. El bundle
 `dist/portal-admin/browser/` se monta con `PORTAL_ADMIN_STATIC_LOCATION`, una URI
-de directorio terminada en `/`.
+de directorio terminada en `/`; las URIs exactas y el contrato de autenticación
+están en el README del portal.
 
 Configurar los orígenes exactos de los clientes web de confianza en
 `oidc.allowed-origins`: se utilizan para CORS y para las redirecciones de
@@ -231,6 +240,9 @@ Comprobar la propagación de cambios de roles y políticas, el comportamiento an
 
 ## Evidencias y CI
 
-Archivar los XML de Surefire, `target/spotbugsXml.xml`, el SBOM de `target/sbom`, `target/osv-report.json` y `target/gitleaks-current.json` como artefactos privados de CI. Repetir el análisis de dependencias en cada entrega, porque la base de avisos cambia.
-
-Los scripts no restauran el pipeline ni el Dockerfile que estaban eliminados al comenzar la revisión. Pueden incorporarse a una futura configuración de CI sin activar despliegues. Las copias locales de la revisión en `.tmp/audit-baseline` están ignoradas y pueden contener la configuración original: conservarlas con acceso restringido hasta terminar la revisión y retirarlas conforme a la política de backups del proyecto.
+Conservar como evidencia de cada candidato los XML de Surefire, `target/spotbugsXml.xml`,
+el SBOM de `target/sbom` y los informes de dependencias/secretos producidos por el
+workflow. La matriz estática vigente se regenera con
+`python scripts/export_static_findings.py target/spotbugsXml.xml`; las decisiones
+desconocidas quedan abiertas. Repetir el análisis de dependencias en cada entrega,
+porque la base de avisos cambia. La CI no despliega automáticamente a producción.

@@ -190,7 +190,10 @@ public class RetentionService {
         Boolean.TRUE.equals(
             jdbc.execute(
                 (java.sql.Connection c) ->
-                    c.getMetaData().getDatabaseProductName().toLowerCase().contains("postgres")));
+                    c.getMetaData()
+                        .getDatabaseProductName()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains("postgres")));
     String sql =
         "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log WHERE created_at < ?"
             + " ORDER BY created_at LIMIT ?)";

@@ -32,7 +32,7 @@ El [avance SES-03](docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md) añade �
 
 La revisión del 7 de octubre de 2026 está documentada en [el informe de seguridad y calidad](docs/history/SECURITY_REVIEW_2026-10-07.md). Los cambios de configuración y el procedimiento de actualización están en [la guía de operación](docs/OPERATIONS.md).
 
-El [programa de pruebas de seguridad](docs/security/SECURITY_PROGRAM.md) amplía esa revisión a `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0, 148 escenarios, mitigaciones locales y pendientes de aceptación. El runner `scripts/verify_security.sh` (o `.ps1` en Windows) mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 todavía está pendiente de verificación.
+El [programa de seguridad](docs/security/SECURITY_PROGRAM.md) y el [dossier de aceptación del 22 de octubre](docs/security/ACCEPTANCE_DOSSIER_2026-10-22.md) cubren `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0 y 148 escenarios. El runner `scripts/verify_security.sh` (o `.ps1` en Windows) mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 sigue pendiente de verificación.
 
 ## Requisitos
 
