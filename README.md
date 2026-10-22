@@ -10,6 +10,8 @@ Biblioteca Java 21 / Spring Security 7 para obtener y aplicar políticas de ruta
 
 La suite verifica la deserialización HTTP real de políticas, autenticación Basic, validación de URI, revocación de cache y decisiones de acceso. No requiere el servidor de autenticación ni una conexión de red.
 
+La verificación de este módulo cubre sus contratos locales; no certifica el proveedor OpenID Connect, la integración completa de una aplicación consumidora ni la conformidad OWASP ASVS del sistema desplegado. Esta biblioteca aplica políticas de rutas y no sustituye la validación del bearer, la audiencia ni la autorización sobre cada recurso. El 22-10-2026, `mvnw clean verify` pasó con JDK 25 y compilación `--release 21` (48 pruebas, sin fallos ni omitidas).
+
 ## Configuración
 
 ```yaml
