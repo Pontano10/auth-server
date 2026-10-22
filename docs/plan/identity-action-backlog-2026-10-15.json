@@ -1676,7 +1676,7 @@
       "title": "Compartir sesiones y límites con aislamiento",
       "priority": "P2",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OPS-01",
         "SES-02",
@@ -2218,14 +2218,14 @@
   ],
   "execution": {
     "date": "2026-10-22",
-    "report": "docs/history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md",
+    "report": "docs/history/PLAN_ACCION_AVANCE_CLU01_2026-10-22.md",
     "summary": {
-      "completed": 42,
+      "completed": 43,
       "in_progress": 2,
-      "planned": 12
+      "planned": 11
     },
-    "next_task": "CLU-01 (compartir sesiones y límites con aislamiento); GOV-01 y REL-01 siguen en curso.",
-    "next_implementation_task": "CLU-01",
+    "next_task": "CLU-02 (coordinación atómica de autorización); GOV-01 y REL-01 siguen en curso.",
+    "next_implementation_task": "CLU-02",
     "G1": "open",
     "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; falta confirmar disponibilidad de private vulnerability reporting."
   },
@@ -2491,6 +2491,20 @@
       "next_implementation_task": "CLU-01",
       "G1": "open",
       "forge_acceptance": "Dossier/triage cerrado; ASVS L3, revisión diferida, certificación OIDC y aceptación de release permanecen abiertos."
+    },
+    {
+      "date": "2026-10-22",
+      "report": "docs/history/PLAN_ACCION_AVANCE_CLU01_2026-10-22.md",
+      "evidence": "docs/audit/identity-action-clu01-results-2026-10-22.json",
+      "summary": {
+        "completed": 43,
+        "in_progress": 2,
+        "planned": 11
+      },
+      "next_task": "CLU-02",
+      "next_implementation_task": "CLU-02",
+      "G1": "open",
+      "forge_acceptance": "La suite local completa y el gate de cobertura pasaron; la integración real PostgreSQL queda sujeta al check obligatorio del PR."
     }
   ]
 }

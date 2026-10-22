@@ -1,0 +1,104 @@
+{
+  "task": "CLU-01",
+  "date": "2026-10-22",
+  "runtime": {
+    "distribution": "Eclipse Temurin",
+    "java_version": "25.0.4.1+1 LTS"
+  },
+  "command": ".\\mvnw.cmd -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs",
+  "result": "passed",
+  "tests": {
+    "run": 791,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3,
+    "skipped_reasons": [
+      "AdminApiIntegrationTest PostgreSQL schema trigger scenario requires db/schema.sql loaded in the PostgreSQL run.",
+      "Two SharedStateJdbcTest scenarios require audit.jdbc.url and are exercised by the PostgreSQL run."
+    ],
+    "new_script_tests": {
+      "run": 4,
+      "failures": 0,
+      "result": "passed"
+    }
+  },
+  "coverage": {
+    "line_covered": 7272,
+    "line_total": 7542,
+    "line_percent": 96.42,
+    "branch_covered": 3900,
+    "branch_total": 4332,
+    "branch_percent": 90.0277,
+    "minimum_line_and_branch_gate": "passed"
+  },
+  "spotbugs": "passed",
+  "static_analysis_gate": {
+    "reported_findings": 350,
+    "unreviewed_high_priority": 0,
+    "result": "passed"
+  },
+  "browser_local": {
+    "node_check_version": "24.19.0",
+    "npm_cli_version": "9.5.1",
+    "runtime_warning": "npm.cmd launched on Node 18.16.0 despite the Node 24 precheck; local tests passed, required browser CI must confirm on its pinned Node 24 runtime.",
+    "tests": 29,
+    "passed": 29,
+    "failures": 0,
+    "result": "passed_with_runtime_warning"
+  },
+  "npm_registry_audit_local": {
+    "status": "unavailable",
+    "reason": "npm registry audit endpoint returned HTTP 503 locally and timed out in CI",
+    "replacement": "OSV scan of the full e2e/package-lock.json inventory"
+  },
+  "npm_lock_osv_local": {
+    "source": "https://api.osv.dev/v1/querybatch",
+    "packages_checked": 4,
+    "advisory_matches": 0,
+    "complete": true,
+    "result": "passed",
+    "required_ci_check": "security"
+  },
+  "diff_check": "passed",
+  "backlog_json_parse": "passed",
+  "postgresql_local": {
+    "status": "not_run",
+    "reason": "Docker daemon unavailable on the local Windows host.",
+    "required_ci_check": "postgresql",
+    "status_at_report_creation": "not run locally; PostgreSQL CI passed on 92aa2ad"
+  },
+  "deployment_limit": "Keep one application instance until CLU-02 and CLU-03 are complete.",
+  "shared_session_jdbc_regression": {
+    "scenario": "Nested authorization transaction mutations reloaded across JdbcIndexedSessionRepository requests",
+    "coverage": [
+      "authenticated subject",
+      "MFA gate",
+      "passkey recovery evidence",
+      "consent receipt"
+    ],
+    "result": "passed"
+  },
+  "e2e_ci": {
+    "previous_revision": "97ead9d406cf086de4b4ec942fcc4823b7afdf11",
+    "previous_result": "failed: login returned to the login page after the password-success redirect",
+    "root_cause": "Spring Session JDBC did not detect mutations made inside the nested mutable authorization-transactions map unless the aggregate session attribute was reassigned.",
+    "current_revision_result": "passed on 92aa2ad806cad3c9e313fdd782657694d38e3aea",
+    "required_check": "e2e / e2e",
+    "run_id": 39718097531
+  },
+  "ci_validation": {
+    "head_sha": "92aa2ad806cad3c9e313fdd782657694d38e3aea",
+    "verify_run_id": 39718097063,
+    "image_run_id": 39718097531,
+    "checks": {
+      "verify": "passed",
+      "postgresql": "passed",
+      "browser_and_passkeys": "passed",
+      "security_and_osv": "passed",
+      "image": "passed",
+      "e2e_mariadb": "passed",
+      "notify_e2e": "skipped_as_expected_for_pull_request"
+    },
+    "result": "all_required_checks_passed"
+  }
+}

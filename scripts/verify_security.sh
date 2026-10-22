@@ -37,6 +37,7 @@ check sast-gate python3 scripts/check_static_analysis.py target/spotbugsXml.xml
 check server-dependency-tree ./mvnw -B -ntp dependency:tree -DoutputFile=target/security/dependencies.txt
 check server-osv python3 scripts/audit_dependencies.py target/security/dependencies.txt \
   --include-owned-public-group es.construk.sendmail --output target/security/osv.json
+check npm-osv python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/security/osv-npm.json
 check library-verify ./mvnw -B -ntp -f "$library/pom.xml" verify
 check library-dependency-tree ./mvnw -B -ntp -f "$library/pom.xml" dependency:tree \
   "-DoutputFile=$library/target/security-dependencies.txt"

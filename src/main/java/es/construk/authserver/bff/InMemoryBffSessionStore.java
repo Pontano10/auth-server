@@ -12,9 +12,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 /** Node-local {@link BffSessionStore}; a restart signs the portal out (ADR 0018). */
 @Component
+@ConditionalOnProperty(name = "app.shared-state.mode", havingValue = "memory")
 public class InMemoryBffSessionStore implements BffSessionStore {
   static final int MAX_SESSIONS = 10_000;
 

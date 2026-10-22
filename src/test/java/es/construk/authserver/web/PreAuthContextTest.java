@@ -117,6 +117,25 @@ class PreAuthContextTest {
   }
 
   @Test
+  void persistenceIgnoresDetachedRemovedAndInvalidatedFlows() {
+    var session = new MockHttpSession();
+    var detached = PreAuthContext.start(session, request("a", "openid"), "user");
+    ReflectionTestUtils.setField(detached, "ownerSession", null);
+    assertDoesNotThrow(() -> detached.setMfaOk(true));
+
+    var removed = PreAuthContext.start(session, request("b", "openid"), "user");
+    PreAuthContext.complete(session, removed);
+    assertDoesNotThrow(() -> removed.setMfaOk(true));
+    assertNull(PreAuthContext.get(select(session, removed)));
+
+    var invalidatedSession = new MockHttpSession();
+    var invalidated =
+        PreAuthContext.start(invalidatedSession, request("c", "openid"), "user");
+    invalidatedSession.invalidate();
+    assertDoesNotThrow(() -> invalidated.setMfaOk(true));
+  }
+
+  @Test
   void expiredTransactionsClearTheirChallengesAndTheLimitRemainsBounded() {
     var session = new MockHttpSession();
     var expired = PreAuthContext.start(session, request("a", "openid"), "user");

@@ -5,7 +5,7 @@ name: Verify
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> Playwright flows and passkeys (scripts/verify_browser.sh, as run locally; BAS-06)
-#   security -> secrets in source and history, dependency advisories (OSV) and SBOM (BAS-03);
+#   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib run the same gates in their own Verify workflows
 
 on:
@@ -140,6 +140,7 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress dependency:tree -DoutputFile=target/security/dependencies.txt
           python3 scripts/audit_dependencies.py target/security/dependencies.txt \
             --include-owned-public-group es.construk.sendmail --output target/security/osv.json
+          python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/security/osv-npm.json
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

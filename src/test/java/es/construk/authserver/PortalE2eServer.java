@@ -89,6 +89,11 @@ public final class PortalE2eServer {
             Map.entry("spring.datasource.username", "sa"),
             Map.entry("spring.datasource.password", "fixture-only"),
             Map.entry("spring.jpa.hibernate.ddl-auto", "create-drop"),
+            Map.entry("app.shared-state.mode", "memory"),
+            Map.entry(
+                "spring.autoconfigure.exclude",
+                "org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,"
+                    + "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration"),
             Map.entry("app.pepper", "portal-e2e-test-only-pepper-32-characters"),
             Map.entry("app.key-encryption-key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
             Map.entry("oidc.issuer", origin + "/auth-server"),

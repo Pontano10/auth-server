@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Getter;
-import lombok.Setter;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -26,20 +25,44 @@ public final class PreAuthContext implements java.io.Serializable {
   private volatile String userId;
   private volatile boolean passwordRequired;
   private volatile boolean reauthenticated;
-  @Setter private volatile boolean mfaOk;
-  @Setter private volatile Instant passkeyRecoveryAt;
-  @Setter private volatile long passkeyRecoveryEpoch;
-  @Setter private volatile boolean consentOk;
+  private volatile boolean mfaOk;
+  private volatile Instant passkeyRecoveryAt;
+  private volatile long passkeyRecoveryEpoch;
+  private volatile boolean consentOk;
   private volatile String consentId;
+  private transient HttpSession ownerSession;
 
   public void approveConsent(String receipt) {
     consentId = Objects.requireNonNull(receipt);
     consentOk = true;
+    persist();
   }
 
   public void clearConsent() {
     consentOk = false;
     consentId = null;
+    persist();
+  }
+
+  public void setMfaOk(boolean value) {
+    mfaOk = value;
+    persist();
+  }
+
+  public void setPasskeyRecoveryAt(Instant value) {
+    passkeyRecoveryAt = value;
+    persist();
+  }
+
+  public void setPasskeyRecoveryEpoch(long value) {
+    passkeyRecoveryEpoch = value;
+    persist();
+  }
+
+  public void setConsentOk(boolean value) {
+    consentOk = value;
+    if (!value) consentId = null;
+    persist();
   }
 
   private PreAuthContext(AuthorizeRequest req, String userId) {
@@ -60,6 +83,7 @@ public final class PreAuthContext implements java.io.Serializable {
       flows = new LinkedHashMap<>();
       session.setAttribute(TRANSACTIONS, flows);
     }
+    int previousSize = flows.size();
     flows
         .values()
         .removeIf(
@@ -68,7 +92,25 @@ public final class PreAuthContext implements java.io.Serializable {
               if (expired) clearFactorState(flow.factorSession(session));
               return expired;
             });
+    if (flows.size() != previousSize)
+      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
+    for (var flow : flows.values()) flow.ownerSession = session;
     return flows;
+  }
+
+  /** Reassign the aggregate attribute so Spring Session JDBC records nested flow mutations. */
+  private void persist() {
+    HttpSession session = ownerSession;
+    if (session == null) return;
+    synchronized (session) {
+      try {
+        var flows = transactions(session);
+        if (flows.get(transactionId) == this)
+          session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
+      } catch (IllegalStateException ex) {
+        // The session may have been invalidated by logout while this flow was completing.
+      }
+    }
   }
 
   public static PreAuthContext start(HttpSession session, AuthorizeRequest request, String userId) {
@@ -76,7 +118,9 @@ public final class PreAuthContext implements java.io.Serializable {
       var flows = transactions(session);
       if (flows.size() >= 10) throw new OAuthJsonException("temporarily_unavailable");
       var flow = new PreAuthContext(request, userId);
+      flow.ownerSession = session;
       flows.put(flow.transactionId, flow);
+      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
       return flow;
     }
   }
@@ -113,6 +157,7 @@ public final class PreAuthContext implements java.io.Serializable {
   public void requirePassword() {
     passwordRequired = true;
     reauthenticated = false;
+    persist();
   }
 
   /**
@@ -124,6 +169,7 @@ public final class PreAuthContext implements java.io.Serializable {
       userId = Objects.requireNonNull(subject);
       passwordRequired = false;
       reauthenticated = true;
+      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(transactions(session)));
     }
   }
 
@@ -139,7 +185,9 @@ public final class PreAuthContext implements java.io.Serializable {
   public static void requireFreshAuthentication(HttpSession session) {
     synchronized (session) {
       resetGates(session);
-      for (var flow : transactions(session).values()) flow.requirePassword();
+      var flows = transactions(session);
+      for (var flow : flows.values()) flow.requirePassword();
+      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
     }
   }
 
@@ -159,8 +207,10 @@ public final class PreAuthContext implements java.io.Serializable {
 
   public static void complete(HttpSession session, PreAuthContext flow) {
     synchronized (session) {
-      transactions(session).remove(flow.transactionId);
+      var flows = transactions(session);
+      flows.remove(flow.transactionId);
       clearFactorState(flow.factorSession(session));
+      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
     }
   }
 

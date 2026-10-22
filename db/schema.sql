@@ -802,3 +802,82 @@ CREATE INDEX IF NOT EXISTS ix_op_binding_session ON oidc_op_client_binding (op_s
 CREATE INDEX IF NOT EXISTS ix_family_grant ON oidc_token_family (grant_id);
 CREATE INDEX IF NOT EXISTS ix_login_event_created ON oidc_auth_login_event (created_at);
 CREATE INDEX IF NOT EXISTS ix_audit_log_created ON audit_log (created_at);
+
+-- CLU-01: shared OP HttpSession. Attributes use versioned AES-GCM encrypted serialization.
+CREATE TABLE IF NOT EXISTS SPRING_SESSION (
+  PRIMARY_ID CHAR(36) NOT NULL,
+  SESSION_ID CHAR(36) NOT NULL,
+  CREATION_TIME BIGINT NOT NULL,
+  LAST_ACCESS_TIME BIGINT NOT NULL,
+  MAX_INACTIVE_INTERVAL INT NOT NULL,
+  EXPIRY_TIME BIGINT NOT NULL,
+  PRINCIPAL_NAME VARCHAR(100),
+  CONSTRAINT SPRING_SESSION_PK PRIMARY KEY (PRIMARY_ID)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS SPRING_SESSION_IX1 ON SPRING_SESSION (SESSION_ID);
+CREATE INDEX IF NOT EXISTS SPRING_SESSION_IX2 ON SPRING_SESSION (EXPIRY_TIME);
+CREATE INDEX IF NOT EXISTS SPRING_SESSION_IX3 ON SPRING_SESSION (PRINCIPAL_NAME);
+
+CREATE TABLE IF NOT EXISTS SPRING_SESSION_ATTRIBUTES (
+  SESSION_PRIMARY_ID CHAR(36) NOT NULL,
+  ATTRIBUTE_NAME VARCHAR(200) NOT NULL,
+  ATTRIBUTE_BYTES BYTEA NOT NULL,
+  CONSTRAINT SPRING_SESSION_ATTRIBUTES_PK PRIMARY KEY (SESSION_PRIMARY_ID, ATTRIBUTE_NAME),
+  CONSTRAINT SPRING_SESSION_ATTRIBUTES_FK FOREIGN KEY (SESSION_PRIMARY_ID)
+    REFERENCES SPRING_SESSION(PRIMARY_ID) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS SPRING_SESSION_ATTRIBUTES_IX1
+  ON SPRING_SESSION_ATTRIBUTES (SESSION_PRIMARY_ID);
+
+-- CLU-01: server-side BFF state is encrypted and authenticated with its storage key as AAD.
+CREATE TABLE IF NOT EXISTS auth_bff_capacity_guard (
+  capacity_name VARCHAR(32) PRIMARY KEY CHECK (capacity_name IN ('sessions', 'login-transactions'))
+);
+INSERT INTO auth_bff_capacity_guard (capacity_name)
+  SELECT 'sessions' WHERE NOT EXISTS (
+    SELECT 1 FROM auth_bff_capacity_guard WHERE capacity_name = 'sessions'
+  );
+INSERT INTO auth_bff_capacity_guard (capacity_name)
+  SELECT 'login-transactions' WHERE NOT EXISTS (
+    SELECT 1 FROM auth_bff_capacity_guard WHERE capacity_name = 'login-transactions'
+  );
+
+CREATE TABLE IF NOT EXISTS auth_bff_session (
+  session_hash VARCHAR(71) PRIMARY KEY,
+  payload TEXT NOT NULL,
+  payload_version SMALLINT NOT NULL CHECK (payload_version > 0),
+  created_at TIMESTAMPTZ NOT NULL,
+  last_seen_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  sid_hash VARCHAR(64),
+  sub_hash VARCHAR(64)
+);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_session_expiry ON auth_bff_session (expires_at, last_seen_at);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_session_sid ON auth_bff_session (sid_hash);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_session_sub ON auth_bff_session (sub_hash);
+
+CREATE TABLE IF NOT EXISTS auth_bff_login_transaction (
+  transaction_hash VARCHAR(71) PRIMARY KEY,
+  payload TEXT NOT NULL,
+  payload_version SMALLINT NOT NULL CHECK (payload_version > 0),
+  started_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_login_transaction_expiry
+  ON auth_bff_login_transaction (expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_rate_limit_bucket (
+  bucket_hash VARCHAR(64) PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  hit_count INTEGER NOT NULL CHECK (hit_count > 0),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auth_rate_limit_bucket_expiry
+  ON auth_rate_limit_bucket (expires_at);
+CREATE TABLE IF NOT EXISTS auth_rate_limit_capacity_guard (
+  capacity_key SMALLINT PRIMARY KEY CHECK (capacity_key = 1)
+);
+INSERT INTO auth_rate_limit_capacity_guard (capacity_key)
+  SELECT 1 WHERE NOT EXISTS (
+    SELECT 1 FROM auth_rate_limit_capacity_guard WHERE capacity_key = 1
+  );

@@ -77,6 +77,11 @@ public final class ConformanceLabServer {
             Map.entry("spring.datasource.username", "sa"),
             Map.entry("spring.datasource.password", lab.required("database_password").asString()),
             Map.entry("spring.jpa.hibernate.ddl-auto", "create-drop"),
+            Map.entry("app.shared-state.mode", "memory"),
+            Map.entry(
+                "spring.autoconfigure.exclude",
+                "org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,"
+                    + "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration"),
             Map.entry("app.pepper", lab.required("pepper").asString()),
             Map.entry("app.key-encryption-key", lab.required("key_encryption_key").asString()),
             Map.entry("oidc.issuer", issuer),

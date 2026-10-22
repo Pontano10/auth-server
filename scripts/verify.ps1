@@ -13,6 +13,7 @@ try {
     if ($Dependencies) {
         Invoke-AuditNative '.\mvnw.cmd' @('-B','-ntp','dependency:tree','-DoutputFile=target/audit-dependency-tree.txt')
         Invoke-AuditNative 'python' @('scripts/audit_dependencies.py','target/audit-dependency-tree.txt','--include-owned-public-group','es.construk.sendmail','--output','target/osv-report.json')
+        Invoke-AuditNative 'python' @('scripts/audit_npm_lock.py','e2e/package-lock.json','--output','target/osv-npm-report.json')
     }
     if ($Secrets) {
         $mount = $auditRoot.Replace('\','/') + ':/repo'

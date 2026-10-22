@@ -9,8 +9,7 @@ case "${1:-}" in --passkeys) passkeys=true ;; '') ;; *) echo "Usage: $0 [--passk
 require_node 20.0.0
 e2e_prepare e2e-classpath.txt
 if ! $passkeys; then
-  (cd e2e && AUTH_E2E_PORT=$(free_port) npm test &&
-    npm audit --package-lock-only --audit-level=low --registry=https://registry.npmjs.org)
+  (cd e2e && AUTH_E2E_PORT=$(free_port) npm test)
   exit 0
 fi
 mkdir -p .tmp

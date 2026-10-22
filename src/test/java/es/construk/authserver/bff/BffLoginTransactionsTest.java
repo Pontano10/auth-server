@@ -9,7 +9,7 @@ class BffLoginTransactionsTest {
   @Test
   void transactionsAreSingleUseAndExpire() {
     var clock = new InMemoryBffSessionStoreTest.MutableClock(Instant.parse("2026-10-19T10:00:00Z"));
-    var transactions = new BffLoginTransactions(clock);
+    var transactions = new InMemoryBffLoginTransactions(clock);
     var tx = new BffLoginTransactions.Transaction("s", "n", "v", "/r", false, clock.instant());
     assertEquals("Transaction[redacted]", tx.toString());
     String id = transactions.start(tx);

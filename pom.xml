@@ -99,6 +99,16 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-session-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.spotbugs</groupId>
+			<artifactId>spotbugs-annotations</artifactId>
+			<version>4.10.4</version>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
@@ -190,6 +200,10 @@
 					<systemPropertyVariables>
 						<!-- Integration tests drive leases explicitly; lab/browser JVMs use the real scheduler. -->
 						<identity.outbox.worker-enabled>false</identity.outbox.worker-enabled>
+						<!-- Keep Boot 4's automatic JDBC session filter out of tests using MockHttpSession. -->
+						<spring.autoconfigure.exclude>org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration</spring.autoconfigure.exclude>
+						<!-- Existing application tests use isolated node-local state unless a test opts into JDBC. -->
+						<app.shared-state.mode>memory</app.shared-state.mode>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>

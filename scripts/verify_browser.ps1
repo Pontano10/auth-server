@@ -24,7 +24,6 @@ try {
         Invoke-TestNative 'npm.cmd' @('ci','--no-audit','--no-fund')
         Invoke-TestNative 'npx.cmd' @('--no-install','playwright','install','chromium')
         Invoke-TestNative 'npm.cmd' @('test')
-        Invoke-TestNative 'npm.cmd' @('audit','--package-lock-only','--audit-level=low','--registry=https://registry.npmjs.org')
     } finally { Pop-Location }
 } finally {
     $env:PATH = $originalPath

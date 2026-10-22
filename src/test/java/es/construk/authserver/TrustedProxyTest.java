@@ -3,10 +3,12 @@ package es.construk.authserver;
 import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.sendmail.EmailClient;
+import es.construk.authserver.web.RateLimitStore;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,12 +40,15 @@ class TrustedProxyTest {
       webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
       properties = {
         DB + "untrusted;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
-        "sendmail.smtp.host=127.0.0.1"
+        "sendmail.smtp.host=127.0.0.1",
+        "server.tomcat.remoteip.internal-proxies=(?!)"
       })
   class WithoutTrustedProxies extends Common {
     @Test
     void forgedForwardedForDoesNotChangeTheKey() throws Exception {
-      assertEquals(429, lastStatus(port));
+      int status = lastStatus(port);
+      assertEquals(21, rateLimits.trackedKeys());
+      assertEquals(429, status);
     }
   }
 
@@ -53,12 +58,14 @@ class TrustedProxyTest {
       properties = {
         DB + "trusted;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "sendmail.smtp.host=127.0.0.1",
-        "AUTH_TRUSTED_PROXIES=127\\.0\\.0\\.1"
+        "server.tomcat.remoteip.internal-proxies=127\\.0\\.0\\.1"
       })
   class BehindATrustedProxy extends Common {
     @Test
     void distinctForwardedClientsHaveDistinctCounters() throws Exception {
-      assertNotEquals(429, lastStatus(port));
+      int status = lastStatus(port);
+      assertNotEquals(429, status);
+      assertEquals(42, rateLimits.trackedKeys());
     }
   }
 
@@ -70,6 +77,8 @@ class TrustedProxyTest {
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "app.pepper=test-only-audit-pepper-with-32-characters",
         "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "server.servlet.context-path=/auth-server",
+        "server.forward-headers-strategy=native",
         "oidc.issuer=https://auth.test/auth-server",
         "oidc.allowed-origins=https://client.test",
         "sendmail.smtp.username=test",
@@ -79,5 +88,6 @@ class TrustedProxyTest {
   abstract static class Common {
     @MockitoBean EmailClient mail;
     @LocalServerPort int port;
+    @Autowired RateLimitStore rateLimits;
   }
 }

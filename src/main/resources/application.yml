@@ -1,6 +1,10 @@
 spring:
   application:
     name: auth-server
+  session:
+    timeout: ${AUTH_SESSION_TIMEOUT:15m}
+    jdbc:
+      initialize-schema: never
   config:
     # Secrets manager adapter: one file per variable (AUTH_KEY_ENCRYPTION_KEY, AUTH_DB_PASSWORD...),
     # as Docker/Kubernetes secrets or a Vault agent write them. Environment variables still work.
@@ -49,6 +53,10 @@ portal-admin:
 
 app:
   pepper: ${AUTH_AUDIT_PEPPER}
+  shared-state:
+    mode: ${AUTH_SHARED_STATE_MODE:jdbc}
+    rate-limit:
+      max-keys: ${AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS:100000}
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
   # OPS-03: id of the current key, and id:base64 pairs of retired keys still needed to read
   # values that have not been rewrapped yet (comma separated).
@@ -70,7 +78,9 @@ server:
   max-http-request-header-size: 16KB
   tomcat:
     remoteip:
-      internal-proxies: ${AUTH_TRUSTED_PROXIES:}
+      # Tomcat otherwise trusts its built-in private/loopback range by default.
+      # Require an explicit proxy allowlist; this regex matches no address when unset.
+      internal-proxies: "${AUTH_TRUSTED_PROXIES:(?!)}"
       trusted-proxies: ""
     max-http-form-post-size: 16KB
   servlet:
@@ -79,6 +89,8 @@ server:
       timeout: 15m
       tracking-modes: cookie
       cookie:
+        name: ${AUTH_SESSION_COOKIE_NAME:JSESSIONID}
+        path: /auth-server
         secure: true
         same-site: Lax
         http-only: true

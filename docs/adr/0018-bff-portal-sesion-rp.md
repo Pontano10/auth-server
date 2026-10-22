@@ -1,6 +1,6 @@
 # ADR 0018: BFF del portal y sesión RP
 
-Fecha: 2026-10-19. Estado: aceptado; BFF-02/03/04 implementados y desplegados en staging a 2026-10-22. El almacén compartido/cifrado de sesiones de CLU-01 sigue pendiente.
+Fecha: 2026-10-19. Estado: aceptado; BFF-02/03/04 implementados y desplegados en staging a 2026-10-22. CLU-01 sustituye los almacenes BFF en memoria por almacenes JDBC cifrados; la validación PostgreSQL de su PR sigue pendiente.
 
 ## Contexto
 
@@ -76,8 +76,9 @@ La sesión BFF es independiente de la sesión SSO del OP (`JSESSIONID` del OP y 
   recibe un identificador aleatorio de 256 bits; en el almacén se indexa por su hash.
 - Vida: inactividad 30 minutos, absoluta 8 horas, y nunca más que el refresh o la concesión. Si
   el refresh falla con `invalid_grant`, la sesión se destruye.
-- Almacén en memoria del nodo detrás de una interfaz (`BffSessionStore`) en BFF-02; compartido y
-  cifrado en CLU-01. Un reinicio obliga a volver a entrar, sin pérdida de seguridad.
+- BFF-02 empezó con un almacén en memoria detrás de `BffSessionStore`; CLU-01 añade el almacén JDBC
+  compartido y cifrado. Un reinicio obliga a volver a entrar si se usa el perfil local; con el perfil
+  desplegable las sesiones sobreviven al reinicio dentro de sus límites de expiración.
 
 ### Cookies
 
@@ -184,6 +185,8 @@ informes fechados están en `docs/history/PLAN_ACCION_AVANCE_BFF01_2026-10-19.md
 `BFF04_2026-10-19.md`. OPS-05 verificó el flujo integrado en staging; véase
 `docs/history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md`.
 
-El BFF conserva un almacén en memoria por instancia. La distribución de sesión entre nodos y su
-cifrado en reposo pertenecen a CLU-01; hasta completar ese trabajo el perfil operativo es una
-instancia, y un reinicio obliga a autenticarse de nuevo.
+CLU-01 implementa almacenes JDBC compartidos para sesiones OP/BFF y transacciones de login. Los
+payloads con credenciales se cifran en reposo y el índice de cierre por `sid`/`sub` usa HMAC. El
+perfil local puede seguir en memoria; el perfil desplegable usa PostgreSQL y falla cerrado ante su
+indisponibilidad. CLU-02/03 siguen pendientes, así que el despliegue operativo continúa en una
+instancia hasta validar los pasos de autorización concurrentes y la pérdida de nodo.

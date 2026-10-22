@@ -1,44 +1,63 @@
 package es.construk.authserver.web;
 
+import es.construk.authserver.config.OidcProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.LinkedHashMap;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Per-instance protection; deployments with multiple nodes also need a shared proxy limit.
+ * Shared protection for authentication endpoints. Keys are HMAC pseudonyms and the backing store
+ * is required in the clustered profile; database failures propagate to the availability filter.
  *
- * <p>Requests are counted per client address and, for login and recovery, also per account. The
- * address is {@link HttpServletRequest#getRemoteAddr()}, which only reflects forwarded headers when
- * they come from a configured trusted proxy (see {@code server.tomcat.remoteip} in application.yml).
- * When the table is full, expired windows are dropped and then the least recently used ones, so a
- * flood of distinct keys never denies service to new clients.
+ * <p>Client IP uses {@link HttpServletRequest#getRemoteAddr()}, which reflects forwarded headers
+ * only from configured trusted proxies. Origin buckets are added only for configured origins, so
+ * arbitrary attacker supplied Origin values cannot create unbounded database keys.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
-  private record Bucket(long startsAt, int count) {}
-
-  private static final int MAX_BUCKETS = 10_000;
   private static final int ACCOUNT_LIMIT = 10;
-  private static final long WINDOW_NANOS = 60_000_000_000L;
+  private static final Duration WINDOW = Duration.ofSeconds(60);
 
-  private final LinkedHashMap<String, Bucket> buckets = new LinkedHashMap<>(16, 0.75f, true);
-  private final java.util.function.LongSupplier nanoTime;
+  private final RateLimitStore store;
+  private final SharedStateKeyHasher hasher;
+  private final OidcProperties oidc;
 
+  @Autowired
+  public AuthenticationRateLimitFilter(
+      RateLimitStore store, SharedStateKeyHasher hasher, OidcProperties oidc) {
+    this.store = store;
+    this.hasher = hasher;
+    this.oidc = oidc;
+  }
+
+  /** Test convenience; production always injects the configured shared implementation. */
   public AuthenticationRateLimitFilter() {
-    this(System::nanoTime);
+    this(
+        new InMemoryRateLimitStore(),
+        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"),
+        new OidcProperties());
   }
 
   AuthenticationRateLimitFilter(java.util.function.LongSupplier nanoTime) {
-    this.nanoTime = java.util.Objects.requireNonNull(nanoTime);
+    this(
+        new InMemoryRateLimitStore(nanoTime),
+        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"),
+        new OidcProperties());
   }
 
   @Override
@@ -64,48 +83,114 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
           case "/introspect" -> 600;
           default -> 0;
         };
-    if (limit > 0
-        && "POST".equals(request.getMethod())
-        && !(allow("ip:" + request.getRemoteAddr() + ":" + path, limit)
-            && allowAccount(request, path))) {
-      es.construk.authserver.ops.AuthMetrics.rateLimited(path);
-      response.setStatus(429);
-      response.setHeader("Retry-After", "60");
-      response.setContentType("application/json");
-      response.getWriter().write("{\"error\":\"temporarily_unavailable\"}");
+    if (limit == 0 || !"POST".equals(request.getMethod())) {
+      chain.doFilter(request, response);
       return;
+    }
+
+    for (BucketKey key : keys(request, path, limit)) {
+      if (!store.allow(hasher.rateLimitKey(key.value()), key.limit(), WINDOW)) {
+        es.construk.authserver.ops.AuthMetrics.rateLimited(path);
+        response.setStatus(429);
+        response.setHeader("Retry-After", "60");
+        response.setContentType("application/json");
+        response.getWriter().write("{\"error\":\"temporarily_unavailable\"}");
+        return;
+      }
     }
     chain.doFilter(request, response);
   }
 
-  /** Bounds guessing against one account from many addresses; unrelated paths are unaffected. */
-  private boolean allowAccount(HttpServletRequest request, String path) {
-    if (!path.equals("/login") && !path.equals("/password/recovery/request")) return true;
-    String username = AuthHandlers.username(request);
-    if (username == null || username.isEmpty() || username.length() > 255) return true;
-    return allow("account:" + username.toLowerCase(Locale.ROOT) + ":" + path, ACCOUNT_LIMIT);
+  private List<BucketKey> keys(HttpServletRequest request, String path, int limit) {
+    var keys = new ArrayList<BucketKey>(4);
+    keys.add(new BucketKey("ip:" + request.getRemoteAddr() + ":" + path, limit));
+
+    if (path.equals("/login") || path.equals("/password/recovery/request")) {
+      String username = AuthHandlers.username(request);
+      if (username != null && !username.isEmpty() && username.length() <= 255)
+        keys.add(new BucketKey("account:" + username.trim().toLowerCase(Locale.ROOT) + ":" + path, ACCOUNT_LIMIT));
+    }
+
+    String clientId = clientId(request);
+    if (clientId != null && !clientId.isBlank() && clientId.length() <= 100)
+      keys.add(new BucketKey("client:" + clientId + ":" + path, limit));
+
+    String origin = allowedOrigin(request.getHeader("Origin"));
+    if (origin != null) keys.add(new BucketKey("origin:" + origin + ":" + path, limit));
+    return keys;
   }
 
-  private synchronized boolean allow(String key, int limit) {
-    long now = nanoTime.getAsLong();
-    Bucket bucket = buckets.get(key);
-    if (bucket == null && buckets.size() >= MAX_BUCKETS) {
-      buckets.values().removeIf(b -> now - b.startsAt() >= WINDOW_NANOS);
-      var eldest = buckets.keySet().iterator();
-      while (buckets.size() >= MAX_BUCKETS) {
-        eldest.next();
-        eldest.remove();
-      }
+  private static String clientId(HttpServletRequest request) {
+    String form = request.getParameter("client_id");
+    if (form != null && !form.isBlank()) return form.trim();
+    String authorization = request.getHeader("Authorization");
+    if (authorization == null
+        || authorization.length() > 1024
+        || !authorization.regionMatches(true, 0, "Basic ", 0, 6)) return null;
+    try {
+      String decoded =
+          new String(
+              java.util.Base64.getDecoder().decode(authorization.substring(6).trim()),
+              StandardCharsets.UTF_8);
+      int separator = decoded.indexOf(':');
+      return separator <= 0
+          ? null
+          : URLDecoder.decode(decoded.substring(0, separator), StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException ex) {
+      return null;
     }
-    if (bucket == null || now - bucket.startsAt() >= WINDOW_NANOS) bucket = new Bucket(now, 0);
-    if (bucket.count() >= limit) return false;
-    buckets.put(key, new Bucket(bucket.startsAt(), bucket.count() + 1));
-    return true;
+  }
+
+  private String allowedOrigin(String value) {
+    if (value == null || value.length() > 512 || oidc.getAllowedOrigins() == null) return null;
+    try {
+      URI candidate = URI.create(value);
+      if (!candidate.isAbsolute()
+          || candidate.getHost() == null
+          || candidate.getRawUserInfo() != null
+          || candidate.getRawQuery() != null
+          || candidate.getRawFragment() != null
+          || (candidate.getRawPath() != null && !candidate.getRawPath().isEmpty())
+          || !(candidate.getScheme().equalsIgnoreCase("http")
+              || candidate.getScheme().equalsIgnoreCase("https"))) return null;
+      String normalized = normalize(candidate);
+      return oidc.getAllowedOrigins().stream()
+              .filter(configured -> configured != null)
+              .map(AuthenticationRateLimitFilter::toUri)
+              .filter(java.util.Objects::nonNull)
+              .map(AuthenticationRateLimitFilter::normalize)
+              .anyMatch(normalized::equals)
+          ? normalized
+          : null;
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
+  }
+
+  private static URI toUri(String value) {
+    try {
+      return URI.create(value);
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
+  }
+
+  private static String normalize(URI uri) {
+    String host = uri.getHost().toLowerCase(Locale.ROOT);
+    int port = uri.getPort();
+    boolean defaultPort =
+        port == -1
+            || (port == 80 && uri.getScheme().equalsIgnoreCase("http"))
+            || (port == 443 && uri.getScheme().equalsIgnoreCase("https"));
+    return uri.getScheme().toLowerCase(Locale.ROOT)
+        + "://"
+        + host
+        + (defaultPort ? "" : ":" + port);
   }
 
   int trackedKeys() {
-    synchronized (this) {
-      return buckets.size();
-    }
+    return store.trackedKeys();
   }
+
+  private record BucketKey(String value, int limit) {}
 }

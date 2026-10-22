@@ -37,6 +37,7 @@ try {
     Invoke-SecurityCheck 'sast-gate' 'python' @('scripts/check_static_analysis.py','target/spotbugsXml.xml')
     Invoke-SecurityCheck 'server-dependency-tree' '.\mvnw.cmd' @('-B','-ntp','dependency:tree','-DoutputFile=target/security/dependencies.txt')
     Invoke-SecurityCheck 'server-osv' 'python' @('scripts/audit_dependencies.py','target/security/dependencies.txt','--include-owned-public-group','es.construk.sendmail','--output','target/security/osv.json')
+    Invoke-SecurityCheck 'npm-osv' 'python' @('scripts/audit_npm_lock.py','e2e/package-lock.json','--output','target/security/osv-npm.json')
     $securityLibrary = Join-Path (Split-Path $securityRoot -Parent) 'auth-rs-lib'
     Invoke-SecurityCheck 'library-verify' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'verify')
     Invoke-SecurityCheck 'library-dependency-tree' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'dependency:tree',('-DoutputFile=' + (Join-Path $securityLibrary 'target/security-dependencies.txt')))

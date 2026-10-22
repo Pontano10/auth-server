@@ -24,6 +24,7 @@ if $dependencies; then
   ./mvnw -B -ntp dependency:tree -DoutputFile=target/audit-dependency-tree.txt
   python3 scripts/audit_dependencies.py target/audit-dependency-tree.txt \
     --include-owned-public-group es.construk.sendmail --output target/osv-report.json
+  python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/osv-npm-report.json
 fi
 if $secrets; then gitleaks "$PWD"; fi
 if $database; then

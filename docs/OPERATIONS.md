@@ -82,6 +82,14 @@ El techo de JWT de acceso es `OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS=300` po
 
 Los clientes deben serializar la renovación. Reutilizar un refresh anterior revoca exclusivamente su familia; la rotación conserva la expiración original. La raíz de cada familia debe conservarse hasta esa expiración para coordinar sus operaciones concurrentes.
 
+### Estado compartido (CLU-01)
+
+El starter JDBC activa Spring Session sobre la misma base PostgreSQL que usa auth-server. Las tablas `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`, `auth_bff_capacity_guard`, `auth_bff_session`, `auth_bff_login_transaction`, `auth_rate_limit_bucket` y `auth_rate_limit_capacity_guard` forman parte de `db/schema.sql`; el arranque no crea ni altera el esquema (`spring.session.jdbc.initialize-schema=never`). Boot 4 selecciona el proveedor por auto-configuración, no por `spring.session.store-type`. El perfil local y las pruebas excluyen esa auto-configuración y usan las sesiones servlet de una instancia, junto con `AUTH_SHARED_STATE_MODE=memory`.
+
+Spring Session conserva las sesiones OP por identificador. Cada atributo serializable se cifra con AES-GCM y contexto autenticado, incluye versión `auth-session-attribute:v1`, se limita a 1 MiB y se deserializa con un filtro de profundidad/referencias y paquetes permitidos. El índice `PRINCIPAL_NAME` se desactiva para no escribir nombres de usuario en claro. El estado BFF y los secretos de la transacción OAuth se cifran mediante AES-GCM versionado y ligados al hash de su cookie/ID. Las altas BFF y de transacciones se serializan con filas independientes de `auth_bff_capacity_guard` antes de comprobar los máximos, evitando rebasarlos bajo concurrencia. Mantener la misma clave de cifrado y una versión de aplicación compatible en todas las instancias; errores de versión/cifrado fallan en cerrado. La afinidad no es necesaria para estos tres almacenes, pero CLU-02/03 siguen siendo requisitos antes de desplegar varias instancias.
+
+Los buckets de limitación contienen solo pseudónimos HMAC con separación de dominio. El máximo por defecto es 100.000 claves (`AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS`); las claves caducadas se limpian cada minuto y las creaciones se serializan con una fila guard. Al llenarse, un bucket nuevo se rechaza con 429 y los ya existentes conservan su presupuesto. Si PostgreSQL no responde, el filtro devuelve `503`, `Retry-After: 1` y `Cache-Control: no-store`; nunca cambia a memoria local. Mantener TLS `verify-full`, la CA de solo lectura y permisos limitados al usuario de aplicación. Para rotar la clave de cifrado, conservar la anterior en `AUTH_PREVIOUS_KEY_ENCRYPTION_KEYS` hasta que los datos estén reescritos o hayan caducado; si se retira antes, las sesiones BFF afectadas fallan cerradas y requieren autenticación nueva.
+
 Cada login comienza con una autorización OIDC validada. Todos sus pasos llevan `transaction_id`; los campos `client_id` del formulario no seleccionan la política. Cambiar la contraseña conserva la continuación, limpia la autenticación y exige credenciales nuevas. Cancelar MFA/consentimiento cierra solo la transacción correspondiente.
 
 La introspección HTTP sirve a resource servers y solo activa access tokens. Los refresh tokens no se aceptan como bearer ni se activan a través de ese endpoint. El cierre de sesión web requiere confirmación y POST con CSRF; las sesiones OAuth se revocan mediante `/revoke`, revocación de consentimiento o la API de sesiones. Los clientes deben limpiar sus credenciales locales al cerrar sesión.
@@ -96,12 +104,12 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 
 ## Infraestructura
 
-- Usar un parche vigente de JDK 21; la máquina de revisión tenía 21.0.2. Consultar las [distribuciones mantenidas de Temurin](https://adoptium.net/temurin/releases?version=21).
+- Usar un parche vigente de JDK 25 para compilar y ejecutar el servidor; la imagen de runtime usa Temurin 25. Consultar las [distribuciones mantenidas de Temurin](https://adoptium.net/temurin/releases?version=25).
 - Servir únicamente HTTPS en producción y usar TLS con verificación de identidad para una base de datos externa. El perfil HTTP local solo se admite para loopback.
 - Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
 - Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). Solo entonces se usan `X-Forwarded-For`/`X-Forwarded-Proto` para la IP de cliente del limitador y de la auditoría. Sin la variable no se confía en ningún proxy y un `X-Forwarded-For` enviado por el cliente se ignora (SEC-01).
-- El limitador local cuenta por IP y, en `/login` y `/password/recovery/request`, también por cuenta (10 por minuto). Con la tabla llena descarta ventanas caducadas y después las menos usadas; nunca deniega a todos los clientes.
-- Para varias instancias, establecer afinidad de sesión o una implementación de sesiones compartidas y probar MFA, consentimiento y cambios de contraseña con esa topología.
+- El limitador compartido aplica buckets por IP, cuenta, cliente y origen permitido; `/login` y `/password/recovery/request` mantienen 10/minuto por cuenta. El techo de claves y su respuesta al llenarse están documentados en «Estado compartido».
+- No habilitar varias instancias hasta cerrar CLU-02 y CLU-03: CLU-01 comparte sesiones y límites, pero aún se deben validar las continuaciones MFA/consentimiento, consumo único y pérdida de nodo.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
 
 ### Restauración de la base de autenticación

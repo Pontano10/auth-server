@@ -1,6 +1,14 @@
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
   datasource:
     url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5432/auth}
+
+app:
+  shared-state:
+    mode: ${AUTH_SHARED_STATE_MODE:memory}
 
 server:
   port: 8080

@@ -48,14 +48,17 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class SecurityFlowTestSupport {
-  @Autowired es.construk.authserver.web.AuthenticationRateLimitFilter rateLimitFilter;
+  @Autowired es.construk.authserver.web.RateLimitStore rateLimitStore;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   @BeforeEach
   void isolateRequestLimits() {
     // Each test models an independent client; production limits remain covered in filter tests.
-    ((Map<?, ?>)
-            org.springframework.test.util.ReflectionTestUtils.getField(rateLimitFilter, "buckets"))
-        .clear();
+    if (rateLimitStore instanceof es.construk.authserver.web.InMemoryRateLimitStore memory) {
+      memory.clear();
+    } else {
+      jdbc.update("DELETE FROM auth_rate_limit_bucket");
+    }
   }
 
   @MockitoBean EmailClient mail;
