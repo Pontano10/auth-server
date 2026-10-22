@@ -31,8 +31,8 @@ public class AdminSecurityPolicyController {
 
     @PutMapping("/superadmin/security-policy")
     public GlobalSecurityPolicyResponse updateGlobalPolicy(@Valid @RequestBody GlobalSecurityPolicyUpdateRequest request) {
-        stepUp.require("SECURITY_POLICY_GLOBAL");
-        return adminSecurityPolicyService.updateGlobalPolicy(request);
+        return stepUp.execute(
+                "SECURITY_POLICY_GLOBAL", () -> adminSecurityPolicyService.updateGlobalPolicy(request));
     }
 
     @GetMapping("/superadmin/apps/{appCode}/security-policy")
@@ -43,14 +43,18 @@ public class AdminSecurityPolicyController {
     @PutMapping("/superadmin/apps/{appCode}/security-policy")
     public AppSecurityPolicyViewResponse upsertAppOverride(@PathVariable String appCode,
                                                            @Valid @RequestBody SecurityPolicyConfigRequest request) {
-        stepUp.require("SECURITY_POLICY_APP");
-        return adminSecurityPolicyService.upsertAppOverride(appCode, request);
+        return stepUp.execute(
+                "SECURITY_POLICY_APP", () -> adminSecurityPolicyService.upsertAppOverride(appCode, request));
     }
 
     @DeleteMapping("/superadmin/apps/{appCode}/security-policy")
     public void deleteAppOverride(@PathVariable String appCode) {
-        stepUp.require("SECURITY_POLICY_APP_DELETE");
-        adminSecurityPolicyService.deleteAppOverride(appCode);
+        stepUp.execute(
+                "SECURITY_POLICY_APP_DELETE",
+                () -> {
+                    adminSecurityPolicyService.deleteAppOverride(appCode);
+                    return null;
+                });
     }
 }
 

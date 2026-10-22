@@ -1,5 +1,6 @@
 package es.construk.authserver.web;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import javax.crypto.Mac;
@@ -27,6 +28,15 @@ public final class SharedStateKeyHasher {
   public String bffSubject(String subject) {
     return subject == null ? null : hash("auth-bff-session-sub/v1", subject);
   }
+
+  /** Stable, secret-keyed PostgreSQL advisory-lock key for one OP session. */
+  public AdvisoryLockKey authorizationSessionLock(String sessionId) {
+    byte[] digest = java.util.HexFormat.of().parseHex(hash("auth-op-session-lock/v1", sessionId));
+    var key = ByteBuffer.wrap(digest);
+    return new AdvisoryLockKey(key.getInt(), key.getInt());
+  }
+
+  public record AdvisoryLockKey(int first, int second) {}
 
   private String hash(String namespace, String value) {
     try {

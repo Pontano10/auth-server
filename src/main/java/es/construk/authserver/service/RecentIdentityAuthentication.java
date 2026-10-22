@@ -2,6 +2,9 @@ package es.construk.authserver.service;
 
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.util.TokenDigests;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class RecentIdentityAuthentication {
   private final TokenRepository tokens;
+  private final GrantLifecycleService grants;
+  @PersistenceContext private EntityManager entityManager;
 
   @Transactional(propagation = Propagation.MANDATORY)
   public void require(String targetUserId, boolean allowSuperadmin) {
@@ -51,6 +56,19 @@ public class RecentIdentityAuthentication {
         tokens
             .findByAccessToken(TokenDigests.digest(raw))
             .orElseThrow(RecentIdentityAuthentication::required);
+    var candidateFamily = token.getFamily();
+    if (candidateFamily == null || candidateFamily.getId() == null)
+      throw required();
+    // The same user -> family order as revocation and token exchange keeps step-up evidence live
+    // until the privileged operation commits. Refresh after waiting for another transaction.
+    grants.lock(candidateFamily.getId()).orElseThrow(RecentIdentityAuthentication::required);
+    if (entityManager != null) {
+      try {
+        entityManager.refresh(token);
+      } catch (EntityNotFoundException ex) {
+        throw required();
+      }
+    }
     var now = Instant.now();
     if (!TokenDigests.matches(raw, token.getAccessToken())
         || token.isRevoked()

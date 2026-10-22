@@ -53,27 +53,31 @@ public class OutboxStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void enqueue(String key, String type, String payload, boolean eraseOnCompletion) {
     if (events.findByEventKey(key).isPresent()) return;
+    Instant now = events.databaseNow();
     var event = new OutboxEvent();
     event.setEventKey(key);
     event.setEventType(type);
     event.setPayload(payload);
+    event.setCreatedAt(now);
+    event.setAvailableAt(now);
     event.setEraseOnCompletion(eraseOnCompletion);
     events.save(event);
   }
 
   @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
   public List<String> due() {
-    return events.due(Instant.now(), PageRequest.of(0, 20));
+    return events.due(events.databaseNow(), PageRequest.of(0, 20));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public Delivery claim(String id) {
-    Instant now = Instant.now();
+    // The database is the shared clock for all workers; host clock skew must not expire a lease.
+    Instant now = events.databaseNow();
     String lease = UUID.randomUUID().toString();
     if (events.claim(id, lease, now, now.plusSeconds(60)) != 1) return null;
     var event = events.findById(id).orElseThrow();
     if (event.getAttempts() > properties.getMaxAttempts()) {
-      finish(event, Result.dead("LEASE_EXHAUSTED"));
+      finish(event, Result.dead("LEASE_EXHAUSTED"), events.databaseNow());
       return null;
     }
     return new Delivery(
@@ -90,23 +94,23 @@ public class OutboxStore {
     var event = events.findForUpdate(delivery.id()).orElseThrow();
     if (!"PENDING".equals(event.getStatus()) || !delivery.lease().equals(event.getLeaseToken()))
       return;
-    finish(event, result);
+    finish(event, result, events.databaseNow());
   }
 
-  private void finish(OutboxEvent event, Result result) {
+  private void finish(OutboxEvent event, Result result, Instant now) {
     event.setLeaseUntil(null);
     event.setLeaseToken(null);
     event.setLastError(result.code());
     if (result.success()) {
       event.setStatus(result.code() == null ? "DELIVERED" : "SUPPRESSED");
-      event.setCompletedAt(Instant.now());
+      event.setCompletedAt(now);
     } else if (result.retryable() && event.getAttempts() < properties.getMaxAttempts()) {
       long delay =
           Math.min(3600L, properties.getRetrySeconds() * (1L << (event.getAttempts() - 1)));
-      event.setAvailableAt(Instant.now().plusSeconds(delay));
+      event.setAvailableAt(now.plusSeconds(delay));
     } else {
       event.setStatus("DEAD");
-      event.setCompletedAt(Instant.now());
+      event.setCompletedAt(now);
       audit.record("OUTBOX_DEAD", "OUTBOX", event.getId(), null, result.code());
       log.error(
           "Identity outbox delivery exhausted: event={}, type={}, code={}",

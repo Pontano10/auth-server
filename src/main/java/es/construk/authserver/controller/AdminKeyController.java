@@ -34,9 +34,8 @@ public class AdminKeyController {
 
   @PostMapping("/superadmin/keys")
   public KeyResponse create(@Valid @RequestBody KeyCreateRequest request) {
-    stepUp.require("KEY_CREATE");
-    var k = adminKeyService.create(request);
-    return toResponse(k);
+    return stepUp.execute(
+        "KEY_CREATE", () -> toResponse(adminKeyService.create(request)));
   }
 
   private KeyResponse toResponse(es.construk.authserver.jpa.entity.Key k) {
@@ -52,21 +51,30 @@ public class AdminKeyController {
 
   @PutMapping("/superadmin/keys/{kid}/active")
   public void setActive(@PathVariable String kid) {
-    stepUp.require("KEY_ACTIVATE");
-    adminKeyService.setActive(kid);
+    stepUp.execute(
+        "KEY_ACTIVATE",
+        () -> {
+          adminKeyService.setActive(kid);
+          return null;
+        });
   }
 
   @PutMapping("/superadmin/keys/{kid}/published")
   public void setPublished(
       @PathVariable String kid, @Valid @RequestBody KeyPublishedUpdateRequest request) {
-    stepUp.require("KEY_PUBLISH");
-    adminKeyService.setPublished(kid, request.published());
+    stepUp.execute(
+        "KEY_PUBLISH",
+        () -> {
+          adminKeyService.setPublished(kid, request.published());
+          return null;
+        });
   }
 
   /** Also rewraps keys sealed with a previous key encryption key after a KEK rotation (OPS-03). */
   @PostMapping({"/superadmin/keys/encrypt-existing", "/superadmin/keys/rewrap"})
   public Map<String, Integer> encryptExisting() {
-    stepUp.require("KEY_ENCRYPT_EXISTING");
-    return Map.of("encrypted", adminKeyService.encryptExistingPrivateKeys());
+    return stepUp.execute(
+        "KEY_ENCRYPT_EXISTING",
+        () -> Map.of("encrypted", adminKeyService.encryptExistingPrivateKeys()));
   }
 }

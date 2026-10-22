@@ -722,7 +722,11 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
 
   org.springframework.test.web.servlet.ResultActions privileged(Login a) throws Exception {
     return mvc.perform(
-        a.auth(delete("/admin/superadmin/apps/STEPUP-" + UUID.randomUUID() + "/security-policy")));
+        a.auth(
+            delete(
+                "/admin/superadmin/apps/"
+                    + a.f().client().getApp().getCode()
+                    + "/security-policy")));
   }
 
   @Test
@@ -731,7 +735,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
     var pwd = login(false, AccessTokenFormat.JWT);
     for (var a : List.of(mfa, pwd)) {
       int status = privileged(a).andReturn().getResponse().getStatus();
-      assertNotEquals(403, status);
+      assertEquals(200, status);
     }
     var details =
         auditLogs.findAll().stream()

@@ -96,6 +96,11 @@ class AdminApiIntegrationTest {
 
   @BeforeEach
   void setup() throws Exception {
+    org.mockito.Mockito.doAnswer(
+            invocation ->
+                ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())
+        .when(stepUp)
+        .execute(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
     code = "IT" + UUID.randomUUID().toString().substring(0, 8);
     call("POST", "/admin/superadmin/apps", Map.of("code", code, "name", "Integration app"));
     id =

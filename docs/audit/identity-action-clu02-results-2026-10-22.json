@@ -1,0 +1,86 @@
+{
+  "task": "CLU-02",
+  "date": "2026-10-22",
+  "runtime": {
+    "distribution": "Eclipse Temurin",
+    "java_version": "25.0.4.1+1 LTS"
+  },
+  "command": ".\\mvnw.cmd -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs",
+  "result": "passed_locally_and_ci",
+  "pull_request": {
+    "number": 45,
+    "url": "https://github.com/construk/auth-server/pull/45",
+    "tested_implementation_sha": "10dc0a419833f1dfa57a8444e099d0f5f751c553",
+    "state": "merged",
+    "workflow_runs": {
+      "verify": 39723827935,
+      "image": 39723828589
+    },
+    "required_checks": {
+      "verify": "passed",
+      "browser": "passed",
+      "security": "passed",
+      "postgresql": "passed",
+      "image": "passed",
+      "e2e / e2e": "passed",
+      "notify-e2e": "skipped_by_pull_request_condition"
+    }
+  },
+  "tests": {
+    "run": 821,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5,
+    "skipped_reasons": [
+      "AdminApiIntegrationTest PostgreSQL schema trigger scenario requires db/schema.sql loaded in the PostgreSQL run.",
+      "Four SharedStateJdbcTest scenarios require audit.jdbc.url and run in the PostgreSQL CI job."
+    ]
+  },
+  "coverage": {
+    "line_covered": 7438,
+    "line_total": 7722,
+    "line_percent": 96.3222,
+    "branch_covered": 3997,
+    "branch_total": 4430,
+    "branch_percent": 90.2257,
+    "minimum_line_and_branch_gate": "passed"
+  },
+  "spotbugs": {
+    "result": "passed",
+    "reported_findings": 358,
+    "priority_1_findings": 0,
+    "priority_2_findings": 114,
+    "priority_3_findings": 244
+  },
+  "focused_tests": {
+    "result": "passed",
+    "scenarios": [
+      "authorization session locks fail closed on timeout, database errors, malformed cookies and connection-release errors",
+      "two independent lock managers serialize one PostgreSQL session key (test included; execution awaits PostgreSQL CI)",
+      "step-up validation and administrative database action share one transaction",
+      "outbox concurrent claims are fenced and lease/backoff timestamps use the database clock",
+      "back-channel logout retries reuse a stable jti"
+    ]
+  },
+  "diff_check": "passed",
+  "postgresql_local": {
+    "status": "passed_in_ci",
+    "reason": "The local run used the H2 test datasource; the required PostgreSQL CI job ran the PostgreSQL-only scenarios, including cross-manager lock contention."
+  },
+  "browser_local": {
+    "status": "not_run",
+    "required_ci_check": "browser"
+  },
+  "required_ci_checks": {
+    "status": "passed",
+    "checks": [
+      "verify",
+      "browser",
+      "security",
+      "postgresql",
+      "image",
+      "e2e / e2e"
+    ]
+  },
+  "deployment_limit": "Keep one application instance until CLU-03 completes the two-node and node-loss validation."
+}

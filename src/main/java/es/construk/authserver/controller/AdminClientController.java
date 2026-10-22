@@ -36,8 +36,7 @@ public class AdminClientController {
     @PostMapping("/apps/{appCode}/clients")
     public ClientResponse createClient(@PathVariable String appCode,
                                        @Valid @RequestBody ClientCreateRequest request) {
-        stepUp.require("CLIENT_CREATE");
-        return adminAppService.createClient(appCode, request);
+        return stepUp.execute("CLIENT_CREATE", () -> adminAppService.createClient(appCode, request));
     }
 
     @GetMapping("/clients/{clientId}")
@@ -48,14 +47,17 @@ public class AdminClientController {
     @PutMapping("/clients/{clientId}")
     public ClientResponse updateClient(@PathVariable String clientId,
                                        @Valid @RequestBody ClientUpdateRequest request) {
-        stepUp.require("CLIENT_UPDATE");
-        return adminAppService.updateClient(clientId, request);
+        return stepUp.execute("CLIENT_UPDATE", () -> adminAppService.updateClient(clientId, request));
     }
 
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {
-        stepUp.require("CLIENT_DELETE");
-        adminAppService.deleteClient(clientId);
+        stepUp.execute(
+                "CLIENT_DELETE",
+                () -> {
+                    adminAppService.deleteClient(clientId);
+                    return null;
+                });
     }
 }

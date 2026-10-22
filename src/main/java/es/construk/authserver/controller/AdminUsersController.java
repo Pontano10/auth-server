@@ -54,16 +54,14 @@ public class AdminUsersController {
   @PostMapping("/users")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public UserProfileResponse createUser(@Valid @RequestBody AdminUserCreateRequest request) {
-    stepUp.require("USER_CREATE");
-    return adminUsersService.createUser(request);
+    return stepUp.execute("USER_CREATE", () -> adminUsersService.createUser(request));
   }
 
   @PutMapping("/users/{userId}")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public UserProfileResponse updateUser(
       @PathVariable String userId, @Valid @RequestBody AdminUserUpdateRequest request) {
-    stepUp.require("USER_UPDATE");
-    return adminUsersService.updateUser(userId, request);
+    return stepUp.execute("USER_UPDATE", () -> adminUsersService.updateUser(userId, request));
   }
 
   @PostMapping("/users/{userId}/block")
@@ -83,7 +81,7 @@ public class AdminUsersController {
       @PathVariable String appCode,
       @PathVariable String userId,
       @RequestBody UserRolesUpdateRequest request) {
-    stepUp.require("USER_ROLES_SET");
-    return adminUsersService.setUserRoles(appCode, userId, request);
+    return stepUp.execute(
+        "USER_ROLES_SET", () -> adminUsersService.setUserRoles(appCode, userId, request));
   }
 }

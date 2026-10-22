@@ -31,6 +31,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
   @Autowired OutboxEventRepository events;
   @Autowired OutboxStore store;
   @Autowired OutboxDispatcher dispatcher;
+  @Autowired BackchannelLogoutService backchannel;
   @Autowired BackchannelProperties properties;
   @Autowired es.construk.authserver.config.OutboxProperties outboxProperties;
   @Autowired AuthorizationRevocationService revocations;
@@ -42,6 +43,9 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
   @BeforeEach
   void isolateOutbox() throws Exception {
     events.deleteAll();
+    doAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())
+        .when(stepUp)
+        .execute(anyString(), any());
     reset(http);
     outboxProperties.setMaxAttempts(5);
     outboxProperties.setRetrySeconds(30);
@@ -60,6 +64,20 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     f.client().setBackchannelLogoutSessionRequired(true);
     clients.save(f.client());
     return f;
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = {"bad", "OIDC_BACKCHANNEL_LOGOUT:not-a-uuid"})
+  void malformedEventKeyIsDeadLetteredWithoutPosting(String eventKey) {
+    var result =
+        backchannel.deliver(
+            new OutboxStore.Delivery(
+                "event", BackchannelLogoutService.TYPE, "{}", "lease", 1, eventKey));
+
+    assertFalse(result.success());
+    assertEquals("INVALID_EVENT_KEY", result.code());
+    verifyNoInteractions(http);
   }
 
   @ParameterizedTest
@@ -292,7 +310,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
 
   @ParameterizedTest
   @ValueSource(ints = {408, 429, 500, 503})
-  void recoverableResponsesBackOffAndReissueUniqueTokensForTheSameSession(int code)
+  void recoverableResponsesBackOffAndReuseTheEventIdForTheSameLogout(int code)
       throws Exception {
     enqueueLogout();
     when(http.post(anyString(), anyString())).thenReturn(code, 204);
@@ -310,7 +328,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     verify(http, times(2)).post(anyString(), raw.capture());
     var firstClaims = SignedJWT.parse(raw.getAllValues().getFirst()).getJWTClaimsSet();
     var retryClaims = SignedJWT.parse(raw.getAllValues().getLast()).getJWTClaimsSet();
-    assertNotEquals(firstClaims.getJWTID(), retryClaims.getJWTID());
+    assertEquals(firstClaims.getJWTID(), retryClaims.getJWTID());
     assertEquals(firstClaims.getStringClaim("sid"), retryClaims.getStringClaim("sid"));
     assertEquals(firstClaims.getSubject(), retryClaims.getSubject());
     assertEquals(firstClaims.getAudience(), retryClaims.getAudience());
@@ -396,6 +414,33 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     } finally {
       executor.shutdownNow();
     }
+  }
+
+  @Test
+  void leasesAndRetryDeadlinesUseTheSharedDatabaseClock() throws Exception {
+    enqueueLogout();
+    String id = events.findAll().getFirst().getId();
+    Instant beforeClaim = databaseNow();
+    assertTrue(store.due().contains(id));
+
+    var delivery = store.claim(id);
+    assertNotNull(delivery);
+    Instant leaseUntil = events.findById(id).orElseThrow().getLeaseUntil();
+    Instant afterClaim = databaseNow();
+    assertTrue(leaseUntil.isAfter(beforeClaim.plusSeconds(59)));
+    assertTrue(leaseUntil.isBefore(afterClaim.plusSeconds(61)));
+    assertFalse(store.due().contains(id), "a live lease must hide the event from every worker");
+
+    store.complete(delivery, OutboxStore.Result.retry("NETWORK_FAILURE"));
+    Instant availableAt = events.findById(id).orElseThrow().getAvailableAt();
+    Instant afterRetry = databaseNow();
+    assertTrue(availableAt.isAfter(afterRetry.plusSeconds(28)));
+    assertTrue(availableAt.isBefore(afterRetry.plusSeconds(32)));
+    assertFalse(store.due().contains(id));
+  }
+
+  private Instant databaseNow() {
+    return jdbc.queryForObject("select current_timestamp", java.sql.Timestamp.class).toInstant();
   }
 
   @Test

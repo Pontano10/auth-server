@@ -21,7 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 class RecentIdentityAuthenticationTest {
   final TokenRepository tokens = mock(TokenRepository.class);
-  final RecentIdentityAuthentication service = new RecentIdentityAuthentication(tokens);
+  final GrantLifecycleService grants = mock(GrantLifecycleService.class);
+  final RecentIdentityAuthentication service = new RecentIdentityAuthentication(tokens, grants);
   final Instant now = Instant.now();
   final String raw = "a".repeat(64);
   final User user = new User();
@@ -39,6 +40,7 @@ class RecentIdentityAuthenticationTest {
     token.setUser(user);
     token.setClient(client);
     token.setFamily(family);
+    family.setId("family-1");
     token.setExpiresAt(now.plusSeconds(600));
     family.setGrant(grant);
     family.setExpiresAt(now.plusSeconds(600));
@@ -54,6 +56,7 @@ class RecentIdentityAuthenticationTest {
     session.setExpiresAt(now.plusSeconds(600));
     session.setAbsoluteExpiresAt(now.plusSeconds(3600));
     when(tokens.findByAccessToken(TokenDigests.digest(raw))).thenReturn(Optional.of(token));
+    when(grants.lock("family-1")).thenReturn(Optional.of(family));
     authenticate("owner", true);
   }
 
@@ -77,6 +80,7 @@ class RecentIdentityAuthenticationTest {
   @Test
   void freshOwnerOrAuthorizedSuperadminIsAccepted() {
     service.require("owner", false);
+    verify(grants).lock("family-1");
     service.require("other", true);
     assertEquals(
         403,
@@ -111,6 +115,7 @@ class RecentIdentityAuthenticationTest {
         f -> f.token.setExpiresAt(f.now.minusSeconds(1)),
         f -> f.user.setEnabled(false),
         f -> f.token.setFamily(null),
+        f -> f.family.setId(null),
         f -> f.grant.setAuthenticatedAt(null),
         f -> f.grant.setAuthenticatedAt(f.now.minusSeconds(301)),
         f -> f.grant.setAuthenticatedAt(f.now.plusSeconds(60)),

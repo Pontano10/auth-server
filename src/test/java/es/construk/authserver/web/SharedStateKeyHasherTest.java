@@ -20,4 +20,15 @@ class SharedStateKeyHasherTest {
     assertNull(hasher.bffSessionId(null));
     assertNull(hasher.bffSubject(null));
   }
+
+  @Test
+  void advisoryLockKeyIsStableSecretAndSessionSpecific() {
+    var first = hasher.authorizationSessionLock("session-a");
+    var same = hasher.authorizationSessionLock("session-a");
+    var second = hasher.authorizationSessionLock("session-b");
+
+    assertEquals(first, same);
+    assertNotEquals(first, second);
+    assertFalse(first.first() == 0 && first.second() == 0);
+  }
 }

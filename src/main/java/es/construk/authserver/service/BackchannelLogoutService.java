@@ -50,6 +50,8 @@ public class BackchannelLogoutService implements OutboxHandler {
   @Override
   public OutboxStore.Result deliver(OutboxStore.Delivery delivery) {
     Payload payload = json.readValue(delivery.payload(), Payload.class);
+    String logoutJti = logoutJti(delivery.eventKey());
+    if (logoutJti == null) return OutboxStore.Result.dead("INVALID_EVENT_KEY");
     var client = clients.findById(payload.clientId()).orElse(null);
     if (client == null || !Objects.equals(payload.uri(), client.getBackchannelLogoutUri()))
       return OutboxStore.Result.dead("REGISTRATION_CHANGED");
@@ -62,7 +64,9 @@ public class BackchannelLogoutService implements OutboxHandler {
                     .audience(payload.clientId())
                     .issueTime(Date.from(now))
                     .expirationTime(Date.from(now.plusSeconds(120)))
-                    .jwtID(UUID.randomUUID().toString())
+                    // Retries reuse the same event id so an RP can deduplicate an accepted POST
+                    // whose response was lost while still receiving a fresh, unexpired token.
+                    .jwtID(logoutJti)
                     .claim("sid", payload.sid())
                     .claim("events", Map.of(EVENT, Map.of())));
     try {
@@ -76,5 +80,13 @@ public class BackchannelLogoutService implements OutboxHandler {
     } catch (IOException ex) {
       return OutboxStore.Result.retry("NETWORK_FAILURE");
     }
+  }
+
+  private static String logoutJti(String eventKey) {
+    String prefix = TYPE + ":";
+    if (eventKey == null || !eventKey.startsWith(prefix)) return null;
+    String id = eventKey.substring(prefix.length());
+    if (!id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) return null;
+    return id;
   }
 }

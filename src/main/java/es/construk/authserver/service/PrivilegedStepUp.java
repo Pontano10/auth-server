@@ -6,6 +6,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Step-up for privileged administration (MFA-03, ADR 0017).
@@ -25,15 +27,20 @@ public class PrivilegedStepUp {
   private final UserRepository users;
   private final AuditLogService audit;
 
+  /**
+   * Validates the presented grant and runs the protected database operation in the same
+   * transaction. Revocation takes the same user lock, so it is ordered before or after the action.
+   */
   @Transactional
-  public void require(String action) {
+  public <T> T execute(String action, Supplier<T> operation) {
+    Objects.requireNonNull(operation, "Privileged operation is required");
     var authentication = SecurityContextHolder.getContext().getAuthentication();
     if (!(authentication instanceof BearerTokenAuthentication bearer)
         || !(bearer.getTokenAttributes().get("sub") instanceof String actor))
       throw new es.construk.authserver.exception.IdentityReauthenticationRequiredException();
     var user =
         users
-            .findById(actor)
+            .findByUserIdForUpdate(actor)
             .orElseThrow(es.construk.authserver.exception.IdentityReauthenticationRequiredException::new);
     String level;
     if (user.isRequireMfa() || user.getMfaMethod() != null) {
@@ -43,7 +50,9 @@ public class PrivilegedStepUp {
       recent.require(actor, false);
       level = "pwd";
     }
+    T result = operation.get();
     audit.record(
         "STEP_UP", "ACTION", action, null, "level=" + level + ";policy=" + POLICY_VERSION);
+    return result;
   }
 }

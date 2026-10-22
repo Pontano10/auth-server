@@ -33,8 +33,8 @@ public class AdminAppAdminController {
     @PutMapping("/apps/{appCode}/admin-users")
     public List<UserProfileResponse> setAppAdmins(@PathVariable String appCode,
                                                   @RequestBody AppAdminUsersUpdateRequest request) {
-        stepUp.require("APP_ADMINS_SET");
-        return adminAppAdminService.setAppAdminUsers(appCode, request);
+        return stepUp.execute(
+                "APP_ADMINS_SET", () -> adminAppAdminService.setAppAdminUsers(appCode, request));
     }
 
     @GetMapping("/admin-users")

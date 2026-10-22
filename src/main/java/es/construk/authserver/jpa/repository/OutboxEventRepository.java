@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, String> {
+  @Query("select current_timestamp")
+  Instant databaseNow();
+
   @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
   @Query("select e from OutboxEvent e where e.id=:id")
   Optional<OutboxEvent> findForUpdate(@Param("id") String id);

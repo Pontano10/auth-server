@@ -55,6 +55,8 @@ app:
   pepper: ${AUTH_AUDIT_PEPPER}
   shared-state:
     mode: ${AUTH_SHARED_STATE_MODE:jdbc}
+    session-lock:
+      wait-timeout: ${AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT:5s}
     rate-limit:
       max-keys: ${AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS:100000}
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}

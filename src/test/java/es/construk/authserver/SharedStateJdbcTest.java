@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.concurrent.*;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -505,6 +506,57 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
     assertFalse(secondNode.allow(digest, 10, Duration.ofMinutes(1)));
     String stored = jdbc.queryForObject("SELECT bucket_hash FROM auth_rate_limit_bucket", String.class);
     assertEquals(digest, stored);
+  }
+
+  @Test
+  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(
+      named = "audit.jdbc.url", matches = "jdbc:postgresql:.*")
+  void authorizationSessionLockSerializesTwoNodesAndReleasesWithTheConnection() throws Exception {
+    var firstNode =
+        new es.construk.authserver.web.JdbcAuthorizationSessionLockManager(
+            dataSource, keyHasher, Duration.ofSeconds(2));
+    var secondNode =
+        new es.construk.authserver.web.JdbcAuthorizationSessionLockManager(
+            dataSource, keyHasher, Duration.ofSeconds(2));
+    var pool = Executors.newSingleThreadExecutor();
+    var waiting = new CountDownLatch(1);
+    Future<Boolean> secondRequest;
+    try {
+      try (var firstRequest = firstNode.acquire("shared-op-session")) {
+        secondRequest =
+            pool.submit(
+                () -> {
+                  waiting.countDown();
+                  try (var ignored = secondNode.acquire("shared-op-session")) {
+                    return true;
+                  }
+                });
+        assertTrue(waiting.await(1, TimeUnit.SECONDS));
+        Thread.sleep(100);
+        assertFalse(secondRequest.isDone(), "the second node must wait before reading the session");
+      }
+      assertTrue(secondRequest.get(2, TimeUnit.SECONDS));
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(
+      named = "audit.jdbc.url", matches = "jdbc:postgresql:.*")
+  void authorizationSessionLockTimesOutWithoutTakingTheSession() {
+    var firstNode =
+        new es.construk.authserver.web.JdbcAuthorizationSessionLockManager(
+            dataSource, keyHasher, Duration.ofSeconds(2));
+    var impatientNode =
+        new es.construk.authserver.web.JdbcAuthorizationSessionLockManager(
+            dataSource, keyHasher, Duration.ofMillis(100));
+
+    try (var held = firstNode.acquire("busy-op-session")) {
+      assertThrows(
+          es.construk.authserver.web.JdbcAuthorizationSessionLockManager.LockTimeoutException.class,
+          () -> impatientNode.acquire("busy-op-session"));
+    }
   }
 
   private JdbcIndexedSessionRepository newSessionRepository() {

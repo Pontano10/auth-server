@@ -1702,7 +1702,7 @@
       "title": "Hacer atómicos los pasos de autorización entre nodos",
       "priority": "P2",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "CLU-01",
         "SES-03"
@@ -1719,7 +1719,14 @@
       "acceptance": [
         "Dos nodos solo pueden consumir una vez un código, reto o continuación.",
         "Los synchronized de una JVM no se usan como garantía de exclusión distribuida; se prueban timeouts, conflictos y relojes."
-      ]
+      ],
+      "execution": {
+        "date": "2026-10-22",
+        "report": "docs/history/PLAN_ACCION_AVANCE_CLU02_2026-10-22.md",
+        "evidence": "docs/audit/identity-action-clu02-results-2026-10-22.json",
+        "pull_request": "https://github.com/construk/auth-server/pull/45",
+        "checks": "verify, browser, security, postgresql, image and e2e / e2e passed; notify-e2e skipped by its PR condition"
+      }
     },
     {
       "id": "CLU-03",
@@ -2218,14 +2225,14 @@
   ],
   "execution": {
     "date": "2026-10-22",
-    "report": "docs/history/PLAN_ACCION_AVANCE_CLU01_2026-10-22.md",
+    "report": "docs/history/PLAN_ACCION_AVANCE_CLU02_2026-10-22.md",
     "summary": {
-      "completed": 43,
+      "completed": 44,
       "in_progress": 2,
-      "planned": 11
+      "planned": 10
     },
-    "next_task": "CLU-02 (coordinación atómica de autorización); GOV-01 y REL-01 siguen en curso.",
-    "next_implementation_task": "CLU-02",
+    "next_task": "CLU-03 (despliegue reproducible de dos nodos y pérdida de instancia); GOV-01 y REL-01 siguen en curso.",
+    "next_implementation_task": "CLU-03",
     "G1": "open",
     "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; falta confirmar disponibilidad de private vulnerability reporting."
   },
@@ -2505,6 +2512,20 @@
       "next_implementation_task": "CLU-02",
       "G1": "open",
       "forge_acceptance": "La suite local completa y el gate de cobertura pasaron; la integración real PostgreSQL queda sujeta al check obligatorio del PR."
+    },
+    {
+      "date": "2026-10-22",
+      "report": "docs/history/PLAN_ACCION_AVANCE_CLU02_2026-10-22.md",
+      "evidence": "docs/audit/identity-action-clu02-results-2026-10-22.json",
+      "summary": {
+        "completed": 44,
+        "in_progress": 2,
+        "planned": 10
+      },
+      "next_task": "CLU-03",
+      "next_implementation_task": "CLU-03",
+      "G1": "open",
+      "forge_acceptance": "Todos los checks obligatorios del PR #45 pasaron; notify-e2e fue omitido por la condición del PR."
     }
   ]
 }

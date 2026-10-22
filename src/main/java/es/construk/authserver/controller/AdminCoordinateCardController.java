@@ -42,10 +42,13 @@ public class AdminCoordinateCardController {
       @PathVariable String userId,
       @RequestBody(required = false) CoordinateCardGenerateRequest request,
       Authentication auth) {
-    stepUp.require("COORDINATE_CARD_ISSUE");
-    boolean revoke = request != null && request.revokeSessions();
-    String actor = accessService.currentUserId(auth);
-    return adminCoordinateCardService.generateInitial(userId, revoke, actor);
+    return stepUp.execute(
+        "COORDINATE_CARD_ISSUE",
+        () -> {
+          boolean revoke = request != null && request.revokeSessions();
+          String actor = accessService.currentUserId(auth);
+          return adminCoordinateCardService.generateInitial(userId, revoke, actor);
+        });
   }
 
   @GetMapping("/superadmin/coordinate-card/policy")
@@ -64,15 +67,18 @@ public class AdminCoordinateCardController {
   @PutMapping("/superadmin/coordinate-card/policy")
   public CoordinateCardPolicyResponse updatePolicy(
       @Valid @RequestBody CoordinateCardPolicyUpdateRequest request) {
-    stepUp.require("COORDINATE_CARD_POLICY");
-    var p = policyService.update(request);
-    return new CoordinateCardPolicyResponse(
-        p.getRows(),
-        p.getCols(),
-        p.getRowLabels(),
-        p.getColStart(),
-        p.getValueLength(),
-        p.getAlphabet(),
-        p.getUpdatedAt());
+    return stepUp.execute(
+        "COORDINATE_CARD_POLICY",
+        () -> {
+          var p = policyService.update(request);
+          return new CoordinateCardPolicyResponse(
+              p.getRows(),
+              p.getCols(),
+              p.getRowLabels(),
+              p.getColStart(),
+              p.getValueLength(),
+              p.getAlphabet(),
+              p.getUpdatedAt());
+        });
   }
 }
