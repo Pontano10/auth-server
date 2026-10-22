@@ -4,7 +4,7 @@ name: Verify
 # (BAS-05). image.yml only builds and publishes the container image; it does not replace this.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
-#   browser -> Playwright flows and passkeys (scripts/verify_browser.sh, as run locally; BAS-06)
+#   browser -> Playwright flows, passkeys and two-node recovery (BAS-06, CLU-03)
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib run the same gates in their own Verify workflows
 
@@ -84,6 +84,9 @@ jobs:
           retention-days: 14
 
   browser:
+    # Cluster E2E needs headroom for two JVMs. Avoid colliding with the heavier
+    # build and PostgreSQL jobs when self-hosted runners share one Docker host.
+    needs: [verify, postgresql, security]
     runs-on: [self-hosted, linux, x64, docker]
     timeout-minutes: 40
     steps:
@@ -102,6 +105,8 @@ jobs:
         run: scripts/verify_browser.sh
       - name: Passkey flows with both token formats
         run: scripts/verify_browser.sh --passkeys
+      - name: Two-node shared state, node loss and database recovery
+        run: scripts/verify_cluster.sh
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -110,6 +115,9 @@ jobs:
           path: |
             e2e/test-results/
             e2e/playwright-report/
+            target/e2e/results/
+            target/e2e/cluster-report/
+            target/e2e/cluster-junit.xml
           if-no-files-found: ignore
           retention-days: 14
 

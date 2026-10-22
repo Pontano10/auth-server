@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-22",
+  "task": "CLU-03",
+  "status": "in_progress",
+  "pull_request": "https://github.com/construk/auth-server/pull/46",
+  "scope": "Ensayo de alta disponibilidad con dos nodos en el check browser; no es despliegue de staging.",
+  "topology": {
+    "application_nodes": 2,
+    "database": "PostgreSQL aislado y compartido",
+    "proxy": "Nginx unprivileged",
+    "runtime": "Temurin 25 JRE",
+    "resource_limits": true,
+    "ephemeral_secrets": true,
+    "cleanup_on_exit": true
+  },
+  "scenarios_implemented": [
+    "Consumo concurrente de código de autorización con un único ganador",
+    "Sesión OP compartida, revocación cruzada y logout sin resurrección",
+    "Continuación MFA y consentimiento entre nodos",
+    "Límite de login por cuenta compartido entre nodos",
+    "Partición y parada de nodo con verificación del upstream superviviente",
+    "Parada del único proxy y comprobación de indisponibilidad",
+    "Caída de PostgreSQL fail-closed y recuperación",
+    "Rotación gradual de KEK con clave anterior de lectura y flujos de token/userinfo en ambos nodos"
+  ],
+  "local_verification": {
+    "jdk": "Temurin 25.0.4.1+1 LTS",
+    "maven": "mvnw -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs",
+    "unit_tests": {
+      "total": 821,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    "jacoco": {
+      "line_covered": 7438,
+      "line_total": 7722,
+      "line_percent": 96.32,
+      "branch_covered": 3997,
+      "branch_total": 4430,
+      "branch_percent": 90.23,
+      "threshold_percent": 90
+    },
+    "browser_tests": {
+      "passed": 29,
+      "failed": 0
+    },
+    "cluster_harness": {
+      "bash_syntax": "passed",
+      "node_syntax": "passed",
+      "docker_execution": "not run locally: Docker daemon unavailable on the Windows host; full harness passed in Linux CI"
+    },
+    "script_tests": {
+      "passed": 38,
+      "failed": 3,
+      "note": "Three release script tests failed against CRLF shell files from this Windows-mounted WSL checkout; the complete suite passed in Linux CI."
+    }
+  },
+  "ci_verification": {
+    "workflow_run": "https://github.com/construk/auth-server/actions/runs/39806866933",
+    "commit": "3b00c0c08c7d5bffe9cd684c859b9221c1b920a7",
+    "status": "passed",
+    "required_checks": [
+      "verify",
+      "browser",
+      "security",
+      "postgresql",
+      "image",
+      "e2e"
+    ],
+    "jdk": "Temurin 25.0.4",
+    "unit_tests": {
+      "total": 821,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    "coverage_gate": "90% line and branch thresholds passed",
+    "script_tests": "passed on Linux CI",
+    "cluster_measurements_ms": {
+      "cross_node_token_revocation": 77,
+      "node_loss_failover_and_session_recovery": 3463,
+      "postgresql_restart_and_session_recovery": 4543
+    },
+    "approved_objectives_ms": {
+      "cross_node_token_revocation": 1000,
+      "node_loss_failover_and_session_recovery": 30000,
+      "postgresql_restart_and_session_recovery": 30000
+    },
+    "other_scenarios": [
+      "Shared session state confirmed on both nodes",
+      "Gradual KEK rotation kept both token/userinfo routes available",
+      "Stopping the sole proxy made the authentication endpoint unavailable"
+    ]
+  },
+  "not_applicable": [
+    "Cache outage: auth-server currently configures no local or distributed application cache."
+  ],
+  "remaining": [
+    "Await owner merge of PR #46; keep staging single-node until it is merged."
+  ],
+  "deployment_limit": "Do not enable multiple application instances in staging until CLU-03 is accepted."
+}

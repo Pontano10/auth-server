@@ -21,7 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/** Runs only on the test classpath, against an isolated in-memory DB and a mocked mail adapter. */
+/** Runs only on the test classpath against an isolated test DB and a mocked mail adapter. */
 public final class BrowserE2eServer {
   @TestConfiguration(proxyBeanMethods = false)
   public static class TestMail {
@@ -59,41 +59,150 @@ public final class BrowserE2eServer {
     }
   }
 
+  /** Reports only presence booleans to diagnose shared-session behavior in the isolated harness. */
+  @org.springframework.web.bind.annotation.RestController
+  public static class BrowserSessionDiagnosticsController {
+    private final es.construk.authserver.service.AuthorizationService authorizationService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final boolean sharedJdbc;
+
+    BrowserSessionDiagnosticsController(
+        es.construk.authserver.service.AuthorizationService authorizationService,
+        org.springframework.jdbc.core.JdbcTemplate jdbc,
+        @org.springframework.beans.factory.annotation.Value("${app.shared-state.mode:memory}")
+            String sharedStateMode) {
+      this.authorizationService = authorizationService;
+      this.jdbc = jdbc;
+      this.sharedJdbc = "jdbc".equals(sharedStateMode);
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/portal-admin/e2e-session-state")
+    java.util.Map<String, Boolean> state(jakarta.servlet.http.HttpServletRequest request) {
+      var session = request.getSession(false);
+      String requestedSessionId = request.getRequestedSessionId();
+      boolean sessionRecordPresent = false;
+      boolean sessionRecordUnexpired = false;
+      if (sharedJdbc && requestedSessionId != null) {
+        sessionRecordPresent =
+            Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                    "SELECT EXISTS (SELECT 1 FROM SPRING_SESSION WHERE SESSION_ID = ?)",
+                    Boolean.class,
+                    requestedSessionId));
+        sessionRecordUnexpired =
+            Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                    "SELECT EXISTS (SELECT 1 FROM SPRING_SESSION "
+                        + "WHERE SESSION_ID = ? AND EXPIRY_TIME > ?)",
+                    Boolean.class,
+                    requestedSessionId,
+                    System.currentTimeMillis()));
+      }
+      var authentication =
+          org.springframework.security.core.context.SecurityContextHolder.getContext()
+              .getAuthentication();
+      boolean authenticated =
+          authentication != null
+              && authentication.isAuthenticated()
+              && !(authentication
+                  instanceof
+                  org.springframework.security.authentication.AnonymousAuthenticationToken);
+      boolean principalCurrent = false;
+      if (authenticated) {
+        try {
+          authorizationService.getLoggedUserIdOrThrow();
+          principalCurrent = true;
+        } catch (RuntimeException ignored) {
+          // The diagnostic deliberately reports a boolean and never exposes identity details.
+        }
+      }
+      return java.util.Map.of(
+          "sessionPresent", session != null,
+          "requestedSessionIdPresent", requestedSessionId != null,
+          "sessionRecordPresent", sessionRecordPresent,
+          "sessionRecordUnexpired", sessionRecordUnexpired,
+          "authenticated", authenticated,
+          "principalCurrent", principalCurrent,
+          "authenticationEvidencePresent",
+              es.construk.authserver.web.AuthenticationEvidence.get(session) != null,
+          "opSessionReferencePresent",
+              session != null
+                  && session.getAttribute(es.construk.authserver.service.OpSessionManager.class.getName())
+                      != null);
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     int port = Integer.parseInt(args[0]);
     Path output = Path.of(args[1]).toAbsolutePath().normalize();
     Path bundle = output.resolve("static");
     Files.createDirectories(bundle);
     boolean passkeys = "true".equals(System.getenv("AUTH_E2E_PASSKEYS"));
-    String origin = (passkeys ? "https://localhost:" : "http://127.0.0.1:") + port;
+    boolean secureCookies = passkeys || "true".equals(System.getenv("AUTH_E2E_SECURE_COOKIES"));
+    String configuredOrigin = System.getenv("AUTH_E2E_ORIGIN");
+    String origin =
+        configuredOrigin != null
+            ? configuredOrigin
+            : (passkeys ? "https://localhost:" : "http://127.0.0.1:") + port;
+    String databaseUrl =
+        System.getenv()
+            .getOrDefault(
+                "AUTH_E2E_DATABASE_URL",
+                "jdbc:h2:mem:browser-e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE");
+    boolean sharedJdbc =
+        "jdbc".equals(System.getenv().getOrDefault("AUTH_E2E_SHARED_STATE_MODE", "memory"));
+    boolean postgres = databaseUrl.startsWith("jdbc:postgresql:");
+    boolean skipSeed = "true".equals(System.getenv("AUTH_E2E_SKIP_SEED"));
+    if (sharedJdbc != postgres || (skipSeed && !sharedJdbc))
+      throw new IllegalArgumentException(
+          "Shared E2E nodes require PostgreSQL; only later nodes skip seeding");
     String contextPath = System.getenv().getOrDefault("AUTH_E2E_CONTEXT", "/auth-server");
     if (!contextPath.matches("(/[A-Za-z0-9_-]+)+"))
       throw new IllegalArgumentException("Invalid fixture context");
     String issuer = origin + contextPath;
     Map<String, String> properties =
         Map.ofEntries(
-            Map.entry("server.address", "127.0.0.1"),
+            Map.entry(
+                "server.address",
+                System.getenv().getOrDefault("AUTH_E2E_BIND_ADDRESS", "127.0.0.1")),
             Map.entry("server.servlet.context-path", contextPath),
             Map.entry(
                 "spring.web.resources.static-locations", bundle.toUri() + ",classpath:/static/"),
             Map.entry("browser-fixture.output", output.toString()),
             Map.entry("server.port", "" + port),
-            Map.entry("management.server.port", "0"),
-            Map.entry("server.servlet.session.cookie.secure", "false"),
             Map.entry(
-                "spring.datasource.url",
-                "jdbc:h2:mem:browser-e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"),
-            Map.entry("spring.datasource.driver-class-name", "org.h2.Driver"),
-            Map.entry("spring.datasource.username", "sa"),
-            Map.entry("spring.datasource.password", "fixture-only"),
-            Map.entry("spring.jpa.hibernate.ddl-auto", "create-drop"),
-            Map.entry("app.shared-state.mode", "memory"),
+                "management.server.port",
+                System.getenv().getOrDefault("AUTH_E2E_MANAGEMENT_PORT", "0")),
+            Map.entry("server.servlet.session.cookie.secure", Boolean.toString(secureCookies)),
+            Map.entry("spring.datasource.url", databaseUrl),
             Map.entry(
-                "spring.autoconfigure.exclude",
-                "org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,"
-                    + "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration"),
-            Map.entry("app.pepper", "browser-e2e-test-only-pepper-32-characters"),
-            Map.entry("app.key-encryption-key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+                "spring.datasource.driver-class-name",
+                postgres ? "org.postgresql.Driver" : "org.h2.Driver"),
+            Map.entry(
+                "spring.datasource.username",
+                System.getenv().getOrDefault("AUTH_E2E_DATABASE_USERNAME", "sa")),
+            Map.entry(
+                "spring.datasource.password",
+                System.getenv().getOrDefault("AUTH_E2E_DATABASE_PASSWORD", "fixture-only")),
+            Map.entry("spring.datasource.hikari.connection-timeout", postgres ? "3000" : "30000"),
+            Map.entry("spring.jpa.hibernate.ddl-auto", postgres ? "validate" : "create-drop"),
+            Map.entry("app.shared-state.mode", sharedJdbc ? "jdbc" : "memory"),
+            Map.entry(
+                "app.pepper",
+                System.getenv()
+                    .getOrDefault("AUTH_E2E_PEPPER", "browser-e2e-test-only-pepper-32-characters")),
+            Map.entry(
+                "app.key-encryption-key",
+                System.getenv()
+                    .getOrDefault(
+                        "AUTH_E2E_KEY_ENCRYPTION_KEY",
+                        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")),
+            Map.entry(
+                "app.key-encryption-key-id",
+                System.getenv().getOrDefault("AUTH_E2E_KEY_ENCRYPTION_KEY_ID", "v1")),
+            Map.entry(
+                "app.previous-key-encryption-keys",
+                System.getenv().getOrDefault("AUTH_E2E_PREVIOUS_KEY_ENCRYPTION_KEYS", "")),
             Map.entry("oidc.issuer", issuer),
             Map.entry("oidc.allowed-origins", origin),
             Map.entry("portal-admin.static-location", bundle.toUri().toString()),
@@ -103,6 +212,11 @@ public final class BrowserE2eServer {
             Map.entry("sendmail.smtp.password", "fixture"),
             Map.entry("logging.level.root", "WARN"));
     properties = new LinkedHashMap<>(properties);
+    if (!sharedJdbc)
+      properties.put(
+          "spring.autoconfigure.exclude",
+          "org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,"
+              + "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration");
     if (passkeys) {
       properties.put("server.ssl.enabled", "true");
       properties.put(
@@ -118,17 +232,15 @@ public final class BrowserE2eServer {
     }
     properties.forEach(System::setProperty);
     var context = new SpringApplicationBuilder(AuthServerApplication.class, TestMail.class).run();
-    if (!context
-        .getEnvironment()
-        .getRequiredProperty("spring.datasource.url")
-        .startsWith("jdbc:h2:mem:browser-e2e")) {
+    if (!databaseUrl.equals(context.getEnvironment().getRequiredProperty("spring.datasource.url"))) {
       context.close();
-      throw new IllegalStateException("Browser fixture requires its own ephemeral database");
+      throw new IllegalStateException("Browser fixture connected to an unexpected database");
     }
     Map<String, Object> fixture = new LinkedHashMap<>();
     fixture.put("issuer", issuer);
     fixture.put("processId", ProcessHandle.current().pid());
-    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+    if (!skipSeed) {
+      new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
         .executeWithoutResult(
             status -> {
               App app = new App();
@@ -319,9 +431,10 @@ public final class BrowserE2eServer {
                   .getBean(AdminKeyService.class)
                   .create(new KeyCreateRequest("RS256", true, true));
             });
-    Files.writeString(
-        output.resolve("fixture.json"),
-        context.getBean(ObjectMapper.class).writeValueAsString(fixture));
+      Files.writeString(
+          output.resolve("fixture.json"),
+          context.getBean(ObjectMapper.class).writeValueAsString(fixture));
+    }
     String brand = System.getenv("AUTH_E2E_BRAND");
     if (brand != null) {
       Files.createDirectories(bundle.resolve("assets"));

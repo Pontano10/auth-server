@@ -4,7 +4,7 @@ Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El
 
 ## Situación (22 de octubre de 2026)
 
-- **44 tareas completadas, 2 en curso y 10 pendientes** (56 en total).
+- **44 tareas completadas, 3 en curso y 9 pendientes** (56 en total).
 - **BAS-05** se cierra: las verificaciones requeridas de main están configuradas y la política protege también a administradores. Evidencia en la configuración de GitHub comprobada el 22-10-2026.
 - **OPS-05** se cierra tras probar en staging SMTP de aplicación, carga válida bajo los límites finales y copia externa/restauración. Véase el [informe de cierre](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md).
 - **SEC-02** se cierra con el parche acotado de Vite 8.3.4 en portal-admin. El [PR #15](https://github.com/construk/portal-admin/pull/15) y sus checks de imagen/E2E están fusionados; npm audit completo y runtime quedaron en cero.
@@ -14,6 +14,7 @@ Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El
 - En curso:
   - **GOV-01**: protección, borrado automático, permisos de Actions y runners están verificados. La API de GitHub devuelve 404 para private vulnerability reporting en los cuatro repositorios privados; falta confirmar su disponibilidad/estado desde la configuración de la organización.
   - **REL-01**: el proceso de release está preparado ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md), [procedimiento](RELEASES.md)); la primera publicación 0.1.0 queda a decisión del propietario.
+  - **CLU-03**: el ensayo reproducible en dos nodos, PostgreSQL y Nginx pasó los checks requeridos del [PR #46](https://github.com/construk/auth-server/pull/46). Revocación cruzada: 77 ms; failover: 3.463 s; recuperación tras reinicio de PostgreSQL: 4.543 s. Se cumplieron los objetivos aprobados (≤1 s, ≤30 s y ≤30 s, respectivamente). El propietario aún debe fusionar el PR; staging conserva una sola instancia hasta entonces. Véase el [informe](history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md).
 
 ## Configuración GitHub y ramas
 
@@ -57,4 +58,4 @@ Límites conocidos: los tiempos corresponden a datos de staging pequeños, no ga
 
 Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
 
-Siguiente tarea del plan: **CLU-03**, validar el despliegue de dos nodos, pérdida de instancia y proxy. CLU-01 y CLU-02 aportan estado compartido y coordinación atómica, pero se mantiene el despliegue de una instancia hasta completar CLU-03. GOV-01 y REL-01 siguen en curso por los puntos anteriores.
+Tarea de implementación en curso: **CLU-03**, cuya validación técnica ya pasó en CI con los objetivos aprobados. El PR #46 espera la fusión por el propietario; después se actualizará el cierre de la tarea. Staging conserva una sola instancia hasta que se fusione. GOV-01 y REL-01 siguen en curso por los puntos anteriores.

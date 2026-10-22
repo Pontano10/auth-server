@@ -1,3 +1,14 @@
 *
+!target/
 !target/auth-server.jar
+!target/classes/
+!target/classes/**
+!target/test-classes/
+!target/test-classes/**
+!target/cluster-e2e-deps/
+!target/cluster-e2e-deps/**
+!db/
 !db/schema.sql
+!e2e/
+!e2e/cluster/
+!e2e/cluster/start-node.sh

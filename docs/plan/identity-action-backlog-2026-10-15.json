@@ -1734,7 +1734,7 @@
       "title": "Ejecutar pruebas de dos nodos y pérdida de instancia",
       "priority": "P2",
       "effort": "L",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "CLU-02",
         "MFA-04",
@@ -1749,12 +1749,27 @@
       ],
       "deliverables": [
         "Topología reproducible con dos instancias, proxy, DB y repositorio compartidos.",
-        "Carreras, pérdida de nodo, particiones, caché caída, rotación de claves y despliegue controlado."
+        "Carreras, pérdida de nodo, fallos de proxy/DB, recuperación y rotación gradual de KEK.",
+        "La prueba de caché queda como no aplicable mientras el servidor no configure una caché local o distribuida."
       ],
       "acceptance": [
         "No hay doble emisión, resurrección de sesión ni bypass de límites al alternar nodos.",
-        "Los objetivos de disponibilidad/recuperación y la latencia de revocación se cumplen o quedan como aceptación fallida explícita."
-      ]
+        "La pérdida de proceso y la partición fuerzan el proxy al nodo superviviente; proxy/DB caídos fallan cerrados y se recuperan.",
+        "Failover ≤30 s, revocación efectiva en la siguiente petición y ≤1 s, y recuperación ≤30 s tras restaurar PostgreSQL."
+      ],
+      "progress": {
+        "date": "2026-10-22",
+        "done": [
+          "Harness Docker/Playwright añadido al check browser con PostgreSQL, dos JVM, Nginx, límites de recursos y secretos efímeros.",
+          "Escenarios definidos para código de un solo uso, sesión, revocación, logout, rate limit, partición/parada de nodo, fallo de proxy/DB y rotación gradual con solapamiento de claves.",
+          "JDK 25 clean verify local: 821 pruebas, 0 fallos, 5 omitidas; cobertura 96,32 % líneas y 90,23 % ramas. Browser local 29/29.",
+          "PR #46: verify, browser, security, postgresql, image y e2e pasaron; 821 pruebas CI, 0 fallos, 5 omitidas y gates de cobertura de líneas/ramas ≥90 %.",
+          "CI midió revocación cruzada en 77 ms, failover y recuperación de sesión en 3.463 ms, y recuperación tras reinicio de PostgreSQL en 4.543 ms; los tres objetivos aprobados se cumplieron."
+        ],
+        "remaining": [
+          "Esperar la fusión del PR #46 por el propietario; mantener staging en una sola instancia hasta entonces."
+        ]
+      }
     },
     {
       "id": "EXT-01",
@@ -2225,16 +2240,19 @@
   ],
   "execution": {
     "date": "2026-10-22",
-    "report": "docs/history/PLAN_ACCION_AVANCE_CLU02_2026-10-22.md",
+    "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
+    "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
+    "pull_request": "https://github.com/construk/auth-server/pull/46",
+    "checks": "verify, browser, security, postgresql, image and e2e passed on commit 3b00c0c08c7d5bffe9cd684c859b9221c1b920a7; see workflow 39806866933",
     "summary": {
       "completed": 44,
-      "in_progress": 2,
-      "planned": 10
+      "in_progress": 3,
+      "planned": 9
     },
-    "next_task": "CLU-03 (despliegue reproducible de dos nodos y pérdida de instancia); GOV-01 y REL-01 siguen en curso.",
+    "next_task": "Esperar la fusión del PR #46 por el propietario; GOV-01 y REL-01 también permanecen en curso.",
     "next_implementation_task": "CLU-03",
     "G1": "open",
-    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; falta confirmar disponibilidad de private vulnerability reporting."
+    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; CLU-03 pasó sus checks en el PR #46 y espera fusión; falta confirmar disponibilidad de private vulnerability reporting."
   },
   "execution_history": [
     {
@@ -2526,6 +2544,20 @@
       "next_implementation_task": "CLU-03",
       "G1": "open",
       "forge_acceptance": "Todos los checks obligatorios del PR #45 pasaron; notify-e2e fue omitido por la condición del PR."
+    },
+    {
+      "date": "2026-10-22",
+      "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
+      "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
+      "summary": {
+        "completed": 44,
+        "in_progress": 3,
+        "planned": 9
+      },
+      "next_task": "Esperar la fusión del PR #46 por el propietario.",
+      "next_implementation_task": "CLU-03",
+      "G1": "open",
+      "forge_acceptance": "Todos los checks requeridos del PR #46 pasaron; los objetivos de failover, revocación cruzada y recuperación DB se cumplieron."
     }
   ]
 }
