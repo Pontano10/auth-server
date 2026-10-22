@@ -3,7 +3,7 @@
 SPA independiente para gestionar aplicaciones, clientes OAuth, roles, audiencias,
 políticas, usuarios, accesos autorizados y MFA de `auth-server`.
 
-Se conserva Angular **22.2.1**, con CLI/build **22.2.2** y su compilador oficial.
+Se conserva Angular, CLI y build **22.2.2**, con el compilador oficial.
 El portal funciona sin Nx, Rspack, Analog ni las otras aplicaciones o bibliotecas
 del monorepo. La autenticación privada se ha sustituido con la autorización del
 propietario. Las bibliotecas originales permanecen intactas.
@@ -58,8 +58,8 @@ En Windows, `scripts/verify.ps1` hace lo mismo (`-Install -Browser`, `-AuthServe
 -AuthServerProject ..\auth-server`). CI ejecuta `scripts/verify.sh --browser`.
 
 La primera verificación comprueba formato, tipos y plantillas, lint, pruebas,
-construcción, dependencias y navegador. La segunda añade el contrato de **65
-endpoints** y el servidor real. Necesita JDK 21, Maven Wrapper y la clase
+construcción, dependencias y navegador. La segunda añade el contrato estático de
+rutas/métodos y el servidor real. Necesita JDK 21, Maven Wrapper y la clase
 `PortalE2eServer` del proyecto `auth-server`. Arranca una **H2 efímera**, usa
 cuentas/claves de prueba y sustituye el correo. No utiliza la base ni SMTP de
 producción. Los puertos 8187 y 8097 deben estar libres.
@@ -68,9 +68,21 @@ producción. Los puertos 8187 y 8097 deben estar libres.
 4200 y 8080, usando también la base y cuentas efímeras del servidor de pruebas.
 
 `npm run verify` ejecuta las comprobaciones habituales. Las escrituras reales se
-ejercitan con `-AuthServer`. El CI de `.github/workflows` está preparado para el
-futuro repositorio, con permisos de lectura y acciones fijadas por commit.
-No hay despliegue automático. No se ha inicializado, limpiado ni publicado Git.
+ejercitan con `-AuthServer`. Los workflows de `.github/workflows` verifican este
+repositorio en runners self-hosted y fijan las acciones por commit. El workflow de
+imagen crea artefactos de PR y de `main`, pero no despliega a producción.
+
+## Estado de seguridad
+
+La corrección del aviso de Vite quedó fusionada en `main`: `@angular/build` usa un
+override acotado que resuelve Vite **8.3.4**, sin cambiar la versión de Angular ni
+forzar una migración. El 22-10-2026, `npm audit` devolvió cero vulnerabilidades en
+el árbol completo y en runtime; instalación limpia, lint, tipos, 70 pruebas unitarias,
+build de producción y 17 pruebas Playwright pasaron. Se omitieron seis casos que
+requieren el servidor real. La evidencia reproducible está en
+[npm-remediation-2026-10-22.json](docs/audit/npm-remediation-2026-10-22.json).
+La revisión de 7 de octubre enlazada más abajo es histórica y no representa el
+estado actual de dependencias.
 
 ## Autenticación
 
@@ -130,7 +142,7 @@ peers ni aplicar cambios mayores de forma automática para resolver conflictos.
 Dependabot propone actualizaciones mensuales sin fusionarlas; los cambios
 mayores se revisan deliberadamente.
 
-Resultados y límites: [docs/REVIEW_2026-10-07.md](docs/REVIEW_2026-10-07.md).
+Registro histórico: [docs/REVIEW_2026-10-07.md](docs/REVIEW_2026-10-07.md).
 
 ## Configuración pública por despliegue
 
