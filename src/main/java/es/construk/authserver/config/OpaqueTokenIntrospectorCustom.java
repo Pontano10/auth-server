@@ -21,7 +21,7 @@ public class OpaqueTokenIntrospectorCustom {
       if (!introspectResult.active()) {
         throw new BadOpaqueTokenException("Token not active");
       }
-      Map<String, Object> claims = introspectResult.userClaims();
+      Map<String, Object> claims = introspectResult.claims();
       if (introspectResult.audience() != null) {
         claims.putIfAbsent("aud", introspectResult.audience());
       }

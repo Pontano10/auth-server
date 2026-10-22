@@ -400,7 +400,7 @@ Estos requisitos de entorno no impiden diseñar o probar con fixtures las partes
 - Proteger permisos de identidad compartida y ámbitos de administración por aplicación en todos los endpoints, no solo en la UI.
 - Versionar payloads persistidos en sesión y eventos de outbox. Rechazar versiones no interpretables de forma controlada.
 - Los nuevos caminos de recuperación, passkeys, BFF y provisión incorporan límites, auditoría y respuestas de error desde su primera entrega.
-- El futuro `client_credentials` usa un principal de servicio. El usuario obligatorio del modelo de token actual se adapta explícitamente; no se crean personas ficticias para encajar ese grant.
+- `client_credentials` usa un principal de servicio independiente del usuario: no crea personas ficticias, no hereda roles personales y exige grant, scopes y audiencia autorizados. El scope debe solicitarse explícitamente; el token no crea una concesión de usuario ni emite ID/refresh tokens. La selección actual admite una audiencia por token; la cobertura completa de Resource Indicators sigue en EXT-05.
 - Pairwise requiere consistencia de identidad entre tokens, UserInfo, logout y APIs. No se reutiliza un ID interno como alias que anule su privacidad.
 - SCIM exige decidir el ámbito organizativo si existe multitenencia: una aplicación y una organización no son equivalentes.
 

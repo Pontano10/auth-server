@@ -26,6 +26,7 @@ abstract class AdminServiceFixture {
   @Mock UserRoleRepository userRoles;
   @Mock UserAppStateRepository states;
   @Mock TokenRepository tokens;
+  @Mock es.construk.authserver.jpa.repository.ServiceAccessTokenRepository serviceTokens;
   @Mock TokenFamilyRepository families;
   @Mock OpSessionRepository opSessions;
   @Mock AuthCodeRepository codes;

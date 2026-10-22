@@ -15,7 +15,7 @@ public record TokenIntrospectionResult(
         Instant exp,
         Instant iat,
         String audience,     // aud claim for resource servers
-        Map<String, Object> userClaims,  // name, email, roles, etc.
+        Map<String, Object> claims,       // user claims or service-principal claims
         List<String> scopesList,          // ["openid","profile","email",...]
         List<GrantedAuthority> authorities
 ) {}

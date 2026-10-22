@@ -18,6 +18,7 @@ import es.construk.authserver.jpa.repository.AuthCodeRepository;
 import es.construk.authserver.jpa.repository.ClientAudienceRepository;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.ConsentRepository;
+import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.util.OAuthUris;
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public class AdminAppService {
   private final AuthCodeRepository authCodeRepository;
   private final ConsentRepository consentRepository;
   private final TokenRepository tokenRepository;
+  private final ServiceAccessTokenRepository serviceAccessTokenRepository;
   private final GrantLifecycleService grants;
   private final BackchannelDestinationPolicy backchannelPolicy;
 
@@ -261,6 +263,7 @@ public class AdminAppService {
     }
     // Remove the client's credentials and links atomically; retain the independent audit log.
     tokenRepository.deleteAllByClientId(clientId);
+    serviceAccessTokenRepository.deleteAllByClientId(clientId);
     authCodeRepository.deleteAllByClientId(clientId);
     grants.deleteClientState(clientId);
     consentRepository.deleteAllByClientId(clientId);
@@ -365,13 +368,16 @@ public class AdminAppService {
 
   private void replaceGrantTypes(Client client, List<String> grants) {
     client.getAllowedGrantTypes().clear();
+    Set<String> unique = new java.util.HashSet<>();
     for (String grant : safeList(grants)) {
       if (!StringUtils.hasText(grant)) {
         continue;
       }
+      if (!unique.add(grant))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type duplicado");
       ClientGrantType gt = new ClientGrantType();
       gt.setClient(client);
-      if (!Set.of("authorization_code", "refresh_token").contains(grant))
+      if (!Set.of("authorization_code", "refresh_token", "client_credentials").contains(grant))
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type no soportado");
       gt.setGrantType(grant);
       client.getAllowedGrantTypes().add(gt);
@@ -418,6 +424,13 @@ public class AdminAppService {
     if (client.isRequireMfa() && "NONE".equals(client.getMfaMethod()))
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "MFA requerido incompatible con NONE");
+    if (client.getAllowedGrantTypes().stream()
+            .anyMatch(g -> "client_credentials".equals(g.getGrantType()))
+        && (!client.isConfidential() || !StringUtils.hasText(client.getClientSecretHash()))) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "client_credentials requiere un cliente confidencial con secreto");
+    }
     if (client.getAllowedGrantTypes().stream()
             .anyMatch(g -> "authorization_code".equals(g.getGrantType()))
         && (client.getRedirectUris().isEmpty()

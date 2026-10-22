@@ -71,6 +71,7 @@ abstract class SecurityFlowTestSupport {
   @Autowired TokenRepository tokens;
   @Autowired TokenFamilyRepository families;
   @Autowired AudienceRepository audiences;
+  @Autowired es.construk.authserver.jpa.repository.ServiceAccessTokenRepository serviceTokens;
   @Autowired KeyRepository keys;
   @Autowired AdminKeyService keyService;
   @Autowired TokenService tokenService;

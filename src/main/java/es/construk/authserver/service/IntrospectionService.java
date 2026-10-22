@@ -53,8 +53,8 @@ public class IntrospectionService {
     }
     result.put("iss", jwtService.getIssuer());
     // claims del usuario (profile/email...) si estaban en el scope
-    if (introspectResult.userClaims() != null && !introspectResult.userClaims().isEmpty()) {
-      result.putAll(introspectResult.userClaims());
+    if (introspectResult.claims() != null && !introspectResult.claims().isEmpty()) {
+      result.putAll(introspectResult.claims());
     }
     List<String> authorities =
         introspectResult.authorities().stream().map(GrantedAuthority::getAuthority).toList();

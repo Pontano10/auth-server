@@ -115,6 +115,12 @@ public class RetentionService {
             + " AND expires_at < ? AND (refresh_expires_at IS NULL OR refresh_expires_at < ?)"
             + " ORDER BY expires_at LIMIT ?)",
         sessionCutoff, sessionCutoff);
+    batched(
+        deleted,
+        "oidc_service_access_token",
+        "DELETE FROM oidc_service_access_token WHERE id IN (SELECT id FROM"
+            + " oidc_service_access_token WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
+        sessionCutoff);
     batched(deleted, "oidc_authorization_grant",
         "DELETE FROM oidc_authorization_grant WHERE id IN (SELECT g.id FROM"
             + " oidc_authorization_grant g WHERE g.expires_at < ? AND NOT EXISTS (SELECT 1 FROM"

@@ -5,10 +5,12 @@ import es.construk.authserver.exception.OAuthJsonException;
 import es.construk.authserver.exception.RefreshTokenReuseException;
 import es.construk.authserver.jpa.entity.AuthCode;
 import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
 import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.AuthCodeRepository;
 import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.util.ClientAuthUtils;
@@ -37,6 +39,7 @@ public class TokenService {
   private static final SecureRandom RANDOM = new SecureRandom();
   private final AuthCodeRepository codeRepo;
   private final TokenRepository tokenRepo;
+  private final ServiceAccessTokenRepository serviceTokenRepo;
   private final JwtService jwtService; // firma id_token (Nimbus, etc.)
   private final PasswordEncoder passwordEncoder;
   private final AuthorizationService authorizationService;
@@ -45,6 +48,67 @@ public class TokenService {
   private final AccountSecurityService accountSecurityService;
   private final GrantLifecycleService grants;
   private final es.construk.authserver.jpa.repository.UserRepository users;
+
+  /**
+   * OAuth 2.0 client_credentials: creates a client principal with explicitly requested
+   * client-authorized scopes and an explicitly assigned resource audience. It never creates a
+   * user, authorization grant, refresh token or ID token.
+   */
+  @Transactional
+  public Map<String, Object> issueClientCredentials(
+      String authorization,
+      String clientId,
+      String clientSecret,
+      String requestedScope,
+      String resource) {
+    Client client =
+        ClientAuthUtils.authenticateClient(
+            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
+    if (!client.isConfidential() || client.getClientSecretHash() == null)
+      throw new es.construk.authserver.exception.OAuthClientAuthException();
+    authorizationService.validateGrant(client, "client_credentials");
+
+    // RFC 6749 allows an omitted scope only when the server has a defined
+    // default. This grant has no implicit default: require least-privilege input.
+    if (requestedScope == null || !OAuthScopes.isValid(requestedScope))
+      throw oauth("invalid_scope");
+    Set<String> scopes = OAuthScopes.parse(requestedScope);
+    if (scopes.contains("openid")
+        || scopes.contains("offline_access")
+        || !client.getAllowedScopes().stream()
+            .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
+            .collect(java.util.stream.Collectors.toSet())
+            .containsAll(scopes)) {
+      throw oauth("invalid_scope");
+    }
+    String scope = String.join(" ", scopes);
+    String audience = resolveServiceAudience(client, resource);
+
+    Instant now = Instant.now();
+    var format = tokenPolicy.format(client);
+    long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
+    Instant expiresAt = now.plusSeconds(accessTtl);
+    String accessToken =
+        serviceAccessToken(client, scope, audience, now, expiresAt, format);
+
+    ServiceAccessToken issued = new ServiceAccessToken();
+    issued.setAccessToken(TokenDigests.digest(accessToken));
+    issued.setClient(client);
+    issued.setScopes(scope);
+    issued.setAudience(audience);
+    issued.setTokenType("Bearer");
+    issued.setCreatedAt(now);
+    issued.setExpiresAt(expiresAt);
+    issued.setAccessTokenFormat(format);
+    serviceTokenRepo.save(issued);
+
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("token_type", "Bearer");
+    body.put("expires_in", accessTtl);
+    body.put("access_token", accessToken);
+    body.put("scope", scope);
+    return body;
+  }
 
   @Transactional(
       isolation = Isolation.READ_COMMITTED,
@@ -326,6 +390,27 @@ public class TokenService {
         });
   }
 
+  private String serviceAccessToken(
+      Client client,
+      String scope,
+      String audience,
+      Instant now,
+      Instant expiresAt,
+      es.construk.authserver.data.internal.AccessTokenFormat format) {
+    if (format == es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE)
+      return randomUrlSafe(64);
+    return jwtService.signAccessToken(
+        b ->
+            b.issuer(jwtService.getIssuer())
+                .subject(client.getClientId())
+                .audience(audience)
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(expiresAt))
+                .jwtID(UUID.randomUUID().toString())
+                .claim("client_id", client.getClientId())
+                .claim("scope", scope));
+  }
+
   private String signIdentity(
       String access,
       Client client,
@@ -426,6 +511,18 @@ public class TokenService {
       return client.getApp().getCode();
     }
     return client.getClientId();
+  }
+
+  private String resolveServiceAudience(Client client, String resource) {
+    List<String> authorized = audienceRepository.findAudValuesByClientId(client.getClientId());
+    String requested = OAuthParameters.optional(resource);
+    if (requested != null) {
+      if (requested.length() > 255 || !authorized.contains(requested))
+        throw oauth("invalid_target");
+      return requested;
+    }
+    if (authorized.size() != 1) throw oauth("invalid_target");
+    return authorized.get(0);
   }
 
   private void enforceUserSecurity(String userId, String clientId) {

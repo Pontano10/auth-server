@@ -522,6 +522,27 @@ CREATE INDEX IF NOT EXISTS ix_token_user ON oidc_token (user_id);
 CREATE INDEX IF NOT EXISTS ix_token_expires ON oidc_token (expires_at);
 CREATE INDEX IF NOT EXISTS ix_token_family ON oidc_token (family_id);
 
+-- Machine access credentials have no user, ID token, refresh token or user grant family.
+CREATE TABLE IF NOT EXISTS oidc_service_access_token (
+  id varchar(36) NOT NULL,
+  created_at timestamp(6) with time zone NOT NULL,
+  version bigint DEFAULT 0 NOT NULL,
+  revoked_at timestamp(6) with time zone,
+  revocation_reason varchar(64),
+  access_token varchar(512) NOT NULL,
+  client_id varchar(100) NOT NULL,
+  scopes varchar(512) NOT NULL,
+  audience varchar(255) NOT NULL,
+  token_type varchar(20) NOT NULL,
+  expires_at timestamp(6) with time zone NOT NULL,
+  access_token_format varchar(16) NOT NULL,
+  CONSTRAINT pk_oidc_service_access_token PRIMARY KEY (id),
+  CONSTRAINT ux_service_token_access UNIQUE (access_token),
+  CONSTRAINT fk_service_token_client FOREIGN KEY (client_id) REFERENCES oidc_client (client_id)
+);
+CREATE INDEX IF NOT EXISTS ix_service_token_client ON oidc_service_access_token (client_id);
+CREATE INDEX IF NOT EXISTS ix_service_token_expiry ON oidc_service_access_token (expires_at);
+
 CREATE TABLE IF NOT EXISTS oidc_user_app_state (
   user_id varchar(64) NOT NULL,
   app_id bigint NOT NULL,
@@ -790,6 +811,11 @@ COMMENT ON COLUMN oidc_token.token_type IS 'Tipo de token (Bearer)';
 COMMENT ON COLUMN oidc_token.expires_at IS 'Expiración del access token';
 COMMENT ON COLUMN oidc_token.revoked IS 'Token revocado';
 COMMENT ON COLUMN oidc_token.created_at IS 'Creación del token';
+COMMENT ON COLUMN oidc_service_access_token.access_token IS 'Digest del access token de máquina';
+COMMENT ON COLUMN oidc_service_access_token.client_id IS 'Principal de servicio propietario';
+COMMENT ON COLUMN oidc_service_access_token.scopes IS 'Permisos concedidos al token de máquina';
+COMMENT ON COLUMN oidc_service_access_token.audience IS 'Recurso expresamente autorizado';
+COMMENT ON COLUMN oidc_service_access_token.expires_at IS 'Expiración del token de máquina';
 
 -- OPS-04: retention job lookups (see RetentionService).
 CREATE INDEX IF NOT EXISTS ix_outbox_completed ON identity_outbox (status, completed_at);

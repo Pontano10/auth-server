@@ -22,5 +22,5 @@ public class ClientGrantType {
   private Client client;
 
   @Column(name = "grant_type", length = 50, nullable = false)
-  private String grantType; // "authorization_code", "refresh_token", etc.
+  private String grantType; // authorization_code, refresh_token or client_credentials
 }

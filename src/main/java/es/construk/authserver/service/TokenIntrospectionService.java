@@ -1,8 +1,10 @@
 package es.construk.authserver.service;
 
 import es.construk.authserver.data.internal.TokenIntrospectionResult;
+import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
 import es.construk.authserver.jpa.repository.AudienceRepository;
+import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.util.OAuthScopes;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TokenIntrospectionService {
 
   private final TokenRepository tokenRepo;
+  private final ServiceAccessTokenRepository serviceTokenRepo;
   private final UserRoleRepository userRoleRepository;
   private final AudienceRepository audienceRepository;
   private final TokenIntrospectionResult BAD_TOKEN =
@@ -30,6 +33,10 @@ public class TokenIntrospectionService {
   @Transactional(readOnly = true)
   public TokenIntrospectionResult introspect(String tokenValue, String hint) {
     if (!TokenDigests.isToken(tokenValue)) return BAD_TOKEN;
+    if (!"refresh_token".equals(hint)) {
+      Optional<ServiceAccessToken> serviceToken = serviceAccess(tokenValue);
+      if (serviceToken.isPresent()) return introspectServiceAccessToken(serviceToken.get());
+    }
     Optional<Token> opt =
         switch (hint == null ? "" : hint) {
           case "access_token" -> access(tokenValue);
@@ -95,6 +102,62 @@ public class TokenIntrospectionService {
         authorities);
   }
 
+  private TokenIntrospectionResult introspectServiceAccessToken(ServiceAccessToken token) {
+    Instant now = Instant.now();
+    var client = token.getClient();
+    boolean grantEnabled =
+        client.getAllowedGrantTypes().stream()
+            .anyMatch(g -> "client_credentials".equalsIgnoreCase(g.getGrantType()));
+    boolean active =
+        token.getRevokedAt() == null
+            && token.getExpiresAt() != null
+            && token.getExpiresAt().isAfter(now)
+            && client.isConfidential()
+            && client.getClientSecretHash() != null
+            && grantEnabled
+            && token.getAudience() != null
+            && audienceRepository
+                .findAudValuesByClientId(client.getClientId())
+                .contains(token.getAudience())
+            && validCurrentServiceScopes(token, client.getAllowedScopes());
+    if (!active) return BAD_TOKEN;
+
+    List<String> scopes = List.copyOf(OAuthScopes.parse(token.getScopes()));
+    Map<String, Object> claims = new LinkedHashMap<>();
+    claims.put("sub", client.getClientId());
+    claims.put("client_id", client.getClientId());
+    claims.put("scope", token.getScopes());
+    claims.put("aud", token.getAudience());
+    List<GrantedAuthority> authorities =
+        scopes.stream()
+            .map(scope -> new SimpleGrantedAuthority("SCOPE_" + scope))
+            .collect(Collectors.toCollection(LinkedList::new));
+    return new TokenIntrospectionResult(
+        true,
+        token.getTokenType(),
+        client.getClientId(),
+        client.getClientId(),
+        token.getScopes(),
+        token.getExpiresAt(),
+        token.getCreatedAt(),
+        token.getAudience(),
+        claims,
+        scopes,
+        authorities);
+  }
+
+  private static boolean validCurrentServiceScopes(
+      ServiceAccessToken token,
+      List<es.construk.authserver.jpa.entity.client.ClientScope> clientScopes) {
+    if (!OAuthScopes.isValid(token.getScopes())) return false;
+    var scopes = OAuthScopes.parse(token.getScopes());
+    if (scopes.contains("openid") || scopes.contains("offline_access")) return false;
+    return clientScopes.stream()
+        .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
+        .collect(Collectors.toSet())
+        .containsAll(scopes);
+  }
+
   private Optional<Token> access(String value) {
     return tokenRepo
         .findByAccessToken(TokenDigests.digest(value))
@@ -105,5 +168,11 @@ public class TokenIntrospectionService {
     return tokenRepo
         .findByRefreshToken(TokenDigests.digest(value))
         .filter(t -> TokenDigests.matches(value, t.getRefreshToken()));
+  }
+
+  private Optional<ServiceAccessToken> serviceAccess(String value) {
+    return serviceTokenRepo
+        .findByAccessToken(TokenDigests.digest(value))
+        .filter(t -> TokenDigests.matches(value, t.getAccessToken()));
   }
 }

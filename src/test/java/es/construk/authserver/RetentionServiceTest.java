@@ -3,8 +3,10 @@ package es.construk.authserver;
 import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.authserver.exception.OAuthJsonException;
+import es.construk.authserver.data.internal.AccessTokenFormat;
 import es.construk.authserver.ops.RetentionProperties;
 import es.construk.authserver.ops.RetentionService;
+import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.service.GrantLifecycleService;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -63,6 +65,25 @@ class RetentionServiceTest extends BrowserSessionTestSupport {
     assertEquals(0, count("select count(*) from identity_outbox where id=?", dead));
     assertEquals(1, count("select count(*) from identity_outbox where id=?", fresh));
     assertEquals(1, count("select count(*) from identity_outbox where id=?", pending));
+  }
+
+  @Test
+  void removesExpiredMachineAccessTokensAfterTheConfiguredGraceWindow() throws Exception {
+    var f = fixture(false);
+    var serviceToken = new ServiceAccessToken();
+    serviceToken.setClient(f.client());
+    serviceToken.setAccessToken(
+        es.construk.authserver.util.TokenDigests.digest(SecurityFlowTestSupport.randomCredential()));
+    serviceToken.setScopes("api.read");
+    serviceToken.setAudience("test-api");
+    serviceToken.setExpiresAt(Instant.EPOCH);
+    serviceToken.setAccessTokenFormat(AccessTokenFormat.OPAQUE);
+    serviceTokens.saveAndFlush(serviceToken);
+
+    Map<String, Integer> removed = retention.run();
+
+    assertEquals(0, count("select count(*) from oidc_service_access_token where id=?", serviceToken.getId()));
+    assertTrue(removed.getOrDefault("oidc_service_access_token", 0) >= 1);
   }
 
   @Test
