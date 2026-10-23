@@ -3,5 +3,5 @@
 # Las imágenes son ghcr.io/construk/<servicio>:<etiqueta>; auth-rs-lib es la versión
 # Maven (es.construk.security:auth-rs-lib) con la que se compila el resource server de ejemplo.
 auth-server: sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab
-portal-admin: sha-31dbe3901da55be79a1e5d37f29d482a2f5bc3a3
+portal-admin: sha-cdbd15a7e1a9cec934a588364e9cb1a48dcbfe5a
 auth-rs-lib: 0.2.0
