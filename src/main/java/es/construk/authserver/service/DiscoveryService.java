@@ -8,9 +8,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class DiscoveryService {
   private final JwtService jwtService;
+  private final PushedAuthorizationProperties pushedAuthorizationProperties;
 
-  public DiscoveryService(JwtService jwtService) {
+  public DiscoveryService(
+      JwtService jwtService, PushedAuthorizationProperties pushedAuthorizationProperties) {
     this.jwtService = jwtService;
+    this.pushedAuthorizationProperties = pushedAuthorizationProperties;
   }
 
   public OpenIdConfigurationResponse discovery() {
@@ -43,6 +46,10 @@ public class DiscoveryService {
             "email",
             "email_verified"));
     openIdConfigurationResponse.setAuthorizationEndpoint(basePath + Constants.AuthServer.AUTHORIZE);
+    openIdConfigurationResponse.setPushedAuthorizationRequestEndpoint(
+        basePath + Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST);
+    openIdConfigurationResponse.setRequirePushedAuthorizationRequests(
+        pushedAuthorizationProperties.isRequirePushedAuthorizationRequests());
     openIdConfigurationResponse.setTokenEndpoint(basePath + Constants.AuthServer.TOKEN);
     openIdConfigurationResponse.setUserInfoEndpoint(basePath + Constants.AuthServer.USERINFO);
     openIdConfigurationResponse.setJwksUri(basePath + Constants.AuthServer.JWKS);

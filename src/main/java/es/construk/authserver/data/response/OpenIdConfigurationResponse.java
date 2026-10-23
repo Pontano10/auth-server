@@ -38,6 +38,12 @@ public class OpenIdConfigurationResponse implements Serializable {
   @JsonProperty("token_endpoint")
   private String tokenEndpoint;
 
+  @JsonProperty("pushed_authorization_request_endpoint")
+  private String pushedAuthorizationRequestEndpoint;
+
+  @JsonProperty("require_pushed_authorization_requests")
+  private boolean requirePushedAuthorizationRequests;
+
   @JsonProperty("userinfo_endpoint")
   private String userInfoEndpoint;
 

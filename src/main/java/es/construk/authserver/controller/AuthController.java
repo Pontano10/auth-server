@@ -24,6 +24,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RestController
 public class AuthController {
   private final DiscoveryService discoveryService;
+  private final PushedAuthorizationRequestService pushedAuthorizationRequests;
   private final AuthorizationService authorizationService;
   private final TokenService tokenService;
   private final ConsentService consentService;
@@ -35,6 +36,7 @@ public class AuthController {
 
   public AuthController(
       DiscoveryService discoveryService,
+      PushedAuthorizationRequestService pushedAuthorizationRequests,
       AuthorizationService authorizationService,
       TokenService tokenService,
       ConsentService consentService,
@@ -44,6 +46,7 @@ public class AuthController {
       OpSessionManager opSessions,
       PasskeyService passkeys) {
     this.discoveryService = discoveryService;
+    this.pushedAuthorizationRequests = pushedAuthorizationRequests;
     this.authorizationService = authorizationService;
     this.tokenService = tokenService;
     this.consentService = consentService;
@@ -62,17 +65,31 @@ public class AuthController {
   }
 
   @PostMapping(
+      value = Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<Map<String, Object>> pushedAuthorizationRequest(
+      HttpServletRequest request) {
+    var pushed = pushedAuthorizationRequests.push(request);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .cacheControl(org.springframework.http.CacheControl.noStore())
+        .header("Pragma", "no-cache")
+        .body(
+            Map.of(
+                "request_uri", pushed.requestUri(),
+                "expires_in", pushed.expiresIn()));
+  }
+
+  @PostMapping(
       value = Constants.AuthServer.AUTHORIZE,
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
   public ResponseEntity<Void> authorizePost(HttpServletRequest request) {
-    return authorize(
-        es.construk.authserver.util.AuthorizeRequests.from(request.getParameterMap()), request);
+    return authorize(pushedAuthorizationRequests.authorizationRequest(request), request);
   }
 
   @GetMapping(value = Constants.AuthServer.AUTHORIZE)
   public ResponseEntity<Void> authorizeGet(HttpServletRequest request) {
-    return authorize(
-        es.construk.authserver.util.AuthorizeRequests.from(request.getParameterMap()), request);
+    return authorize(pushedAuthorizationRequests.authorizationRequest(request), request);
   }
 
   private ResponseEntity<Void> authorize(AuthorizeRequest req, HttpServletRequest httpReq) {

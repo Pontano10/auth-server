@@ -153,6 +153,20 @@ CREATE TABLE IF NOT EXISTS oidc_client_assertion_replay (
 CREATE INDEX IF NOT EXISTS ix_client_assertion_replay_expiry
   ON oidc_client_assertion_replay (expires_at);
 
+CREATE TABLE IF NOT EXISTS oidc_pushed_authorization_request (
+  id varchar(64) NOT NULL,
+  client_id varchar(100) NOT NULL,
+  request_parameters text NOT NULL,
+  created_at timestamp(6) with time zone NOT NULL,
+  expires_at timestamp(6) with time zone NOT NULL,
+  consumed_at timestamp(6) with time zone,
+  CONSTRAINT pk_oidc_pushed_authorization_request PRIMARY KEY (id),
+  CONSTRAINT fk_par_client FOREIGN KEY (client_id)
+    REFERENCES oidc_client (client_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_pushed_authorization_request_expiry
+  ON oidc_pushed_authorization_request (expires_at);
+
 CREATE TABLE IF NOT EXISTS oidc_op_session (
   security_epoch bigint DEFAULT 0 NOT NULL,
   id varchar(36) NOT NULL,

@@ -200,11 +200,13 @@ class InteractiveFlowCoverageTest {
     var tokens = mock(TokenService.class);
     var opSessions = mock(OpSessionManager.class);
     var passkeys = mock(PasskeyService.class);
+    var pushedRequests = ordinaryPushedRequests();
     when(passkeys.satisfies(any(), any(), any(), notNull())).thenReturn(true);
     when(opSessions.current(any(), any(), any())).thenReturn("op-session");
     var c =
         new AuthController(
             mock(DiscoveryService.class),
+            pushedRequests,
             authorization,
             tokens,
             consent,
@@ -350,6 +352,7 @@ class InteractiveFlowCoverageTest {
     var auth =
         new AuthController(
             mock(DiscoveryService.class),
+            ordinaryPushedRequests(),
             mock(AuthorizationService.class),
             mock(TokenService.class),
             mock(ConsentService.class),
@@ -408,5 +411,18 @@ class InteractiveFlowCoverageTest {
         handler
             .handleJson(new OAuthJsonException("invalid_grant"), new MockHttpServletRequest())
             .getBody());
+  }
+
+  private es.construk.authserver.service.PushedAuthorizationRequestService
+      ordinaryPushedRequests() {
+    var pushed = mock(es.construk.authserver.service.PushedAuthorizationRequestService.class);
+    when(pushed.authorizationRequest(any(jakarta.servlet.http.HttpServletRequest.class)))
+        .thenAnswer(
+            invocation ->
+                es.construk.authserver.util.AuthorizeRequests.from(
+                    invocation
+                        .<jakarta.servlet.http.HttpServletRequest>getArgument(0)
+                        .getParameterMap()));
+    return pushed;
   }
 }

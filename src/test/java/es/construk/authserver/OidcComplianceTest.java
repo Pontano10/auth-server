@@ -24,6 +24,16 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class OidcComplianceTest extends SecurityFlowTestSupport {
   private static final String SCOPES = "openid profile email offline_access";
 
+  @org.junit.jupiter.api.BeforeEach
+  void ensurePushedAuthorizationStorage() {
+    jdbc.execute(
+        "CREATE TABLE IF NOT EXISTS oidc_pushed_authorization_request ("
+            + "id varchar(64) PRIMARY KEY, client_id varchar(100) NOT NULL,"
+            + "request_parameters text NOT NULL, created_at timestamp with time zone NOT NULL,"
+            + "expires_at timestamp with time zone NOT NULL, consumed_at timestamp with time zone)");
+    jdbc.update("DELETE FROM oidc_pushed_authorization_request");
+  }
+
   @org.springframework.beans.factory.annotation.Autowired
   es.construk.authserver.service.JwtService jwtService;
 
@@ -693,10 +703,14 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
-  void oidcDiscoveryAdvertisesClientAuthMethodsAndDisablesUnsupportedRequestUri() throws Exception {
+  void oidcDiscoveryAdvertisesClientAuthMethodsAndPushedAuthorizationRequests() throws Exception {
     mvc.perform(get("/auth-server/.well-known/openid-configuration").contextPath("/auth-server"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.request_uri_parameter_supported").value(false))
+        .andExpect(
+            jsonPath("$.pushed_authorization_request_endpoint")
+                .value("https://auth.test/auth-server/par"))
+        .andExpect(jsonPath("$.require_pushed_authorization_requests").value(false))
         .andExpect(
             jsonPath("$.token_endpoint_auth_methods_supported")
                 .value(
@@ -712,15 +726,220 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
     var f = fixture(false);
     String location =
         mvc.perform(
-                authorize(get("/auth-server/authorize"), f, loggedSession(f))
-                    .param("request_uri", "https://client.test/signed-request.jwt"))
+            authorize(get("/auth-server/authorize"), f, loggedSession(f))
+                .param("request_uri", "https://client.test/signed-request.jwt"))
             .andExpect(status().isFound())
             .andReturn()
             .getResponse()
             .getRedirectedUrl();
+    assertTrue(location.contains("error=invalid_request"), location);
+  }
+
+  @Test
+  void pushedAuthorizationRequestIsAuthenticatedOpaqueBoundAndSingleUse() throws Exception {
+    var f = fixture(true);
+    String body =
+        mvc.perform(pushedRequest(f))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(header().string("Pragma", "no-cache"))
+            .andExpect(jsonPath("$.expires_in").value(90))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String requestUri = JsonPath.read(body, "$.request_uri");
     assertTrue(
-        location.contains("error=request_uri_not_supported"),
-        "An unsupported request_uri must not silently issue a code from the outer parameters");
+        requestUri.matches("urn:ietf:params:oauth:request_uri:[A-Za-z0-9_-]{43}"), requestUri);
+
+    String location =
+        mvc.perform(
+                get("/auth-server/authorize")
+                    .contextPath("/auth-server")
+                    .session(loggedSession(f))
+                    .param("client_id", f.client().getClientId())
+                    .param("request_uri", requestUri))
+            .andExpect(status().isFound())
+            .andReturn()
+            .getResponse()
+            .getRedirectedUrl();
+    assertTrue(location.startsWith("https://client.test/cb?code="), location);
+    assertTrue(location.contains("state=par-state"), location);
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from oidc_pushed_authorization_request where consumed_at is not null",
+            Integer.class));
+
+    mvc.perform(
+            get("/auth-server/authorize")
+                .contextPath("/auth-server")
+                .param("client_id", f.client().getClientId())
+                .param("request_uri", requestUri))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+  }
+
+  @Test
+  void pushedAuthorizationRequestRejectsUntrustedReferencesOverridesAndWrongClient() throws Exception {
+    var f = fixture(true);
+    String body =
+        mvc.perform(pushedRequest(f))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String requestUri = JsonPath.read(body, "$.request_uri");
+
+    mvc.perform(
+            get("/auth-server/authorize")
+                .contextPath("/auth-server")
+                .param("client_id", f.client().getClientId())
+                .param("request_uri", "https://attacker.test/request.jwt"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+    mvc.perform(
+            get("/auth-server/authorize")
+                .contextPath("/auth-server")
+                .param("client_id", f.client().getClientId())
+                .param("request_uri", requestUri)
+                .param("scope", "openid admin"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+
+    var other = fixture(false);
+    mvc.perform(
+            get("/auth-server/authorize")
+                .contextPath("/auth-server")
+                .param("client_id", other.client().getClientId())
+                .param("request_uri", requestUri))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+  }
+
+  @Test
+  void pushedAuthorizationSupportsRegisteredPublicAndPostAuthenticationMethods() throws Exception {
+    var publicClient = fixture(false);
+    String publicResponse =
+        mvc.perform(pushedRequest(publicClient))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertTrue(JsonPath.read(publicResponse, "$.request_uri").toString().startsWith("urn:"));
+
+    var postClient = fixture(true);
+    postClient.client().setTokenEndpointAuthMethod("client_secret_post");
+    clients.save(postClient.client());
+    String postResponse =
+        mvc.perform(pushedRequest(postClient))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertTrue(JsonPath.read(postResponse, "$.request_uri").toString().startsWith("urn:"));
+  }
+
+  @Test
+  void pushedAuthorizationRejectsExpiredReferencesAndOversizedBodies() throws Exception {
+    var f = fixture(true);
+    String body =
+        mvc.perform(pushedRequest(f))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String requestUri = JsonPath.read(body, "$.request_uri");
+    jdbc.update(
+        "UPDATE oidc_pushed_authorization_request SET expires_at = ? WHERE id = ?",
+        java.sql.Timestamp.from(java.time.Instant.parse("2000-01-01T00:00:00Z")),
+        java.util.HexFormat.of()
+            .formatHex(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(requestUri.getBytes(StandardCharsets.UTF_8))));
+    mvc.perform(
+            get("/auth-server/authorize")
+                .contextPath("/auth-server")
+                .param("client_id", f.client().getClientId())
+                .param("request_uri", requestUri))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+
+    mvc.perform(
+            post("/auth-server/par")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .content("x".repeat(16_385)))
+        .andExpect(status().isPayloadTooLarge())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+  }
+
+  @Test
+  void pushedAuthorizationRequestRequiresRegisteredRedirectAndRejectsMalformedBodies() throws Exception {
+    var f = fixture(true);
+    mvc.perform(
+            post("/auth-server/par")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .header("Authorization", basic(f.client().getClientId(), "client-secret"))
+                .param("client_id", f.client().getClientId())
+                .param("response_type", "code")
+                .param("redirect_uri", "https://attacker.test/callback")
+                .param("scope", "openid")
+                .param("code_challenge", challenge(f.verifier()))
+                .param("code_challenge_method", "S256"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+
+    mvc.perform(
+            post("/auth-server/par")
+                .contextPath("/auth-server")
+                .queryParam("state", "must-not-be-in-query")
+                .contentType("application/x-www-form-urlencoded")
+                .header("Authorization", basic(f.client().getClientId(), "client-secret")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+
+    mvc.perform(
+            post("/auth-server/par")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .header("Authorization", basic(f.client().getClientId(), "client-secret"))
+                .param("client_id", f.client().getClientId())
+                .param("request_uri", "https://client.test/external.jwt"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+  }
+
+  private MockHttpServletRequestBuilder pushedRequest(Fixture f) throws Exception {
+    var request = post("/auth-server/par")
+        .contextPath("/auth-server")
+        .contentType("application/x-www-form-urlencoded")
+        .param("response_type", "code")
+        .param("client_id", f.client().getClientId())
+        .param("redirect_uri", "https://client.test/cb")
+        .param("scope", SCOPES)
+        .param("state", "par-state")
+        .param("nonce", "par-nonce")
+        .param("code_challenge", challenge(f.verifier()))
+        .param("code_challenge_method", "S256");
+    if (!f.client().isConfidential()) return request;
+    if ("client_secret_post".equals(f.client().getTokenEndpointAuthMethod()))
+      return request.param("client_secret", "client-secret");
+    return request.header("Authorization", basic(f.client().getClientId(), "client-secret"));
+  }
+
+  private String basic(String clientId, String secret) {
+    return "Basic "
+        + java.util.Base64.getEncoder()
+            .encodeToString((clientId + ":" + secret).getBytes(StandardCharsets.UTF_8));
+  }
+
+  private String challenge(String verifier) throws Exception {
+    return java.util.Base64.getUrlEncoder()
+        .withoutPadding()
+        .encodeToString(
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(verifier.getBytes(StandardCharsets.US_ASCII)));
   }
 
   @Test
