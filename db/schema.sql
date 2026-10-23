@@ -142,6 +142,24 @@ WHERE token_endpoint_auth_method IS NULL;
 ALTER TABLE oidc_client ALTER COLUMN token_endpoint_auth_method SET NOT NULL;
 ALTER TABLE oidc_client ALTER COLUMN token_endpoint_auth_method SET DEFAULT 'none';
 
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS subject_type varchar(16) DEFAULT 'PUBLIC' NOT NULL;
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS sector_identifier_uri varchar(512);
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS subject_identifier_issued boolean DEFAULT false NOT NULL;
+
+-- Retain pairwise mappings after account deletion so an identifier is never reassigned.
+CREATE TABLE IF NOT EXISTS oidc_pairwise_subject (
+  id varchar(36) NOT NULL,
+  user_id varchar(64) NOT NULL,
+  sector_identifier varchar(253) NOT NULL,
+  subject varchar(64) NOT NULL,
+  created_at timestamp(6) with time zone NOT NULL,
+  CONSTRAINT pk_oidc_pairwise_subject PRIMARY KEY (id),
+  CONSTRAINT ux_pairwise_subject_user_sector UNIQUE (user_id, sector_identifier),
+  CONSTRAINT ux_pairwise_subject_value_sector UNIQUE (sector_identifier, subject)
+);
+CREATE INDEX IF NOT EXISTS ix_pairwise_subject_lookup
+  ON oidc_pairwise_subject (sector_identifier, subject);
+
 CREATE TABLE IF NOT EXISTS oidc_client_assertion_replay (
   id varchar(64) NOT NULL,
   client_id varchar(100) NOT NULL,

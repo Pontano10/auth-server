@@ -42,6 +42,8 @@ public class AuthorizationService {
 
   @org.springframework.beans.factory.annotation.Autowired private JwtService jwtService;
   @org.springframework.beans.factory.annotation.Autowired private OpSessionManager opSessions;
+  @org.springframework.beans.factory.annotation.Autowired
+  private PairwiseSubjectService pairwiseSubjects;
 
   @Transactional
   public String validateAuthorizeParams(AuthorizeRequest r) {
@@ -104,9 +106,8 @@ public class AuthorizationService {
 
   private String hintedSubject(AuthorizeRequest request) {
     if (request.getIdTokenHint() == null) return null;
-    return jwtService
-        .validateAuthorizationHint(request.getIdTokenHint(), request.getClientId())
-        .getSubject();
+    var claims = jwtService.validateAuthorizationHint(request.getIdTokenHint(), request.getClientId());
+    return pairwiseSubjects.internalUserId(request.getClientId(), claims.getSubject());
   }
 
   @Transactional(readOnly = true)

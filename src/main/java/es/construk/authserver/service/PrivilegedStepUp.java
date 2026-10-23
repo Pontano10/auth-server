@@ -26,6 +26,7 @@ public class PrivilegedStepUp {
   private final RecentIdentityAuthentication recent;
   private final UserRepository users;
   private final AuditLogService audit;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   /**
    * Validates the presented grant and runs the protected database operation in the same
@@ -36,7 +37,11 @@ public class PrivilegedStepUp {
     Objects.requireNonNull(operation, "Privileged operation is required");
     var authentication = SecurityContextHolder.getContext().getAuthentication();
     if (!(authentication instanceof BearerTokenAuthentication bearer)
-        || !(bearer.getTokenAttributes().get("sub") instanceof String actor))
+        || !(bearer.getTokenAttributes().get("sub") instanceof String subject)
+        || !(bearer.getTokenAttributes().get("client_id") instanceof String clientId))
+      throw new es.construk.authserver.exception.IdentityReauthenticationRequiredException();
+    String actor = pairwiseSubjects.internalUserId(clientId, subject);
+    if (actor == null)
       throw new es.construk.authserver.exception.IdentityReauthenticationRequiredException();
     var user =
         users

@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Consumer;
+import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
 
@@ -21,6 +22,10 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
   @Mock AuthorizationService authorization;
   @Mock AccountSecurityService security;
   TokenService service;
+  PairwiseSubjectService pairwiseSubjects;
+  JWTClaimsSet latestIdTokenClaims;
+  JWTClaimsSet latestAccessTokenClaims;
+  String customizerSubject;
   final String credential = "a".repeat(43),
       verifier = "v".repeat(43),
       redirect = "https://client.test/cb";
@@ -28,10 +33,18 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
 
   @BeforeEach
   void tokenSetup() throws Exception {
+    pairwiseSubjects = mock(PairwiseSubjectService.class);
+    when(pairwiseSubjects.subjectForIssuance(any(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
     service =
         new TokenService(
             new TokenPolicy(new es.construk.authserver.config.OidcProperties()),
-            List.of(),
+            List.of(
+                (AccessTokenClaimsCustomizer)
+                    (registeredClient, subject, scope, audience) -> {
+                      customizerSubject = subject;
+                      return Map.of();
+                    }),
             codes,
             tokens,
             serviceTokens,
@@ -45,7 +58,8 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
             audiences,
             security,
             grants,
-            users);
+            users,
+            pairwiseSubjects);
     when(clients.findById("client")).thenReturn(Optional.of(client));
     when(grants.create(any(), any(), any(), any(), any()))
         .thenAnswer(i -> family(UUID.randomUUID().toString()));
@@ -55,11 +69,23 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     client.setRefreshTokenTtl(3600);
     when(security.isPwdAllowed("user", "client")).thenReturn(true);
     when(security.isMfaAllowed("user", "client")).thenReturn(true);
+    when(jwt.getIssuer()).thenReturn("https://issuer.test");
+    when(jwt.signAccessToken(any()))
+        .thenAnswer(
+            i -> {
+              Consumer<JWTClaimsSet.Builder> customize = i.getArgument(0);
+              var claims = new JWTClaimsSet.Builder();
+              customize.accept(claims);
+              latestAccessTokenClaims = claims.build();
+              return "signed-access-token";
+            });
     when(jwt.signIdToken(anyString(), any()))
         .thenAnswer(
             i -> {
               Consumer<com.nimbusds.jwt.JWTClaimsSet.Builder> customize = i.getArgument(1);
-              customize.accept(new com.nimbusds.jwt.JWTClaimsSet.Builder());
+              var claims = new com.nimbusds.jwt.JWTClaimsSet.Builder();
+              customize.accept(claims);
+              latestIdTokenClaims = claims.build();
               return "signed-id-token";
             });
     when(tokens.save(any()))
@@ -142,6 +168,20 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     client.setApp(app(1L, null));
     code = validCode();
     assertNotNull(exchange(verifier).get("access_token"));
+  }
+
+  @Test
+  void accessAndIdentityTokensExposeTheSamePairwiseSubjectWhileCustomizersKeepLocalIdentity() {
+    client.setAccessTokenFormat(es.construk.authserver.data.internal.AccessTokenFormat.JWT);
+    when(pairwiseSubjects.subjectForIssuance(client, "user")).thenReturn("pairwise-subject");
+    var body = exchange(verifier);
+
+    assertEquals("signed-access-token", body.get("access_token"));
+    assertEquals("pairwise-subject", latestAccessTokenClaims.getSubject());
+    assertEquals("pairwise-subject", latestIdTokenClaims.getSubject());
+    assertEquals("user", customizerSubject);
+    assertEquals("signed-id-token", body.get("id_token"));
+    verify(pairwiseSubjects).subjectForIssuance(client, "user");
   }
 
   @Test

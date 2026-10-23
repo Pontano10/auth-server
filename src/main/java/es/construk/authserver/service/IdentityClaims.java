@@ -10,8 +10,12 @@ public final class IdentityClaims {
   private IdentityClaims() {}
 
   public static Map<String, Object> forUser(User user, List<String> scopes) {
+    return forUser(user, scopes, user.getUserId());
+  }
+
+  public static Map<String, Object> forUser(User user, List<String> scopes, String subject) {
     Map<String, Object> claims = new LinkedHashMap<>();
-    claims.put("sub", user.getUserId());
+    claims.put("sub", subject);
     if (scopes.contains("profile")) {
       claims.put("name", user.getUsername());
       claims.put("preferred_username", user.getUsername());

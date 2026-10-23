@@ -6,6 +6,7 @@ import es.construk.authserver.data.request.ClientCreateRequest;
 import es.construk.authserver.data.request.ClientUpdateRequest;
 import es.construk.authserver.data.response.AppResponse;
 import es.construk.authserver.data.response.ClientResponse;
+import es.construk.authserver.data.internal.SubjectType;
 import es.construk.authserver.jpa.entity.App;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
@@ -25,6 +26,7 @@ import es.construk.authserver.util.OAuthUris;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -53,6 +55,7 @@ public class AdminAppService {
   private final ServiceAccessTokenRepository serviceAccessTokenRepository;
   private final GrantLifecycleService grants;
   private final BackchannelDestinationPolicy backchannelPolicy;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   private static final long DEFAULT_ACCESS_TTL = 900L;
   private static final long DEFAULT_ID_TTL = 900L;
@@ -153,6 +156,8 @@ public class AdminAppService {
         Boolean.TRUE.equals(req.backchannelLogoutSessionRequired()));
     if (req.accessTokenFormat() != null)
       client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
+    client.setSubjectType(parseSubjectType(req.subjectType(), SubjectType.PUBLIC));
+    client.setSectorIdentifierUri(trimToNull(req.sectorIdentifierUri()));
 
     boolean confidential = Boolean.TRUE.equals(req.confidential());
     ClientAuthMethod authMethod =
@@ -194,6 +199,7 @@ public class AdminAppService {
     replaceGrantTypes(client, req.grantTypes());
 
     validateClient(client);
+    validatePairwiseRegistration(client);
     Client saved = clientRepository.save(client);
     auditLogService.record("CREATE_CLIENT", "CLIENT", saved.getClientId(), appCode, null);
     return toResponse(saved);
@@ -203,9 +209,16 @@ public class AdminAppService {
   public ClientResponse updateClient(String clientId, ClientUpdateRequest req) {
     Client client =
         clientRepository
-            .findById(clientId)
+            .findByClientIdForUpdate(clientId)
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    SubjectType originalSubjectType = client.getSubjectType();
+    String originalSectorIdentifierUri = client.getSectorIdentifierUri();
+    Set<String> originalRedirectUris = redirectUris(client);
+    String originalSectorIdentifier =
+        originalSubjectType == SubjectType.PAIRWISE
+            ? pairwiseSectorIdentifier(client)
+            : null;
     if (client.getApp() != null) {
       appManagementAccessService.requireCanManageApp(client.getApp().getCode());
     }
@@ -257,6 +270,13 @@ public class AdminAppService {
       client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
     if (req.backchannelLogoutSessionRequired() != null)
       client.setBackchannelLogoutSessionRequired(req.backchannelLogoutSessionRequired());
+    if (req.subjectType() != null) {
+      client.setSubjectType(parseSubjectType(req.subjectType(), client.getSubjectType()));
+      if (client.getSubjectType() == SubjectType.PUBLIC && req.sectorIdentifierUri() == null)
+        client.setSectorIdentifierUri(null);
+    }
+    if (req.sectorIdentifierUri() != null)
+      client.setSectorIdentifierUri(trimToNull(req.sectorIdentifierUri()));
     if (req.requirePkce() != null) {
       client.setRequirePkce(req.requirePkce());
     }
@@ -290,6 +310,22 @@ public class AdminAppService {
 
     if (!client.isConfidential()) client.setRequirePkce(true);
     validateClient(client);
+    boolean sectorSettingsChanged =
+        originalSubjectType != client.getSubjectType()
+            || !java.util.Objects.equals(
+                originalSectorIdentifierUri, client.getSectorIdentifierUri())
+            || !originalRedirectUris.equals(redirectUris(client));
+    boolean identityPolicyChanged = originalSubjectType != client.getSubjectType();
+    if (!identityPolicyChanged && originalSubjectType == SubjectType.PAIRWISE) {
+      identityPolicyChanged =
+          !java.util.Objects.equals(originalSectorIdentifier, pairwiseSectorIdentifier(client));
+    }
+    if (identityPolicyChanged && client.isSubjectIdentifierIssued())
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT,
+          "No se puede cambiar subject_type o su sector tras emitir identidades; registra otro cliente");
+    if (sectorSettingsChanged) validatePairwiseRegistration(client);
+    else validateStoredPairwiseRegistration(client);
     Client saved = clientRepository.save(client);
     auditLogService.record(
         "UPDATE_CLIENT",
@@ -364,7 +400,56 @@ public class AdminAppService {
         client.isBackchannelLogoutSessionRequired(),
         currentAuthMethod(client).value(),
         client.getTokenEndpointAuthSigningAlg(),
-        client.getClientJwks());
+        client.getClientJwks(),
+        client.getSubjectType().name().toLowerCase(Locale.ROOT),
+        client.getSectorIdentifierUri(),
+        client.isSubjectIdentifierIssued());
+  }
+
+  private void validatePairwiseRegistration(Client client) {
+    try {
+      pairwiseSubjects.validateRegistration(client);
+    } catch (IllegalArgumentException ex) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+    } catch (IllegalStateException ex) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "La política pairwise no está habilitada", ex);
+    }
+  }
+
+  private String pairwiseSectorIdentifier(Client client) {
+    try {
+      return pairwiseSubjects.sectorIdentifier(client);
+    } catch (IllegalArgumentException ex) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+  }
+
+  private void validateStoredPairwiseRegistration(Client client) {
+    try {
+      pairwiseSubjects.validateStoredRegistration(client);
+    } catch (IllegalArgumentException ex) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+    } catch (IllegalStateException ex) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "La política pairwise no está habilitada", ex);
+    }
+  }
+
+  private SubjectType parseSubjectType(String value, SubjectType defaultValue) {
+    if (!StringUtils.hasText(value)) return defaultValue;
+    try {
+      return SubjectType.valueOf(value.trim().toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "subjectType debe ser public o pairwise");
+    }
+  }
+
+  private static Set<String> redirectUris(Client client) {
+    return client.getRedirectUris().stream()
+        .map(ClientRedirectUri::getUri)
+        .collect(java.util.stream.Collectors.toSet());
   }
 
   private ClientAuthMethod createAuthMethod(String requested, boolean confidential) {

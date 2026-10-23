@@ -49,7 +49,7 @@ class AdminApiIntegrationTest {
   @Autowired OperationalLockRepository locks;
   @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
   @Autowired UserAppStateRepository states;
-  String code, id;
+  String code, id, identityClientId;
 
   @Test
   void concurrentPasswordFailuresCannotLoseAttemptsOrBypassTheLock() throws Exception {
@@ -102,6 +102,7 @@ class AdminApiIntegrationTest {
         .when(stepUp)
         .execute(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
     code = "IT" + UUID.randomUUID().toString().substring(0, 8);
+    identityClientId = code + "-identity";
     call("POST", "/admin/superadmin/apps", Map.of("code", code, "name", "Integration app"));
     id =
         json.readTree(
@@ -119,6 +120,14 @@ class AdminApiIntegrationTest {
                         "Integration123!")))
             .get("userId")
             .asText();
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of(
+            "clientId", identityClientId,
+            "confidential", false,
+            "requirePkce", true,
+            "requireMfa", false));
   }
 
   RequestPostProcessor identity(String user, String role) {
@@ -127,6 +136,7 @@ class AdminApiIntegrationTest {
             a -> {
               a.put("sub", user);
               a.put("aud", "GLOBAL_ADMIN");
+              a.put("client_id", identityClientId);
             })
         .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role));
   }
@@ -183,6 +193,7 @@ class AdminApiIntegrationTest {
     call("DELETE", "/admin/superadmin/apps/" + code + "/roles/writer", null);
     call("DELETE", "/admin/superadmin/clients/" + cid, null);
     assertFalse(clients.existsById(cid));
+    call("DELETE", "/admin/superadmin/clients/" + identityClientId, null);
     call("DELETE", "/admin/superadmin/apps/" + code, null);
     assertTrue(apps.findByCode(code).isEmpty());
   }

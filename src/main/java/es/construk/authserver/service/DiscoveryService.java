@@ -1,6 +1,7 @@
 package es.construk.authserver.service;
 
 import es.construk.authserver.Constants;
+import es.construk.authserver.config.OidcProperties;
 import es.construk.authserver.data.response.OpenIdConfigurationResponse;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -9,11 +10,22 @@ import org.springframework.stereotype.Service;
 public class DiscoveryService {
   private final JwtService jwtService;
   private final PushedAuthorizationProperties pushedAuthorizationProperties;
+  private final OidcProperties oidcProperties;
 
+  @org.springframework.beans.factory.annotation.Autowired
   public DiscoveryService(
-      JwtService jwtService, PushedAuthorizationProperties pushedAuthorizationProperties) {
+      JwtService jwtService,
+      PushedAuthorizationProperties pushedAuthorizationProperties,
+      OidcProperties oidcProperties) {
     this.jwtService = jwtService;
     this.pushedAuthorizationProperties = pushedAuthorizationProperties;
+    this.oidcProperties = oidcProperties;
+  }
+
+  /** Compatibility constructor for tests that exercise discovery with pairwise disabled. */
+  public DiscoveryService(
+      JwtService jwtService, PushedAuthorizationProperties pushedAuthorizationProperties) {
+    this(jwtService, pushedAuthorizationProperties, new OidcProperties());
   }
 
   public OpenIdConfigurationResponse discovery() {
@@ -57,7 +69,8 @@ public class DiscoveryService {
     openIdConfigurationResponse.setResponseModesSupported(List.of("query"));
     openIdConfigurationResponse.setGrantTypesSupported(GRANT_TYPES_SUPPORTED);
     openIdConfigurationResponse.setScopesSupported(SCOPES_SUPPORTED);
-    openIdConfigurationResponse.setSubjectTypesSupported(List.of("public"));
+    openIdConfigurationResponse.setSubjectTypesSupported(
+        oidcProperties.supportsPairwiseSubjects() ? List.of("public", "pairwise") : List.of("public"));
     openIdConfigurationResponse.setIdTokenSigningAlgValuesSupported(
         ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED);
     openIdConfigurationResponse.setCodeChallengeMethodsSupported(CODE_CHALLENGE_METHODS_SUPPORTED);

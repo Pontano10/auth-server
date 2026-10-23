@@ -36,7 +36,7 @@ public class AdminUserSelfController {
 
   private static final String OWNER_OR_ADMIN =
       "hasAuthority('ROLE_GLOBAL_superadmin')"
-          + " or #userId == authentication.principal.attributes['sub']";
+          + " or @userIdentityAccess.isOwner(authentication, #userId)";
 
   @GetMapping("/user/{userId}/profile")
   @PreAuthorize(OWNER_OR_ADMIN)

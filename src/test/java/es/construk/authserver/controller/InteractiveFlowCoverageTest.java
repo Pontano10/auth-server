@@ -286,7 +286,11 @@ class InteractiveFlowCoverageTest {
   @Test
   void logoutRejectsUnregisteredRedirectsAndOverlongState() {
     var clients = mock(ClientRepository.class);
-    var c = new LogoutController(clients, mock(AuthorizationRevocationService.class));
+    var c =
+        new LogoutController(
+            clients,
+            mock(AuthorizationRevocationService.class),
+            mock(es.construk.authserver.service.PairwiseSubjectService.class));
     var r = new MockHttpServletRequest();
     var response = new MockHttpServletResponse();
     r.setAttribute(
@@ -365,7 +369,11 @@ class InteractiveFlowCoverageTest {
         "login_required",
         assertThrows(OAuthRedirectException.class, () -> authorize(auth, request, null)).getCode());
     var revocations = mock(AuthorizationRevocationService.class);
-    var logout = new LogoutController(mock(ClientRepository.class), revocations);
+    var logout =
+        new LogoutController(
+            mock(ClientRepository.class),
+            revocations,
+            mock(es.construk.authserver.service.PairwiseSubjectService.class));
     assertEquals(
         204,
         logout

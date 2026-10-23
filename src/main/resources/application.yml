@@ -37,6 +37,7 @@ oidc:
   op-session-max-lifetime-seconds: ${OIDC_OP_SESSION_MAX_LIFETIME_SECONDS:43200}
   provisioning-clients: ${OIDC_PROVISIONING_CLIENTS:datisa-loader}
   admin-audience: ${OIDC_ADMIN_AUDIENCE:GLOBAL_ADMIN}
+  pairwise-subject-secret: ${OIDC_PAIRWISE_SUBJECT_SECRET:}
 
 auth:
   par:

@@ -28,7 +28,55 @@ public record ClientCreateRequest(
     @Size(max = 32) String tokenEndpointAuthMethod,
     @Size(max = 16) String tokenEndpointAuthSigningAlg,
     @Size(max = es.construk.authserver.service.ClientJwksValidator.MAX_JWKS_LENGTH)
-        String clientJwks) {
+        String clientJwks,
+    @com.fasterxml.jackson.annotation.JsonAlias("subject_type") @Size(max = 16)
+        String subjectType,
+    @com.fasterxml.jackson.annotation.JsonAlias("sector_identifier_uri") @Size(max = 512)
+        String sectorIdentifierUri) {
+  public ClientCreateRequest(
+      String clientId,
+      String secret,
+      Boolean requirePkce,
+      Boolean confidential,
+      Long accessTokenTtl,
+      Long idTokenTtl,
+      Long refreshTokenTtl,
+      Boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes,
+      String accessTokenFormat,
+      String backchannelLogoutUri,
+      Boolean backchannelLogoutSessionRequired,
+      String tokenEndpointAuthMethod,
+      String tokenEndpointAuthSigningAlg,
+      String clientJwks) {
+    this(
+        clientId,
+        secret,
+        requirePkce,
+        confidential,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        accessTokenFormat,
+        backchannelLogoutUri,
+        backchannelLogoutSessionRequired,
+        tokenEndpointAuthMethod,
+        tokenEndpointAuthSigningAlg,
+        clientJwks,
+        null,
+        null);
+  }
+
   public ClientCreateRequest(
       String clientId,
       String secret,
@@ -61,6 +109,8 @@ public record ClientCreateRequest(
         accessTokenFormat,
         null,
         false,
+        null,
+        null,
         null,
         null,
         null);
@@ -97,6 +147,8 @@ public record ClientCreateRequest(
         null,
         null,
         false,
+        null,
+        null,
         null,
         null,
         null);

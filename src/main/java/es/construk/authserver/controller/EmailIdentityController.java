@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/admin/user/{userId}")
-@PreAuthorize("#userId == authentication.principal.attributes['sub']")
+@PreAuthorize("@userIdentityAccess.isOwner(authentication, #userId)")
 @RequiredArgsConstructor
 public class EmailIdentityController {
   private final EmailIdentityService emails;

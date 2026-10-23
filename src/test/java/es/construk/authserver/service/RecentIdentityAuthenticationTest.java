@@ -22,7 +22,9 @@ import org.springframework.web.server.ResponseStatusException;
 class RecentIdentityAuthenticationTest {
   final TokenRepository tokens = mock(TokenRepository.class);
   final GrantLifecycleService grants = mock(GrantLifecycleService.class);
-  final RecentIdentityAuthentication service = new RecentIdentityAuthentication(tokens, grants);
+  final PairwiseSubjectService pairwiseSubjects = mock(PairwiseSubjectService.class);
+  final RecentIdentityAuthentication service =
+      new RecentIdentityAuthentication(tokens, grants, pairwiseSubjects);
   final Instant now = Instant.now();
   final String raw = "a".repeat(64);
   final User user = new User();
@@ -57,13 +59,17 @@ class RecentIdentityAuthenticationTest {
     session.setAbsoluteExpiresAt(now.plusSeconds(3600));
     when(tokens.findByAccessToken(TokenDigests.digest(raw))).thenReturn(Optional.of(token));
     when(grants.lock("family-1")).thenReturn(Optional.of(family));
+    when(pairwiseSubjects.subjectForExisting(any(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
     authenticate("owner", true);
   }
 
   void authenticate(String sub, boolean admin) {
     java.util.List<org.springframework.security.core.GrantedAuthority> authorities =
         List.of(new SimpleGrantedAuthority(admin ? "ROLE_GLOBAL_superadmin" : "ROLE_GLOBAL_user"));
-    var principal = new DefaultOAuth2AuthenticatedPrincipal(Map.of("sub", sub), authorities);
+    var principal =
+        new DefaultOAuth2AuthenticatedPrincipal(
+            Map.of("sub", sub, "client_id", "client"), authorities);
     SecurityContextHolder.getContext()
         .setAuthentication(
             new BearerTokenAuthentication(

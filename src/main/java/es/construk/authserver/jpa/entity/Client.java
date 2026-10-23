@@ -5,6 +5,7 @@ import es.construk.authserver.jpa.entity.client.ClientGrantType;
 import es.construk.authserver.jpa.entity.client.ClientPostLogoutRedirectUri;
 import es.construk.authserver.jpa.entity.client.ClientRedirectUri;
 import es.construk.authserver.jpa.entity.client.ClientScope;
+import es.construk.authserver.data.internal.SubjectType;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,6 +84,17 @@ public class Client {
   @Column(name = "access_token_format", length = 16, nullable = false)
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.INHERIT;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "subject_type", length = 16, nullable = false)
+  private SubjectType subjectType = SubjectType.PUBLIC;
+
+  @Column(name = "sector_identifier_uri", length = 512)
+  private String sectorIdentifierUri;
+
+  /** Locks the public/pairwise identity contract after the first user token is issued. */
+  @Column(name = "subject_identifier_issued", nullable = false)
+  private boolean subjectIdentifierIssued;
 
   public Client(String clientId) {
     this.clientId = clientId;
