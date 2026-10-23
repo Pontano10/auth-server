@@ -139,21 +139,36 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   @Test
   void oidcResourceSelectionIsAllowlistedAndIdentityKeepsItsClientAudience() throws Exception {
     var f = fixture(false);
+    var session = loggedSession(f);
     var resource = new es.construk.authserver.jpa.entity.Audience();
     resource.setApp(f.client().getApp());
     resource.setAud("https://api.test/" + java.util.UUID.randomUUID());
     resource = audiences.save(resource);
-    var binding = new es.construk.authserver.jpa.entity.ClientAudience();
-    binding.setId(
-        new es.construk.authserver.jpa.entity.ClientAudienceId(
-            f.client().getClientId(), resource.getId()));
-    binding.setClient(f.client());
-    binding.setAudience(resource);
-    clientAudiences.save(binding);
-    var session = loggedSession(f);
+    bindResource(f, resource);
+    var otherResource = new es.construk.authserver.jpa.entity.Audience();
+    otherResource.setApp(f.client().getApp());
+    otherResource.setAud("https://other-api.test/" + java.util.UUID.randomUUID());
+    otherResource = audiences.save(otherResource);
+    bindResource(f, otherResource);
     mvc.perform(
             authorize(get("/auth-server/authorize"), f, session)
                 .param("resource", "https://unregistered.test/api"))
+        .andExpect(status().isFound())
+        .andExpect(
+            header()
+                .string("Location", org.hamcrest.Matchers.containsString("error=invalid_target")));
+    for (String invalidResource :
+        new String[] {"/api", "https://api.test/#fragment", "https://api.test/%ZZ", ""}) {
+      mvc.perform(
+              authorize(get("/auth-server/authorize"), f, session)
+                  .param("resource", invalidResource))
+          .andExpect(status().isFound())
+          .andExpect(
+              header()
+                  .string(
+                      "Location", org.hamcrest.Matchers.containsString("error=invalid_target")));
+    }
+    mvc.perform(authorize(get("/auth-server/authorize"), f, session))
         .andExpect(status().isFound())
         .andExpect(
             header()
@@ -171,17 +186,144 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
             .build()
             .getQueryParams()
             .getFirst("code");
-    var issued =
-        tokenService.exchangeCodeForTokens(
-            null, raw, "https://client.test/cb", f.client().getClientId(), null, f.verifier());
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "authorization_code")
+                .param("client_id", f.client().getClientId())
+                .param("code", raw)
+                .param("redirect_uri", "https://client.test/cb")
+                .param("code_verifier", f.verifier())
+                .param("resource", otherResource.getAud()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_target"));
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "authorization_code")
+                .param("client_id", f.client().getClientId())
+                .param("code", raw)
+                .param("redirect_uri", "https://client.test/cb")
+                .param("code_verifier", f.verifier())
+                .param("resource", resource.getAud(), otherResource.getAud()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_request"));
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "authorization_code")
+                .param("client_id", f.client().getClientId())
+                .param("code", raw)
+                .param("redirect_uri", "https://client.test/cb")
+                .param("code_verifier", f.verifier())
+                .param("resource", ""))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_target"));
+    String issuedBody =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType("application/x-www-form-urlencoded")
+                    .param("grant_type", "authorization_code")
+                    .param("client_id", f.client().getClientId())
+                    .param("code", raw)
+                    .param("redirect_uri", "https://client.test/cb")
+                    .param("code_verifier", f.verifier())
+                    .param("resource", resource.getAud()))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String accessToken = JsonPath.read(issuedBody, "$.access_token");
+    String refreshToken = JsonPath.read(issuedBody, "$.refresh_token");
     assertEquals(
         resource.getAud(),
         tokenIntrospection
-            .introspect((String) issued.get("access_token"), "access_token")
+            .introspect(accessToken, "access_token")
             .audience());
     assertEquals(
         java.util.List.of(f.client().getClientId()),
-        SignedJWT.parse((String) issued.get("id_token")).getJWTClaimsSet().getAudience());
+        SignedJWT.parse(JsonPath.read(issuedBody, "$.id_token")).getJWTClaimsSet().getAudience());
+
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "refresh_token")
+                .param("client_id", f.client().getClientId())
+                .param("refresh_token", refreshToken)
+                .param("resource", ""))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_target"));
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "refresh_token")
+                .param("client_id", f.client().getClientId())
+                .param("refresh_token", refreshToken)
+                .param("resource", otherResource.getAud()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_target"));
+    String refreshedBody =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType("application/x-www-form-urlencoded")
+                    .param("grant_type", "refresh_token")
+                    .param("client_id", f.client().getClientId())
+                    .param("refresh_token", refreshToken)
+                    .param("resource", resource.getAud()))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String nextRefreshToken = JsonPath.read(refreshedBody, "$.refresh_token");
+    String refreshedWithoutResource =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType("application/x-www-form-urlencoded")
+                    .param("grant_type", "refresh_token")
+                    .param("client_id", f.client().getClientId())
+                    .param("refresh_token", nextRefreshToken))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertEquals(
+        resource.getAud(),
+        tokenIntrospection
+            .introspect(JsonPath.read(refreshedWithoutResource, "$.access_token"), "access_token")
+            .audience());
+    String preservedRefreshToken = JsonPath.read(refreshedWithoutResource, "$.refresh_token");
+    clientAudiences.deleteById(
+        new es.construk.authserver.jpa.entity.ClientAudienceId(
+            f.client().getClientId(), resource.getId()));
+    clientAudiences.flush();
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("grant_type", "refresh_token")
+                .param("client_id", f.client().getClientId())
+                .param("refresh_token", preservedRefreshToken))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_target"));
+  }
+
+  private void bindResource(
+      SecurityFlowTestSupport.Fixture fixture, es.construk.authserver.jpa.entity.Audience resource) {
+    var binding = new es.construk.authserver.jpa.entity.ClientAudience();
+    binding.setId(
+        new es.construk.authserver.jpa.entity.ClientAudienceId(
+            fixture.client().getClientId(), resource.getId()));
+    binding.setClient(fixture.client());
+    binding.setAudience(resource);
+    clientAudiences.save(binding);
   }
 
   @Test

@@ -135,9 +135,10 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
   @Test
   void applicationFormatPolicyIsInheritedByMachineClient() throws Exception {
     Client client = machineClient(AccessTokenFormat.INHERIT, true);
+    String appCode = "MACHINE-" + client.getClientId().substring("machine-".length());
     jdbc.update(
         "update oidc_app set access_token_format = 'JWT' where code = ?",
-        resource(client));
+        appCode);
 
     String token = issue(client, "api.read", null);
     assertEquals(
@@ -250,6 +251,12 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
                 .param("resource", resource(client), "another-resource"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error").value("invalid_request"));
+    for (String invalidResource :
+        List.of("", "/api", "https://api.example.test/#fragment", "https://api.example.test/%ZZ")) {
+      mvc.perform(issueRequest(client, "api.read", invalidResource))
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.error").value("invalid_target"));
+    }
 
     Client noAudience = machineClient(AccessTokenFormat.OPAQUE, true, false);
     mvc.perform(issueRequest(noAudience, "api.read", null))
@@ -330,8 +337,9 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
   @Test
   void resourceParameterSelectsOneOfMultipleExplicitlyAssignedAudiences() throws Exception {
     Client client = machineClient(AccessTokenFormat.OPAQUE, true);
-    String extraResource = "EXTRA-" + client.getClientId().substring("machine-".length());
-    App app = apps.findByCode(resource(client)).orElseThrow();
+    String suffix = client.getClientId().substring("machine-".length());
+    String extraResource = "https://extra-api.example.test/" + suffix;
+    App app = apps.findByCode("MACHINE-" + suffix).orElseThrow();
     Audience extra = new Audience();
     extra.setApp(app);
     extra.setAud(extraResource);
@@ -380,7 +388,7 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
     if (assignAudience) {
       audience = new Audience();
       audience.setApp(app);
-      audience.setAud(app.getCode());
+      audience.setAud("https://machine-api.example.test/" + suffix);
       audience = audiences.save(audience);
     }
 
@@ -474,6 +482,6 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
   }
 
   private static String resource(Client client) {
-    return "MACHINE-" + client.getClientId().substring("machine-".length());
+    return "https://machine-api.example.test/" + client.getClientId().substring("machine-".length());
   }
 }

@@ -13,12 +13,14 @@ import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.util.OAuthScopes;
 import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.util.ResourceIndicators;
 import es.construk.authserver.util.TokenDigests;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,12 +53,17 @@ public class AuthorizationService {
       throw new es.construk.authserver.exception.UnsupportedResponseModeException();
     // Never send an error to a redirect supplied by an unknown/untrusted client.
     Client c = validateRedirect(r.getClientId(), r.getRedirectUri());
-    if (r.getResource() != null
-        && (r.getResource().length() > 255
-            || r.getResource().isBlank()
-            || audiences == null
-            || !audiences.findAudValuesByClientId(c.getClientId()).contains(r.getResource())))
+    String resource;
+    try {
+      resource = ResourceIndicators.validate(r.getResource());
+    } catch (es.construk.authserver.exception.OAuthJsonException exception) {
       throw redirectError(r, "invalid_target");
+    }
+    List<String> assignedResources =
+        audiences == null ? List.of() : audiences.findAudValuesByClientId(c.getClientId());
+    if (resource != null
+        ? audiences == null || !assignedResources.contains(resource)
+        : assignedResources.size() > 1) throw redirectError(r, "invalid_target");
     if (r.getRequestObject() != null) throw redirectError(r, "request_not_supported");
     if (r.getRequestUri() != null) throw redirectError(r, "request_uri_not_supported");
     if (r.getMaxAge() != null && r.getMaxAge() < 0) throw redirectError(r, "invalid_request");

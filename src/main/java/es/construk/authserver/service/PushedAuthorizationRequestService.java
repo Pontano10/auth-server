@@ -69,7 +69,11 @@ public class PushedAuthorizationRequestService {
     Map<String, String[]> input = request.getParameterMap();
     if (encodedSize(input) > properties.getMaxRequestBytes())
       throw new OAuthPayloadTooLargeException();
-    if (input.values().stream().anyMatch(values -> values == null || values.length != 1))
+    if (input.entrySet().stream()
+        .anyMatch(
+            entry ->
+                !"resource".equals(entry.getKey())
+                    && (entry.getValue() == null || entry.getValue().length != 1)))
       throw new OAuthJsonException("invalid_request");
 
     String clientId = OAuthParameters.single(input, "client_id");

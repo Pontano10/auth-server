@@ -19,6 +19,10 @@ class AdminAudienceCoverageTest extends AdminServiceFixture {
         service.createAudience("APP", new AudienceCreateRequest(" AUD ", " description "));
     assertEquals("AUD", created.aud());
     assertEquals("description", created.description());
+    var resource =
+        service.createAudience(
+            "APP", new AudienceCreateRequest("https://api.example.test/orders", null));
+    assertEquals("https://api.example.test/orders", resource.aud());
     when(audiences.findByApp_Code("APP")).thenReturn(List.of(audience));
     assertEquals(1, service.listAudiences("APP").size());
     assertNull(
