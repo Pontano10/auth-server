@@ -115,7 +115,6 @@ class RetentionServiceTest extends BrowserSessionTestSupport {
     assertEquals(0, count("select count(*) from oidc_client_assertion_replay where id=?", expiredId));
     assertEquals(1, count("select count(*) from oidc_client_assertion_replay where id=?", freshId));
   }
-  }
 
   @Test
   void auditAndLoginEventsAreDeletedInBoundedBatches() {

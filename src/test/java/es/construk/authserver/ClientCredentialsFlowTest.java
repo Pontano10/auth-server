@@ -38,8 +38,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 
+@Sql(
+    statements =
+        "CREATE TABLE IF NOT EXISTS oidc_client_assertion_replay ("
+            + "id varchar(64) NOT NULL PRIMARY KEY, client_id varchar(100) NOT NULL, "
+            + "expires_at timestamp with time zone NOT NULL)")
 class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
   private static final String SECRET = "machine-client-secret";
   @Autowired JwtService jwtService;
@@ -435,9 +441,8 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
         post("/auth-server/token")
             .contextPath("/auth-server")
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .param("grant_type", "client_credentials")
-            .param("client_id", client.getClientId())
-            .param("client_secret", SECRET);
+            .header("Authorization", basic(client))
+            .param("grant_type", "client_credentials");
     if (scope != null) request.param("scope", scope);
     if (resource != null) request.param("resource", resource);
     return request;
