@@ -184,7 +184,7 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
         .andExpect(status().isOk())
         .andExpect(jsonPath("email_verified").value(true));
     assertEquals(
-        true, tokenIntrospection.introspect(a.token(), null).userClaims().get("email_verified"));
+        true, tokenIntrospection.introspect(a.token(), null).claims().get("email_verified"));
     mvc.perform(a.auth(get(a.path() + "/profile")))
         .andExpect(jsonPath("emailVerified").value(true))
         .andExpect(jsonPath("emailVerifiedAt").isNotEmpty());

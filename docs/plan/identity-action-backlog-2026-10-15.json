@@ -1789,7 +1789,7 @@
       "title": "Añadir client_credentials para identidades de servicio",
       "priority": "P2",
       "effort": "L",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "OID-03",
         "SDK-02"
@@ -1806,7 +1806,20 @@
       "acceptance": [
         "No se crea un usuario ficticio, no se emite ID token y no se heredan roles personales del administrador que creó el cliente.",
         "El grant solo se habilita para clientes y recursos expresamente autorizados."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/PLAN_ACCION_AVANCE_EXT01_2026-10-23.md",
+        "done": [
+          "Principal de servicio independiente, grant confidencial explícito, scopes obligatorios y audiencias asignadas.",
+          "Tokens OPAQUE/JWT con política heredada, digest persistido, introspección, revocación y retención.",
+          "JDK 25: 833 pruebas locales y 381 pruebas PostgreSQL aprobadas; cobertura de líneas/ramas ≥90 %."
+        ],
+        "remaining": [
+          "Revisión y fusión del cambio; no publicar release.",
+          "RFC 8707 completo sigue en EXT-05: URI absoluta y múltiples indicadores resource."
+        ]
+      }
     },
     {
       "id": "EXT-02",

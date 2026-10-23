@@ -1,8 +1,10 @@
 package es.construk.authserver.service;
 
 import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
 import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.util.ClientAuthUtils;
 import es.construk.authserver.util.TokenDigests;
@@ -19,6 +21,7 @@ public class RevokeService {
 
   private final ClientRepository clientRepo;
   private final TokenRepository tokenRepo;
+  private final ServiceAccessTokenRepository serviceTokenRepo;
   private final PasswordEncoder passwordEncoder;
   private final GrantLifecycleService grants;
 
@@ -30,6 +33,17 @@ public class RevokeService {
         ClientAuthUtils.authenticateClient(
             authorization, clientId, clientSecret, clientRepo, passwordEncoder);
     if (!TokenDigests.isToken(tokenValue)) return;
+    Optional<ServiceAccessToken> serviceToken = findServiceAccessForUpdate(tokenValue);
+    if (serviceToken.isPresent()) {
+      ServiceAccessToken token = serviceToken.get();
+      if (!token.getClient().getClientId().equals(authenticated.getClientId())) return;
+      if (token.getRevokedAt() == null) {
+        token.setRevokedAt(java.time.Instant.now());
+        token.setRevocationReason("TOKEN_REVOCATION");
+        serviceTokenRepo.save(token);
+      }
+      return;
+    }
     // Authenticate even when the token does not exist (RFC 7009).
     Optional<Token> opt =
         switch (hint == null ? "" : hint) {
@@ -75,5 +89,11 @@ public class RevokeService {
     return tokenRepo
         .findByRefreshToken(TokenDigests.digest(value))
         .filter(t -> TokenDigests.matches(value, t.getRefreshToken()));
+  }
+
+  private Optional<ServiceAccessToken> findServiceAccessForUpdate(String value) {
+    return serviceTokenRepo
+        .findByAccessTokenForUpdate(TokenDigests.digest(value))
+        .filter(t -> TokenDigests.matches(value, t.getAccessToken()));
   }
 }

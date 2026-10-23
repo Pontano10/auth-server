@@ -17,8 +17,8 @@ class TokenVisibilityTest extends AdminServiceFixture {
 
   @BeforeEach
   void tokenFixture() {
-    revoke = new RevokeService(clients, tokens, encoder, grants);
-    introspection = new TokenIntrospectionService(tokens, userRoles, audiences);
+    revoke = new RevokeService(clients, tokens, serviceTokens, encoder, grants);
+    introspection = new TokenIntrospectionService(tokens, serviceTokens, userRoles, audiences);
     token = new Token();
     token.setClient(client);
     token.setUser(user);
@@ -39,15 +39,15 @@ class TokenVisibilityTest extends AdminServiceFixture {
 
   @Test
   void userInfoDisclosesOnlyConsentedClaimsAndRejectsInactiveCredentials() {
-    var claims = introspection.introspect(accessToken, "access_token").userClaims();
+    var claims = introspection.introspect(accessToken, "access_token").claims();
     assertEquals("user", claims.get("sub"));
     assertEquals("alice", claims.get("name"));
     assertEquals(false, claims.get("email_verified"));
     token.setScopes("openid");
     assertFalse(
-        introspection.introspect(accessToken, "access_token").userClaims().containsKey("email"));
+        introspection.introspect(accessToken, "access_token").claims().containsKey("email"));
     assertFalse(
-        introspection.introspect(accessToken, "access_token").userClaims().containsKey("name"));
+        introspection.introspect(accessToken, "access_token").claims().containsKey("name"));
     token.setRevoked(true);
     invalidInfo();
     token.setRevoked(false);
@@ -87,19 +87,19 @@ class TokenVisibilityTest extends AdminServiceFixture {
     when(userRoles.findByIdUserId("user")).thenReturn(List.of(localLink, foreignLink));
     var result = introspection.introspect(accessToken, null);
     assertTrue(result.active());
-    assertEquals(List.of("ROLE_APP_reader"), result.userClaims().get("roles"));
+    assertEquals(List.of("ROLE_APP_reader"), result.claims().get("roles"));
     token.setAudience("AUD");
     when(audiences.findByAud("AUD")).thenReturn(Optional.of(audience));
     assertEquals("AUD", introspection.introspect(accessToken, "access_token").audience());
     audience.setApp(app(3L, "GLOBAL"));
     assertEquals(
         List.of("ROLE_GLOBAL_user"),
-        introspection.introspect(accessToken, "access_token").userClaims().get("roles"));
+        introspection.introspect(accessToken, "access_token").claims().get("roles"));
     token.setAudience(null);
     client.setApp(null);
     token.setScopes("openid");
     assertEquals(
-        List.of(), introspection.introspect(accessToken, "unknown").userClaims().get("roles"));
+        List.of(), introspection.introspect(accessToken, "unknown").claims().get("roles"));
     for (String hint : Arrays.asList(null, "refresh_token", "unknown")) {
       assertEquals(token.getRefreshExpiresAt(), introspection.introspect(refreshToken, hint).exp());
     }
@@ -173,5 +173,30 @@ class TokenVisibilityTest extends AdminServiceFixture {
     revoke.revoke(null, accessToken, "refresh_token", "client", null);
     revoke.revoke(null, refreshToken, "access_token", "client", null);
     verify(tokens, never()).save(any());
+  }
+
+  @Test
+  void serviceTokenRevocationIsClientBoundAndIdempotent() {
+    String serviceAccess = "s".repeat(43);
+    var serviceToken = new es.construk.authserver.jpa.entity.ServiceAccessToken();
+    serviceToken.setClient(client);
+    serviceToken.setAccessToken(TokenDigests.digest(serviceAccess));
+    when(serviceTokens.findByAccessTokenForUpdate(TokenDigests.digest(serviceAccess)))
+        .thenReturn(Optional.of(serviceToken));
+
+    Client other = new Client("other");
+    when(clients.findById("other")).thenReturn(Optional.of(other));
+    revoke.revoke(null, serviceAccess, "access_token", "other", null);
+    assertNull(serviceToken.getRevokedAt());
+    verify(serviceTokens, never()).save(any());
+
+    revoke.revoke(null, serviceAccess, "access_token", "client", null);
+    assertNotNull(serviceToken.getRevokedAt());
+    assertEquals("TOKEN_REVOCATION", serviceToken.getRevocationReason());
+    verify(serviceTokens).save(serviceToken);
+
+    clearInvocations(serviceTokens);
+    revoke.revoke(null, serviceAccess, "access_token", "client", null);
+    verify(serviceTokens, never()).save(any());
   }
 }

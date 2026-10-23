@@ -115,6 +115,65 @@ class AdminAppCoverageTest extends AdminServiceFixture {
   }
 
   @Test
+  void clientCredentialsGrantRequiresConfidentialClientAndIsReturnedByAdminApiModel() {
+    var serviceClient =
+        service.createClient(
+            "APP",
+            request(
+                true,
+                "machine-secret",
+                true,
+                false,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of("api.read"),
+                List.of("client_credentials")));
+    assertTrue(serviceClient.confidential());
+    assertEquals(List.of("client_credentials"), serviceClient.grantTypes());
+
+    status(
+        400,
+        () ->
+            service.createClient(
+                "APP",
+                request(
+                    false,
+                    null,
+                    true,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    List.of("api.read"),
+                    List.of("client_credentials"))));
+    status(
+        400,
+        () ->
+            service.createClient(
+                "APP",
+                request(
+                    true,
+                    "machine-secret",
+                    true,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    List.of("api.read"),
+                    List.of("client_credentials", "client_credentials"))));
+  }
+
+  @Test
   void rejectsInvalidRegistrationValues() {
     for (int field = 0; field < 3; field++)
       for (long bad : new long[] {0L, 8_000_000L}) {
@@ -313,6 +372,7 @@ class AdminAppCoverageTest extends AdminServiceFixture {
     when(clients.existsById("client")).thenReturn(true);
     service.deleteClient("client");
     verify(tokens).deleteAllByClientId("client");
+    verify(serviceTokens).deleteAllByClientId("client");
     verify(codes).deleteAllByClientId("client");
     verify(consents).deleteAllByClientId("client");
     verify(bindings).deleteByIdClientId("client");

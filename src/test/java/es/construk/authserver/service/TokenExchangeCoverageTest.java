@@ -34,6 +34,7 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
             List.of(),
             codes,
             tokens,
+            serviceTokens,
             jwt,
             encoder,
             authorization,

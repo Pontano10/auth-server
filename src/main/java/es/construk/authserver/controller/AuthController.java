@@ -11,6 +11,7 @@ import es.construk.authserver.exception.PasswordExpiredException;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.service.*;
 import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.util.OAuthParameters;
 import es.construk.authserver.web.PreAuthContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -268,6 +269,29 @@ public class AuthController {
         tokenService.exchangeRefreshToken(
             authorization, refreshToken, clientId, clientSecret, scope);
     es.construk.authserver.ops.AuthMetrics.tokenIssued("refresh_token");
+    return ResponseEntity.ok(body);
+  }
+
+  @PostMapping(
+      value = Constants.AuthServer.TOKEN,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE,
+      params = "grant_type=client_credentials")
+  public ResponseEntity<Map<String, Object>> tokenClientCredentials(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      HttpServletRequest request) {
+    Map<String, String[]> parameters = request.getParameterMap();
+    String grantType = OAuthParameters.single(parameters, "grant_type");
+    if (!"client_credentials".equals(grantType))
+      throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+    Map<String, Object> body =
+        tokenService.issueClientCredentials(
+            authorization,
+            OAuthParameters.single(parameters, "client_id"),
+            OAuthParameters.single(parameters, "client_secret"),
+            OAuthParameters.single(parameters, "scope"),
+            OAuthParameters.single(parameters, "resource"));
+    es.construk.authserver.ops.AuthMetrics.tokenIssued("client_credentials");
     return ResponseEntity.ok(body);
   }
 

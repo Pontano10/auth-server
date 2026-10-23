@@ -70,13 +70,16 @@ if [[ "$docker_host_address" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
 else
   certificate_host="DNS:$docker_host_address"
 fi
+certificate_sans="$certificate_host"
+[[ "$certificate_host" == 'IP:127.0.0.1' ]] || certificate_sans+=',IP:127.0.0.1'
+[[ "$certificate_host" == 'DNS:localhost' ]] || certificate_sans+=',DNS:localhost'
 openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
   -keyout "$tls_dir/tls.key" -out "$tls_dir/tls.crt" \
   -subj '/CN=auth-cluster-test' \
   -addext 'basicConstraints=critical,CA:TRUE' \
   -addext 'keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign' \
   -addext 'extendedKeyUsage=serverAuth' \
-  -addext "subjectAltName=$certificate_host,IP:127.0.0.1,DNS:localhost" >/dev/null 2>&1
+  -addext "subjectAltName=$certificate_sans" >/dev/null 2>&1
 chmod 0644 "$tls_dir/tls.key" "$tls_dir/tls.crt"
 ./mvnw --batch-mode --no-transfer-progress dependency:copy-dependencies \
   -DincludeScope=test -DoutputDirectory=target/cluster-e2e-deps

@@ -16,7 +16,8 @@ public class DiscoveryService {
   public OpenIdConfigurationResponse discovery() {
     String basePath = jwtService.getIssuer();
     List<String> RESPONSE_TYPES_SUPPORTED = List.of("code");
-    List<String> GRANT_TYPES_SUPPORTED = List.of("authorization_code", "refresh_token");
+    List<String> GRANT_TYPES_SUPPORTED =
+        List.of("authorization_code", "refresh_token", "client_credentials");
     List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "offline_access");
     List<String> ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED =
         List.of("RS256", "RS384", "RS512", "ES256", "ES384", "ES512");
