@@ -6,7 +6,7 @@
 // Writes <work-dir>/initdb/02-seed.sql (loaded by the database after the schema) and
 // <work-dir>/auth-server.env. Everything is test-only and recreated on every run.
 import { createCipheriv, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const work = process.argv[2];
@@ -15,6 +15,9 @@ if (!work || !['mariadb', 'postgresql'].includes(engine)) {
   throw new Error('Usage: node scripts/seed.mjs <work-dir> [mariadb|postgresql]');
 }
 const pg = engine === 'postgresql';
+const schema = readFileSync(join(work, 'initdb', '01-schema.sql'), 'utf8');
+// Older server images predate the registered token-endpoint authentication method column.
+const supportsClientAuthMethod = /\btoken_endpoint_auth_method\b/i.test(schema);
 
 const ORIGIN = 'http://localhost:8080';
 const ISSUER = `${ORIGIN}/auth-server`;
@@ -102,11 +105,26 @@ sql.push(
   insert('oidc_user_role', { user_id: users.reader.id, role_id: 3 }),
 );
 
-function client({ id, app, confidential = false, requirePkce = !confidential, secretHash = null, redirects = [], logouts = [], scopes = [], grants = [], audiences = [] }) {
+function client({
+  id,
+  app,
+  confidential = false,
+  tokenEndpointAuthMethod = confidential ? 'client_secret_basic' : 'none',
+  requirePkce = !confidential,
+  secretHash = null,
+  redirects = [],
+  logouts = [],
+  scopes = [],
+  grants = [],
+  audiences = [],
+}) {
   sql.push(
     insert('oidc_client', {
       client_id: id,
       client_secret_hash: secretHash,
+      ...(supportsClientAuthMethod
+        ? { token_endpoint_auth_method: tokenEndpointAuthMethod }
+        : {}),
       require_pkce: requirePkce,
       confidential,
       access_token_ttl: 300,
