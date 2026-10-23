@@ -2,6 +2,6 @@
 # Cada etiqueta de este repositorio (2026.10.N) congela un conjunto desplegable.
 # Las imágenes son ghcr.io/construk/<servicio>:<etiqueta>; auth-rs-lib es la versión
 # Maven (es.construk.security:auth-rs-lib) con la que se compila el resource server de ejemplo.
-auth-server: sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab
+auth-server: sha-34ea57bda1354397b9d02c96b987aee878ad1fa0
 portal-admin: sha-cdbd15a7e1a9cec934a588364e9cb1a48dcbfe5a
 auth-rs-lib: 0.2.0
