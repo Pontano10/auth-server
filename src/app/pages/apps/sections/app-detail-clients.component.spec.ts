@@ -65,6 +65,47 @@ describe('Autenticación registrada de clientes', () => {
     fixture.destroy();
   });
 
+  it('envía la política pairwise y su sector al crear un cliente', () => {
+    const api = {
+      createClient: vi.fn(() => of(savedClient)),
+      setClientAudiences: vi.fn(() => of([])),
+    };
+    const fixture = createComponent(api);
+    const component = fixture.componentInstance;
+    component.clientModel.clientId = 'pairwise-client';
+    component.clientModel.subjectType = 'pairwise';
+    component.clientModel.sectorIdentifierUri = 'https://rp.example/sector.json';
+
+    component.saveClient();
+
+    expect(api.createClient).toHaveBeenCalledWith(
+      'APP',
+      expect.objectContaining({
+        subjectType: 'pairwise',
+        sectorIdentifierUri: 'https://rp.example/sector.json',
+      }),
+    );
+    fixture.destroy();
+  });
+
+  it('carga la política pairwise y bloquea cambiar el tipo tras emitir identidades', () => {
+    const fixture = createComponent({ clientAudiences: vi.fn(() => of([])) });
+    const component = fixture.componentInstance;
+    const issuedClient = {
+      ...savedClient,
+      subjectType: 'pairwise' as const,
+      sectorIdentifierUri: 'https://rp.example/sector.json',
+      subjectIdentifierIssued: true,
+    };
+
+    component.selectClient(issuedClient);
+
+    expect(component.clientModel.subjectType).toBe('pairwise');
+    expect(component.clientModel.sectorIdentifierUri).toBe('https://rp.example/sector.json');
+    expect(component.subjectPolicyLocked()).toBe(true);
+    fixture.destroy();
+  });
+
   it('al cambiar a cliente público fija none, exige PKCE y elimina el secreto', () => {
     const fixture = createComponent({});
     const component = fixture.componentInstance;
