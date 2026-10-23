@@ -42,6 +42,10 @@ export type ClientResponse = {
   backchannelLogoutSessionRequired?: boolean;
   scopes: string[];
   grantTypes: string[];
+  tokenEndpointAuthMethod:
+    'client_secret_basic' | 'client_secret_post' | 'private_key_jwt' | 'none';
+  tokenEndpointAuthSigningAlg: 'RS256' | 'PS256' | 'ES256';
+  clientJwks?: string | null;
 };
 
 export type ClientCreateRequest = {
@@ -61,6 +65,10 @@ export type ClientCreateRequest = {
   backchannelLogoutSessionRequired?: boolean;
   scopes: string[];
   grantTypes: string[];
+  tokenEndpointAuthMethod:
+    'client_secret_basic' | 'client_secret_post' | 'private_key_jwt' | 'none';
+  tokenEndpointAuthSigningAlg: 'RS256' | 'PS256' | 'ES256';
+  clientJwks: string;
 };
 
 export type ClientUpdateRequest = Partial<Omit<ClientCreateRequest, 'clientId'>> & {
