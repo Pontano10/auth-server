@@ -149,7 +149,9 @@ import {
                   <div class="type-top">
                     <strong>Confidencial</strong>
                   </div>
-                  <div class="type-middle muted small">Backend y secreto y (PKCE opcional)</div>
+                  <div class="type-middle muted small">
+                    Backend confidencial: secreto o clave privada
+                  </div>
                   <div
                     class="type-badges"
                     aria-label="Tecnologías típicas para cliente confidencial"
@@ -164,6 +166,30 @@ import {
           </div>
 
           @if (clientModel.confidential) {
+            <label class="field">
+              <span>Autenticación en el token endpoint</span>
+              <select
+                class="select"
+                name="tokenEndpointAuthMethod"
+                [(ngModel)]="clientModel.tokenEndpointAuthMethod"
+                (change)="handleClientAuthMethodChange()"
+              >
+                <option value="client_secret_basic">Secreto por HTTP Basic</option>
+                <option value="client_secret_post">Secreto en el cuerpo</option>
+                <option value="private_key_jwt">JWT firmado con clave privada</option>
+              </select>
+              <span class="muted small"
+                >El método se fija por cliente. El servidor no acepta un método alternativo como
+                fallback.</span
+              >
+            </label>
+          }
+
+          @if (
+            clientModel.confidential &&
+            (clientModel.tokenEndpointAuthMethod === 'client_secret_basic' ||
+              clientModel.tokenEndpointAuthMethod === 'client_secret_post')
+          ) {
             <div class="field">
               <div class="row space">
                 <span>Secreto del cliente</span>
@@ -258,6 +284,44 @@ import {
                   El secreto no se muestra. Usa "Cambiar/rotar" si necesitas reemplazarlo.
                 </p>
               }
+            </div>
+          }
+
+          @if (
+            clientModel.confidential && clientModel.tokenEndpointAuthMethod === 'private_key_jwt'
+          ) {
+            <div class="grid-two wide">
+              <label class="field">
+                <span>Algoritmo de firma de la assertion</span>
+                <select
+                  class="select"
+                  name="tokenEndpointAuthSigningAlg"
+                  [(ngModel)]="clientModel.tokenEndpointAuthSigningAlg"
+                  required
+                >
+                  <option value="RS256">RS256 (RSA)</option>
+                  <option value="PS256">PS256 (RSA-PSS)</option>
+                  <option value="ES256">ES256 (P-256)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>JWK Set público del cliente</span>
+                <textarea
+                  class="textarea"
+                  rows="8"
+                  name="clientJwks"
+                  [(ngModel)]="clientModel.clientJwks"
+                  maxlength="16384"
+                  [required]="clientModel.tokenEndpointAuthMethod === 'private_key_jwt'"
+                  spellcheck="false"
+                  placeholder='{"keys":[{"kty":"RSA","kid":"rotacion-1","use":"sig","alg":"RS256","n":"...","e":"AQAB"}]}'
+                ></textarea>
+                <span class="muted small"
+                  >Registra solo claves públicas. El servidor guarda este JWK Set localmente y nunca
+                  consulta URL de claves enviadas en una assertion. Para rotar, añade la clave nueva
+                  antes de empezar a firmar con su kid.</span
+                >
+              </label>
             </div>
           }
 
@@ -480,6 +544,9 @@ export class AppDetailClientsComponent implements OnChanges {
     postLogoutRedirectUris: [],
     backchannelLogoutUri: '',
     backchannelLogoutSessionRequired: false,
+    tokenEndpointAuthMethod: 'none',
+    tokenEndpointAuthSigningAlg: 'RS256',
+    clientJwks: '',
     scopes: ['openid', 'profile', 'email', 'offline_access'],
     grantTypes: ['authorization_code', 'refresh_token'],
   };
@@ -555,6 +622,10 @@ export class AppDetailClientsComponent implements OnChanges {
       postLogoutRedirectUris: [...c.postLogoutRedirectUris],
       backchannelLogoutUri: c.backchannelLogoutUri ?? '',
       backchannelLogoutSessionRequired: c.backchannelLogoutSessionRequired ?? false,
+      tokenEndpointAuthMethod:
+        c.tokenEndpointAuthMethod ?? (c.confidential ? 'client_secret_basic' : 'none'),
+      tokenEndpointAuthSigningAlg: c.tokenEndpointAuthSigningAlg ?? 'RS256',
+      clientJwks: c.clientJwks ?? '',
       scopes: [...c.scopes],
       grantTypes: [...c.grantTypes],
     };
@@ -582,6 +653,9 @@ export class AppDetailClientsComponent implements OnChanges {
       postLogoutRedirectUris: [],
       backchannelLogoutUri: '',
       backchannelLogoutSessionRequired: false,
+      tokenEndpointAuthMethod: 'none',
+      tokenEndpointAuthSigningAlg: 'RS256',
+      clientJwks: '',
       scopes: ['openid', 'profile', 'email', 'offline_access'],
       grantTypes: ['authorization_code', 'refresh_token'],
     };
@@ -600,17 +674,38 @@ export class AppDetailClientsComponent implements OnChanges {
       this.clientModel.confidential = false;
       this.clientModel.requirePkce = true;
       this.clientModel.secret = '';
+      this.clientModel.tokenEndpointAuthMethod = 'none';
       this.rotatingClientSecret = false;
       return;
     }
 
     this.clientModel.confidential = true;
     this.clientModel.requirePkce = false;
+    this.clientModel.tokenEndpointAuthMethod = 'client_secret_basic';
     this.rotatingClientSecret = !this.selectedClient() || !wasConfidential;
   }
 
   showClientSecretInput(): boolean {
-    return this.clientModel.confidential && (!this.selectedClient() || this.rotatingClientSecret);
+    return (
+      this.clientModel.confidential &&
+      (this.clientModel.tokenEndpointAuthMethod === 'client_secret_basic' ||
+        this.clientModel.tokenEndpointAuthMethod === 'client_secret_post') &&
+      (!this.selectedClient() || this.rotatingClientSecret)
+    );
+  }
+
+  handleClientAuthMethodChange(): void {
+    const method = this.clientModel.tokenEndpointAuthMethod;
+    if (method === 'private_key_jwt') {
+      this.clientModel.secret = '';
+      this.rotatingClientSecret = false;
+      return;
+    }
+    const previousMethod = this.selectedClient()?.tokenEndpointAuthMethod;
+    if (previousMethod === 'private_key_jwt' && this.selectedClient()) {
+      this.rotatingClientSecret = true;
+      this.clientModel.secret = '';
+    }
   }
 
   startClientSecretRotation(): void {
@@ -664,6 +759,10 @@ export class AppDetailClientsComponent implements OnChanges {
 
     if (!this.clientModel.confidential) {
       this.clientModel.requirePkce = true;
+      this.clientModel.tokenEndpointAuthMethod = 'none';
+      this.clientModel.secret = '';
+      this.rotatingClientSecret = false;
+    } else if (this.clientModel.tokenEndpointAuthMethod === 'private_key_jwt') {
       this.clientModel.secret = '';
       this.rotatingClientSecret = false;
     } else if (!this.rotatingClientSecret && this.selectedClient()) {
@@ -674,6 +773,10 @@ export class AppDetailClientsComponent implements OnChanges {
       ...this.clientModel,
       redirectUris: this.parseList(this.redirectUrisRaw),
       postLogoutRedirectUris: this.parseList(this.postLogoutUrisRaw),
+      clientJwks:
+        this.clientModel.tokenEndpointAuthMethod === 'private_key_jwt'
+          ? this.clientModel.clientJwks.trim()
+          : '',
       backchannelLogoutUri: this.clientModel.backchannelLogoutUri?.trim() ?? '',
       backchannelLogoutSessionRequired:
         !!this.clientModel.backchannelLogoutUri?.trim() &&
@@ -691,6 +794,11 @@ export class AppDetailClientsComponent implements OnChanges {
         const others = this.clients().filter((c) => c.clientId !== client.clientId);
         this.clients.set([client, ...others]);
         this.selectedClient.set(client);
+        this.clientModel.tokenEndpointAuthMethod =
+          client.tokenEndpointAuthMethod ?? (client.confidential ? 'client_secret_basic' : 'none');
+        this.clientModel.tokenEndpointAuthSigningAlg =
+          client.tokenEndpointAuthSigningAlg ?? 'RS256';
+        this.clientModel.clientJwks = client.clientJwks ?? '';
         this.clientModel.secret = '';
         this.rotatingClientSecret = false;
 
