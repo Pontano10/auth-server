@@ -271,8 +271,11 @@ try {
   });
   await check("key-retirement-with-fresh-jwks", async () => {
     await op.call("retire", { kid: kid(original.id_token) });
+    activeStep = "fetch JWKS after retiring the old key";
     ensure(!(await rp.call("refresh_keys")).error);
+    activeStep = "reject the retired key after refreshing JWKS";
     ensure((await rp.call("validate", { token: original, nonce: claims(original.id_token).nonce })).error);
+    activeStep = "accept the current key after refreshing JWKS";
     ensure(!(await rp.call("validate", { token: await credentials(page, rp) })).error);
   });
   await check("network-fail-closed", async () => {
@@ -428,7 +431,7 @@ try {
     format: lab.access_token_format, processes: identifiers, cases,
     step: activeStep, error_type: error?.name, observed_rejection_type: rejectionType,
     callback_status: callbackStatus }, null, 2) + "\n");
-  console.error("OIDC interop failed: " + activeCase + " / " + activeStep);
+  console.error("OIDC interop failed: " + activeCase + " / " + activeStep + " / " + error?.name);
   process.exitCode = 1;
 } finally {
   await browser?.close();
