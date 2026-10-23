@@ -102,11 +102,24 @@ sql.push(
   insert('oidc_user_role', { user_id: users.reader.id, role_id: 3 }),
 );
 
-function client({ id, app, confidential = false, requirePkce = !confidential, secretHash = null, redirects = [], logouts = [], scopes = [], grants = [], audiences = [] }) {
+function client({
+  id,
+  app,
+  confidential = false,
+  tokenEndpointAuthMethod = confidential ? 'client_secret_basic' : 'none',
+  requirePkce = !confidential,
+  secretHash = null,
+  redirects = [],
+  logouts = [],
+  scopes = [],
+  grants = [],
+  audiences = [],
+}) {
   sql.push(
     insert('oidc_client', {
       client_id: id,
       client_secret_hash: secretHash,
+      token_endpoint_auth_method: tokenEndpointAuthMethod,
       require_pkce: requirePkce,
       confidential,
       access_token_ttl: 300,
