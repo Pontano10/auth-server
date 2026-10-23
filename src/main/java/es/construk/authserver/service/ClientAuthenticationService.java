@@ -51,6 +51,28 @@ public class ClientAuthenticationService {
       String formClientSecret,
       String assertionType,
       String assertion) {
+    return authenticate(
+        authorization, formClientId, formClientSecret, assertionType, assertion, false);
+  }
+
+  /** RFC 9126 allows client assertions addressed to the issuer, token endpoint or PAR endpoint. */
+  public Client authenticatePushedAuthorization(
+      String authorization,
+      String formClientId,
+      String formClientSecret,
+      String assertionType,
+      String assertion) {
+    return authenticate(
+        authorization, formClientId, formClientSecret, assertionType, assertion, true);
+  }
+
+  private Client authenticate(
+      String authorization,
+      String formClientId,
+      String formClientSecret,
+      String assertionType,
+      String assertion,
+      boolean pushedAuthorizationRequest) {
     String requestedId = optional(formClientId);
     String requestedSecret = optional(formClientSecret);
     String basicId = null;
@@ -83,7 +105,7 @@ public class ClientAuthenticationService {
       case PRIVATE_KEY_JWT -> {
         if (authorization != null || requestedSecret != null) throw invalidClient();
         if (!JWT_BEARER_ASSERTION_TYPE.equals(assertionType)) throw invalidClient();
-        verifyAssertion(client, assertion);
+        verifyAssertion(client, assertion, pushedAuthorizationRequest);
         yield client;
       }
       case NONE -> {
@@ -145,7 +167,8 @@ public class ClientAuthenticationService {
     }
   }
 
-  private void verifyAssertion(Client client, String assertion) {
+  private void verifyAssertion(
+      Client client, String assertion, boolean pushedAuthorizationRequest) {
     if (!client.isConfidential()
         || client.getClientSecretHash() != null
         || client.getClientJwks() == null
@@ -202,13 +225,14 @@ public class ClientAuthenticationService {
     }
 
     try {
-      validateClaims(client.getClientId(), jwt.getJWTClaimsSet());
+      validateClaims(client.getClientId(), jwt.getJWTClaimsSet(), pushedAuthorizationRequest);
     } catch (ParseException ex) {
       throw invalidClient();
     }
   }
 
-  private void validateClaims(String clientId, JWTClaimsSet claims) {
+  private void validateClaims(
+      String clientId, JWTClaimsSet claims, boolean pushedAuthorizationRequest) {
     Instant now = Instant.now();
     Date expiration = claims.getExpirationTime();
     Date issuedAt = claims.getIssueTime();
@@ -221,7 +245,10 @@ public class ClientAuthenticationService {
         || audience == null
         || audience.size() != 1
         || !(issuer.equals(audience.getFirst())
-            || (issuer + Constants.AuthServer.TOKEN).equals(audience.getFirst()))
+            || (issuer + Constants.AuthServer.TOKEN).equals(audience.getFirst())
+            || (pushedAuthorizationRequest
+                && (issuer + Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST)
+                    .equals(audience.getFirst())))
         || expiration == null
         || jti == null
         || !jti.matches("[\\x21-\\x7E]{1,128}")) throw invalidClient();

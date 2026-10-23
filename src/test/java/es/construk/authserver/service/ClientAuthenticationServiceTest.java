@@ -113,6 +113,29 @@ class ClientAuthenticationServiceTest {
   }
 
   @Test
+  void acceptsRfc9126PushedAuthorizationEndpointAudienceOnlyForParAuthentication()
+      throws Exception {
+    SignedJWT assertion =
+        assertion(
+            signingKey,
+            JWSAlgorithm.RS256,
+            "registered-key",
+            claims ->
+                claims.audience(ISSUER + Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST),
+            null);
+
+    assertSame(
+        client,
+        service.authenticatePushedAuthorization(
+            null,
+            CLIENT_ID,
+            null,
+            ClientAuthenticationService.JWT_BEARER_ASSERTION_TYPE,
+            assertion.serialize()));
+    assertThrows(OAuthClientAuthException.class, () -> authenticate(assertion.serialize()));
+  }
+
+  @Test
   void onlyTheRegisteredAuthenticationMethodCanBeUsed() throws Exception {
     String valid = assertion(signingKey, JWSAlgorithm.RS256, "registered-key", null, null).serialize();
     assertInvalid(null, CLIENT_ID, "secret", null, null);

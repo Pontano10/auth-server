@@ -6,6 +6,7 @@ public class Constants {
         public final static String BASE_PATH = BASE_NAME;
         public final static String WELL_KNOWN_OPENID_CONFIGURATION = "/.well-known/openid-configuration";
         public final static String AUTHORIZE = "/authorize";
+        public final static String PUSHED_AUTHORIZATION_REQUEST = "/par";
         public final static String TOKEN = "/token";
         public final static String USERINFO = "/userinfo";
         public final static String JWKS = "/jwks";

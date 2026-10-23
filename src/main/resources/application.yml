@@ -38,6 +38,12 @@ oidc:
   provisioning-clients: ${OIDC_PROVISIONING_CLIENTS:datisa-loader}
   admin-audience: ${OIDC_ADMIN_AUDIENCE:GLOBAL_ADMIN}
 
+auth:
+  par:
+    request-uri-lifetime-seconds: ${AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS:90}
+    max-request-bytes: ${AUTH_PAR_MAX_REQUEST_BYTES:16384}
+    require-pushed-authorization-requests: ${AUTH_PAR_REQUIRED:false}
+
 # BFF de portal-admin (ADR 0018). Desactivado mientras falte el secreto del cliente.
 bff:
   portal-admin:

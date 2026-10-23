@@ -145,7 +145,10 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.request_parameter_supported").value(false))
         .andExpect(jsonPath("$.request_uri_parameter_supported").value(false))
         .andExpect(jsonPath("$.claims_parameter_supported").value(false))
-        .andExpect(jsonPath("$.pushed_authorization_request_endpoint").doesNotExist())
+        .andExpect(
+            jsonPath("$.pushed_authorization_request_endpoint")
+                .value("https://auth.test/auth-server/par"))
+        .andExpect(jsonPath("$.require_pushed_authorization_requests").value(false))
         .andExpect(jsonPath("$.backchannel_logout_supported").value(true))
         .andExpect(jsonPath("$.backchannel_logout_session_supported").value(true))
         .andExpect(jsonPath("$.registration_endpoint").doesNotExist())

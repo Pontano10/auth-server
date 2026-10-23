@@ -73,6 +73,13 @@ public class OAuthExceptionHandler {
     return authorizationErrors.response(request, e.getCode());
   }
 
+  @ExceptionHandler(es.construk.authserver.exception.OAuthPayloadTooLargeException.class)
+  public ResponseEntity<Map<String, Object>> payloadTooLarge() {
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        .cacheControl(CacheControl.noStore())
+        .body(Map.of("error", "invalid_request"));
+  }
+
   @ExceptionHandler(es.construk.authserver.exception.UnsupportedResponseModeException.class)
   public ResponseEntity<Void> unsupportedResponseMode() {
     return ResponseEntity.badRequest().build();

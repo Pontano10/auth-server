@@ -1,6 +1,6 @@
 # Configuración OIDC y formatos de access token
 
-Actualizado el 22 de octubre de 2026. El [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) conserva la comparación y pruebas de aquella revisión; no representa por sí solo el estado actual. Las regresiones OIDC actuales incluyen `OidcComplianceTest`, `OidcRobustnessTest` y las suites de sesión/concesión. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) documenta la persistencia; el [ADR 0018](adr/0018-bff-portal-sesion-rp.md) describe el RP BFF vigente del portal.
+Actualizado el 23 de octubre de 2026. El [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) conserva la comparación y pruebas de aquella revisión; no representa por sí solo el estado actual. Las regresiones OIDC actuales incluyen `OidcComplianceTest`, `OidcRobustnessTest` y las suites de sesión/concesión. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) documenta la persistencia; el [ADR 0018](adr/0018-bff-portal-sesion-rp.md) describe el RP BFF vigente del portal.
 
 ## Formato de token
 
@@ -114,6 +114,19 @@ proxy local al mismo origen; en staging/producción, portal, BFF y API comparten
 callback, logout ni destinos en JavaScript.
 
 Para sustituir la marca del servidor sin recompilar, poner `assets/branding.json` y el logo, por ejemplo `assets/logo.svg`, en un directorio externo y configurar `SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/app/auth-ui/,classpath:/static/`. Ejemplo JSON: `{"name":"Mi organización","logo":"assets/logo.svg"}`. Los recursos personalizados se priorizan; el logo queda restringido al mismo contexto y origen. Mantener las políticas de cookies, CSRF y CSP.
+
+## Pushed Authorization Requests (PAR)
+
+El servidor publica `pushed_authorization_request_endpoint` en discovery y acepta solicitudes `application/x-www-form-urlencoded` autenticadas con el método registrado del cliente. Emite referencias aleatorias `urn:ietf:params:oauth:request_uri:` ligadas al cliente; tienen un solo uso, caducan y nunca provocan una descarga de URI remota. En `/authorize`, los únicos parámetros permitidos junto a `request_uri` son `client_id`; los datos de autorización deben venir del push para impedir overrides.
+
+PAR es opcional por defecto y `require_pushed_authorization_requests` se anuncia como `false`. Para exigirlo globalmente, establece `AUTH_PAR_REQUIRED=true`. Ajustes adicionales:
+
+| Variable | Valor por defecto | Rango | Efecto |
+| --- | --- | --- | --- |
+| `AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS` | `90` | `5`–`600` | Vida de la referencia PAR. |
+| `AUTH_PAR_MAX_REQUEST_BYTES` | `16384` | `1024`–`16384` | Tamaño máximo aceptado para el formulario PAR. |
+
+La metadata OIDC `request_uri_parameter_supported` continúa en `false`: no se aceptan Request URIs arbitrarios de JAR. Una referencia emitida por el endpoint PAR sí es válida para el endpoint de autorización conforme a [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html).
 
 ## Despliegue con varias instancias
 

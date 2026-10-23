@@ -13,6 +13,14 @@ public final class AuthorizeRequests {
     if (parameters.values().stream().anyMatch(values -> values.length != 1))
       throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
     String age = value(parameters, "max_age");
+    Long maxAge = null;
+    if (age != null) {
+      try {
+        maxAge = Long.valueOf(age);
+      } catch (NumberFormatException ex) {
+        throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+      }
+    }
     return new AuthorizeRequest(
         value(parameters, "response_type"),
         value(parameters, "client_id"),
@@ -23,7 +31,7 @@ public final class AuthorizeRequests {
         value(parameters, "code_challenge"),
         value(parameters, "code_challenge_method"),
         value(parameters, "prompt"),
-        age == null ? null : Long.valueOf(age),
+        maxAge,
         value(parameters, "request"),
         value(parameters, "request_uri"),
         value(parameters, "resource"),

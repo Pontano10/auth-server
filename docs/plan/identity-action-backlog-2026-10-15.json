@@ -1844,7 +1844,7 @@
       "title": "Autenticar clientes con private_key_jwt",
       "priority": "P2",
       "effort": "M",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "OID-03",
         "OPS-03"
@@ -1875,12 +1875,29 @@
           "PostgreSQL 18.6 con esquema canónico y usuario sin privilegios: 383 pruebas, 0 fallos/errores/omisiones.",
           "Portal: Prettier, typecheck, lint, 73 tests, build, contrato API, npm audit (0 vulnerabilidades) y E2E (17 pasaron, 6 omitidos)."
         ],
-        "remaining": [
-          "Checks finales y fusión de la PR #49 de auth-server; no publicar release.",
-          "Fusión de la PR #17 de portal-admin después de integrar primero el backend."
-        ]
+        "remaining": []
       },
-      "execution": null
+      "execution": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT02_PRIVATE_KEY_JWT_2026-10-23.md",
+        "pull_requests": [
+          "https://github.com/construk/auth-server/pull/49",
+          "https://github.com/construk/portal-admin/pull/17",
+          "https://github.com/construk/auth-e2e/pull/29"
+        ],
+        "merge_commits": {
+          "auth-server": "9b63f9f4127d2a3af4861471b73af40e4c99f6c7",
+          "portal-admin": "cdbd15a7e1a9cec934a588364e9cb1a48dcbfe5a",
+          "auth-e2e": "b819a3eb54d7eb47a05c7f31adcbc4258b64431e"
+        },
+        "required_checks": {
+          "auth-server": ["verify", "browser", "security", "postgresql", "image", "e2e / e2e"],
+          "portal-admin": ["verified", "verify", "repository", "image", "e2e"],
+          "auth-e2e": ["repository", "e2e / e2e", "verified"]
+        },
+        "remaining": [],
+        "limitations": ["No se desplegó ni publicó una release."]
+      }
     },
     {
       "id": "EXT-03",
@@ -1888,7 +1905,7 @@
       "title": "Incorporar Pushed Authorization Requests",
       "priority": "P2",
       "effort": "M",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "EXT-02",
         "OID-03"
@@ -1905,7 +1922,22 @@
       "acceptance": [
         "No se fusionan parámetros de forma que amplíen permisos ni se permiten URIs remotas arbitrarias.",
         "El endpoint, errores y metadata cumplen el perfil RFC 9126 seleccionado y tienen pruebas independientes."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT03_PAR_2026-10-23.md",
+        "done": [
+          "Endpoint POST /par con autenticación de cliente según el método registrado, validación de redirect_uri, scopes y PKCE, y request_uri opaco de 256 bits.",
+          "Request URI ligado al cliente, almacenado como hash en base de datos compartida, consumido de forma atómica y con TTL configurable entre 5 y 600 segundos.",
+        "Authorization solo acepta client_id y request_uri para referencias PAR; rechaza referencias remotas y overrides externos. Discovery anuncia el endpoint y permite exigir PAR globalmente.",
+        "JDK 25: 875 tests pasan, JaCoCo mantiene el mínimo de 90 % de líneas/ramas y SpotBugs termina correctamente. PostgreSQL 18.6: pasan los 46 tests de OidcComplianceTest con ddl=validate; diff --check y JSON válidos."
+        ],
+        "remaining": [
+        "Abrir la PR de EXT-03 y esperar en verde verify, browser, security, PostgreSQL, image y E2E.",
+        "Fusionar tras los checks requeridos y registrar el cierre documental; no publicar release."
+        ]
+      },
+      "execution": null
     },
     {
       "id": "EXT-04",
@@ -2301,22 +2333,17 @@
   ],
   "execution": {
     "date": "2026-10-23",
-    "report": "docs/history/PLAN_ACCION_AVANCE_EXT01_2026-10-23.md",
-    "pull_request": "https://github.com/construk/auth-server/pull/48",
-    "merge_commit": "0f565a582240e71d4d631784ca8281ea5ddaa4eb",
-    "ci_runs": [
-      "https://github.com/construk/auth-server/actions/runs/39912599100",
-      "https://github.com/construk/auth-server/actions/runs/39912599627"
-    ],
+    "report": "docs/history/EXT03_PAR_2026-10-23.md",
+    "branch": "codex/ext03-pushed-authorization-requests",
     "summary": {
-      "completed": 46,
-      "in_progress": 2,
-      "planned": 8
+      "completed": 47,
+      "in_progress": 3,
+      "planned": 6
     },
-    "next_task": "EXT-02: autenticar clientes con private_key_jwt en auth-server y portal-admin; GOV-01 espera la comprobación del propietario y REL-01 sigue aparcada sin publicación.",
-    "next_implementation_task": "EXT-02",
+    "next_task": "Completar EXT-03: Pushed Authorization Requests; GOV-01 espera la comprobación del propietario y REL-01 sigue aparcada sin publicación.",
+    "next_implementation_task": "EXT-03",
     "G1": "open",
-    "forge_acceptance": "PR #48 fusionado con verify, browser, security, postgresql, image y e2e en verde; notify-e2e se omitió por su condición. PR #49 (backend) y PR #17 (portal) abiertos para EXT-02."
+    "forge_acceptance": "EXT-02 fusionado: auth-server #49 (9b63f9f), portal-admin #17 (cdbd15a) y auth-e2e #29 (b819a3e), todos con sus checks requeridos en verde. La actualización automática de auth-e2e #28 se fusionó como be02cda tras pasar repository, e2e / e2e y verified. EXT-03 en implementación; pruebas focales JDK 25: 71 tests, 0 fallos/errores."
   },
   "execution_history": [
     {
@@ -2641,6 +2668,29 @@
       "next_implementation_task": "EXT-02",
       "G1": "open",
       "forge_acceptance": "PR #48 fusionado con todos los checks requeridos en verde; EXT-02 abierto en auth-server #49 y portal-admin #17."
+    },
+    {
+      "date": "2026-10-23",
+      "report": "docs/history/EXT02_PRIVATE_KEY_JWT_2026-10-23.md",
+      "pull_requests": [
+        "https://github.com/construk/auth-server/pull/49",
+        "https://github.com/construk/portal-admin/pull/17",
+        "https://github.com/construk/auth-e2e/pull/29"
+      ],
+      "merge_commits": {
+        "auth-server": "9b63f9f4127d2a3af4861471b73af40e4c99f6c7",
+        "portal-admin": "cdbd15a7e1a9cec934a588364e9cb1a48dcbfe5a",
+        "auth-e2e": "b819a3eb54d7eb47a05c7f31adcbc4258b64431e"
+      },
+      "summary": {
+        "completed": 47,
+        "in_progress": 3,
+        "planned": 6
+      },
+      "next_task": "EXT-03",
+      "next_implementation_task": "EXT-03",
+      "G1": "open",
+      "forge_acceptance": "EXT-02 fusionado con todos los checks requeridos en verde; el E2E final pasó después de corregir auth-e2e #29. No se desplegó ni publicó una release."
     }
   ]
 }

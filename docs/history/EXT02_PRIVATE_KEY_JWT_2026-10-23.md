@@ -1,7 +1,7 @@
 # EXT-02: autenticación de clientes con `private_key_jwt`
 
 - **Fecha:** 2026-10-23
-- **Estado:** implementación y verificaciones locales completadas; PR #49 de auth-server y PR #17 de portal-admin abiertos para revisión y fusión. No se ha desplegado ni publicado una release.
+- **Estado:** completado y fusionado. PR #49 de auth-server se fusionó en `9b63f9f`; PR #17 de portal-admin en `cdbd15a`. No se ha desplegado ni publicado una release.
 - **Alcance:** `auth-server` y `portal-admin`. No se ha desplegado ni publicado una release.
 
 ## Resultado
@@ -45,7 +45,7 @@ Verificaciones locales completadas el 2026-10-23:
 - PostgreSQL 18.6, esquema canónico y usuario de aplicación sin privilegios de superusuario: 383 tests, 0 fallos, 0 errores ni omisiones.
 - Portal: Prettier, typecheck, lint, 73 tests en 16 ficheros, build de producción y contrato frontend/backend pasaron; Playwright E2E, 17 pasaron y 6 quedaron omitidos; `npm audit` reportó 0 vulnerabilidades.
 - El primer E2E de PR #49 reveló que la semilla de `auth-e2e` omitía el método de autenticación de clientes confidenciales y dependía del valor predeterminado `none`; el servidor rechazó correctamente su HTTP Basic. El [PR #29 de auth-e2e](https://github.com/construk/auth-e2e/pull/29), fusionado como `b819a3e`, declara `client_secret_basic` para clientes confidenciales y `none` para los públicos cuando el esquema ofrece esa columna, y conserva compatibilidad con esquemas anteriores. Sus checks `repository`, `e2e / e2e` y `verified` pasaron.
-- Checks del PR #17 del portal pasaron (`verified`, `verify`, `repository`, `image` y `e2e`); el check opcional `notify-e2e` se omitió. La repetición de los checks de PR #49 contra la semilla actualizada y su estado final de merge quedan pendientes.
+- Checks del PR #17 del portal pasaron (`verified`, `verify`, `repository`, `image` y `e2e`); el check opcional `notify-e2e` se omitió. En PR #49 pasaron `verify` (13m37s), `browser` (16m47s), `security`, `postgresql` (7m58s), `image` y el E2E repetido (2m39s) con la semilla actualizada; el check opcional `notify-e2e` se omitió.
 - `git diff --check` pasó en ambos repositorios.
 
-La implementación y sus pruebas no constituyen certificación OpenID Connect. Las ramas base #47 y #48 ya están integradas en `main`; EXT-02 está en los PRs #49 de auth-server y #17 de portal-admin. No se ha desplegado ni publicado una release.
+La implementación y sus pruebas no constituyen certificación OpenID Connect. Las ramas base #47 y #48 y EXT-02 están integradas en `main`. El cierre del servidor está en el commit `9b63f9f4127d2a3af4861471b73af40e4c99f6c7`; el del portal, en `cdbd15a7e1a9cec934a588364e9cb1a48dcbfe5a`. No se ha desplegado ni publicado una release.
