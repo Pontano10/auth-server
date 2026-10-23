@@ -94,6 +94,10 @@ export class AuthService {
     window.location.assign(url.href);
   }
 
+  passkeyManagementUrl(): string {
+    return new URL('passkeys', `${this.config.authServerBase.replace(/\/+$/, '')}/`).href;
+  }
+
   invalidate(): void {
     this.setState(null);
     void this.navigateToLogin();

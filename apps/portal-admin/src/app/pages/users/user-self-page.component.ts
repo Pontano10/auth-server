@@ -55,6 +55,9 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
       @if (profile()) {
         <div class="card">
           <h3>Perfil</h3>
+          <a class="btn" [href]="auth.passkeyManagementUrl()" target="_blank" rel="noopener"
+            >Gestionar passkeys</a
+          >
           <p class="eyebrow small">{{ profile()?.userId }}</p>
           <p>
             <strong>{{ profile()?.username }}</strong> - {{ profile()?.email }}
