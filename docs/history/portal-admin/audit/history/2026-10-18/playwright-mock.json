@@ -1,0 +1,1672 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Dev\\Proyectos\\Release\\auth-server\\.tmp\\node-runtime\\node-v24.21.0-win-x64\\node.exe",
+      "C:\\Dev\\Proyectos\\Release\\portal-admin\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "C:\\Dev\\Proyectos\\Release\\portal-admin\\playwright.config.ts",
+    "rootDir": "C:/Dev/Proyectos/Release/portal-admin/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Dev/Proyectos/Release/portal-admin/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "oidc-chromium",
+        "name": "oidc-chromium",
+        "testDir": "C:/Dev/Proyectos/Release/portal-admin/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/audit/playwright-mock.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "node scripts/mock-oidc-server.mjs",
+      "url": "http://127.0.0.1:8187/auth-server/portal-admin/",
+      "reuseExistingServer": false,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "auth.spec.ts",
+      "file": "auth.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "una ruta protegida no acepta una sesión inexistente",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 190,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:16.435Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-bd68ff9fe72aea44f623",
+          "file": "auth.spec.ts",
+          "line": 84,
+          "column": 5
+        },
+        {
+          "title": "login S256 con firma, perfil y permisos; sin tokens persistidos ni fallos CSP",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 364,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:16.631Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-2257e5dc7c74971a1921",
+          "file": "auth.spec.ts",
+          "line": 90,
+          "column": 5
+        },
+        {
+          "title": "al recargar se exige reentrada SSO sin recuperar credenciales del navegador",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 405,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:17.002Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-aed43f67466a4b8a30b3",
+          "file": "auth.spec.ts",
+          "line": 123,
+          "column": 5
+        },
+        {
+          "title": "el administrador de aplicación tiene vistas acotadas a sus permisos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 525,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:17.414Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-2ca013a8413e15a4b9b5",
+          "file": "auth.spec.ts",
+          "line": 131,
+          "column": 5
+        },
+        {
+          "title": "una renovación atiende varias llamadas concurrentes sin reutilizar el refresh token",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 418,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:17.946Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-9b96481953e7efc1bba5",
+          "file": "auth.spec.ts",
+          "line": 143,
+          "column": 5
+        },
+        {
+          "title": "logout revoca, limpia otras pestañas y conserva la confirmación del servidor",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 853,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:18.370Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-d90a922cdee47a954a1e",
+          "file": "auth.spec.ts",
+          "line": 162,
+          "column": 5
+        },
+        {
+          "title": "el bloqueo del almacenamiento muestra un error recuperable sin romper la página",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 255,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:19.237Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-b463cb22f1a4a40d7c70",
+          "file": "auth.spec.ts",
+          "line": 181,
+          "column": 5
+        },
+        {
+          "title": "el portal permite navegar en una pantalla móvil sin desbordar el documento",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 438,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:19.498Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-c1d18dd49df0bcdeecec",
+          "file": "auth.spec.ts",
+          "line": 197,
+          "column": 5
+        },
+        {
+          "title": "muestra un acceso renovable aunque su token actual haya caducado",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 485,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:19.943Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-d6bc7cfd072f9612802f",
+          "file": "auth.spec.ts",
+          "line": 214,
+          "column": 5
+        },
+        {
+          "title": "pagina accesos y exige confirmar antes de revocar por cualquier ámbito",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 670,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:29.171Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-035cd35d4102789c8f81",
+          "file": "auth.spec.ts",
+          "line": 663,
+          "column": 5
+        },
+        {
+          "title": "el perfil solicita verificación por POST y permite reautenticación explícita",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 717,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:29.849Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-02f6fbd70bdeef51fcf4",
+          "file": "auth.spec.ts",
+          "line": 825,
+          "column": 5
+        },
+        {
+          "title": "la confirmación actualiza el estado del correo sin persistir el código",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oidc-chromium",
+              "projectName": "oidc-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 539,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T14:31:30.571Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-1f7ccaa4cb8b30fa5dbf",
+          "file": "auth.spec.ts",
+          "line": 868,
+          "column": 5
+        }
+      ],
+      "suites": [
+        {
+          "title": "UX de recuperación de factores",
+          "file": "auth.spec.ts",
+          "line": 7,
+          "column": 6,
+          "specs": [
+            {
+              "title": "entrega respaldos una vez, mueve el foco y Escape elimina los secretos",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 699,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:14.160Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-f3b654ac013e43167eef",
+              "file": "auth.spec.ts",
+              "line": 12,
+              "column": 7
+            },
+            {
+              "title": "explica reautenticación y una respuesta perdida sin reintentar ni divulgar detalles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 643,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:15.785Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-7aa171d40a8ec1ba66e3",
+              "file": "auth.spec.ts",
+              "line": 32,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Administración contra el servidor real",
+          "file": "auth.spec.ts",
+          "line": 268,
+          "column": 6,
+          "specs": [
+            {
+              "title": "conserva el identificador tras renovar y revoca solo el acceso elegido",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 269,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.433Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 269,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-22fa42c292de620209e0",
+              "file": "auth.spec.ts",
+              "line": 270,
+              "column": 7
+            },
+            {
+              "title": "guarda roles, audiencias, policies y un cliente público con su audiencia",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 269,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.433Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 269,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-b152fef6f3fe55bded77",
+              "file": "auth.spec.ts",
+              "line": 342,
+              "column": 7
+            },
+            {
+              "title": "guarda el formato por aplicación y permite restaurar la herencia",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 269,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.433Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 269,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-54e905a7762a3ed7e0b1",
+              "file": "auth.spec.ts",
+              "line": 388,
+              "column": 7
+            },
+            {
+              "title": "crea un usuario y su tarjeta MFA; Escape cierra y elimina el contenido sensible",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 269,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.433Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Las escrituras se verifican con auth-server y su base H2 efímera.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 269,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-7979aa9d0330269a2784",
+              "file": "auth.spec.ts",
+              "line": 405,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Rechazo de respuestas OIDC manipuladas",
+          "file": "auth.spec.ts",
+          "line": 434,
+          "column": 6,
+          "specs": [
+            {
+              "title": "rechaza nonce aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 375,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.434Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-1402b0e013caf76f58f3",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza issuer aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 359,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:20.814Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-47f602f7054d3b6af40a",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza audience aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 362,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:21.180Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-129bf3309e0958ad0f0f",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza expiration aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 376,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:21.549Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-41a059552476db2c7523",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza signature aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 377,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:21.931Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-d105ba677734e6b59a56",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza hash aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 361,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:22.314Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-ff9af0eb039b2a3fed58",
+              "file": "auth.spec.ts",
+              "line": 440,
+              "column": 9
+            },
+            {
+              "title": "rechaza un state ajeno antes del intercambio de tokens",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 300,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:22.680Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-3d265190306f8508c01d",
+              "file": "auth.spec.ts",
+              "line": 450,
+              "column": 7
+            },
+            {
+              "title": "una transacción caducada no puede consumir un código",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 372,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:22.986Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-979373387245bfdc8f3e",
+              "file": "auth.spec.ts",
+              "line": 460,
+              "column": 7
+            },
+            {
+              "title": "rechaza un userinfo de otra identidad",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 376,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:23.364Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-2278deee541f7af3b9e1",
+              "file": "auth.spec.ts",
+              "line": 473,
+              "column": 7
+            },
+            {
+              "title": "no reintenta un refresh cuya respuesta se pierde",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 446,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:23.747Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-433cec1c4439ef0aa1dd",
+              "file": "auth.spec.ts",
+              "line": 481,
+              "column": 7
+            },
+            {
+              "title": "impide endpoints publicados en un origen ajeno",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 246,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:24.199Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-8b93ca2d7e2ee0b5ca10",
+              "file": "auth.spec.ts",
+              "line": 494,
+              "column": 7
+            },
+            {
+              "title": "acepta refresh no-id-token con firma y rotación reales",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 429,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:24.450Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-68d794c9069052c6fb75",
+              "file": "auth.spec.ts",
+              "line": 508,
+              "column": 9
+            },
+            {
+              "title": "acepta refresh nonce-original con firma y rotación reales",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 428,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:24.885Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-9a93d7f610883009a962",
+              "file": "auth.spec.ts",
+              "line": 508,
+              "column": 9
+            },
+            {
+              "title": "rechaza refresh nonce tras una renovación que omitió nonce",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 588,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:25.319Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-78d75dc35d3e0a9b4825",
+              "file": "auth.spec.ts",
+              "line": 525,
+              "column": 9
+            },
+            {
+              "title": "rechaza refresh auth-time tras una renovación que omitió nonce",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 511,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:25.912Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-873d0c5bb0b7b0a9bec7",
+              "file": "auth.spec.ts",
+              "line": 525,
+              "column": 9
+            },
+            {
+              "title": "rechaza refresh audience-expanded tras una renovación que omitió nonce",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 512,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:26.429Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-d9e5e5c9e3f121b93b29",
+              "file": "auth.spec.ts",
+              "line": 525,
+              "column": 9
+            },
+            {
+              "title": "usa el endpoint de logout publicado y envía el ID token verificado como hint",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 368,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:26.946Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-0cb9707c18f7c37a399c",
+              "file": "auth.spec.ts",
+              "line": 539,
+              "column": 7
+            },
+            {
+              "title": "acepta endpoints con rutas distintas dentro del emisor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 335,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:27.319Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-92b609377285ff457735",
+              "file": "auth.spec.ts",
+              "line": 567,
+              "column": 7
+            },
+            {
+              "title": "login y logout local funcionan sin las extensiones opcionales de revocación y logout",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 429,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:27.660Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-40d8e0967c144c6e2137",
+              "file": "auth.spec.ts",
+              "line": 585,
+              "column": 7
+            },
+            {
+              "title": "acepta un emisor en la raíz conservando endpoints dentro de su origen",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 185,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:28.096Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-66b128e1ddb31d1ce4a4",
+              "file": "auth.spec.ts",
+              "line": 600,
+              "column": 7
+            },
+            {
+              "title": "refresh sin ID token nuevo conserva la sesión aunque el ID token anterior haya caducado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 507,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:28.287Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-202945b3e98176f0ee03",
+              "file": "auth.spec.ts",
+              "line": 623,
+              "column": 7
+            },
+            {
+              "title": "conserva los parámetros de query publicados en el endpoint de autorización",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 364,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:28.801Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-812f4aa4e99cff914ff2",
+              "file": "auth.spec.ts",
+              "line": 643,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Cierre de navegadores y global contra el servidor real",
+          "file": "auth.spec.ts",
+          "line": 740,
+          "column": 6,
+          "specs": [
+            {
+              "title": "cierra otro navegador, conserva el actual y termina todos los accesos con cierre global",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "La revocación se verifica contra el estado persistido del servidor.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 741,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:29.848Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "La revocación se verifica contra el estado persistido del servidor.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 741,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-b1fe4b08a08e2456b0f8",
+              "file": "auth.spec.ts",
+              "line": 742,
+              "column": 7
+            },
+            {
+              "title": "cerrar el navegador actual limpia el portal inmediatamente",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "La revocación se verifica contra el estado persistido del servidor.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 741,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "oidc-chromium",
+                  "projectName": "oidc-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-18T14:31:29.849Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "La revocación se verifica contra el estado persistido del servidor.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 741,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-2fe0bbf4a4b33e136327",
+              "file": "auth.spec.ts",
+              "line": 806,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-18T14:31:13.704Z",
+    "duration": 17785.138000000003,
+    "expected": 36,
+    "skipped": 6,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
