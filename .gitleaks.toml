@@ -11,3 +11,10 @@ condition = "AND"
 paths = ['''(^|/)docs/security/evidence/source-hashes\.json$''', '''(^|/)docs/audit/[^/]+\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+description = "Full Git commit identifiers in the action backlog are public revision references, not credentials"
+condition = "AND"
+paths = ['''(^|/)docs/plan/identity-action-backlog-2026-10-15\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{40}$''']

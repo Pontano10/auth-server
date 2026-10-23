@@ -1930,10 +1930,10 @@
           "Endpoint POST /par con autenticación de cliente según el método registrado, validación de redirect_uri, scopes y PKCE, y request_uri opaco de 256 bits.",
           "Request URI ligado al cliente, almacenado como hash en base de datos compartida, consumido de forma atómica y con TTL configurable entre 5 y 600 segundos.",
         "Authorization solo acepta client_id y request_uri para referencias PAR; rechaza referencias remotas y overrides externos. Discovery anuncia el endpoint y permite exigir PAR globalmente.",
-        "JDK 25: 875 tests pasan, JaCoCo mantiene el mínimo de 90 % de líneas/ramas y SpotBugs termina correctamente. PostgreSQL 18.6: pasan los 46 tests de OidcComplianceTest con ddl=validate; diff --check y JSON válidos."
+        "JDK 25: 875 tests pasan, JaCoCo mantiene el mínimo de 90 % de líneas/ramas y SpotBugs termina correctamente. PostgreSQL 18.6: pasan los 46 tests de OidcComplianceTest con ddl=validate; Gitleaks local escanea el árbol y 114 commits sin encontrar credenciales; diff --check y JSON válidos."
         ],
         "remaining": [
-        "Abrir la PR de EXT-03 y esperar en verde verify, browser, security, PostgreSQL, image y E2E.",
+        "PR #50 abierta; esperar en verde verify, browser, security, PostgreSQL, image y E2E. La primera ejecución security identificó falsos positivos de hashes de merge en el backlog; se limitó la allowlist y el rerun de CI está pendiente.",
         "Fusionar tras los checks requeridos y registrar el cierre documental; no publicar release."
         ]
       },
