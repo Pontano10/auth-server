@@ -1,7 +1,7 @@
 # EXT-02: autenticación de clientes con `private_key_jwt`
 
 - **Fecha:** 2026-10-23
-- **Estado:** implementación y verificaciones locales completadas; pendiente integrar las ramas base y revisar el PR.
+- **Estado:** implementación y verificaciones locales completadas; PR #49 de auth-server y PR #17 de portal-admin abiertos para revisión y fusión. No se ha desplegado ni publicado una release.
 - **Alcance:** `auth-server` y `portal-admin`. No se ha desplegado ni publicado una release.
 
 ## Resultado
@@ -13,6 +13,8 @@ Para `private_key_jwt`, el administrador registra una JWKS pública local en el 
 El cliente envía `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer` y un único JWT como `client_assertion`. Se valida la firma contra el `kid` local, el método y algoritmo registrados, `iss = sub = client_id`, una sola audiencia exacta, `exp` de hasta cinco minutos con 30 segundos de tolerancia de reloj y `jti` obligatorio. `iat` y `nbf`, si aparecen, también se validan. El `jti` se consume una sola vez mediante una escritura independiente en la base compartida; se almacena su huella SHA-256, no el valor original, y Retention elimina las entradas expiradas. Las claves remotas o incluidas en el encabezado del JWT no se consultan.
 
 El descubrimiento publica los métodos y algoritmos admitidos. El esquema incorpora la configuración del cliente y la tabla de replay con índice de expiración y borrado en cascada al eliminar el cliente. La tabla forma parte de `db/schema.sql`, que es el esquema canónico de este proyecto.
+
+La introspección de tokens `client_credentials` también acepta clientes autenticados mediante `private_key_jwt` si su configuración conserva una JWKS válida y un algoritmo registrado; Basic y Post siguen requiriendo el hash del secreto. El test de flujo cubre emisión e introspección para ambos métodos, y la verificación PostgreSQL ejecuta `ClientCredentialsFlowTest`.
 
 ## Uso administrativo
 
@@ -39,9 +41,10 @@ La cobertura incluye métodos de autenticación incompatibles, claves ausentes o
 
 Verificaciones locales completadas el 2026-10-23:
 
-- JDK Temurin 25.0.4.1: `mvnw -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs`, 849 tests, 0 fallos y 5 omitidos; JaCoCo cumplió sus mínimos y SpotBugs terminó correctamente.
-- PostgreSQL 18.6, esquema canónico y usuario de aplicación sin privilegios de superusuario: 373 tests, 0 fallos ni omisiones.
+- JDK Temurin 25.0.4.1: `mvnw -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs`, 862 tests, 0 fallos, 0 errores y 5 omitidos; JaCoCo cumplió sus mínimos y SpotBugs terminó correctamente.
+- PostgreSQL 18.6, esquema canónico y usuario de aplicación sin privilegios de superusuario: 383 tests, 0 fallos, 0 errores ni omisiones.
 - Portal: Prettier, typecheck, lint, 73 tests en 16 ficheros, build de producción y contrato frontend/backend pasaron; Playwright E2E, 17 pasaron y 6 quedaron omitidos; `npm audit` reportó 0 vulnerabilidades.
+- Checks de PR #17 del portal pasaron (`verified`, `verify`, `repository`, `image` y `e2e`); el check opcional `notify-e2e` se omitió. Los checks del PR #49 de backend y su estado final de merge quedan pendientes.
 - `git diff --check` pasó en ambos repositorios.
 
-La implementación y sus pruebas no constituyen certificación OpenID Connect. Las ramas base #47 (CLU-03) y #48 (EXT-01) seguían abiertas al verificar su estado remoto; por eso esta rama local aún debe integrarse con sus cambios antes de preparar el PR final. No se ha hecho push, merge, despliegue ni publicación.
+La implementación y sus pruebas no constituyen certificación OpenID Connect. Las ramas base #47 y #48 ya están integradas en `main`; EXT-02 está en los PRs #49 de auth-server y #17 de portal-admin. No se ha desplegado ni publicado una release.

@@ -1,6 +1,6 @@
 # EXT-01: client_credentials para identidades de servicio
 
-Estado: implementación en curso en la [PR #48](https://github.com/construk/auth-server/pull/48). No se ha publicado un release ni desplegado el cambio.
+Estado: fusionado mediante la [PR #48](https://github.com/construk/auth-server/pull/48) en `0f565a582240e71d4d631784ca8281ea5ddaa4eb`. Los checks `verify`, `browser`, `security`, `postgresql`, `image` y `e2e` pasaron; `notify-e2e` se omitió por la condición del PR. No se ha publicado un release ni desplegado el cambio.
 
 ## Cambio
 
@@ -29,4 +29,4 @@ En el host Windows, la verificación completa del clúster aún no se ha reprodu
 
 La selección `resource` actual elige una sola audiencia configurada y admite identificadores internos. No es soporte completo de RFC 8707: no acepta varios indicadores ni valida URI absoluta; esa formalización sigue en EXT-05. Un consumidor que valida JWT localmente no observa revocación inmediata y debe respetar el TTL; la introspección online aplica los cambios en la siguiente consulta.
 
-EXT-01 permanece en curso hasta que la verificación requerida de CI quede en verde y el propietario fusione el cambio. No se publica un release como parte de esta iteración.
+EXT-01 queda completada en GitHub. La implementación no ofrece soporte completo de RFC 8707; ese alcance sigue pendiente en EXT-05. No se publica un release como parte de esta iteración.
