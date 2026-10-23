@@ -1,0 +1,77 @@
+{
+  "identical": true,
+  "files": [
+    {
+      "path": "3rdpartylicenses.txt",
+      "sha256": "2bdcaaa0471e6c04734938fb6ea30686c425442c20788d2fa47b5447050e0fbb"
+    },
+    {
+      "path": "browser/chunk-0JXpVSnp.js",
+      "sha256": "feb69f11ed5c4f5168441b2b609be8d167d4c61317b265c137a074bb1e8e3e68"
+    },
+    {
+      "path": "browser/chunk-Br-rtXXo.js",
+      "sha256": "c7146bfbd4abefd2e592bc30fcc19230c36b9bdceea30fe6871e75f6e8d3f64f"
+    },
+    {
+      "path": "browser/chunk-bZoSTNyS.js",
+      "sha256": "50651b6e93392f84dbe1f87cabd0726ce52fdc9e7eb53e499730a80fc593356e"
+    },
+    {
+      "path": "browser/chunk-C12709Gr.js",
+      "sha256": "92d45a2cc31132a440a5ab09091b08bfe3adf13fb43d0b5e289d48ba5502c88e"
+    },
+    {
+      "path": "browser/chunk-Ccf5L9KX.js",
+      "sha256": "06b92c90784e733dd3032d9a19bc1caa2496505cae1efc89d4abcb7128310e1f"
+    },
+    {
+      "path": "browser/chunk-CePIoZ4b.js",
+      "sha256": "aa184c554effba59f471601de04f550dd59f3506f2d87c1b94ce9d661afc6163"
+    },
+    {
+      "path": "browser/chunk-CmioYI5z.js",
+      "sha256": "a3d2930e7b5439fec97ed6df6aad577a0774b6655e855c3c8209f5ce63a55993"
+    },
+    {
+      "path": "browser/chunk-DdBa8L8g.js",
+      "sha256": "03b6944702199720ecb0a0574ab511176eb64be2a0f621dbec5d43d33e251e8e"
+    },
+    {
+      "path": "browser/chunk-DngVh49_.js",
+      "sha256": "2016d217eb996b312da02d72fd3bbef7cc4dfc6c2c9c47b198b4e68f3283512e"
+    },
+    {
+      "path": "browser/chunk-e71ib5mY.js",
+      "sha256": "e2a44fad4efe2fc1c8597ef7f44854890adabe9c27cc9a1be0c026830cd82d89"
+    },
+    {
+      "path": "browser/chunk-lSnptlcU.js",
+      "sha256": "ae3169d794543aa26af0e3ce952fba82afa51dc75d550a869ea5b91d6be4ea89"
+    },
+    {
+      "path": "browser/chunk-U7uePXau.js",
+      "sha256": "cf02c02702db7aa21a8358af1b884522caa946d0efa30f7208ee29b1ae40d21a"
+    },
+    {
+      "path": "browser/chunk-vn6TnhJ6.js",
+      "sha256": "815972e3397d909c7696edd663cfed5074ce57ae2cf699d349d999df20f245e2"
+    },
+    {
+      "path": "browser/favicon.svg",
+      "sha256": "d06edc8a6530353343ee94df4902951a11880a6acdf17990a167c867e72017e9"
+    },
+    {
+      "path": "browser/index.html",
+      "sha256": "c2053be3fe74726e949c15f6c58fa4f9a0f2862c65fae5d9b3ab8d2c0c1556f8"
+    },
+    {
+      "path": "browser/main-53WKXPFO.js",
+      "sha256": "a845f291885f5d271875e59ce1d449a283a406e93b3bfdd89d10931b1f90c7bc"
+    },
+    {
+      "path": "browser/styles-HJ6IUKFV.css",
+      "sha256": "a8fe2fb0f53bff44c4097878b782cfc87ced211e064b88f041c7b3aaa25996f8"
+    }
+  ]
+}

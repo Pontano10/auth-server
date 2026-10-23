@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-10-07T15:56:50.8814640Z",
+  "scope": "portal-admin and auth-server integration",
+  "runtime": {
+    "node": "24.21.0",
+    "npm": "11.19.0"
+  },
+  "gates": {
+    "format": true,
+    "cleanInstall": true,
+    "lint": true,
+    "unitTests": 22,
+    "contractEndpoints": 65,
+    "productionBuild": true,
+    "strictTypesAndTemplates": true
+  },
+  "playwright": {
+    "mock": {
+      "startTime": "2026-10-07T15:51:37.817Z",
+      "duration": 9539.648000000001,
+      "expected": 19,
+      "skipped": 2,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "server": {
+      "startTime": "2026-10-07T15:51:48.28Z",
+      "duration": 27647.482,
+      "expected": 10,
+      "skipped": 11,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "development": {
+      "startTime": "2026-10-07T15:55:35.259Z",
+      "duration": 32791.861000000004,
+      "expected": 10,
+      "skipped": 11,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "npmKnownAdvisories": 0,
+  "sourceSecretMatches": 0,
+  "reproducibleBuildFiles": 18,
+  "backend": {
+    "serverTests": 63,
+    "errors": 0,
+    "failures": 0,
+    "mariaDbTests": 22
+  },
+  "limits": [
+    "Local tests use isolated H2/MariaDB and synthetic identities, never production data.",
+    "Browser verification covers Chromium desktop and mobile viewport.",
+    "Remote CI and production/staging deployment were not executed.",
+    "Dependency and source scans do not establish absolute absence of vulnerabilities."
+  ],
+  "evidence": [
+    "npm-after.json",
+    "gitleaks.json",
+    "playwright-mock.json",
+    "playwright-server.json",
+    "playwright-development.json",
+    "reproducibility.json",
+    "sbom.json",
+    "../REVIEW_2026-10-07.md"
+  ]
+}

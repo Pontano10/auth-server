@@ -1,0 +1,1002 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { humanizeError } from '../../../utils/humanize-error';
+
+import {
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { PermissionsService } from '../../../core/permissions.service';
+import {
+  AdminApiService,
+  AudienceResponse,
+  ClientCreateRequest,
+  ClientResponse,
+} from '../../../services/admin-api.service';
+
+@Component({
+  standalone: true,
+  selector: 'app-detail-clients',
+  imports: [FormsModule],
+  template: `
+    <section class="stack">
+      <div class="card-surface section-box">
+        <div class="row space">
+          <h3>Clientes</h3>
+          <div class="row gap">
+            <button class="btn secondary" type="button" (click)="loadClients()" [disabled]="busy()">
+              Recargar
+            </button>
+            <button
+              class="btn primary"
+              type="button"
+              (click)="resetClientForm()"
+              [disabled]="busy()"
+            >
+              Nuevo
+            </button>
+          </div>
+        </div>
+        @if (errorClients()) {
+          <p class="muted">{{ errorClients() }}</p>
+        }
+        <div class="client-list">
+          @for (c of clients(); track c.clientId) {
+            <article
+              class="client"
+              tabindex="0"
+              (click)="selectClient(c)"
+              (keydown.enter)="selectClient(c)"
+              (keydown.space)="$event.preventDefault(); selectClient(c)"
+              [class.selected]="selectedClient()?.clientId === c.clientId"
+            >
+              <p class="eyebrow small">{{ c.clientId }}</p>
+              <p class="muted">Scopes: {{ c.scopes.join(', ') || 'N/A' }}</p>
+              <p class="muted">Grants: {{ c.grantTypes.join(', ') || 'N/A' }}</p>
+            </article>
+          }
+        </div>
+      </div>
+
+      <form class="card-surface form" (ngSubmit)="saveClient()" #clientForm="ngForm">
+        <fieldset class="form-fields" [disabled]="busy()">
+          <div class="row space">
+            <h3>{{ selectedClient() ? 'Editar cliente' : 'Nuevo cliente' }}</h3>
+            @if (selectedClient() && isSuperadmin()) {
+              <button class="btn danger" type="button" (click)="deleteClient()" [disabled]="busy()">
+                Eliminar
+              </button>
+            }
+          </div>
+          <div class="grid-two client-top-grid">
+            <label class="field">
+              <span>ID de cliente</span>
+              <input
+                class="input"
+                name="clientId"
+                [(ngModel)]="clientModel.clientId"
+                required
+                [readonly]="!!selectedClient()"
+                placeholder="Ej: portal-admin-spa"
+              />
+            </label>
+
+            <div class="field mfa-field">
+              <span>Seguridad</span>
+              <div class="row gap mfa-inline">
+                <label class="row gap small toggle-label">
+                  <span>Requiere MFA</span>
+                  <span class="toggle">
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="clientModel.requireMfa"
+                      name="requireMfa"
+                      (change)="handleClientMfaToggle()"
+                    />
+                    <span class="toggle-slider"></span>
+                  </span>
+                </label>
+                <label class="inline-select no-label">
+                  <select
+                    class="select"
+                    name="clientMfaMethod"
+                    [(ngModel)]="clientModel.mfaMethod"
+                    [disabled]="!clientModel.requireMfa"
+                    [required]="clientModel.requireMfa"
+                    aria-label="Método MFA del cliente"
+                  >
+                    <option value="">Ninguno</option>
+                    <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
+                    <option value="EMAIL_CODE">Codigo por email</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="field span-two">
+              <span>Tipo de cliente</span>
+              <div class="type-grid">
+                <button
+                  class="type-card"
+                  type="button"
+                  [class.active]="!clientModel.confidential"
+                  (click)="setClientType('public')"
+                  [disabled]="busy()"
+                >
+                  <div class="type-top">
+                    <strong>Público</strong>
+                  </div>
+                  <div class="type-middle muted small">SPA/móvil y PKCE y sin secreto</div>
+                  <div class="type-badges" aria-label="Tecnologías típicas para cliente público">
+                    <span class="type-badge">Angular</span>
+                    <span class="type-badge">React</span>
+                    <span class="type-badge">Android</span>
+                  </div>
+                </button>
+                <button
+                  class="type-card"
+                  type="button"
+                  [class.active]="clientModel.confidential"
+                  (click)="setClientType('confidential')"
+                  [disabled]="busy()"
+                >
+                  <div class="type-top">
+                    <strong>Confidencial</strong>
+                  </div>
+                  <div class="type-middle muted small">
+                    Backend confidencial: secreto o clave privada
+                  </div>
+                  <div
+                    class="type-badges"
+                    aria-label="Tecnologías típicas para cliente confidencial"
+                  >
+                    <span class="type-badge">Spring</span>
+                    <span class="type-badge">JSF</span>
+                    <span class="type-badge">PHP</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (clientModel.confidential) {
+            <label class="field">
+              <span>Autenticación en el token endpoint</span>
+              <select
+                class="select"
+                name="tokenEndpointAuthMethod"
+                [(ngModel)]="clientModel.tokenEndpointAuthMethod"
+                (change)="handleClientAuthMethodChange()"
+              >
+                <option value="client_secret_basic">Secreto por HTTP Basic</option>
+                <option value="client_secret_post">Secreto en el cuerpo</option>
+                <option value="private_key_jwt">JWT firmado con clave privada</option>
+              </select>
+              <span class="muted small"
+                >El método se fija por cliente. El servidor no acepta un método alternativo como
+                fallback.</span
+              >
+            </label>
+          }
+
+          @if (
+            clientModel.confidential &&
+            (clientModel.tokenEndpointAuthMethod === 'client_secret_basic' ||
+              clientModel.tokenEndpointAuthMethod === 'client_secret_post')
+          ) {
+            <div class="field">
+              <div class="row space">
+                <span>Secreto del cliente</span>
+                <div class="row gap">
+                  @if (!showClientSecretInput()) {
+                    <label class="row gap small toggle-label">
+                      <span>Avanzado: usar PKCE</span>
+                      <span class="toggle">
+                        <input
+                          type="checkbox"
+                          [(ngModel)]="clientModel.requirePkce"
+                          name="requirePkceAdvanced"
+                        />
+                        <span class="toggle-slider"></span>
+                      </span>
+                    </label>
+                  }
+                  @if (selectedClient() && !showClientSecretInput()) {
+                    <button
+                      class="btn secondary"
+                      type="button"
+                      (click)="startClientSecretRotation()"
+                      [disabled]="busy()"
+                    >
+                      Cambiar/rotar
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (showClientSecretInput()) {
+                <div class="row gap">
+                  <input
+                    class="input"
+                    name="secret"
+                    type="password"
+                    autocomplete="new-password"
+                    [(ngModel)]="clientModel.secret"
+                    [required]="!selectedClient() || rotatingClientSecret"
+                    minlength="12"
+                    placeholder="Introduce un secreto seguro"
+                  />
+                  <button
+                    class="btn secondary"
+                    type="button"
+                    (click)="generateClientSecret()"
+                    [disabled]="busy()"
+                  >
+                    Generar
+                  </button>
+                  <button
+                    class="btn secondary"
+                    type="button"
+                    (click)="copyClientSecret()"
+                    [disabled]="busy() || !clientModel.secret"
+                  >
+                    {{ secretCopied() ? 'Copiado' : 'Copiar' }}
+                  </button>
+                  <label class="row gap small toggle-label">
+                    <span>Avanzado: usar PKCE</span>
+                    <span class="toggle">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="clientModel.requirePkce"
+                        name="requirePkceAdvanced"
+                      />
+                      <span class="toggle-slider"></span>
+                    </span>
+                  </label>
+                  @if (selectedClient()) {
+                    <button
+                      class="btn secondary"
+                      type="button"
+                      (click)="cancelClientSecretRotation()"
+                      [disabled]="busy()"
+                    >
+                      Cancelar
+                    </button>
+                  }
+                </div>
+                @if (selectedClient()) {
+                  <p class="muted small">
+                    El secreto actual no se puede ver. Al guardar con un valor nuevo se reemplaza.
+                  </p>
+                }
+                <p class="muted small">
+                  Copia el secreto antes de guardar. Se retirará del formulario al completar la
+                  operación.
+                </p>
+              } @else {
+                <p class="muted small">
+                  El secreto no se muestra. Usa "Cambiar/rotar" si necesitas reemplazarlo.
+                </p>
+              }
+            </div>
+          }
+
+          @if (
+            clientModel.confidential && clientModel.tokenEndpointAuthMethod === 'private_key_jwt'
+          ) {
+            <div class="grid-two wide">
+              <label class="field">
+                <span>Algoritmo de firma de la assertion</span>
+                <select
+                  class="select"
+                  name="tokenEndpointAuthSigningAlg"
+                  [(ngModel)]="clientModel.tokenEndpointAuthSigningAlg"
+                  required
+                >
+                  <option value="RS256">RS256 (RSA)</option>
+                  <option value="PS256">PS256 (RSA-PSS)</option>
+                  <option value="ES256">ES256 (P-256)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>JWK Set público del cliente</span>
+                <textarea
+                  class="textarea"
+                  rows="8"
+                  name="clientJwks"
+                  [(ngModel)]="clientModel.clientJwks"
+                  maxlength="16384"
+                  [required]="clientModel.tokenEndpointAuthMethod === 'private_key_jwt'"
+                  spellcheck="false"
+                  placeholder='{"keys":[{"kty":"RSA","kid":"rotacion-1","use":"sig","alg":"RS256","n":"...","e":"AQAB"}]}'
+                ></textarea>
+                <span class="muted small"
+                  >Registra solo claves públicas. El servidor guarda este JWK Set localmente y nunca
+                  consulta URL de claves enviadas en una assertion. Para rotar, añade la clave nueva
+                  antes de empezar a firmar con su kid.</span
+                >
+              </label>
+            </div>
+          }
+
+          <div class="grid-two wide">
+            <label class="field">
+              <span>Formato del access token</span>
+              <select
+                class="input"
+                name="clientTokenFormat"
+                [(ngModel)]="clientModel.accessTokenFormat"
+              >
+                <option value="INHERIT">Heredar de la aplicación</option>
+                <option value="OPAQUE">Opaco</option>
+                <option value="JWT">JWT firmado</option>
+              </select>
+              <span class="muted small"
+                >Afecta a próximas emisiones; el ID token siempre es un JWT firmado.</span
+              >
+            </label>
+            <label class="field">
+              <span>Identificador OIDC (sub)</span>
+              <select
+                class="input"
+                name="clientSubjectType"
+                [(ngModel)]="clientModel.subjectType"
+                [disabled]="subjectPolicyLocked()"
+                (ngModelChange)="onSubjectTypeChanged($event)"
+              >
+                <option value="public">Público</option>
+                <option value="pairwise">Pairwise por sector</option>
+              </select>
+              <span class="muted small">
+                Público reutiliza el identificador estable del usuario entre clientes. Pairwise
+                ofrece un alias diferente por sector y requiere configurar
+                OIDC_PAIRWISE_SUBJECT_SECRET en auth-server.
+              </span>
+              @if (subjectPolicyLocked()) {
+                <span class="muted small">
+                  El tipo de sub y su sector efectivo quedan fijados después de emitir la primera
+                  identidad; registra otro cliente para cambiarlos.
+                </span>
+              }
+            </label>
+            @if (clientModel.subjectType === 'pairwise') {
+              <label class="field span-two">
+                <span>URL del documento sector_identifier_uri (opcional)</span>
+                <input
+                  class="input"
+                  type="url"
+                  maxlength="512"
+                  name="sectorIdentifierUri"
+                  [(ngModel)]="clientModel.sectorIdentifierUri"
+                  placeholder="https://rp.example/oidc-sector.json"
+                />
+                <span class="muted small">
+                  Debe ser HTTPS y servir un array JSON con todos los redirect URIs registrados. Si
+                  se omite, todos los redirect URIs deben usar el mismo host.
+                </span>
+              </label>
+            }
+            <label class="field">
+              <span class="label-with-help">
+                <span>Duración access token (seg.)</span>
+                <span
+                  class="help-icon"
+                  title="Tiempo de validez del access token. Pasado este tiempo, el cliente necesitará renovarlo (normalmente usando el refresh token). Valor en segundos."
+                  aria-label="Ayuda: duración del access token"
+                  >i</span
+                >
+              </span>
+              <input
+                class="input"
+                type="number"
+                [(ngModel)]="clientModel.accessTokenTtl"
+                name="accessTtl"
+                min="1"
+                max="86400"
+                required
+              />
+            </label>
+            <label class="field">
+              <span class="label-with-help">
+                <span>Duración ID token (seg.)</span>
+                <span
+                  class="help-icon"
+                  title="Tiempo de validez del ID token (token de identidad OIDC). Valor en segundos."
+                  aria-label="Ayuda: duración del ID token"
+                  >i</span
+                >
+              </span>
+              <input
+                class="input"
+                type="number"
+                [(ngModel)]="clientModel.idTokenTtl"
+                name="idTtl"
+                min="1"
+                max="86400"
+                required
+              />
+            </label>
+            <label class="field">
+              <span class="label-with-help">
+                <span>Duración refresh token (seg.)</span>
+                <span
+                  class="help-icon"
+                  title="Tiempo máximo de validez del refresh token. Sirve para emitir nuevos access tokens sin reautenticar mientras esté vigente y no se revoque. Valor en segundos."
+                  aria-label="Ayuda: duración del refresh token"
+                  >i</span
+                >
+              </span>
+              <input
+                class="input"
+                type="number"
+                [(ngModel)]="clientModel.refreshTokenTtl"
+                name="refreshTtl"
+                min="1"
+                max="7776000"
+                required
+              />
+            </label>
+          </div>
+          <div class="grid-two wide">
+            <div class="field">
+              <span>Scopes</span>
+              <div class="pill-box">
+                @for (s of scopeOptions; track s.value) {
+                  <label class="row gap small">
+                    <input
+                      type="checkbox"
+                      [checked]="isScopeChecked(s.value)"
+                      (change)="toggleScope(s.value, $event)"
+                      [disabled]="s.required"
+                    />
+                    <span>{{ s.value }}</span>
+                    <span class="muted">{{ s.note }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+            <div class="field">
+              <span>Grant types</span>
+              <div class="pill-box">
+                @for (g of grantOptions; track g.value) {
+                  <label class="row gap small">
+                    <input
+                      type="checkbox"
+                      [checked]="isGrantChecked(g.value)"
+                      (change)="toggleGrant(g.value, $event)"
+                    />
+                    <span>{{ g.value }}</span>
+                    <span class="muted">{{ g.note }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <span>Audiencia del cliente (máximo una)</span>
+            <div class="pill-box">
+              @for (a of audiences(); track a.id) {
+                <label class="row gap small">
+                  <input
+                    type="checkbox"
+                    [checked]="isClientAudienceChecked(a.id)"
+                    (change)="toggleClientAudience(a.id, $event)"
+                  />
+                  <span>{{ a.aud }}</span>
+                  <span class="muted">{{ a.description || '' }}</span>
+                </label>
+              }
+              @if (!audiences().length) {
+                <p class="muted small">No hay audiencias para esta app.</p>
+              }
+            </div>
+          </div>
+          <label class="field">
+            <span>Redirect URIs</span>
+            <textarea
+              class="textarea"
+              rows="2"
+              [(ngModel)]="redirectUrisRaw"
+              name="redirectUris"
+            ></textarea>
+          </label>
+          <label class="field">
+            <span>Post logout URIs</span>
+            <textarea
+              class="textarea"
+              rows="2"
+              [(ngModel)]="postLogoutUrisRaw"
+              name="postLogoutUris"
+            ></textarea>
+          </label>
+          <label class="field">
+            <span>URL de cierre de sesión por Back-Channel</span>
+            <input
+              class="input"
+              type="url"
+              maxlength="512"
+              name="backchannelLogoutUri"
+              [(ngModel)]="clientModel.backchannelLogoutUri"
+              placeholder="https://aplicacion.example/logout"
+            />
+            <span class="muted small"
+              >La aplicación recibirá aquí el cierre de sesión. El destino debe estar autorizado en
+              el servidor.</span
+            >
+          </label>
+          <label class="row gap small">
+            <input
+              type="checkbox"
+              name="backchannelLogoutSessionRequired"
+              [(ngModel)]="clientModel.backchannelLogoutSessionRequired"
+              [disabled]="!clientModel.backchannelLogoutUri"
+            />
+            <span>La aplicación requiere el identificador de sesión (sid)</span>
+          </label>
+          @if (errorClients()) {
+            <p class="muted">{{ errorClients() }}</p>
+          }
+          <div class="row gap">
+            <button class="btn primary" type="submit" [disabled]="clientForm.invalid || busy()">
+              Guardar
+            </button>
+            <button class="btn secondary" type="button" (click)="resetClientForm()">Limpiar</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  `,
+  styleUrls: ['../app-detail-shared.css'],
+})
+export class AppDetailClientsComponent implements OnChanges {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(AdminApiService);
+  private readonly perms = inject(PermissionsService);
+
+  @Input({ required: true }) appCode = '';
+
+  readonly busy = signal(false);
+  readonly clients = signal<ClientResponse[]>([]);
+  readonly selectedClient = signal<ClientResponse | null>(null);
+  readonly errorClients = signal<string | null>(null);
+  readonly audiences = signal<AudienceResponse[]>([]);
+  readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
+
+  rotatingClientSecret = false;
+  readonly secretCopied = signal(false);
+  clientModel: ClientCreateRequest = {
+    clientId: '',
+    secret: '',
+    requirePkce: true,
+    accessTokenFormat: 'INHERIT',
+    subjectType: 'public',
+    sectorIdentifierUri: '',
+    confidential: false,
+    accessTokenTtl: 900,
+    idTokenTtl: 900,
+    refreshTokenTtl: 2592000,
+    requireMfa: false,
+    mfaMethod: '',
+    redirectUris: [],
+    postLogoutRedirectUris: [],
+    backchannelLogoutUri: '',
+    backchannelLogoutSessionRequired: false,
+    tokenEndpointAuthMethod: 'none',
+    tokenEndpointAuthSigningAlg: 'RS256',
+    clientJwks: '',
+    scopes: ['openid', 'profile', 'email', 'offline_access'],
+    grantTypes: ['authorization_code', 'refresh_token'],
+  };
+  redirectUrisRaw = '';
+  postLogoutUrisRaw = '';
+  scopeOptions = [
+    { value: 'openid', note: 'Obligatorio', required: true },
+    { value: 'profile', note: 'Datos de perfil' },
+    { value: 'email', note: 'Email' },
+    { value: 'offline_access', note: 'Refresh tokens' },
+  ];
+  grantOptions = [
+    { value: 'authorization_code', note: 'Flujo PKCE/Code' },
+    { value: 'refresh_token', note: 'Renovar tokens' },
+  ];
+  clientAudienceIds: number[] = [];
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes['appCode'];
+    if (!change || change.currentValue === change.previousValue) return;
+    if (!this.appCode) return;
+    this.resetClientForm();
+    this.loadClients();
+    this.loadAudiences();
+  }
+
+  loadClients(): void {
+    if (!this.appCode) return;
+    this.busy.set(true);
+    this.errorClients.set(null);
+    this.api
+      .listClients(this.appCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.clients.set(list);
+          this.busy.set(false);
+        },
+        error: (err) => {
+          this.errorClients.set(this.humanize(err));
+          this.busy.set(false);
+        },
+      });
+  }
+
+  loadAudiences(): void {
+    if (!this.appCode) return;
+    this.api
+      .listAudiences(this.appCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.audiences.set(list),
+        error: (err) => this.errorClients.set(this.humanize(err)),
+      });
+  }
+
+  selectClient(c: ClientResponse): void {
+    if (this.busy()) return;
+    this.selectedClient.set(c);
+    this.rotatingClientSecret = false;
+    this.clientModel = {
+      clientId: c.clientId,
+      secret: '',
+      requirePkce: c.requirePkce,
+      accessTokenFormat: c.accessTokenFormat ?? 'INHERIT',
+      subjectType: c.subjectType ?? 'public',
+      sectorIdentifierUri: c.sectorIdentifierUri ?? '',
+      confidential: c.confidential,
+      accessTokenTtl: c.accessTokenTtl,
+      idTokenTtl: c.idTokenTtl,
+      refreshTokenTtl: c.refreshTokenTtl,
+      requireMfa: c.requireMfa,
+      mfaMethod: this.normalizeMfaMethod(c.mfaMethod),
+      redirectUris: [...c.redirectUris],
+      postLogoutRedirectUris: [...c.postLogoutRedirectUris],
+      backchannelLogoutUri: c.backchannelLogoutUri ?? '',
+      backchannelLogoutSessionRequired: c.backchannelLogoutSessionRequired ?? false,
+      tokenEndpointAuthMethod:
+        c.tokenEndpointAuthMethod ?? (c.confidential ? 'client_secret_basic' : 'none'),
+      tokenEndpointAuthSigningAlg: c.tokenEndpointAuthSigningAlg ?? 'RS256',
+      clientJwks: c.clientJwks ?? '',
+      scopes: [...c.scopes],
+      grantTypes: [...c.grantTypes],
+    };
+    this.redirectUrisRaw = c.redirectUris.join('\n');
+    this.postLogoutUrisRaw = c.postLogoutRedirectUris.join('\n');
+    this.loadClientAudiences(c.clientId);
+  }
+
+  resetClientForm(): void {
+    this.secretCopied.set(false);
+    this.selectedClient.set(null);
+    this.rotatingClientSecret = false;
+    this.clientModel = {
+      clientId: '',
+      secret: '',
+      requirePkce: true,
+      accessTokenFormat: 'INHERIT',
+      subjectType: 'public',
+      sectorIdentifierUri: '',
+      confidential: false,
+      accessTokenTtl: 900,
+      idTokenTtl: 900,
+      refreshTokenTtl: 2592000,
+      requireMfa: false,
+      mfaMethod: '',
+      redirectUris: [],
+      postLogoutRedirectUris: [],
+      backchannelLogoutUri: '',
+      backchannelLogoutSessionRequired: false,
+      tokenEndpointAuthMethod: 'none',
+      tokenEndpointAuthSigningAlg: 'RS256',
+      clientJwks: '',
+      scopes: ['openid', 'profile', 'email', 'offline_access'],
+      grantTypes: ['authorization_code', 'refresh_token'],
+    };
+    this.redirectUrisRaw = '';
+    this.postLogoutUrisRaw = '';
+    this.clientAudienceIds = [];
+  }
+
+  setClientType(type: 'public' | 'confidential'): void {
+    if (type === 'public' && !this.clientModel.confidential) return;
+    if (type === 'confidential' && this.clientModel.confidential) return;
+
+    const wasConfidential = this.clientModel.confidential;
+
+    if (type === 'public') {
+      this.clientModel.confidential = false;
+      this.clientModel.requirePkce = true;
+      this.clientModel.secret = '';
+      this.clientModel.tokenEndpointAuthMethod = 'none';
+      this.rotatingClientSecret = false;
+      return;
+    }
+
+    this.clientModel.confidential = true;
+    this.clientModel.requirePkce = false;
+    this.clientModel.tokenEndpointAuthMethod = 'client_secret_basic';
+    this.rotatingClientSecret = !this.selectedClient() || !wasConfidential;
+  }
+
+  subjectPolicyLocked(): boolean {
+    return !!this.selectedClient()?.subjectIdentifierIssued;
+  }
+
+  onSubjectTypeChanged(type: 'public' | 'pairwise'): void {
+    if (type === 'public') this.clientModel.sectorIdentifierUri = '';
+  }
+
+  showClientSecretInput(): boolean {
+    return (
+      this.clientModel.confidential &&
+      (this.clientModel.tokenEndpointAuthMethod === 'client_secret_basic' ||
+        this.clientModel.tokenEndpointAuthMethod === 'client_secret_post') &&
+      (!this.selectedClient() || this.rotatingClientSecret)
+    );
+  }
+
+  handleClientAuthMethodChange(): void {
+    const method = this.clientModel.tokenEndpointAuthMethod;
+    if (method === 'private_key_jwt') {
+      this.clientModel.secret = '';
+      this.rotatingClientSecret = false;
+      return;
+    }
+    const previousMethod = this.selectedClient()?.tokenEndpointAuthMethod;
+    if (previousMethod === 'private_key_jwt' && this.selectedClient()) {
+      this.rotatingClientSecret = true;
+      this.clientModel.secret = '';
+    }
+  }
+
+  startClientSecretRotation(): void {
+    this.rotatingClientSecret = true;
+    this.clientModel.secret = '';
+  }
+
+  cancelClientSecretRotation(): void {
+    this.rotatingClientSecret = false;
+    this.clientModel.secret = '';
+  }
+
+  generateClientSecret(): void {
+    // 256 bits from the browser CSPRNG, without an insecure fallback or modulo bias.
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    this.clientModel.secret = Array.from(bytes, (value) =>
+      value.toString(16).padStart(2, '0'),
+    ).join('');
+    this.secretCopied.set(false);
+  }
+
+  async copyClientSecret(): Promise<void> {
+    if (!this.clientModel.secret || this.busy()) return;
+    try {
+      await navigator.clipboard.writeText(this.clientModel.secret);
+      this.secretCopied.set(true);
+    } catch {
+      this.errorClients.set(
+        'El navegador no permite copiar el secreto. Introduce uno que puedas conservar de forma segura.',
+      );
+    }
+  }
+
+  saveClient(): void {
+    if (!this.appCode || this.busy()) return;
+    if (this.clientAudienceIds.length > 1) {
+      this.errorClients.set('Cada cliente admite una sola audiencia.');
+      return;
+    }
+    if (this.clientModel.requireMfa && !this.clientModel.mfaMethod) {
+      this.errorClients.set('Selecciona un método MFA.');
+      return;
+    }
+    if (
+      this.clientModel.scopes.includes('offline_access') &&
+      !this.clientModel.grantTypes.includes('refresh_token')
+    ) {
+      this.errorClients.set('El scope offline_access requiere el grant refresh_token.');
+      return;
+    }
+
+    if (!this.clientModel.confidential) {
+      this.clientModel.requirePkce = true;
+      this.clientModel.tokenEndpointAuthMethod = 'none';
+      this.clientModel.secret = '';
+      this.rotatingClientSecret = false;
+    } else if (this.clientModel.tokenEndpointAuthMethod === 'private_key_jwt') {
+      this.clientModel.secret = '';
+      this.rotatingClientSecret = false;
+    } else if (!this.rotatingClientSecret && this.selectedClient()) {
+      this.clientModel.secret = '';
+    }
+
+    const payload: ClientCreateRequest = {
+      ...this.clientModel,
+      redirectUris: this.parseList(this.redirectUrisRaw),
+      postLogoutRedirectUris: this.parseList(this.postLogoutUrisRaw),
+      clientJwks:
+        this.clientModel.tokenEndpointAuthMethod === 'private_key_jwt'
+          ? this.clientModel.clientJwks.trim()
+          : '',
+      backchannelLogoutUri: this.clientModel.backchannelLogoutUri?.trim() ?? '',
+      backchannelLogoutSessionRequired:
+        !!this.clientModel.backchannelLogoutUri?.trim() &&
+        !!this.clientModel.backchannelLogoutSessionRequired,
+    };
+    this.busy.set(true);
+    this.errorClients.set(null);
+    const { clientId, ...update } = payload;
+    if (!update.secret) delete (update as { secret?: string }).secret;
+    const obs = this.selectedClient()
+      ? this.api.updateClient(clientId, update)
+      : this.api.createClient(this.appCode, payload);
+    obs.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (client) => {
+        const others = this.clients().filter((c) => c.clientId !== client.clientId);
+        this.clients.set([client, ...others]);
+        this.selectedClient.set(client);
+        this.clientModel.tokenEndpointAuthMethod =
+          client.tokenEndpointAuthMethod ?? (client.confidential ? 'client_secret_basic' : 'none');
+        this.clientModel.tokenEndpointAuthSigningAlg =
+          client.tokenEndpointAuthSigningAlg ?? 'RS256';
+        this.clientModel.clientJwks = client.clientJwks ?? '';
+        this.clientModel.secret = '';
+        this.rotatingClientSecret = false;
+
+        this.api
+          .setClientAudiences(this.appCode, client.clientId, {
+            audienceIds: this.clientAudienceIds,
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (audiences) => {
+              this.clientAudienceIds = audiences.map((a) => a.id);
+              this.rotatingClientSecret = false;
+              this.clientModel.secret = '';
+              this.busy.set(false);
+            },
+            error: (err) => {
+              this.errorClients.set(
+                'El cliente se ha guardado, pero su audiencia no se ha actualizado. Revisa la selección y vuelve a guardar. ' +
+                  this.humanize(err),
+              );
+              this.busy.set(false);
+            },
+          });
+      },
+      error: (err) => {
+        this.errorClients.set(this.humanize(err));
+        this.busy.set(false);
+      },
+    });
+  }
+
+  deleteClient(): void {
+    if (!this.isSuperadmin()) {
+      this.errorClients.set('No tienes permisos para eliminar clientes.');
+      return;
+    }
+    const selected = this.selectedClient();
+    if (!selected) return;
+    if (!confirm(`Eliminar cliente ${selected.clientId}?`)) return;
+    this.busy.set(true);
+    this.errorClients.set(null);
+    this.api
+      .deleteClient(selected.clientId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.clients.set(this.clients().filter((c) => c.clientId !== selected.clientId));
+          this.resetClientForm();
+          this.busy.set(false);
+        },
+        error: (err) => {
+          this.errorClients.set(this.humanize(err));
+          this.busy.set(false);
+        },
+      });
+  }
+
+  isScopeChecked(value: string): boolean {
+    return this.clientModel.scopes.includes(value);
+  }
+
+  toggleScope(value: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      if (!this.clientModel.scopes.includes(value)) {
+        this.clientModel.scopes.push(value);
+      }
+    } else {
+      this.clientModel.scopes = this.clientModel.scopes.filter(
+        (s) => s !== value && value !== 'openid',
+      );
+    }
+  }
+
+  isGrantChecked(value: string): boolean {
+    return this.clientModel.grantTypes.includes(value);
+  }
+
+  toggleGrant(value: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      if (!this.clientModel.grantTypes.includes(value)) {
+        this.clientModel.grantTypes.push(value);
+      }
+    } else {
+      this.clientModel.grantTypes = this.clientModel.grantTypes.filter((g) => g !== value);
+    }
+  }
+
+  loadClientAudiences(clientId: string): void {
+    if (!this.appCode) return;
+    this.busy.set(true);
+    this.api
+      .clientAudiences(this.appCode, clientId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (audiences) => {
+          this.clientAudienceIds = audiences.map((a) => a.id);
+          this.busy.set(false);
+        },
+        error: (err) => {
+          this.errorClients.set(this.humanize(err));
+          this.busy.set(false);
+        },
+      });
+  }
+
+  isClientAudienceChecked(audienceId: number): boolean {
+    return this.clientAudienceIds.includes(audienceId);
+  }
+
+  toggleClientAudience(audienceId: number, event: Event): void {
+    this.clientAudienceIds = (event.target as HTMLInputElement).checked ? [audienceId] : [];
+  }
+
+  handleClientMfaToggle(): void {
+    if (!this.clientModel.requireMfa) {
+      this.clientModel.mfaMethod = '';
+      return;
+    }
+
+    if (!this.clientModel.mfaMethod) {
+      this.clientModel.mfaMethod = 'COORDINATE_CARD';
+    }
+  }
+
+  private parseList(raw: string): string[] {
+    return [
+      ...new Set(
+        raw
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ];
+  }
+
+  private normalizeMfaMethod(method?: string | null): string {
+    if (!method || method === 'NONE') return '';
+    return method;
+  }
+
+  private humanize(err: unknown): string {
+    return humanizeError(err);
+  }
+}

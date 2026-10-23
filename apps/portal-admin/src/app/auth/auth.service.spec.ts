@@ -1,0 +1,179 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AuthService } from './auth.service';
+import { PORTAL_CONFIG, createPortalConfig } from './portal-config';
+
+const ORIGIN = 'https://identity.test';
+const BFF = `${ORIGIN}/bff/portal-admin`;
+const SESSION = {
+  authenticated: true,
+  sub: 'user-1',
+  preferred_username: 'alice',
+  name: 'Alice',
+  amr: ['pwd'],
+  authTime: 1,
+  expiresAt: 2,
+  csrfToken: 'csrf-1',
+};
+
+describe('Sesión del portal a través del BFF', () => {
+  const navigate = vi.fn(async () => true);
+  const assign = vi.fn();
+  let fetchMock: ReturnType<typeof vi.fn>;
+  const respond = (body: unknown, status = 200) =>
+    ({ ok: status >= 200 && status < 300, status, json: async () => body }) as Response;
+
+  beforeEach(() => {
+    navigate.mockClear();
+    assign.mockClear();
+    fetchMock = vi.fn(async () => respond(SESSION));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('location', {
+      origin: ORIGIN,
+      pathname: '/portal-admin/app/self',
+      search: '',
+      assign,
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { navigateByUrl: navigate } },
+        { provide: PORTAL_CONFIG, useValue: createPortalConfig(ORIGIN, `${ORIGIN}/portal-admin/`) },
+      ],
+    });
+  });
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('lee la sesión del BFF una vez y expone identidad y token CSRF, nunca tokens', async () => {
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.ensureSession()).resolves.toBe(true);
+    await expect(auth.ensureSession()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BFF}/session`);
+    expect(auth.userId()).toBe('user-1');
+    expect(auth.username()).toBe('alice');
+    expect(auth.csrfToken()).toBe('csrf-1');
+  });
+
+  it('una sesión ausente, incompleta o un fallo de red dejan el portal sin sesión', async () => {
+    for (const result of [
+      respond({ authenticated: false }),
+      respond({ authenticated: true, sub: 'user-1' }),
+      respond({}, 500),
+    ]) {
+      fetchMock.mockResolvedValueOnce(result);
+      const auth = TestBed.inject(AuthService);
+      await expect(auth.reload()).resolves.toBe(false);
+      expect(auth.isAuthenticated()).toBe(false);
+    }
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.reload()).resolves.toBe(false);
+    expect(auth.error()).toContain('comprobar la sesión');
+  });
+
+  it('las cargas concurrentes comparten una sola petición', async () => {
+    const auth = TestBed.inject(AuthService);
+    await Promise.all([auth.reload(), auth.reload(), auth.ensureSession()]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('el login va al BFF con returnTo dentro del portal', () => {
+    TestBed.inject(AuthService).login();
+    const url = new URL(assign.mock.calls[0][0] as string);
+    expect(url.origin + url.pathname).toBe(`${BFF}/login`);
+    expect(url.searchParams.get('returnTo')).toBe('/portal-admin/app');
+    expect(url.searchParams.has('prompt')).toBe(false);
+  });
+
+  it('la reautenticación pide prompt=login y max_age=0 y vuelve a la pantalla actual', () => {
+    TestBed.inject(AuthService).login(true);
+    const url = new URL(assign.mock.calls[0][0] as string);
+    expect(url.searchParams.get('returnTo')).toBe('/portal-admin/app/self');
+    expect(url.searchParams.get('prompt')).toBe('login');
+    expect(url.searchParams.get('max_age')).toBe('0');
+  });
+
+  it('el logout envía el token CSRF y continúa al end-session del mismo origen', async () => {
+    const auth = TestBed.inject(AuthService);
+    await auth.ensureSession();
+    fetchMock.mockResolvedValueOnce(respond({ logoutUrl: `${ORIGIN}/logout?x=1` }));
+    await auth.logout();
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe(`${BFF}/logout`);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({ 'X-CSRF-Token': 'csrf-1' });
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(assign).toHaveBeenCalledWith(`${ORIGIN}/logout?x=1`);
+  });
+
+  it('un logout sin respuesta válida cierra en local y avisa', async () => {
+    const auth = TestBed.inject(AuthService);
+    await auth.ensureSession();
+    for (const result of [respond({}, 500), respond({ logoutUrl: 'https://evil.test/' })]) {
+      fetchMock.mockResolvedValueOnce(result);
+      await auth.logout();
+    }
+    expect(assign).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(auth.error()).toContain('no se ha podido completar');
+  });
+
+  it('muestra el fallo de login que devuelve el BFF', () => {
+    vi.stubGlobal('location', {
+      origin: ORIGIN,
+      pathname: '/portal-admin/login',
+      search: '?error=login_failed',
+      assign,
+    });
+    expect(TestBed.inject(AuthService).error()).toContain('No se ha podido validar');
+  });
+
+  it('arranca sin BroadcastChannel o si su constructor falla', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    expect(() => TestBed.inject(AuthService)).not.toThrow();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { navigateByUrl: navigate } },
+        { provide: PORTAL_CONFIG, useValue: createPortalConfig(ORIGIN, `${ORIGIN}/portal-admin/`) },
+      ],
+    });
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        constructor() {
+          throw new DOMException('Storage key unavailable', 'SecurityError');
+        }
+      },
+    );
+    expect(() => TestBed.inject(AuthService)).not.toThrow();
+  });
+
+  it('el cierre en otra pestaña invalida esta sesión', async () => {
+    let channel: { onmessage: ((event: MessageEvent<unknown>) => void) | null } | null = null;
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage: ((event: MessageEvent<unknown>) => void) | null = null;
+        constructor() {
+          // eslint-disable-next-line @typescript-eslint/no-this-alias
+          channel = this;
+        }
+        close() {}
+        postMessage() {
+          throw new DOMException('Channel is closed', 'InvalidStateError');
+        }
+      },
+    );
+    const auth = TestBed.inject(AuthService);
+    await auth.ensureSession();
+    channel!.onmessage!({ data: 'logout' } as MessageEvent<unknown>);
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(() => auth.sessionRevoked()).not.toThrow();
+  });
+});
