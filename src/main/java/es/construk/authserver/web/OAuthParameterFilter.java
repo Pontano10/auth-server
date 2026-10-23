@@ -41,7 +41,10 @@ public class OAuthParameterFilter extends OncePerRequestFilter {
           .getParameterMap()
           .forEach(
               (name, values) -> {
-                if (values.length == 1 && !values[0].isEmpty())
+                // Other OAuth inputs historically treat an exact empty value as omitted.
+                // Resource Indicators require an actual absolute URI, so preserve an empty
+                // value for the token service to reject as invalid_target.
+                if (values.length == 1 && (!values[0].isEmpty() || "resource".equals(name)))
                   parameters.put(name, values.clone());
               });
       Map<String, String[]> normalized = Collections.unmodifiableMap(parameters);

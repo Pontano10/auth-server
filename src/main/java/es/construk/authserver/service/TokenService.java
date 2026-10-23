@@ -14,6 +14,7 @@ import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.util.OAuthParameters;
 import es.construk.authserver.util.OAuthScopes;
+import es.construk.authserver.util.ResourceIndicators;
 import es.construk.authserver.util.TokenDigests;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -135,6 +136,31 @@ public class TokenService {
       String clientAssertionType,
       String clientAssertion,
       String codeVerifier) {
+    return exchangeCodeForTokens(
+        authorization,
+        code,
+        redirectUri,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        codeVerifier,
+        null);
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = AuthorizationCodeReuseException.class)
+  public Map<String, Object> exchangeCodeForTokens(
+      String authorization,
+      String code,
+      String redirectUri,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String codeVerifier,
+      String requestedResource) {
     OAuthParameters.required(code);
     OAuthParameters.required(redirectUri);
     Client authenticated =
@@ -193,6 +219,14 @@ public class TokenService {
     authorizationService.validateCodeState(ac);
     enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
 
+    String audience = resolveAudience(client, ac.getResource());
+    String resource = ResourceIndicators.validate(requestedResource);
+    if (resource != null
+        && (!resource.equals(audience)
+            || !audienceRepository
+                .findAudValuesByClientId(client.getClientId())
+                .contains(resource))) throw oauth("invalid_target");
+
     // Mark code used
     ac.setUsed(true);
     codeRepo.save(ac);
@@ -203,7 +237,6 @@ public class TokenService {
     String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     boolean wantsOffline = OAuthScopes.parse(ac.getScopes()).contains("offline_access");
 
-    String audience = resolveAudience(client, ac.getResource());
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
@@ -286,6 +319,29 @@ public class TokenService {
       String clientAssertionType,
       String clientAssertion,
       String requestedScope) {
+    return exchangeRefreshToken(
+        authorization,
+        refreshToken,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        requestedScope,
+        null);
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = RefreshTokenReuseException.class)
+  public Map<String, Object> exchangeRefreshToken(
+      String authorization,
+      String refreshToken,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String requestedScope,
+      String requestedResource) {
     OAuthParameters.required(refreshToken);
     Client authenticated =
         clientAuthenticationService.authenticate(
@@ -342,10 +398,15 @@ public class TokenService {
       throw oauth("invalid_grant");
     }
 
+    String resource = ResourceIndicators.validate(requestedResource);
+    String audience = old.getAudience() != null ? old.getAudience() : resolveAudience(client);
+    if (!isAuthorizedAudienceForRefresh(client, audience)
+        || (resource != null && !resource.equals(audience)))
+      throw oauth("invalid_target");
+
     // Rotación: crear nuevo par tokens
     String grantedScope = family.getGrant().getScopes();
     String effectiveScope = effectiveScope(grantedScope, requestedScope);
-    String audience = old.getAudience() != null ? old.getAudience() : resolveAudience(client);
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
@@ -533,9 +594,10 @@ public class TokenService {
 
   private String resolveAudience(Client client, String resource) {
     List<String> audValues = audienceRepository.findAudValuesByClientId(client.getClientId());
-    if (resource != null) {
-      if (!audValues.contains(resource)) throw oauth("invalid_target");
-      return resource;
+    String requested = ResourceIndicators.validate(resource);
+    if (requested != null) {
+      if (!audValues.contains(requested)) throw oauth("invalid_target");
+      return requested;
     }
     if (audValues.size() > 1)
       throw oauth(
@@ -549,12 +611,23 @@ public class TokenService {
     return client.getClientId();
   }
 
+  private boolean isAuthorizedAudienceForRefresh(Client client, String audience) {
+    if (audienceRepository.findAudValuesByClientId(client.getClientId()).contains(audience))
+      return true;
+    try {
+      ResourceIndicators.validate(audience);
+      return false;
+    } catch (OAuthJsonException exception) {
+      // Existing abstract audiences are not Resource Indicators and retain their legacy contract.
+      return true;
+    }
+  }
+
   private String resolveServiceAudience(Client client, String resource) {
     List<String> authorized = audienceRepository.findAudValuesByClientId(client.getClientId());
-    String requested = OAuthParameters.optional(resource);
+    String requested = ResourceIndicators.validate(resource);
     if (requested != null) {
-      if (requested.length() > 255 || !authorized.contains(requested))
-        throw oauth("invalid_target");
+      if (!authorized.contains(requested)) throw oauth("invalid_target");
       return requested;
     }
     if (authorized.size() != 1) throw oauth("invalid_target");

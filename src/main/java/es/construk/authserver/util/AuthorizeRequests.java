@@ -10,8 +10,13 @@ public final class AuthorizeRequests {
   private AuthorizeRequests() {}
 
   public static AuthorizeRequest from(Map<String, String[]> parameters) {
-    if (parameters.values().stream().anyMatch(values -> values.length != 1))
+    if (parameters.entrySet().stream()
+        .anyMatch(
+            entry ->
+                !"resource".equals(entry.getKey())
+                    && (entry.getValue() == null || entry.getValue().length != 1)))
       throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+    String resource = ResourceIndicators.singleRaw(parameters);
     String age = value(parameters, "max_age");
     Long maxAge = null;
     if (age != null) {
@@ -34,7 +39,7 @@ public final class AuthorizeRequests {
         maxAge,
         value(parameters, "request"),
         value(parameters, "request_uri"),
-        value(parameters, "resource"),
+        resource,
         value(parameters, "response_mode"),
         value(parameters, "id_token_hint"));
   }
