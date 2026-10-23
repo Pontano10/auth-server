@@ -1,4 +1,10 @@
 # Helpers shared by the Linux verification scripts (sourced, not executed).
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+AUTH_SERVER_ROOT="$REPO_ROOT/apps/auth-server"
+AUTH_SERVER_TARGET="$AUTH_SERVER_ROOT/target"
+AUTH_SERVER_E2E="$AUTH_SERVER_ROOT/e2e"
+AUTH_SDK_ROOT="$REPO_ROOT/libs/auth-rs-lib"
+MONOREPO_E2E_ROOT="$REPO_ROOT/tests/e2e"
 free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()'; }
 random_hex() { od -An -N"${1:-4}" -tx1 /dev/urandom | tr -d ' \n'; }
 require_node() {  # require_node <minimum major.minor.patch>
@@ -12,6 +18,7 @@ require_node() {  # require_node <minimum major.minor.patch>
 # DOCKER_HOST on the self-hosted runners.
 docker_host() { if [[ "${DOCKER_HOST:-}" =~ ^tcp://([^:/]+) ]]; then echo "${BASH_REMATCH[1]}"; else echo 127.0.0.1; fi; }
 e2e_prepare() {  # Test classpath for the in-process server and the Playwright runtime.
-  ./mvnw -B -ntp test-compile dependency:build-classpath -Dmdep.includeScope=test "-Dmdep.outputFile=target/$1"
-  (cd e2e && npm ci --no-audit --no-fund && npx --no-install playwright install chromium)
+  "$REPO_ROOT/mvnw" -f "$AUTH_SERVER_ROOT/pom.xml" -B -ntp test-compile dependency:build-classpath \
+    -Dmdep.includeScope=test "-Dmdep.outputFile=$AUTH_SERVER_TARGET/$1"
+  (cd "$AUTH_SERVER_E2E" && npm ci --no-audit --no-fund && npx --no-install playwright install chromium)
 }

@@ -2,6 +2,8 @@
 param([string]$NodeDirectory)
 $ErrorActionPreference = 'Stop'
 $interopRoot = Split-Path -Parent $PSScriptRoot
+$interopServer = Join-Path $interopRoot 'apps/auth-server'
+$interopTarget = Join-Path $interopServer 'target'
 $interopOriginalPath = $env:PATH
 $interopOriginalCa = $env:NODE_EXTRA_CA_CERTS
 $interopOriginalTls = $env:NODE_TLS_REJECT_UNAUTHORIZED
@@ -17,18 +19,20 @@ try {
         throw 'Independent clients require Node.js >=24.21.0.'
     }
     $env:NODE_TLS_REJECT_UNAUTHORIZED = $null
-    New-Item -ItemType Directory -Path target/e2e -Force | Out-Null
-    $aggregate = Join-Path $interopRoot 'target/e2e/oidc-interop.json'
+    New-Item -ItemType Directory -Path (Join-Path $interopTarget 'e2e') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $interopTarget 'security') -Force | Out-Null
+    $aggregate = Join-Path $interopTarget 'e2e/oidc-interop.json'
     if (Test-Path -LiteralPath $aggregate) { Remove-Item -LiteralPath $aggregate }
     $python = Join-Path $interopRoot '.tmp/oidc-rp-python/Scripts/python.exe'
     if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
         Invoke-InteropNative 'python' @('-m','venv',(Join-Path $interopRoot '.tmp/oidc-rp-python'))
     }
-    Invoke-InteropNative $python @('-m','pip','install','--disable-pip-version-check','--require-hashes','--only-binary=:all:','-r','e2e/rp/requirements.lock')
-    Invoke-InteropNative $python @('scripts/audit_python_dependencies.py','e2e/rp/requirements.lock','--output','target/security/oidc-rp-osv.json')
-    Invoke-InteropNative $python @('-m','unittest','discover','-s','e2e/rp/tests','-v')
-    Invoke-InteropNative '.\mvnw.cmd' @('-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test','-Dmdep.outputFile=target/oidc-lab-classpath.txt')
-    Push-Location e2e
+    $requirements = Join-Path $interopServer 'e2e/rp/requirements.lock'
+    Invoke-InteropNative $python @('-m','pip','install','--disable-pip-version-check','--require-hashes','--only-binary=:all:','-r',$requirements)
+    Invoke-InteropNative $python @('scripts/audit_python_dependencies.py',$requirements,'--output',(Join-Path $interopTarget 'security/oidc-rp-osv.json'))
+    Invoke-InteropNative $python @('-m','unittest','discover','-s',(Join-Path $interopServer 'e2e/rp/tests'),'-v')
+    Invoke-InteropNative '.\mvnw.cmd' @('-f',(Join-Path $interopServer 'pom.xml'),'-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test',('-Dmdep.outputFile=' + (Join-Path $interopTarget 'oidc-lab-classpath.txt')))
+    Push-Location (Join-Path $interopServer 'e2e')
     try {
         Invoke-InteropNative 'npm.cmd' @('ci','--no-audit','--no-fund')
         Invoke-InteropNative 'npx.cmd' @('--no-install','playwright','install','chromium')
@@ -42,7 +46,7 @@ try {
         try { $rpPort = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
         Invoke-InteropNative 'python' @('scripts/prepare_oidc_conformance.py','prepare','--output-directory',$directory,'--suite-base-url',('https://localhost:' + $rpPort),'--access-token-format',$format,'--interop')
         $env:NODE_EXTRA_CA_CERTS = Join-Path $directory 'server.crt'
-        Invoke-InteropNative 'node' @('e2e/interop/run.mjs',$directory,$python)
+        Invoke-InteropNative 'node' @((Join-Path $interopServer 'e2e/interop/run.mjs'),$directory,$python)
         $reports.Add((Join-Path $directory 'interop-results.json'))
     }
     Invoke-InteropNative 'python' (@('scripts/collect_oidc_interop.py') + $reports.ToArray() + @('--output',$aggregate))

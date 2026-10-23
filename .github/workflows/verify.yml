@@ -1,12 +1,12 @@
 name: Verify
 
 # Runs the auth-server test suite and quality gates on every pull request and push to main
-# (BAS-05). image.yml only builds and publishes the container image; it does not replace this.
+# (BAS-05). image.yml builds the platform images; it does not replace these source checks.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> Playwright flows, passkeys and two-node recovery (BAS-06, CLU-03)
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
-#               portal-admin and auth-rs-lib run the same gates in their own Verify workflows
+#               portal-admin and auth-rs-lib gates are being consolidated into this repository
 
 on:
   push:
@@ -36,15 +36,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Validate workflow semantics
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          printf '%s  %s\n' \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 \
+            "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
       - name: Tests, coverage gate and static analysis
-        run: ./mvnw --batch-mode --no-transfer-progress -Psecurity-audit clean verify spotbugs:spotbugs
+        run: ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress -Psecurity-audit clean verify spotbugs:spotbugs
       - name: Fail on unreviewed high-priority findings
-        run: python3 scripts/check_static_analysis.py target/spotbugsXml.xml
+        run: python3 scripts/check_static_analysis.py apps/auth-server/target/spotbugsXml.xml
       - name: Script tests
         run: python3 -m unittest discover -s scripts/tests
       - name: Keep the reports
@@ -53,10 +63,81 @@ jobs:
         with:
           name: verify-reports
           path: |
-            target/surefire-reports/
-            target/site/jacoco/
-            target/spotbugsXml.xml
-            target/sbom/
+            apps/auth-server/target/surefire-reports/
+            apps/auth-server/target/site/jacoco/
+            apps/auth-server/target/spotbugsXml.xml
+            apps/auth-server/target/sbom/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  sdk:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and test the SDK on Java 21
+        run: ./mvnw -f libs/auth-rs-lib/pom.xml --batch-mode --no-transfer-progress clean verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sdk-reports
+          path: libs/auth-rs-lib/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  consumer:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build the candidate SDK and independent consumer in an isolated Maven repository
+        run: |
+          local_repo="$(mktemp -d)"
+          trap 'rm -rf "$local_repo"' EXIT
+          ./mvnw -f libs/auth-rs-lib/pom.xml --batch-mode --no-transfer-progress \
+            "-Dmaven.repo.local=$local_repo" -Drevision=0.2.1-SNAPSHOT clean install
+          ./mvnw -f test-apps/resource-server/pom.xml --batch-mode --no-transfer-progress \
+            "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
+
+  portal:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/portal-admin/package-lock.json
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Portal checks
+        working-directory: apps/portal-admin
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install chromium
+          npm run verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: portal-reports
+          path: apps/portal-admin/docs/audit/playwright-mock.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -79,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: postgresql-reports
-          path: target/postgresql-reports/
+          path: apps/auth-server/target/postgresql-reports/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -113,11 +194,11 @@ jobs:
         with:
           name: browser-reports
           path: |
-            e2e/test-results/
-            e2e/playwright-report/
-            target/e2e/results/
-            target/e2e/cluster-report/
-            target/e2e/cluster-junit.xml
+            apps/auth-server/e2e/test-results/
+            apps/auth-server/e2e/playwright-report/
+            apps/auth-server/target/e2e/results/
+            apps/auth-server/target/e2e/cluster-report/
+            apps/auth-server/target/e2e/cluster-junit.xml
           if-no-files-found: ignore
           retention-days: 14
 
@@ -144,16 +225,16 @@ jobs:
             git --redact --config /repo/.gitleaks.toml --log-opts="--all" /repo
       - name: Dependency advisories (OSV)
         run: |
-          mkdir -p target/security
-          ./mvnw --batch-mode --no-transfer-progress dependency:tree -DoutputFile=target/security/dependencies.txt
-          python3 scripts/audit_dependencies.py target/security/dependencies.txt \
-            --include-owned-public-group es.construk.sendmail --output target/security/osv.json
-          python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/security/osv-npm.json
+          mkdir -p apps/auth-server/target/security
+          ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress dependency:tree -DoutputFile=apps/auth-server/target/security/dependencies.txt
+          python3 scripts/audit_dependencies.py apps/auth-server/target/security/dependencies.txt \
+            --include-owned-public-group es.construk.sendmail --output apps/auth-server/target/security/osv.json
+          python3 scripts/audit_npm_lock.py apps/auth-server/e2e/package-lock.json --output apps/auth-server/target/security/osv-npm.json
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-reports
-          path: target/security/
+          path: apps/auth-server/target/security/
           if-no-files-found: ignore
           retention-days: 14

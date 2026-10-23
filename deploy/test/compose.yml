@@ -38,7 +38,7 @@ services:
 
   resource-server:
     image: auth-e2e/demo-resource-server:local
-    build: ./resource-server
+    build: ../../test-apps/resource-server
     # Shares the gateway's network namespace so the issuer is the same loopback URL the
     # browser uses (auth-rs-lib only allows plain HTTP on loopback).
     network_mode: service:gateway

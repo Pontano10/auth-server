@@ -9,8 +9,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
 root=$PWD
+server=$AUTH_SERVER_ROOT
 database=false browser=false secrets=false frontend=false
-portal=$(dirname "$root")/portal-admin library=$(dirname "$root")/auth-rs-lib
+portal=$root/apps/portal-admin library=$AUTH_SDK_ROOT
 while [ $# -gt 0 ]; do
   case "$1" in
     --database) database=true ;; --browser) browser=true ;;
@@ -20,7 +21,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-mkdir -p target/security
+mkdir -p "$AUTH_SERVER_TARGET/security"
 results=()
 check() {  # check <name> <command...>
   local name=$1; shift
@@ -28,21 +29,21 @@ check() {  # check <name> <command...>
   [ $code -eq 0 ] || echo "::warning::$name did not pass ($code). Continuing independent checks." >&2
   results+=("{\"check\":\"$name\",\"exit_code\":$code}")
 }
-check server-verify ./mvnw -B -ntp -Psecurity-audit clean verify
+check server-verify ./mvnw -f "$server/pom.xml" -B -ntp -Psecurity-audit clean verify
 check evidence-collector-tests python3 -m unittest discover -s scripts/tests
 # Validates preparation contracts, not an execution of the official OIDC suite.
 check oidc-profile-catalogue python3 scripts/prepare_oidc_conformance.py check
-check server-sast ./mvnw -B -ntp -Psecurity-audit spotbugs:spotbugs
-check sast-gate python3 scripts/check_static_analysis.py target/spotbugsXml.xml
-check server-dependency-tree ./mvnw -B -ntp dependency:tree -DoutputFile=target/security/dependencies.txt
-check server-osv python3 scripts/audit_dependencies.py target/security/dependencies.txt \
-  --include-owned-public-group es.construk.sendmail --output target/security/osv.json
-check npm-osv python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/security/osv-npm.json
+check server-sast ./mvnw -f "$server/pom.xml" -B -ntp -Psecurity-audit spotbugs:spotbugs
+check sast-gate python3 scripts/check_static_analysis.py "$AUTH_SERVER_TARGET/spotbugsXml.xml"
+check server-dependency-tree ./mvnw -f "$server/pom.xml" -B -ntp dependency:tree "-DoutputFile=$AUTH_SERVER_TARGET/security/dependencies.txt"
+check server-osv python3 scripts/audit_dependencies.py "$AUTH_SERVER_TARGET/security/dependencies.txt" \
+  --include-owned-public-group es.construk.sendmail --output "$AUTH_SERVER_TARGET/security/osv.json"
+check npm-osv python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm.json"
 check library-verify ./mvnw -B -ntp -f "$library/pom.xml" verify
 check library-dependency-tree ./mvnw -B -ntp -f "$library/pom.xml" dependency:tree \
   "-DoutputFile=$library/target/security-dependencies.txt"
 check library-osv python3 scripts/audit_dependencies.py "$library/target/security-dependencies.txt" \
-  --output target/security/osv-library.json
+  --output "$AUTH_SERVER_TARGET/security/osv-library.json"
 if $database; then
   for script in scripts/verify_postgresql.sh; do
     [ -x "$script" ] && check database "$script"
@@ -59,7 +60,7 @@ if $secrets; then
     name=secrets-$(basename "$repo")
     if [ ! -d "$repo" ]; then results+=("{\"check\":\"$name\",\"exit_code\":2}"); continue; fi
     check "$name" docker run --rm -v "$repo:/repo:ro" -v "$root/.gitleaks.toml:/audit.toml:ro" \
-      -v "$root/target/security:/reports" zricethezav/gitleaks:v8.30.1 dir /repo --config /audit.toml \
+      -v "$AUTH_SERVER_TARGET/security:/reports" zricethezav/gitleaks:v8.30.1 dir /repo --config /audit.toml \
       --redact=100 --no-banner --report-format=json "--report-path=/reports/$name.json"
   done
 fi
@@ -79,11 +80,11 @@ if $frontend; then
       check frontend-runtime-advisories npm audit --package-lock-only --omit=dev --audit-level=low --registry=https://registry.npmjs.org
       # The complete inventory is a separate gate: development tools can compromise builds.
       check frontend-all-advisories npm audit --package-lock-only --audit-level=low --registry=https://registry.npmjs.org
-      printf '%s\n' "${results[@]}" > "$root/target/security/.portal-results"
+      printf '%s\n' "${results[@]}" > "$AUTH_SERVER_TARGET/security/.portal-results"
     )
-    [ -f target/security/.portal-results ] && mapfile -t results < target/security/.portal-results
-    rm -f target/security/.portal-results
+    [ -f "$AUTH_SERVER_TARGET/security/.portal-results" ] && mapfile -t results < "$AUTH_SERVER_TARGET/security/.portal-results"
+    rm -f "$AUTH_SERVER_TARGET/security/.portal-results"
   fi
 fi
-(IFS=,; printf '[%s]\n' "${results[*]}") | python3 -m json.tool > target/security/checks.json
-! grep -q '"exit_code": [1-9]' target/security/checks.json
+(IFS=,; printf '[%s]\n' "${results[*]}") | python3 -m json.tool > "$AUTH_SERVER_TARGET/security/checks.json"
+! grep -q '"exit_code": [1-9]' "$AUTH_SERVER_TARGET/security/checks.json"

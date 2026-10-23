@@ -4,17 +4,17 @@ name: Conformance
 # and BFF changes. Runs the pinned official OpenID conformance suite (Basic OP + Config OP, both
 # token formats) and the independent Node/Python relying parties, as documented in
 # docs/OIDC_CONFORMANCE.md. Passing here is local conformance evidence, not certification.
-#   official -> scripts/verify_oidc_official.sh (target/e2e/oidc-official.json)
-#   interop  -> scripts/verify_oidc_interop.sh (target/e2e/oidc-interop.json)
+#   official -> scripts/verify_oidc_official.sh (apps/auth-server/target/e2e/oidc-official.json)
+#   interop  -> scripts/verify_oidc_interop.sh (apps/auth-server/target/e2e/oidc-interop.json)
 
 on:
   pull_request:
     paths:
       - .github/workflows/conformance.yml
       - scripts/*oidc*
-      - e2e/conformance/**
-      - e2e/interop/**
-      - e2e/rp/**
+      - apps/auth-server/e2e/conformance/**
+      - apps/auth-server/e2e/interop/**
+      - apps/auth-server/e2e/rp/**
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
@@ -67,7 +67,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oidc-official
-          path: target/e2e/oidc-official.json
+          path: apps/auth-server/target/e2e/oidc-official.json
           if-no-files-found: ignore
           retention-days: 90
 
@@ -94,7 +94,7 @@ jobs:
         with:
           name: oidc-interop
           path: |
-            target/e2e/oidc-interop.json
-            target/security/oidc-rp-osv.json
+            apps/auth-server/target/e2e/oidc-interop.json
+            apps/auth-server/target/security/oidc-rp-osv.json
           if-no-files-found: ignore
           retention-days: 90

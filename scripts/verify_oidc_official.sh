@@ -9,8 +9,8 @@ source_dir="$PWD/.tmp/oidc-conformance-suite"
 container="auth-oidc-official-$(random_hex 16)"
 image='mongo@sha256:b415b12f638e2685d06c58ab7fb5943577c50fadec6d9340ef67d21aeac72070'
 [ -d "$source_dir" ] || { echo 'Prepare the pinned official suite checkout as described in docs/OIDC_CONFORMANCE.md.' >&2; exit 1; }
-mkdir -p target/e2e
-aggregate="$PWD/target/e2e/oidc-official.json"
+mkdir -p "$AUTH_SERVER_TARGET/e2e"
+aggregate="$AUTH_SERVER_TARGET/e2e/oidc-official.json"
 rm -f "$aggregate"
 python3 scripts/prepare_oidc_conformance.py check --source-directory "$source_dir"
 if [ -n "$(git -C "$source_dir" status --porcelain --untracked-files=no)" ]; then
@@ -31,7 +31,7 @@ for format in OPAQUE JWT; do
   dir="$PWD/.tmp/oidc-official-${format,,}-$(random_hex 4)"
   python3 scripts/prepare_oidc_conformance.py prepare --output-directory "$dir" \
     --suite-base-url "https://localhost:$(free_port)" --access-token-format "$format"
-  node e2e/conformance/run.mjs "$dir"
+  node "$AUTH_SERVER_E2E/conformance/run.mjs" "$dir"
   reports+=("$dir/official-results.json")
 done
 python3 scripts/collect_oidc_official.py "${reports[@]}" --output "$aggregate"

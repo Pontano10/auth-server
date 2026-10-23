@@ -1,10 +1,10 @@
 name: Image
 
-# Builds the auth-server container image and publishes it to the private GHCR package
+# Builds the auth-server and portal container images and publishes them to GHCR
 # ghcr.io/construk/auth-server:
-#   push to main      -> :sha-<commit> and :main (then proposed to auth-e2e versions.yml)
-#   pull request      -> :pr-<number>   (then validated by the auth-e2e suite)
-#   release published -> :X.Y.Z         (tag vX.Y.Z)
+#   push to main      -> :sha-<commit> and :main
+#   pull request      -> build-only local candidate :pr-<number>
+#   release published -> :X.Y.Z         (tag vX.Y.Z, shared with portal-admin)
 
 on:
   push:
@@ -27,6 +27,7 @@ defaults:
 
 env:
   IMAGE: ghcr.io/construk/auth-server
+  PORTAL_IMAGE: ghcr.io/construk/portal-admin
   MAVEN_OPTS: -Djava.awt.headless=true
 
 jobs:
@@ -68,9 +69,9 @@ jobs:
               tag="sha-$GITHUB_SHA"
               if [ "$GITHUB_REF" = refs/heads/main ]; then extra=main; fi ;;
           esac
-          # Dependabot runs get a read-only token: build the image but do not push it.
+          # Pull requests build the candidate locally; only main and release runs publish.
           push=true
-          if [ "$GITHUB_ACTOR" = 'dependabot[bot]' ]; then push=false; fi
+          if [ "$GITHUB_EVENT_NAME" = 'pull_request' ] || [ "$GITHUB_ACTOR" = 'dependabot[bot]' ]; then push=false; fi
           {
             echo "tag=$tag"
             echo "extra=$extra"
@@ -81,15 +82,26 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
       - name: Build the JAR
-        run: ./mvnw --batch-mode --no-transfer-progress -DskipTests clean package
+        run: ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress -DskipTests clean package
+      - name: Build the portal assets
+        working-directory: apps/portal-admin
+        run: npm ci --ignore-scripts && npm run build
       - name: Build the image
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          docker build --pull \
+          docker build --pull --file apps/auth-server/Dockerfile \
             --build-arg "VERSION=$TAG" --build-arg "REVISION=$GITHUB_SHA" \
-            --tag "$IMAGE:$TAG" .
+            --tag "$IMAGE:$TAG" apps/auth-server
+          docker build --pull --file apps/portal-admin/Dockerfile \
+            --build-arg "VERSION=$TAG" --build-arg "REVISION=$GITHUB_SHA" \
+            --tag "$PORTAL_IMAGE:$TAG" apps/portal-admin
       - name: Push to GHCR
         if: steps.tag.outputs.push == 'true'
         env:
@@ -100,12 +112,16 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
           docker push "$IMAGE:$TAG"
+          docker push "$PORTAL_IMAGE:$TAG"
           if [ -n "$EXTRA" ]; then
             docker tag "$IMAGE:$TAG" "$IMAGE:$EXTRA"
             docker push "$IMAGE:$EXTRA"
+            docker tag "$PORTAL_IMAGE:$TAG" "$PORTAL_IMAGE:$EXTRA"
+            docker push "$PORTAL_IMAGE:$EXTRA"
           fi
-          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
-          echo "Published \`$IMAGE:$TAG\` (\`$digest\`)." >> "$GITHUB_STEP_SUMMARY"
+          server_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
+          portal_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$PORTAL_IMAGE:$TAG")
+          echo "Published \`$IMAGE:$TAG\` (\`$server_digest\`) and \`$PORTAL_IMAGE:$TAG\` (\`$portal_digest\`)." >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
     needs: image

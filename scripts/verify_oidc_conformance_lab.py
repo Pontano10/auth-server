@@ -15,8 +15,10 @@ def verify(directory, node):
     node = shutil.which(node)
     if not node:
         raise ValueError("Node runtime is required")
-    dependencies = (ROOT / "target" / "oidc-lab-classpath.txt").read_text().strip()
-    classpath = os.pathsep.join([str(ROOT / "target" / "test-classes"), str(ROOT / "target" / "classes"), dependencies])
+    server_root = ROOT / "apps" / "auth-server"
+    target = server_root / "target"
+    dependencies = (target / "oidc-lab-classpath.txt").read_text().strip()
+    classpath = os.pathsep.join([str(target / "test-classes"), str(target / "classes"), dependencies])
     java = shutil.which("java")
     if not java:
         raise ValueError("JDK is required")
@@ -30,7 +32,7 @@ def verify(directory, node):
         (directory / filename).unlink(missing_ok=True)
     with (directory / "server.private.log").open("w", encoding="utf-8") as log:
         server = subprocess.Popen([java, "-javaagent:" + agent, "-Xshare:off", "-cp", classpath, "es.construk.authserver.ConformanceLabServer",
-                                   str(directory / "lab.private.json")], cwd=ROOT, stdout=log, stderr=log)
+                                   str(directory / "lab.private.json")], cwd=server_root, stdout=log, stderr=log)
         try:
             deadline = time.monotonic() + 90
             while not (directory / "ready").is_file():
@@ -44,8 +46,8 @@ def verify(directory, node):
             env = dict(os.environ, NODE_EXTRA_CA_CERTS=str(directory / "server.crt"))
             # Never inherit a process-wide TLS bypass from a developer shell.
             env.pop("NODE_TLS_REJECT_UNAUTHORIZED", None)
-            completed = subprocess.run([node, str(ROOT / "e2e" / "conformance" / "smoke.mjs"), str(directory)],
-                                       cwd=ROOT, env=env, timeout=120)
+            completed = subprocess.run([node, str(server_root / "e2e" / "conformance" / "smoke.mjs"), str(directory)],
+                                       cwd=server_root, env=env, timeout=120)
             return completed.returncode
         finally:
             server.terminate()

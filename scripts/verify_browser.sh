@@ -9,7 +9,7 @@ case "${1:-}" in --passkeys) passkeys=true ;; '') ;; *) echo "Usage: $0 [--passk
 require_node 20.0.0
 e2e_prepare e2e-classpath.txt
 if ! $passkeys; then
-  (cd e2e && AUTH_E2E_PORT=$(free_port) npm test)
+  (cd "$AUTH_SERVER_E2E" && AUTH_E2E_PORT=$(free_port) npm test)
   exit 0
 fi
 mkdir -p .tmp
@@ -20,5 +20,5 @@ if [ ! -f "$AUTH_E2E_PASSKEY_KEYSTORE" ]; then
     -storepass fixture-only -keypass fixture-only -noprompt
 fi
 for format in OPAQUE JWT; do
-  (cd e2e && AUTH_E2E_TOKEN_FORMAT=$format AUTH_E2E_PORT=$(free_port) npm test)
+  (cd "$AUTH_SERVER_E2E" && AUTH_E2E_TOKEN_FORMAT=$format AUTH_E2E_PORT=$(free_port) npm test)
 done

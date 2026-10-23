@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -7,7 +8,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(*args):
-    return subprocess.run([str(ROOT / "scripts" / args[0]), *args[1:]], check=True, capture_output=True, text=True).stdout
+    script = ROOT / "scripts" / args[0]
+    if os.name == "nt":
+        wsl = subprocess.run(["wsl.exe", "--exec", "wslpath", "-u", str(script)], check=True,
+                             capture_output=True, text=True).stdout.strip()
+        command = ["wsl.exe", "--exec", "bash", wsl, *args[1:]]
+    else:
+        command = [str(script), *args[1:]]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
 
 class ReleaseScriptsTest(unittest.TestCase):
