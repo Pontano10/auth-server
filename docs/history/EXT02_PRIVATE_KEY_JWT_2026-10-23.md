@@ -44,7 +44,8 @@ Verificaciones locales completadas el 2026-10-23:
 - JDK Temurin 25.0.4.1: `mvnw -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs`, 862 tests, 0 fallos, 0 errores y 5 omitidos; JaCoCo cumplió sus mínimos y SpotBugs terminó correctamente.
 - PostgreSQL 18.6, esquema canónico y usuario de aplicación sin privilegios de superusuario: 383 tests, 0 fallos, 0 errores ni omisiones.
 - Portal: Prettier, typecheck, lint, 73 tests en 16 ficheros, build de producción y contrato frontend/backend pasaron; Playwright E2E, 17 pasaron y 6 quedaron omitidos; `npm audit` reportó 0 vulnerabilidades.
-- Checks de PR #17 del portal pasaron (`verified`, `verify`, `repository`, `image` y `e2e`); el check opcional `notify-e2e` se omitió. Los checks del PR #49 de backend y su estado final de merge quedan pendientes.
+- El primer E2E de PR #49 reveló que la semilla de `auth-e2e` omitía el método de autenticación de clientes confidenciales y dependía del valor predeterminado `none`; el servidor rechazó correctamente su HTTP Basic. El [PR #29 de auth-e2e](https://github.com/construk/auth-e2e/pull/29), fusionado como `b819a3e`, declara `client_secret_basic` para clientes confidenciales y `none` para los públicos cuando el esquema ofrece esa columna, y conserva compatibilidad con esquemas anteriores. Sus checks `repository`, `e2e / e2e` y `verified` pasaron.
+- Checks del PR #17 del portal pasaron (`verified`, `verify`, `repository`, `image` y `e2e`); el check opcional `notify-e2e` se omitió. La repetición de los checks de PR #49 contra la semilla actualizada y su estado final de merge quedan pendientes.
 - `git diff --check` pasó en ambos repositorios.
 
 La implementación y sus pruebas no constituyen certificación OpenID Connect. Las ramas base #47 y #48 ya están integradas en `main`; EXT-02 está en los PRs #49 de auth-server y #17 de portal-admin. No se ha desplegado ni publicado una release.
