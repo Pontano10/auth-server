@@ -355,7 +355,7 @@ Cierre de la fase:
 - Cada módulo identifica consumidor, perfil, amenazas, contrato y pruebas; está desactivado hasta cerrar su aceptación.
 - Federación, SCIM o DPoP no se añaden como cambios genéricos sin validar vinculación de identidades, ámbitos y extremos consumidores.
 
-EXT-04 se completó el 23 de octubre de 2026 mediante [auth-server #52](https://github.com/construk/auth-server/pull/52) y [portal-admin #18](https://github.com/construk/portal-admin/pull/18). Se ofrecen subjects públicos o pairwise por cliente y sector, con mapeo persistido y aislamiento entre sectores. La implementación y sus límites están en el [informe EXT-04](history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md). La siguiente tarea es EXT-05; el estado vivo registra el orden y los checks de cierre.
+EXT-05 se completó el 23 de octubre de 2026 mediante [auth-server #53](https://github.com/construk/auth-server/pull/53). Se implementa un perfil acotado de Resource Indicators RFC 8707 con una URI absoluta por token, asignación exacta al cliente y binding a través de autorización, canje y refresh. Se mantiene compatibilidad para audiencias abstractas existentes; no se implementan múltiples recursos ni alias URI-audiencia. JDK 25 `clean verify` registró 906 tests (0 fallos/errores, 5 omitidos), con 95,32 % de líneas y 90,05 % de ramas. Véase el [informe EXT-05](history/EXT05_RESOURCE_INDICATORS_2026-10-23.md). La siguiente tarea es EXT-06; el estado vivo registra el orden y los checks de cierre.
 
 ## 5. Primer incremento ejecutable
 
@@ -402,7 +402,7 @@ Estos requisitos de entorno no impiden diseñar o probar con fixtures las partes
 - Proteger permisos de identidad compartida y ámbitos de administración por aplicación en todos los endpoints, no solo en la UI.
 - Versionar payloads persistidos en sesión y eventos de outbox. Rechazar versiones no interpretables de forma controlada.
 - Los nuevos caminos de recuperación, passkeys, BFF y provisión incorporan límites, auditoría y respuestas de error desde su primera entrega.
-- `client_credentials` usa un principal de servicio independiente del usuario: no crea personas ficticias, no hereda roles personales y exige grant, scopes y audiencia autorizados. El scope debe solicitarse explícitamente; el token no crea una concesión de usuario ni emite ID/refresh tokens. La selección actual admite una audiencia por token; la cobertura completa de Resource Indicators sigue en EXT-05.
+- `client_credentials` usa un principal de servicio independiente del usuario: no crea personas ficticias, no hereda roles personales y exige grant, scopes y audiencia autorizados. El scope debe solicitarse explícitamente; el token no crea una concesión de usuario ni emite ID/refresh tokens. EXT-05 formaliza una URI de recurso por token; múltiples recursos y el mapeo de URI a audiencias abstractas no están implementados.
 - Pairwise requiere consistencia de identidad entre tokens, UserInfo, logout y APIs. No se reutiliza un ID interno como alias que anule su privacidad.
 - SCIM exige decidir el ámbito organizativo si existe multitenencia: una aplicación y una organización no son equivalentes.
 

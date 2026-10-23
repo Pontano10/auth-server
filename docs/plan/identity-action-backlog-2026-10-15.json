@@ -1817,7 +1817,7 @@
           "PR #48 fusionado en main (0f565a5); verify, browser, security, PostgreSQL, image y E2E pasaron; notify-e2e se omitió por su condición."
         ],
         "remaining": [
-          "RFC 8707 completo sigue en EXT-05: URI absoluta y múltiples indicadores resource."
+          "EXT-05 implementa y documenta un perfil acotado de recurso único RFC 8707; múltiples recursos y el mapeo URI a audiencia abstracta no están implementados."
         ]
       },
       "execution": {
@@ -1831,7 +1831,7 @@
         ],
         "delivered": "Grant client_credentials para identidades de servicio con scopes/audiencias asignados, política OPAQUE/JWT heredada, introspección, revocación y retención.",
         "remaining": [
-          "RFC 8707 completo sigue en EXT-05."
+          "Perfil acotado de recurso único documentado y probado en EXT-05; múltiples recursos y alias URI-audiencia no implementados."
         ],
         "limitations": [
           "No se desplegó ni publicó un release."
@@ -1983,7 +1983,7 @@
       "title": "Formalizar Resource Indicators para consumidores externos",
       "priority": "P2",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OID-03",
         "SDK-04"
@@ -1991,6 +1991,8 @@
       "components": [
         "auth-server/src/main/java/es/construk/authserver/service/AuthorizationService.java",
         "auth-server/src/main/java/es/construk/authserver/service/TokenService.java",
+        "auth-server/src/main/java/es/construk/authserver/util/ResourceIndicators.java",
+        "auth-server/src/main/java/es/construk/authserver/web/OAuthParameterFilter.java",
         "auth-server/docs/OIDC_CONFIGURATION.md"
       ],
       "deliverables": [
@@ -1998,9 +2000,27 @@
         "Selección explícita de recurso y restricciones coherentes en refresh."
       ],
       "acceptance": [
-        "No se confunden IDs internos con soporte completo de un estándar.",
-        "El perfil de uno o varios recursos solo se anuncia tras probar registro, autorización, canje, errores y límites de audiencia."
-      ]
+        "El perfil acepta una única URI absoluta RFC 3986, ASCII, sin fragmento y de hasta 255 caracteres; debe coincidir exactamente con un recurso asignado al cliente.",
+        "La autorización, el canje del código, refresh y client_credentials preservan el binding del recurso; no se permite retargeting y se prueban invalid_request/invalid_target.",
+        "La asignación/selección de URI, los límites de audiencia y la compatibilidad de audiencias abstractas heredadas tienen pruebas; no se anuncia soporte de múltiples recursos ni se afirma conformidad completa con RFC 8707."
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT05_RESOURCE_INDICATORS_2026-10-23.md",
+        "done": [
+          "ResourceIndicators valida una URI absoluta RFC 3986, ASCII, sin fragmento y con máximo de 255 caracteres; preserva la grafía exacta para el binding.",
+          "Autorización requiere asignación exacta; si hay varias audiencias asignadas, exige seleccionar resource explícitamente. El código de autorización y refresh permiten omitir o repetir el mismo recurso, pero rechazan cambios.",
+          "client_credentials emite un único recurso y requiere selección explícita cuando hay más de uno; retirar una asignación URI impide continuar el refresh asociado.",
+          "Los parámetros resource duplicados o inválidos producen errores OAuth controlados y la configuración documenta que el perfil no cubre múltiples recursos ni aliases.",
+          "JDK 25 clean verify: 906 tests, 0 fallos/errores, 5 omitidos; JaCoCo 95,32 % líneas y 90,05 % ramas."
+        ],
+        "remaining": []
+      },
+      "execution": {
+        "pull_request": "https://github.com/construk/auth-server/pull/53",
+        "branch": "codex/ext05-resource-indicators",
+        "merge_policy": "Todos los checks requeridos deben pasar antes de fusionar; no desplegar ni publicar release."
+      }
     },
     {
       "id": "EXT-06",
@@ -2345,21 +2365,20 @@
   ],
   "execution": {
     "date": "2026-10-23",
-    "report": "docs/history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md",
-    "branch": "codex/ext04-pairwise-subjects",
+    "report": "docs/history/EXT05_RESOURCE_INDICATORS_2026-10-23.md",
+    "branch": "codex/ext05-resource-indicators",
     "pull_requests": [
-      "https://github.com/construk/auth-server/pull/52",
-      "https://github.com/construk/portal-admin/pull/18"
+      "https://github.com/construk/auth-server/pull/53"
     ],
     "summary": {
-      "completed": 49,
+      "completed": 50,
       "in_progress": 2,
-      "planned": 5
+      "planned": 4
     },
-    "next_task": "EXT-05",
-    "next_implementation_task": "EXT-05",
+    "next_task": "EXT-06",
+    "next_implementation_task": "EXT-06",
     "G1": "open",
-    "forge_acceptance": "EXT-04 implementado y fusionado en auth-server y portal-admin con checks requeridos en verde. JDK 25 clean verify registró 903 tests, 0 fallos/errores y 5 omitidos; JaCoCo quedó en 95,29 % líneas y 90,01 % ramas. Sin despliegue ni release."
+    "forge_acceptance": "EXT-05 implementado y fusionado en auth-server con los checks requeridos en verde. JDK 25 clean verify registró 906 tests, 0 fallos/errores y 5 omitidos; JaCoCo quedó en 95,32 % líneas y 90,05 % ramas. Sin despliegue ni release."
   },
   "execution_history": [
     {
@@ -2744,6 +2763,20 @@
       "next_implementation_task": "EXT-05",
       "G1": "open",
       "forge_acceptance": "EXT-04 fusionado en ambos repositorios con los checks requeridos en verde; JDK 25 registró 903 tests, 0 fallos/errores y 5 omitidos; JaCoCo 95,29 % líneas y 90,01 % ramas. No hubo despliegue ni release."
+    },
+    {
+      "date": "2026-10-23",
+      "report": "docs/history/EXT05_RESOURCE_INDICATORS_2026-10-23.md",
+      "pull_request": "https://github.com/construk/auth-server/pull/53",
+      "summary": {
+        "completed": 50,
+        "in_progress": 2,
+        "planned": 4
+      },
+      "next_task": "EXT-06",
+      "next_implementation_task": "EXT-06",
+      "G1": "open",
+      "forge_acceptance": "EXT-05 fusionado con todos los checks requeridos en verde; JDK 25 registró 906 tests, 0 fallos/errores y 5 omitidos; JaCoCo 95,32 % líneas y 90,05 % ramas. Sin despliegue ni release."
     }
   ]
 }
