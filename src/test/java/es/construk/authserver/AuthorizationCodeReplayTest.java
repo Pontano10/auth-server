@@ -54,10 +54,10 @@ class AuthorizationCodeReplayTest extends SecurityFlowTestSupport {
 
   Map<String, Object> refresh(Fixture f, Map<String, Object> issued) {
     return tokenService.exchangeRefreshToken(
-        null,
+        clientAuthorization(f.client(), "client-secret"),
         (String) issued.get("refresh_token"),
         f.client().getClientId(),
-        f.client().isConfidential() ? "client-secret" : null);
+        null);
   }
 
   boolean active(Map<String, Object> issued) {
@@ -119,11 +119,23 @@ class AuthorizationCodeReplayTest extends SecurityFlowTestSupport {
           expected,
           () ->
               tokenService.exchangeCodeForTokens(
-                  null, f.code(), attempt[2], attempt[0], attempt[1], attempt[3]));
+                  basic(attempt[0], attempt[1]),
+                  f.code(),
+                  attempt[2],
+                  attempt[0],
+                  null,
+                  attempt[3]));
       assertTrue(active(issued));
     }
     assertThrows(OAuthJsonException.class, () -> exchange(f));
     assertFalse(active(issued));
+  }
+
+  private String basic(String clientId, String secret) {
+    return "Basic "
+        + java.util.Base64.getEncoder()
+            .encodeToString(
+                (clientId + ":" + secret).getBytes(java.nio.charset.StandardCharsets.UTF_8));
   }
 
   @Test

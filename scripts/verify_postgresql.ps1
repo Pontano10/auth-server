@@ -15,8 +15,8 @@ try {
     Invoke-AuditNative 'docker' @('run','-d','--name',$auditContainer,'-e',"POSTGRES_PASSWORD=$auditPassword",'-p','127.0.0.1::5432',$auditImage)
     $ready = $false
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        # pg_isready answers before the init scripts finish; execute a real query.
-        & docker exec $auditContainer psql -U postgres -Atc 'SELECT 1' 2>$null | Out-Null
+        # pg_isready answers before the init scripts finish; execute a real TCP query with auth.
+        & docker exec -e "PGPASSWORD=$auditPassword" $auditContainer psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' 2>$null | Out-Null
         if ($LASTEXITCODE -eq 0) { $ready = $true; break }
         Start-Sleep -Seconds 1
     }
@@ -30,7 +30,7 @@ try {
     $auditJdbc = 'jdbc:postgresql://' + $auditPort + '/auth'
     # Preserve the coverage and reports from clean verify; this is an additional database run.
     # The project has no production data: validate the final schema directly, without migrations.
-    Invoke-AuditNative (Join-Path $auditRoot 'mvnw.cmd') @('-B','-ntp','-Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest','-Djacoco.skip=true','-Dtest.reports.directory=target/postgresql-reports',"-Daudit.jdbc.url=$auditJdbc",'-Daudit.jdbc.driver=org.postgresql.Driver','-Daudit.jdbc.username=authserver',"-Daudit.jdbc.password=$auditPassword",'-Daudit.jdbc.ddl=validate','test')
+    Invoke-AuditNative (Join-Path $auditRoot 'mvnw.cmd') @('-B','-ntp','-Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest,ClientAssertionReplayIntegrationTest','-Djacoco.skip=true','-Dtest.reports.directory=target/postgresql-reports',"-Daudit.jdbc.url=$auditJdbc",'-Daudit.jdbc.driver=org.postgresql.Driver','-Daudit.jdbc.username=authserver',"-Daudit.jdbc.password=$auditPassword",'-Daudit.jdbc.ddl=validate','test')
 } finally {
     # Remove only the exact, randomly named container created for this invocation.
     & docker rm -f $auditContainer 2>$null | Out-Null

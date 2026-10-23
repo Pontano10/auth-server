@@ -1,5 +1,6 @@
 package es.construk.authserver.jpa.entity;
 
+import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
 import es.construk.authserver.jpa.entity.client.ClientGrantType;
 import es.construk.authserver.jpa.entity.client.ClientPostLogoutRedirectUri;
 import es.construk.authserver.jpa.entity.client.ClientRedirectUri;
@@ -25,6 +26,15 @@ public class Client {
 
   @Column(name = "client_secret_hash")
   private String clientSecretHash;
+
+  @Column(name = "token_endpoint_auth_method", length = 32, nullable = false)
+  private String tokenEndpointAuthMethod;
+
+  @Column(name = "token_endpoint_auth_signing_alg", length = 16)
+  private String tokenEndpointAuthSigningAlg = "RS256";
+
+  @Column(name = "client_jwks", columnDefinition = "text")
+  private String clientJwks;
 
   @Column(name = "require_pkce", nullable = false)
   private boolean requirePkce;
@@ -76,6 +86,15 @@ public class Client {
 
   public Client(String clientId) {
     this.clientId = clientId;
+  }
+
+  @PrePersist
+  @PreUpdate
+  void defaultTokenEndpointAuthentication() {
+    if (tokenEndpointAuthMethod == null) {
+      tokenEndpointAuthMethod =
+          (confidential ? ClientAuthMethod.CLIENT_SECRET_BASIC : ClientAuthMethod.NONE).value();
+    }
   }
 
   @Override

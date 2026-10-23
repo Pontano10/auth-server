@@ -7,7 +7,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import es.construk.authserver.Constants;
 import es.construk.authserver.data.internal.AccessTokenFormat;
 import es.construk.authserver.jpa.entity.App;
 import es.construk.authserver.jpa.entity.Audience;
@@ -17,9 +26,13 @@ import es.construk.authserver.jpa.entity.ClientAudienceId;
 import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.client.ClientGrantType;
 import es.construk.authserver.jpa.entity.client.ClientScope;
+import es.construk.authserver.service.ClientAuthenticationService;
+import es.construk.authserver.service.JwtService;
 import es.construk.authserver.util.TokenDigests;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -29,6 +42,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
   private static final String SECRET = "machine-client-secret";
+  @Autowired JwtService jwtService;
   @Test
   void opaqueMachineCredentialIsDigestStoredIntrospectableAndRevocableWithoutUserState()
       throws Exception {
@@ -145,6 +159,55 @@ class ClientCredentialsFlowTest extends SecurityFlowTestSupport {
         com.jayway.jsonpath.JsonPath.read(
             result.getResponse().getContentAsString(), "$.access_token");
     assertTrue(TokenDigests.isCredential(token));
+  }
+
+  @Test
+  void privateKeyJwtAuthenticatesClientCredentialsAndKeepsServiceTokenActiveWithoutASecret()
+      throws Exception {
+    Client client = machineClient(AccessTokenFormat.OPAQUE, true);
+    RSAKey signingKey = new RSAKeyGenerator(2048).keyID("machine-signing-key").generate();
+    client.setTokenEndpointAuthMethod("private_key_jwt");
+    client.setTokenEndpointAuthSigningAlg("RS256");
+    client.setClientJwks(new JWKSet(signingKey.toPublicJWK()).toString());
+    client.setClientSecretHash(null);
+    client = clients.saveAndFlush(client);
+
+    Instant now = Instant.now();
+    SignedJWT assertion =
+        new SignedJWT(
+            new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(signingKey.getKeyID())
+                .type(new JOSEObjectType("JWT"))
+                .build(),
+            new JWTClaimsSet.Builder()
+                .issuer(client.getClientId())
+                .subject(client.getClientId())
+                .audience(jwtService.getIssuer() + Constants.AuthServer.TOKEN)
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(120)))
+                .jwtID(UUID.randomUUID().toString())
+                .build());
+    assertion.sign(new RSASSASigner(signingKey));
+
+    MvcResult result =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .param("grant_type", "client_credentials")
+                    .param("client_id", client.getClientId())
+                    .param("client_assertion_type", ClientAuthenticationService.JWT_BEARER_ASSERTION_TYPE)
+                    .param("client_assertion", assertion.serialize())
+                    .param("scope", "api.read"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.scope").value("api.read"))
+            .andReturn();
+    String token =
+        com.jayway.jsonpath.JsonPath.read(
+            result.getResponse().getContentAsString(), "$.access_token");
+
+    assertTrue(tokenIntrospection.introspect(token, "access_token").active());
+    assertNull(clients.findById(client.getClientId()).orElseThrow().getClientSecretHash());
   }
 
   @Test

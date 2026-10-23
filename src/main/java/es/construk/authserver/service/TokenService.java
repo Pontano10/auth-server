@@ -9,11 +9,9 @@ import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
 import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.AuthCodeRepository;
-import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.security.AccountSecurityService;
-import es.construk.authserver.util.ClientAuthUtils;
 import es.construk.authserver.util.OAuthParameters;
 import es.construk.authserver.util.OAuthScopes;
 import es.construk.authserver.util.TokenDigests;
@@ -24,7 +22,6 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,10 +38,9 @@ public class TokenService {
   private final TokenRepository tokenRepo;
   private final ServiceAccessTokenRepository serviceTokenRepo;
   private final JwtService jwtService; // firma id_token (Nimbus, etc.)
-  private final PasswordEncoder passwordEncoder;
+  private final ClientAuthenticationService clientAuthenticationService;
   private final AuthorizationService authorizationService;
   private final AudienceRepository audienceRepository;
-  private final ClientRepository clientRepository;
   private final AccountSecurityService accountSecurityService;
   private final GrantLifecycleService grants;
   private final es.construk.authserver.jpa.repository.UserRepository users;
@@ -59,12 +55,14 @@ public class TokenService {
       String authorization,
       String clientId,
       String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
       String requestedScope,
       String resource) {
     Client client =
-        ClientAuthUtils.authenticateClient(
-            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
-    if (!client.isConfidential() || client.getClientSecretHash() == null)
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
+    if (!client.isConfidential())
       throw new es.construk.authserver.exception.OAuthClientAuthException();
     authorizationService.validateGrant(client, "client_credentials");
 
@@ -120,11 +118,27 @@ public class TokenService {
       String clientId,
       String clientSecret,
       String codeVerifier) {
+    return exchangeCodeForTokens(
+        authorization, code, redirectUri, clientId, clientSecret, null, null, codeVerifier);
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = AuthorizationCodeReuseException.class)
+  public Map<String, Object> exchangeCodeForTokens(
+      String authorization,
+      String code,
+      String redirectUri,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String codeVerifier) {
     OAuthParameters.required(code);
     OAuthParameters.required(redirectUri);
     Client authenticated =
-        ClientAuthUtils.authenticateClient(
-            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
     if (!TokenDigests.isCredential(code)) throw oauth("invalid_grant");
     AuthCode candidateCode =
         codeRepo
@@ -242,7 +256,7 @@ public class TokenService {
       noRollbackFor = RefreshTokenReuseException.class)
   public Map<String, Object> exchangeRefreshToken(
       String authorization, String refreshToken, String clientId, String clientSecret) {
-    return exchangeRefreshToken(authorization, refreshToken, clientId, clientSecret, null);
+    return exchangeRefreshToken(authorization, refreshToken, clientId, clientSecret, null, null, null);
   }
 
   @Transactional(
@@ -254,10 +268,25 @@ public class TokenService {
       String clientId,
       String clientSecret,
       String requestedScope) {
+    return exchangeRefreshToken(
+        authorization, refreshToken, clientId, clientSecret, null, null, requestedScope);
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = RefreshTokenReuseException.class)
+  public Map<String, Object> exchangeRefreshToken(
+      String authorization,
+      String refreshToken,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String requestedScope) {
     OAuthParameters.required(refreshToken);
     Client authenticated =
-        ClientAuthUtils.authenticateClient(
-            authorization, clientId, clientSecret, clientRepository, passwordEncoder);
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
     if (!TokenDigests.isCredential(refreshToken)) throw oauth("invalid_grant");
     // Lock the independent family before the credential, including ancestor reuse.
     Token candidate =

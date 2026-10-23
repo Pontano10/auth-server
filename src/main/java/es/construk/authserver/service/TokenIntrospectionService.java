@@ -113,7 +113,6 @@ public class TokenIntrospectionService {
             && token.getExpiresAt() != null
             && token.getExpiresAt().isAfter(now)
             && client.isConfidential()
-            && client.getClientSecretHash() != null
             && grantEnabled
             && token.getAudience() != null
             && audienceRepository

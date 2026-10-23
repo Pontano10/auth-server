@@ -76,4 +76,7 @@ public class OpenIdConfigurationResponse implements Serializable {
 
   @JsonProperty("token_endpoint_auth_methods_supported")
   private List<String> tokenEndpointAuthMethodsSupported;
+
+  @JsonProperty("token_endpoint_auth_signing_alg_values_supported")
+  private List<String> tokenEndpointAuthSigningAlgValuesSupported;
 }

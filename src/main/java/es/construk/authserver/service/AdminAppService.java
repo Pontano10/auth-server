@@ -8,6 +8,7 @@ import es.construk.authserver.data.response.AppResponse;
 import es.construk.authserver.data.response.ClientResponse;
 import es.construk.authserver.jpa.entity.App;
 import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
 import es.construk.authserver.jpa.entity.client.ClientGrantType;
 import es.construk.authserver.jpa.entity.client.ClientPostLogoutRedirectUri;
 import es.construk.authserver.jpa.entity.client.ClientRedirectUri;
@@ -41,6 +42,7 @@ public class AdminAppService {
   private final AppRepository appRepository;
   private final ClientRepository clientRepository;
   private final PasswordEncoder passwordEncoder;
+  private final ClientJwksValidator clientJwksValidator;
   private final AuditLogService auditLogService;
   private final AppAdminUserRepository appAdminUserRepository;
   private final AppManagementAccessService appManagementAccessService;
@@ -153,7 +155,12 @@ public class AdminAppService {
       client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
 
     boolean confidential = Boolean.TRUE.equals(req.confidential());
+    ClientAuthMethod authMethod =
+        createAuthMethod(req.tokenEndpointAuthMethod(), confidential);
+    String signingAlgorithm = normalizeSigningAlgorithm(req.tokenEndpointAuthSigningAlg());
     client.setConfidential(confidential);
+    client.setTokenEndpointAuthMethod(authMethod.value());
+    client.setTokenEndpointAuthSigningAlg(signingAlgorithm);
     client.setRequirePkce(!confidential || Boolean.TRUE.equals(req.requirePkce()));
     client.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
     client.setMfaMethod(trimToNull(req.mfaMethod()));
@@ -161,14 +168,24 @@ public class AdminAppService {
     client.setIdTokenTtl(defaultLong(req.idTokenTtl(), DEFAULT_ID_TTL));
     client.setRefreshTokenTtl(defaultLong(req.refreshTokenTtl(), DEFAULT_REFRESH_TTL));
 
-    if (confidential) {
+    if (authMethod == ClientAuthMethod.PRIVATE_KEY_JWT) {
+      if (StringUtils.hasText(req.secret()))
+        throw badClient("private_key_jwt no admite secreto de cliente");
+      client.setClientSecretHash(null);
+      client.setClientJwks(validateClientJwks(req.clientJwks(), signingAlgorithm));
+    } else if (authMethod == ClientAuthMethod.CLIENT_SECRET_BASIC
+        || authMethod == ClientAuthMethod.CLIENT_SECRET_POST) {
       if (!StringUtils.hasText(req.secret())) {
         throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST, "El secreto es obligatorio para clientes confidenciales");
       }
       client.setClientSecretHash(passwordEncoder.encode(req.secret()));
+      client.setClientJwks(null);
     } else {
+      if (StringUtils.hasText(req.secret()) || StringUtils.hasText(req.clientJwks()))
+        throw badClient("El método none no admite secreto ni claves");
       client.setClientSecretHash(null);
+      client.setClientJwks(null);
     }
 
     replaceRedirectUris(client, req.redirectUris());
@@ -193,14 +210,49 @@ public class AdminAppService {
       appManagementAccessService.requireCanManageApp(client.getApp().getCode());
     }
 
-    if (req.accessTokenFormat() != null)
-      client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
-    if (req.confidential() != null) {
-      client.setConfidential(req.confidential());
-      if (!req.confidential()) {
-        client.setClientSecretHash(null);
-      }
+    var accessTokenFormat =
+        req.accessTokenFormat() == null
+            ? client.getAccessTokenFormat()
+            : parseFormat(req.accessTokenFormat());
+    ClientAuthMethod currentAuthMethod = currentAuthMethod(client);
+    ClientAuthMethod authMethod =
+        updateAuthMethod(req.tokenEndpointAuthMethod(), req.confidential(), currentAuthMethod);
+    boolean confidential = authMethod != ClientAuthMethod.NONE;
+    if (req.confidential() != null && req.confidential() != confidential)
+      throw badClient("confidential no coincide con tokenEndpointAuthMethod");
+    String signingAlgorithm =
+        req.tokenEndpointAuthSigningAlg() == null && authMethod == ClientAuthMethod.PRIVATE_KEY_JWT
+            ? normalizeSigningAlgorithm(client.getTokenEndpointAuthSigningAlg())
+            : normalizeSigningAlgorithm(req.tokenEndpointAuthSigningAlg());
+    String clientSecretHash = client.getClientSecretHash();
+    String clientJwks = client.getClientJwks();
+    if (authMethod == ClientAuthMethod.PRIVATE_KEY_JWT) {
+      if (StringUtils.hasText(req.secret()))
+        throw badClient("private_key_jwt no admite secreto de cliente");
+      String keys = req.clientJwks() == null ? clientJwks : trimToNull(req.clientJwks());
+      clientJwks = validateClientJwks(keys, signingAlgorithm);
+      clientSecretHash = null;
+    } else if (authMethod == ClientAuthMethod.CLIENT_SECRET_BASIC
+        || authMethod == ClientAuthMethod.CLIENT_SECRET_POST) {
+      if (StringUtils.hasText(req.clientJwks()))
+        throw badClient("Solo private_key_jwt admite claves públicas de cliente");
+      clientJwks = null;
+      if (StringUtils.hasText(req.secret()))
+        clientSecretHash = passwordEncoder.encode(req.secret());
+      if (!StringUtils.hasText(clientSecretHash))
+        throw badClient("El método de secreto requiere registrar un secreto nuevo");
+    } else {
+      if (StringUtils.hasText(req.secret()) || StringUtils.hasText(req.clientJwks()))
+        throw badClient("El método none no admite secreto ni claves");
+      clientSecretHash = null;
+      clientJwks = null;
     }
+    client.setAccessTokenFormat(accessTokenFormat);
+    client.setConfidential(confidential);
+    client.setTokenEndpointAuthMethod(authMethod.value());
+    client.setTokenEndpointAuthSigningAlg(signingAlgorithm);
+    client.setClientSecretHash(clientSecretHash);
+    client.setClientJwks(clientJwks);
     if (req.backchannelLogoutUri() != null)
       client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
     if (req.backchannelLogoutSessionRequired() != null)
@@ -222,14 +274,6 @@ public class AdminAppService {
     }
     if (req.refreshTokenTtl() != null) {
       client.setRefreshTokenTtl(req.refreshTokenTtl());
-    }
-    if (StringUtils.hasText(req.secret())) {
-      client.setClientSecretHash(passwordEncoder.encode(req.secret()));
-    }
-
-    if (client.isConfidential() && !StringUtils.hasText(client.getClientSecretHash())) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "El secreto es obligatorio para clientes confidenciales");
     }
     if (req.redirectUris() != null) {
       replaceRedirectUris(client, req.redirectUris());
@@ -317,7 +361,65 @@ public class AdminAppService {
         client.getAllowedGrantTypes().stream().map(ClientGrantType::getGrantType).toList(),
         client.getAccessTokenFormat().name(),
         client.getBackchannelLogoutUri(),
-        client.isBackchannelLogoutSessionRequired());
+        client.isBackchannelLogoutSessionRequired(),
+        currentAuthMethod(client).value(),
+        client.getTokenEndpointAuthSigningAlg(),
+        client.getClientJwks());
+  }
+
+  private ClientAuthMethod createAuthMethod(String requested, boolean confidential) {
+    ClientAuthMethod method =
+        StringUtils.hasText(requested)
+            ? parseAuthMethod(requested)
+            : confidential ? ClientAuthMethod.CLIENT_SECRET_BASIC : ClientAuthMethod.NONE;
+    if ((method != ClientAuthMethod.NONE) != confidential)
+      throw badClient("confidential no coincide con tokenEndpointAuthMethod");
+    return method;
+  }
+
+  private ClientAuthMethod updateAuthMethod(
+      String requested, Boolean confidential, ClientAuthMethod current) {
+    if (StringUtils.hasText(requested)) return parseAuthMethod(requested);
+    if (Boolean.FALSE.equals(confidential)) return ClientAuthMethod.NONE;
+    if (Boolean.TRUE.equals(confidential) && current == ClientAuthMethod.NONE)
+      return ClientAuthMethod.CLIENT_SECRET_BASIC;
+    return current;
+  }
+
+  private ClientAuthMethod currentAuthMethod(Client client) {
+    String value = client.getTokenEndpointAuthMethod();
+    if (value == null)
+      return client.isConfidential()
+          ? ClientAuthMethod.CLIENT_SECRET_BASIC
+          : ClientAuthMethod.NONE;
+    return parseAuthMethod(value);
+  }
+
+  private ClientAuthMethod parseAuthMethod(String value) {
+    try {
+      return ClientAuthMethod.fromValue(value);
+    } catch (IllegalArgumentException ex) {
+      throw badClient("tokenEndpointAuthMethod no soportado");
+    }
+  }
+
+  private String normalizeSigningAlgorithm(String value) {
+    String algorithm = StringUtils.hasText(value) ? value.trim() : "RS256";
+    if (!ClientJwksValidator.supportedAlgorithm(algorithm))
+      throw badClient("tokenEndpointAuthSigningAlg debe ser RS256, PS256 o ES256");
+    return algorithm;
+  }
+
+  private String validateClientJwks(String keys, String algorithm) {
+    try {
+      return clientJwksValidator.validateAndNormalize(keys, algorithm);
+    } catch (IllegalArgumentException ex) {
+      throw badClient("El JWK Set público de cliente no es válido");
+    }
+  }
+
+  private ResponseStatusException badClient(String message) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
   }
 
   private void replaceRedirectUris(Client client, List<String> uris) {

@@ -22,9 +22,18 @@ public class TokenMgmtController {
             @RequestParam("token") String token,
             @RequestParam(value = "token_type_hint", required = false) String tokenTypeHint,
             @RequestParam(value = "client_id", required = false) String clientId,
-            @RequestParam(value = "client_secret", required = false) String clientSecret
+            @RequestParam(value = "client_secret", required = false) String clientSecret,
+            @RequestParam(value = "client_assertion_type", required = false) String clientAssertionType,
+            @RequestParam(value = "client_assertion", required = false) String clientAssertion
     ) {
-        revokeService.revoke(authorization, token, tokenTypeHint, clientId, clientSecret);
+        revokeService.revoke(
+                authorization,
+                token,
+                tokenTypeHint,
+                clientId,
+                clientSecret,
+                clientAssertionType,
+                clientAssertion);
         // RFC7009: siempre 200 OK, incluso si el token no existe
         return ResponseEntity.ok().build();
     }
@@ -38,8 +47,18 @@ public class TokenMgmtController {
             @RequestParam("token") String token,
             @RequestParam(value = "token_type_hint", required = false) String tokenTypeHint,
             @RequestParam(value = "client_id", required = false) String clientId,
-            @RequestParam(value = "client_secret", required = false) String clientSecret
+            @RequestParam(value = "client_secret", required = false) String clientSecret,
+            @RequestParam(value = "client_assertion_type", required = false) String clientAssertionType,
+            @RequestParam(value = "client_assertion", required = false) String clientAssertion
     ) {
-        return ResponseEntity.ok(introspectionService.introspect(authorization,token, tokenTypeHint,clientId,clientSecret));
+        return ResponseEntity.ok(
+                introspectionService.introspect(
+                        authorization,
+                        token,
+                        tokenTypeHint,
+                        clientId,
+                        clientSecret,
+                        clientAssertionType,
+                        clientAssertion));
     }
 }
