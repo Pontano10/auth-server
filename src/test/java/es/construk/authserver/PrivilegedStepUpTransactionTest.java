@@ -3,6 +3,7 @@ package es.construk.authserver;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.User;
 import es.construk.authserver.service.PrivilegedStepUp;
 import es.construk.authserver.service.RecentIdentityAuthentication;
@@ -33,7 +34,7 @@ class PrivilegedStepUpTransactionTest extends SecurityFlowTestSupport {
   @Test
   void evidenceAndPrivilegedOperationShareOneTransaction() {
     var actor = actor();
-    authenticate(actor.getUserId());
+    authenticate(actor.getUserId(), clientId());
     doAnswer(
             invocation -> {
               assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
@@ -58,7 +59,7 @@ class PrivilegedStepUpTransactionTest extends SecurityFlowTestSupport {
   @Test
   void rejectedStepUpDoesNotExecuteTheProtectedOperation() {
     var actor = actor();
-    authenticate(actor.getUserId());
+    authenticate(actor.getUserId(), clientId());
     doThrow(new es.construk.authserver.exception.IdentityReauthenticationRequiredException())
         .when(recent)
         .require(actor.getUserId(), false);
@@ -100,10 +101,18 @@ class PrivilegedStepUpTransactionTest extends SecurityFlowTestSupport {
     return users.save(actor);
   }
 
-  private static void authenticate(String subject) {
+  private String clientId() {
+    String clientId = "step-up-client-" + java.util.UUID.randomUUID();
+    clients.save(new Client(clientId));
+    return clientId;
+  }
+
+  private static void authenticate(String subject, String clientId) {
     List<GrantedAuthority> authorities =
         List.of(new SimpleGrantedAuthority("ROLE_GLOBAL_superadmin"));
-    var principal = new DefaultOAuth2AuthenticatedPrincipal(Map.of("sub", subject), authorities);
+    var principal =
+        new DefaultOAuth2AuthenticatedPrincipal(
+            subject, Map.of("sub", subject, "client_id", clientId), authorities);
     SecurityContextHolder.getContext()
         .setAuthentication(
             new BearerTokenAuthentication(

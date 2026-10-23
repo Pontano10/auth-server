@@ -6,7 +6,7 @@ Implementación posterior: el [ADR 0004](0004-barreras-revocacion-y-aislamiento.
 
 ## Perfil objetivo y catálogo de capacidades
 
-El perfil interno inicial se denomina **construk-code-v1**: OIDC Core 1.0 con Authorization Code, respuesta `query`, PKCE S256, subject público y clientes registrados administrativamente. Se exige HTTPS en el despliegue; HTTP de loopback es una excepción exclusiva de desarrollo. Este nombre no es un perfil ni una certificación de OpenID Foundation. OID-01 debe seleccionar y versionar el plan oficial aplicable; OID-02/OID-03 contrastarán el comportamiento con implementaciones independientes y corregirán desviaciones.
+El perfil interno inicial se denomina **construk-code-v1**: OIDC Core 1.0 con Authorization Code, respuesta `query`, PKCE S256 y clientes registrados administrativamente. El subject es público por defecto y puede configurarse como pairwise por cliente cuando está configurada la clave del servidor. Se exige HTTPS en el despliegue; HTTP de loopback es una excepción exclusiva de desarrollo. Este nombre no es un perfil ni una certificación de OpenID Foundation. OID-01 debe seleccionar y versionar el plan oficial aplicable; OID-02/OID-03 contrastarán el comportamiento con implementaciones independientes y corregirán desviaciones.
 
 | Capacidad | Contrato y estado |
 | --- | --- |
@@ -21,7 +21,8 @@ El perfil interno inicial se denomina **construk-code-v1**: OIDC Core 1.0 con Au
 | Estado online | Introspección de OPAQUE y JWT, revocación por cliente propietario y comprobación de estado persistido |
 | Logout | Confirmación con CSRF y validación del hint/redirect. El cierre normal del OP no revoca automáticamente el acceso offline |
 | Ampliaciones compatibles | Roles por aplicación, recurso único seleccionado, políticas de contraseña/MFA, provisión acotada, marca y claims con namespace. No se presentan como obligaciones OIDC |
-| Fuera del anuncio actual | Request Objects/JAR, Request URI, claims requests, PAR, DPoP, registro dinámico, pairwise, Back-Channel Logout y Session Management iframe. Discovery no anuncia una capacidad futura por estar planificada |
+| Subjects | `public` por defecto; `pairwise` por cliente y sector cuando se configura `OIDC_PAIRWISE_SUBJECT_SECRET`. Discovery refleja la disponibilidad real; una política ya usada queda bloqueada para preservar el `sub` |
+| Fuera del anuncio actual | Request Objects/JAR, Request URI, claims requests, PAR, DPoP, registro dinámico y Session Management iframe. Discovery no anuncia una capacidad futura por estar planificada |
 
 OIDC permite un access token opaco: el ID token es el artefacto de identidad. El formato de acceso y su política de autorización son decisiones separadas del protocolo de login. El parámetro `resource` actual selecciona exactamente una audiencia registrada; no implica soporte completo de RFC 8707 ni múltiples recursos por token.
 

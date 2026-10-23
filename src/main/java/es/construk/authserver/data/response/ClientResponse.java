@@ -21,7 +21,102 @@ public record ClientResponse(
     boolean backchannelLogoutSessionRequired,
     String tokenEndpointAuthMethod,
     String tokenEndpointAuthSigningAlg,
-    String clientJwks) {
+    String clientJwks,
+    String subjectType,
+    String sectorIdentifierUri,
+    boolean subjectIdentifierIssued) {
+  public ClientResponse(
+      String clientId,
+      String appCode,
+      boolean confidential,
+      boolean requirePkce,
+      long accessTokenTtl,
+      long idTokenTtl,
+      long refreshTokenTtl,
+      boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes,
+      String accessTokenFormat,
+      String backchannelLogoutUri,
+      boolean backchannelLogoutSessionRequired,
+      String tokenEndpointAuthMethod,
+      String tokenEndpointAuthSigningAlg,
+      String clientJwks,
+      String subjectType,
+      String sectorIdentifierUri) {
+    this(
+        clientId,
+        appCode,
+        confidential,
+        requirePkce,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        accessTokenFormat,
+        backchannelLogoutUri,
+        backchannelLogoutSessionRequired,
+        tokenEndpointAuthMethod,
+        tokenEndpointAuthSigningAlg,
+        clientJwks,
+        subjectType,
+        sectorIdentifierUri,
+        false);
+  }
+
+  public ClientResponse(
+      String clientId,
+      String appCode,
+      boolean confidential,
+      boolean requirePkce,
+      long accessTokenTtl,
+      long idTokenTtl,
+      long refreshTokenTtl,
+      boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes,
+      String accessTokenFormat,
+      String backchannelLogoutUri,
+      boolean backchannelLogoutSessionRequired,
+      String tokenEndpointAuthMethod,
+      String tokenEndpointAuthSigningAlg,
+      String clientJwks) {
+    this(
+        clientId,
+        appCode,
+        confidential,
+        requirePkce,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        accessTokenFormat,
+        backchannelLogoutUri,
+        backchannelLogoutSessionRequired,
+        tokenEndpointAuthMethod,
+        tokenEndpointAuthSigningAlg,
+        clientJwks,
+        "public",
+        null,
+        false);
+  }
+
   public ClientResponse(
       String clientId,
       String appCode,
@@ -56,7 +151,10 @@ public record ClientResponse(
         false,
         null,
         null,
-        null);
+        null,
+        "public",
+        null,
+        false);
   }
 
   public ClientResponse(
@@ -92,6 +190,9 @@ public record ClientResponse(
         false,
         null,
         null,
-        null);
+        null,
+        "public",
+        null,
+        false);
   }
 }

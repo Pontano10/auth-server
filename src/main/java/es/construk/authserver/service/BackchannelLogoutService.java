@@ -24,6 +24,7 @@ public class BackchannelLogoutService implements OutboxHandler {
   private final ObjectMapper json;
   private final JwtService jwt;
   private final BackchannelHttpClient http;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   @Override
   public String eventType() {
@@ -40,7 +41,7 @@ public class BackchannelLogoutService implements OutboxHandler {
             new Payload(
                 client.getClientId(),
                 client.getBackchannelLogoutUri(),
-                session.getUser().getUserId(),
+                pairwiseSubjects.subjectForExisting(client, session.getUser().getUserId()),
                 binding.getId());
         outbox.enqueue(TYPE + ":" + binding.getId(), TYPE, json.writeValueAsString(payload));
       }

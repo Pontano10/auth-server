@@ -160,6 +160,7 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
                             a -> {
                               a.put("sub", f.user().getUserId());
                               a.put("aud", "GLOBAL_ADMIN");
+                              a.put("client_id", f.client().getClientId());
                             })
                         .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_user"))))
         .andExpect(status().isOk())

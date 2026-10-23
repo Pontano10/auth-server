@@ -33,6 +33,27 @@ class InMemoryBffSessionStoreTest {
   }
 
   @Test
+  void aNullAmrListBecomesAnImmutableEmptyList() {
+    Instant now = clock.instant();
+    BffSession withoutAmr =
+        new BffSession(
+            "alice",
+            "sid",
+            "alice",
+            "Alice",
+            null,
+            now,
+            new BffSession.Tokens("at", now, "rt", "id"),
+            "csrf",
+            now,
+            now,
+            now.plusSeconds(60));
+
+    assertEquals(List.of(), withoutAmr.amr());
+    assertThrows(UnsupportedOperationException.class, () -> withoutAmr.amr().add("pwd"));
+  }
+
+  @Test
   void idleAndAbsoluteLimitsEndTheSession() {
     String id = store.create(session("alice", "s1"));
     clock.advance(Duration.ofMinutes(29));

@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class RecentIdentityAuthentication {
   private final TokenRepository tokens;
   private final GrantLifecycleService grants;
+  private final PairwiseSubjectService pairwiseSubjects;
   @PersistenceContext private EntityManager entityManager;
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -77,7 +78,13 @@ public class RecentIdentityAuthentication {
         || !token.getUser().isEnabled()
         || !GrantLifecycleService.active(token, now)) throw required();
     String actor = token.getUser().getUserId();
-    if (!actor.equals(bearer.getTokenAttributes().get("sub"))
+    String tokenSubject;
+    try {
+      tokenSubject = pairwiseSubjects.subjectForExisting(token.getClient(), actor);
+    } catch (IllegalStateException ex) {
+      throw required();
+    }
+    if (!tokenSubject.equals(bearer.getTokenAttributes().get("sub"))
         || (!actor.equals(targetUserId)
             && !(allowSuperadmin
                 && bearer.getAuthorities().stream()

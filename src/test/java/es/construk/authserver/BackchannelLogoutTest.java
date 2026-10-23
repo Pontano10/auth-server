@@ -12,6 +12,7 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.SignedJWT;
 import es.construk.authserver.config.BackchannelProperties;
 import es.construk.authserver.data.internal.AccessTokenFormat;
+import es.construk.authserver.data.internal.SubjectType;
 import es.construk.authserver.jpa.repository.OutboxEventRepository;
 import es.construk.authserver.service.*;
 import java.io.IOException;
@@ -39,6 +40,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
   @Autowired JwtService jwt;
   @MockitoBean BackchannelHttpClient http;
   @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
+  @MockitoBean PairwiseSubjectService pairwiseSubjects;
 
   @BeforeEach
   void isolateOutbox() throws Exception {
@@ -56,6 +58,10 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
               assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
               return 200;
             });
+    when(pairwiseSubjects.subjectForIssuance(any(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
+    when(pairwiseSubjects.subjectForExisting(any(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
   }
 
   Fixture registered() throws Exception {
@@ -152,6 +158,30 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     assertEquals(2, events.count());
     dispatcher.dispatch();
     verify(http, times(2)).post(anyString(), anyString());
+  }
+
+  @Test
+  void pairwiseLogoutSubjectMatchesTheIdTokenAndKeepsTheSameSessionId() throws Exception {
+    var f = registered();
+    f.client().setSubjectType(SubjectType.PAIRWISE);
+    clients.save(f.client());
+    when(pairwiseSubjects.subjectForIssuance(any(), eq(f.user().getUserId())))
+        .thenReturn("pairwise-user-subject");
+    when(pairwiseSubjects.subjectForExisting(any(), eq(f.user().getUserId())))
+        .thenReturn("pairwise-user-subject");
+    var browser = new MockHttpSession();
+
+    var tokenResponse = redeem(f, webCode(f, browser, false));
+    var idClaims = SignedJWT.parse((String) tokenResponse.get("id_token")).getJWTClaimsSet();
+    revocations.logout(browser);
+    dispatcher.dispatch();
+    var raw = org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(http).post(eq(f.client().getBackchannelLogoutUri()), raw.capture());
+    var logoutClaims = SignedJWT.parse(raw.getValue()).getJWTClaimsSet();
+
+    assertEquals("pairwise-user-subject", idClaims.getSubject());
+    assertEquals(idClaims.getSubject(), logoutClaims.getSubject());
+    assertEquals(idClaims.getStringClaim("sid"), logoutClaims.getStringClaim("sid"));
   }
 
   @Test

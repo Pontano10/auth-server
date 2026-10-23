@@ -22,6 +22,7 @@ public class LogoutController {
 
   private final ClientRepository clientRepository;
   private final es.construk.authserver.service.AuthorizationRevocationService revocations;
+  private final es.construk.authserver.service.PairwiseSubjectService pairwiseSubjects;
 
   @org.springframework.beans.factory.annotation.Autowired
   private es.construk.authserver.service.JwtService jwtService;
@@ -113,7 +114,18 @@ public class LogoutController {
                     instanceof es.construk.authserver.config.SecurityUser user
             ? user.getUserId()
             : null;
-    var claims = jwtService.validateLogoutHint(hint, subject);
+    var claims =
+        jwtService.validateLogoutHint(
+            hint,
+            subject,
+            tokenClaims -> {
+              if (tokenClaims.getAudience() == null || tokenClaims.getAudience().size() != 1)
+                return null;
+              String audience = tokenClaims.getAudience().getFirst();
+              if ((clientId != null && !clientId.equals(audience))
+                  || !clientRepository.existsById(audience)) return null;
+              return pairwiseSubjects.internalUserId(audience, tokenClaims.getSubject());
+            });
     String hintedClient = claims.getAudience().getFirst();
     if ((clientId != null && !clientId.equals(hintedClient))
         || !clientRepository.existsById(hintedClient))

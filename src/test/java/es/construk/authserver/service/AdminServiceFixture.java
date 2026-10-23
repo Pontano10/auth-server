@@ -34,6 +34,7 @@ abstract class AdminServiceFixture {
   @Mock ConsentRepository consents;
   @Mock AuditLogService audit;
   @Mock AppManagementAccessService access;
+  @Mock PairwiseSubjectService pairwiseSubjects;
   @Mock PasswordEncoder encoder;
   @Mock PasswordStrengthService strength;
   @Mock PasswordHistoryService history;
@@ -61,6 +62,7 @@ abstract class AdminServiceFixture {
     user.setEmail("alice@example.test");
     when(apps.findByCode("APP")).thenReturn(Optional.of(app));
     when(clients.findById("client")).thenReturn(Optional.of(client));
+    when(clients.findByClientIdForUpdate("client")).thenReturn(Optional.of(client));
     when(audiences.findById(2L)).thenReturn(Optional.of(audience));
     when(users.findById("user")).thenReturn(Optional.of(user));
     when(users.findByUserIdForUpdate("user")).thenReturn(Optional.of(user));

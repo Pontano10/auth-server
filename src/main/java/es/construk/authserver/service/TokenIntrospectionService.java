@@ -27,6 +27,7 @@ public class TokenIntrospectionService {
   private final ServiceAccessTokenRepository serviceTokenRepo;
   private final UserRoleRepository userRoleRepository;
   private final AudienceRepository audienceRepository;
+  private final PairwiseSubjectService pairwiseSubjects;
   private final TokenIntrospectionResult BAD_TOKEN =
       new TokenIntrospectionResult(
           false, null, null, null, null, null, null, null, Map.of(), List.of(), List.of());
@@ -68,7 +69,13 @@ public class TokenIntrospectionService {
 
     List<String> scopes = List.copyOf(OAuthScopes.parse(t.getScopes()));
     var user = t.getUser();
-    Map<String, Object> userClaims = IdentityClaims.forUser(user, scopes);
+    String subject;
+    try {
+      subject = pairwiseSubjects.subjectForExisting(t.getClient(), user.getUserId());
+    } catch (IllegalStateException ex) {
+      return BAD_TOKEN;
+    }
+    Map<String, Object> userClaims = IdentityClaims.forUser(user, scopes, subject);
     userClaims.put("client_id", t.getClient().getClientId());
     if (t.getAudience() != null) userClaims.put("aud", t.getAudience());
     var roles = userRoleRepository.findByIdUserId(user.getUserId());
@@ -92,7 +99,7 @@ public class TokenIntrospectionService {
     return new TokenIntrospectionResult(
         true,
         t.getTokenType(),
-        user.getUserId(),
+        subject,
         t.getClient().getClientId(),
         scopeString,
         expiry,

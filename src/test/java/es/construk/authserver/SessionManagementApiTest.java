@@ -20,13 +20,18 @@ import org.springframework.security.oauth2.server.resource.authentication.Bearer
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class SessionManagementApiTest extends BrowserSessionTestSupport {
-  RequestPostProcessor actor(String userId, String role, String access) {
+  RequestPostProcessor actor(Fixture fixture, String userId, String role, String access) {
     List<org.springframework.security.core.GrantedAuthority> authorities =
         List.of(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role));
     return authentication(
         new BearerTokenAuthentication(
             new DefaultOAuth2AuthenticatedPrincipal(
-                userId, Map.of("sub", userId, "aud", "GLOBAL_ADMIN"), authorities),
+                userId,
+                Map.of(
+                    "sub", userId,
+                    "aud", "GLOBAL_ADMIN",
+                    "client_id", fixture.client().getClientId()),
+                authorities),
             new OAuth2AccessToken(
                 OAuth2AccessToken.TokenType.BEARER,
                 access,
@@ -90,7 +95,7 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     mvc.perform(
             get(path(f) + "/sessions")
                 .param("size", "1")
-                .with(actor(f.user().getUserId(), "user", raw)))
+                .with(actor(f, f.user().getUserId(), "user", raw)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.total").value(2))
         .andExpect(jsonPath("$.items.length()").value(1))
@@ -115,7 +120,7 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     String access = (String) other.get("access_token");
     mvc.perform(
             post(path(f) + "/op-sessions/" + op + "/revoke")
-                .with(actor(f.user().getUserId(), "user", access)))
+                .with(actor(f, f.user().getUserId(), "user", access)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentSessionRevoked").value(false));
     for (var revoked : List.of(first, sibling)) {
@@ -135,13 +140,13 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     mvc.perform(
             get(path(f) + "/op-sessions")
                 .param("size", "1")
-                .with(actor(f.user().getUserId(), "user", access)))
+                .with(actor(f, f.user().getUserId(), "user", access)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.total").value(2))
         .andExpect(jsonPath("$.items.length()").value(1));
     mvc.perform(
             post(path(f) + "/op-sessions/" + op + "/revoke")
-                .with(actor(f.user().getUserId(), "user", access)))
+                .with(actor(f, f.user().getUserId(), "user", access)))
         .andExpect(status().isOk());
   }
 
@@ -156,7 +161,7 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     String access = (String) first.get("access_token");
     mvc.perform(
             post(path(f) + "/op-sessions/" + opFor(family(first)) + "/revoke")
-                .with(actor(f.user().getUserId(), "user", access)))
+                .with(actor(f, f.user().getUserId(), "user", access)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentSessionRevoked").value(true));
     var fresh = redeem(f, webCode(f, new MockHttpSession(), false));
@@ -166,7 +171,7 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     access = (String) fresh.get("access_token");
     mvc.perform(
             post(path(f) + "/sessions/revoke-all")
-                .with(actor(f.user().getUserId(), "user", access)))
+                .with(actor(f, f.user().getUserId(), "user", access)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentSessionRevoked").value(true));
     for (var revoked : List.of(fresh, legacyUnbound))
@@ -194,26 +199,29 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     String raw = (String) issued.get("access_token");
     String op = opFor(family(issued));
     for (String suffix : List.of("/sessions", "/op-sessions")) {
-      mvc.perform(get(path(f) + suffix).with(actor(stranger.user().getUserId(), "admin", raw)))
+      mvc.perform(get(path(f) + suffix).with(actor(f, stranger.user().getUserId(), "admin", raw)))
           .andExpect(status().isForbidden());
-      mvc.perform(get(path(f) + suffix).with(actor(stranger.user().getUserId(), "superadmin", raw)))
+      mvc.perform(
+          get(path(f) + suffix)
+              .with(actor(f, stranger.user().getUserId(), "superadmin", raw)))
           .andExpect(status().isOk());
     }
     for (String suffix : List.of("/sessions/revoke-all", "/op-sessions/" + op + "/revoke")) {
-      mvc.perform(post(path(f) + suffix).with(actor(stranger.user().getUserId(), "admin", raw)))
+      mvc.perform(
+          post(path(f) + suffix).with(actor(f, stranger.user().getUserId(), "admin", raw)))
           .andExpect(status().isForbidden());
     }
     mvc.perform(
             post(path(stranger) + "/op-sessions/" + op + "/revoke")
-                .with(actor(stranger.user().getUserId(), "user", raw)))
+                .with(actor(f, stranger.user().getUserId(), "user", raw)))
         .andExpect(status().isNotFound());
     mvc.perform(
             post(path(f) + "/op-sessions/missing/revoke")
-                .with(actor(f.user().getUserId(), "user", raw)))
+                .with(actor(f, f.user().getUserId(), "user", raw)))
         .andExpect(status().isNotFound());
     mvc.perform(
             post(path(f) + "/sessions/revoke-all")
-                .with(actor(stranger.user().getUserId(), "superadmin", "unknown-token")))
+                .with(actor(f, stranger.user().getUserId(), "superadmin", "unknown-token")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentSessionRevoked").value(false));
   }
@@ -232,7 +240,7 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
         mvc.perform(
                 get(path(f) + endpoint)
                     .param(params[0], params[1])
-                    .with(actor(f.user().getUserId(), "user", "unknown-token")))
+                    .with(actor(f, f.user().getUserId(), "user", "unknown-token")))
             .andExpect(status().isBadRequest());
       }
     }
@@ -253,7 +261,12 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
     assertFalse(sessions.sessions(f.user().getUserId(), 0, 20, context).items().isEmpty());
     mvc.perform(
             post(path(f) + "/sessions/" + family(issued) + "/revoke")
-                .with(actor(f.user().getUserId(), "user", (String) issued.get("access_token"))))
+                .with(
+                    actor(
+                        f,
+                        f.user().getUserId(),
+                        "user",
+                        (String) issued.get("access_token"))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentSessionRevoked").value(true));
     assertThrows(OAuthJsonException.class, () -> refresh(f, issued));

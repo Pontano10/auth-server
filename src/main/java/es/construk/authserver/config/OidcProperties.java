@@ -21,6 +21,8 @@ public class OidcProperties {
   private List<String> provisioningClients = List.of();
   private long opSessionMaxLifetimeSeconds = 43_200;
   private long jwtAccessTokenMaxLifetimeSeconds = 300;
+  /** HMAC key used only to create new stable pairwise-subject mappings; blank disables pairwise. */
+  private String pairwiseSubjectSecret;
 
   @PostConstruct
   void validate() {
@@ -42,6 +44,11 @@ public class OidcProperties {
     }
     if (adminAudience == null || adminAudience.isBlank())
       throw new IllegalArgumentException("oidc.admin-audience is required");
+    if (pairwiseSubjectSecret != null
+        && !pairwiseSubjectSecret.isBlank()
+        && pairwiseSubjectSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32)
+      throw new IllegalArgumentException(
+          "oidc.pairwise-subject-secret must contain at least 32 UTF-8 bytes");
     for (String origin : allowedOrigins) {
       if (!OAuthUris.isSafeRedirect(origin))
         throw new IllegalArgumentException("Invalid OIDC origin");
@@ -50,5 +57,11 @@ public class OidcProperties {
         throw new IllegalArgumentException("OIDC origins must contain only scheme, host and port");
       }
     }
+  }
+
+  public boolean supportsPairwiseSubjects() {
+    return pairwiseSubjectSecret != null
+        && !pairwiseSubjectSecret.isBlank()
+        && pairwiseSubjectSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32;
   }
 }

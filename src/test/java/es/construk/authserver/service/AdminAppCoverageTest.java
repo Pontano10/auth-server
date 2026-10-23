@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import es.construk.authserver.data.request.*;
+import es.construk.authserver.jpa.entity.Client;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -62,6 +63,74 @@ class AdminAppCoverageTest extends AdminServiceFixture {
     when(managers.findAppsManagedByUserId("user")).thenReturn(List.of(app));
     assertEquals(1, service.listApps().size());
     assertNull(service.createApp(new AppCreateRequest("ANOTHER", "Name", null)).description());
+  }
+
+  @Test
+  void pairwiseSubjectPolicyIsConfigurableAndCannotChangeAfterFirstIdentity() {
+    var request =
+        new ClientCreateRequest(
+            "pairwise-client",
+            null,
+            true,
+            false,
+            null,
+            null,
+            null,
+            false,
+            null,
+            List.of("https://rp.example/callback"),
+            List.of(),
+            List.of("openid"),
+            List.of("authorization_code"),
+            null,
+            null,
+            false,
+            null,
+            null,
+            null,
+            "PaIrWiSe",
+            "https://sector.example/sector.json");
+
+    var response = service.createClient("APP", request);
+
+    assertEquals("pairwise", response.subjectType());
+    assertEquals("https://sector.example/sector.json", response.sectorIdentifierUri());
+    verify(pairwiseSubjects).validateRegistration(any(Client.class));
+
+    Client stored = clientRepositorySavedClient();
+    stored.setSubjectIdentifierIssued(true);
+    when(clients.findByClientIdForUpdate("pairwise-client"))
+        .thenReturn(Optional.of(stored));
+    var update =
+        new ClientUpdateRequest(
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "public",
+            null);
+    status(409, () -> service.updateClient("pairwise-client", update));
+    verify(pairwiseSubjects, times(1)).validateRegistration(stored);
+  }
+
+  private Client clientRepositorySavedClient() {
+    var captor = org.mockito.ArgumentCaptor.forClass(Client.class);
+    verify(clients).save(captor.capture());
+    return captor.getValue();
   }
 
   @Test

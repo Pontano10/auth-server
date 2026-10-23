@@ -44,6 +44,7 @@ public class TokenService {
   private final AccountSecurityService accountSecurityService;
   private final GrantLifecycleService grants;
   private final es.construk.authserver.jpa.repository.UserRepository users;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   /**
    * OAuth 2.0 client_credentials: creates a client principal with explicitly requested
@@ -199,20 +200,22 @@ public class TokenService {
     // Emitir tokens
     Instant now = Instant.now();
     String userId = ac.getUser().getUserId();
+    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     boolean wantsOffline = OAuthScopes.parse(ac.getScopes()).contains("offline_access");
 
     String audience = resolveAudience(client, ac.getResource());
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
-    String accessToken = accessToken(client, userId, ac.getScopes(), audience, now, atExp, format);
+    String accessToken =
+        accessToken(client, userId, subject, ac.getScopes(), audience, now, atExp, format);
     String refreshToken = wantsOffline ? randomUrlSafe(64) : null;
 
     String idToken =
         signIdentity(
             accessToken,
             client,
-            userId,
+            subject,
             now,
             ac.getNonce(),
             ac.getAuthenticatedAt(),
@@ -346,9 +349,11 @@ public class TokenService {
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
+    String userId = old.getUser().getUserId();
+    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     String newAccess =
         accessToken(
-            client, old.getUser().getUserId(), effectiveScope, audience, now, atExp, format);
+            client, userId, subject, effectiveScope, audience, now, atExp, format);
     String newRefresh = randomUrlSafe(64);
 
     Token neo = new Token();
@@ -358,7 +363,7 @@ public class TokenService {
         signIdentity(
             newAccess,
             client,
-            old.getUser().getUserId(),
+            subject,
             now,
             null,
             family.getGrant().getAuthenticatedAt(),
@@ -396,6 +401,7 @@ public class TokenService {
 
   private String accessToken(
       Client client,
+      String internalUserId,
       String subject,
       String scope,
       String audience,
@@ -406,7 +412,8 @@ public class TokenService {
       return randomUrlSafe(64);
     return jwtService.signAccessToken(
         b -> {
-          AccessTokenClaims.merge(accessTokenCustomizers, client, subject, scope, audience)
+          AccessTokenClaims.merge(
+                  accessTokenCustomizers, client, internalUserId, scope, audience)
               .forEach(b::claim);
           b.issuer(jwtService.getIssuer())
               .subject(subject)

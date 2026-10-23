@@ -355,6 +355,8 @@ Cierre de la fase:
 - Cada módulo identifica consumidor, perfil, amenazas, contrato y pruebas; está desactivado hasta cerrar su aceptación.
 - Federación, SCIM o DPoP no se añaden como cambios genéricos sin validar vinculación de identidades, ámbitos y extremos consumidores.
 
+EXT-04 se completó el 23 de octubre de 2026 mediante [auth-server #52](https://github.com/construk/auth-server/pull/52) y [portal-admin #18](https://github.com/construk/portal-admin/pull/18). Se ofrecen subjects públicos o pairwise por cliente y sector, con mapeo persistido y aislamiento entre sectores. La implementación y sus límites están en el [informe EXT-04](history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md). La siguiente tarea es EXT-05; el estado vivo registra el orden y los checks de cierre.
+
 ## 5. Primer incremento ejecutable
 
 La primera entrega es **G1: sesiones coherentes**. Incluye 9 tareas:

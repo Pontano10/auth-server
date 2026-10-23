@@ -133,7 +133,9 @@ public class AuthController {
         PreAuthContext.requireFreshAuthentication(session);
       }
       boolean differentIdentity =
-          authenticated && hintedSubject != null && !hintedSubject.equals(userId);
+          authenticated
+              && req.getIdTokenHint() != null
+              && !java.util.Objects.equals(hintedSubject, userId);
       String[] transaction = httpReq.getParameterValues("transaction_id");
       var ctx = transaction == null ? null : PreAuthContext.get(httpReq);
       if (transaction != null && (ctx == null || !ctx.getReq().equals(req)))

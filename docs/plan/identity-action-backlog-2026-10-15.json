@@ -1943,7 +1943,7 @@
       "title": "Ofrecer subjects pairwise por sector",
       "priority": "P2",
       "effort": "L",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OID-03",
         "SES-05"
@@ -1961,7 +1961,21 @@
       "acceptance": [
         "No se correlacionan clientes de sectores distintos mediante aliases de identidad interna.",
         "Las APIs dejan de asumir que sub equivale al ID interno; se prueba estabilidad, aislamiento y ciclo de vida del mapeo."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md",
+        "done": [
+          "subject_type public/pairwise y sector_identifier_uri configurables por cliente en auth-server y portal-admin.",
+          "Mapeado pairwise HMAC-SHA-256 persistido por usuario y sector; estable ante rotación, aislado entre sectores y conservado como tombstone.",
+          "Subject consistente en ID/access tokens, UserInfo, introspección, refresh, logout y APIs protegidas del OP.",
+          "Documento de sector validado con HTTPS, redirects exactos, DNS público fijado, respuesta acotada y protección SSRF; políticas anunciadas por Discovery solo cuando están disponibles.",
+          "JDK 25 clean verify: 903 tests, 0 fallos/errores, 5 omitidos; JaCoCo 95,29 % líneas y 90,01 % ramas. portal-admin: typecheck, lint, 75 unit tests, build y audit correctos; Playwright 17 pasaron y 6 se omitieron por requerir servidor.",
+          "auth-server #52 y portal-admin #18 fusionadas después de pasar los checks requeridos; sin despliegue ni release."
+        ],
+        "remaining": []
+      },
+      "execution": null
     },
     {
       "id": "EXT-05",
@@ -2331,24 +2345,21 @@
   ],
   "execution": {
     "date": "2026-10-23",
-    "report": "docs/history/EXT03_PAR_2026-10-23.md",
-    "branch": "codex/ext03-pushed-authorization-requests",
-    "pull_request": "https://github.com/construk/auth-server/pull/50",
-    "merge_commit": "bbcb8936194f7ea7de46a9429efee7b5ecdb75ab",
-    "ci_runs": [
-      "https://github.com/construk/auth-server/actions/runs/39930158061",
-      "https://github.com/construk/auth-server/actions/runs/39930158486",
-      "https://github.com/construk/auth-server/actions/runs/39935352745"
+    "report": "docs/history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md",
+    "branch": "codex/ext04-pairwise-subjects",
+    "pull_requests": [
+      "https://github.com/construk/auth-server/pull/52",
+      "https://github.com/construk/portal-admin/pull/18"
     ],
     "summary": {
-      "completed": 48,
+      "completed": 49,
       "in_progress": 2,
-      "planned": 6
+      "planned": 5
     },
-    "next_task": "EXT-04",
-    "next_implementation_task": "EXT-04",
+    "next_task": "EXT-05",
+    "next_implementation_task": "EXT-05",
     "G1": "open",
-    "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. CI dejó los tags privados pr-50, sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab y main en GHCR; no hubo release ni despliegue."
+    "forge_acceptance": "EXT-04 implementado y fusionado en auth-server y portal-admin con checks requeridos en verde. JDK 25 clean verify registró 903 tests, 0 fallos/errores y 5 omitidos; JaCoCo quedó en 95,29 % líneas y 90,01 % ramas. Sin despliegue ni release."
   },
   "execution_history": [
     {
@@ -2716,6 +2727,23 @@
       "next_implementation_task": "EXT-04",
       "G1": "open",
       "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. CI dejó los tags privados pr-50, sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab y main en GHCR; no hubo release ni despliegue."
+    },
+    {
+      "date": "2026-10-23",
+      "report": "docs/history/EXT04_PAIRWISE_SUBJECTS_2026-10-23.md",
+      "pull_requests": [
+        "https://github.com/construk/auth-server/pull/52",
+        "https://github.com/construk/portal-admin/pull/18"
+      ],
+      "summary": {
+        "completed": 49,
+        "in_progress": 2,
+        "planned": 5
+      },
+      "next_task": "EXT-05",
+      "next_implementation_task": "EXT-05",
+      "G1": "open",
+      "forge_acceptance": "EXT-04 fusionado en ambos repositorios con los checks requeridos en verde; JDK 25 registró 903 tests, 0 fallos/errores y 5 omitidos; JaCoCo 95,29 % líneas y 90,01 % ramas. No hubo despliegue ni release."
     }
   ]
 }

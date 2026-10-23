@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AppManagementAccessService {
 
   private final AppAdminUserRepository appAdminUserRepository;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   public void requireCanManageApp(String appCode) {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -50,11 +51,16 @@ public class AppManagementAccessService {
   public String currentUserId(Authentication auth) {
     if (auth == null) return null;
     Object principal = auth.getPrincipal();
+    if (principal instanceof es.construk.authserver.config.SecurityUser user)
+      return user.getUserId();
     if (principal instanceof OAuth2AuthenticatedPrincipal p) {
       Object sub = p.getAttribute("sub");
-      if (sub instanceof String s && !s.isBlank()) {
-        return s;
+      Object clientId = p.getAttribute("client_id");
+      if (sub instanceof String s && !s.isBlank() && clientId instanceof String client) {
+        String userId = pairwiseSubjects.internalUserId(client, s);
+        return userId == null || userId.isBlank() ? null : userId;
       }
+      return null;
     }
     return auth.getName();
   }

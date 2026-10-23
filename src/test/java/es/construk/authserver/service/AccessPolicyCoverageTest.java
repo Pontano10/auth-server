@@ -16,7 +16,10 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 class AccessPolicyCoverageTest extends AdminServiceFixture {
   @Test
   void managementAccessRequiresAssignedApplicationAndCorrectGlobalRole() {
-    var service = new AppManagementAccessService(managers);
+    var pairwiseSubjects = mock(PairwiseSubjectService.class);
+    when(pairwiseSubjects.internalUserId(anyString(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
+    var service = new AppManagementAccessService(managers, pairwiseSubjects);
     assertFalse(service.isAdmin(null));
     assertFalse(service.isSuperadmin(null));
     assertNull(service.currentUserId(null));
@@ -42,9 +45,10 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
     assertTrue(service.isSuperadmin(SecurityContextHolder.getContext().getAuthentication()));
     for (Object sub : List.of("subject", " ", 123)) {
       var principal =
-          new DefaultOAuth2AuthenticatedPrincipal("fallback", Map.of("sub", sub), List.of());
+          new DefaultOAuth2AuthenticatedPrincipal(
+              "fallback", Map.of("sub", sub, "client_id", "client"), List.of());
       var a = new UsernamePasswordAuthenticationToken(principal, null, List.of());
-      assertEquals(sub.equals("subject") ? "subject" : "fallback", service.currentUserId(a));
+      assertEquals(sub.equals("subject") ? "subject" : null, service.currentUserId(a));
     }
   }
 

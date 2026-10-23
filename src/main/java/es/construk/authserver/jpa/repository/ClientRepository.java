@@ -1,11 +1,21 @@
 package es.construk.authserver.jpa.repository;
 
 import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.data.internal.SubjectType;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ClientRepository extends JpaRepository<Client, String> {
   Client findByClientId(String clientId);
+
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("select c from Client c where c.clientId = :clientId")
+  java.util.Optional<Client> findByClientIdForUpdate(
+      @org.springframework.data.repository.query.Param("clientId") String clientId);
+
+  boolean existsBySubjectType(SubjectType subjectType);
+
+  List<Client> findAllBySubjectType(SubjectType subjectType);
 
   /** Longest lifetime any client gives to a signed token, in seconds (0 without clients). */
   @org.springframework.data.jpa.repository.Query(

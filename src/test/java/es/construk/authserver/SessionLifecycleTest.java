@@ -44,12 +44,13 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
         null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
   }
 
-  RequestPostProcessor owner(String userId, String role) {
+  RequestPostProcessor owner(Fixture fixture, String userId, String role) {
     return opaqueToken()
         .attributes(
             a -> {
               a.put("sub", userId);
               a.put("aud", "GLOBAL_ADMIN");
+              a.put("client_id", fixture.client().getClientId());
             })
         .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role));
   }
@@ -95,7 +96,7 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
                     + "/sessions/"
                     + stored(next).getId()
                     + "/revoke")
-                .with(owner(f.user().getUserId(), "user")))
+                .with(owner(f, f.user().getUserId(), "user")))
         .andExpect(status().isNotFound());
     sessions.revokeSession(f.user().getUserId(), sessionId);
     assertFalse(tokenIntrospection.introspect((String) next.get("access_token"), null).active());
@@ -119,30 +120,33 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
     codes.save(otherCode);
     var otherIssued = exchange(other);
     String path = "/admin/user/" + f.user().getUserId() + "/sessions";
-    mvc.perform(get(path).with(owner(f.user().getUserId(), "user")))
+    mvc.perform(get(path).with(owner(f, f.user().getUserId(), "user")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(2));
     mvc.perform(
-            post(path + "/" + sessionId + "/revoke").with(owner(other.user().getUserId(), "admin")))
+            post(path + "/" + sessionId + "/revoke")
+                .with(owner(other, other.user().getUserId(), "admin")))
         .andExpect(status().isForbidden());
     mvc.perform(
             post(path + "/" + stored(otherIssued).getFamilyId() + "/revoke")
-                .with(owner(other.user().getUserId(), "user")))
+                .with(owner(other, other.user().getUserId(), "user")))
         .andExpect(status().isForbidden());
     assertTrue(tokenIntrospection.introspect((String) next.get("access_token"), null).active());
-    mvc.perform(post(path + "/" + sessionId + "/revoke").with(owner(f.user().getUserId(), "user")))
+    mvc.perform(
+            post(path + "/" + sessionId + "/revoke")
+                .with(owner(f, f.user().getUserId(), "user")))
         .andExpect(status().isOk());
     assertFalse(tokenIntrospection.introspect((String) next.get("access_token"), null).active());
     assertThrows(OAuthJsonException.class, () -> refresh(f, next));
     assertTrue(
         tokenIntrospection.introspect((String) otherIssued.get("access_token"), null).active());
     assertNotNull(refresh(other, otherIssued).get("refresh_token"));
-    mvc.perform(get(path).with(owner(f.user().getUserId(), "user")))
+    mvc.perform(get(path).with(owner(f, f.user().getUserId(), "user")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(1));
     mvc.perform(
             post(path + "/" + sessionId + "/revoke")
-                .with(owner(f.user().getUserId(), "superadmin")))
+                .with(owner(f, f.user().getUserId(), "superadmin")))
         .andExpect(status().isOk());
   }
 

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class FactorRecoveryController {
   private final FactorRecoveryService recovery;
-  private static final String OWNER = "#userId == authentication.principal.attributes['sub']";
+  private static final String OWNER = "@userIdentityAccess.isOwner(authentication, #userId)";
 
   public record Request(
       @NotBlank @Size(max = 120) String evidenceReference,

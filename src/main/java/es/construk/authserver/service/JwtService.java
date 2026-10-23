@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Consumer;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -123,9 +124,19 @@ public class JwtService {
 
   /** Expired logout hints are accepted only for a recent session of the same subject. */
   public JWTClaimsSet validateLogoutHint(String value, String currentSubject) {
+    return validateLogoutHint(value, currentSubject, JWTClaimsSet::getSubject);
+  }
+
+  /** Validates a logout hint against a caller-resolved subject (for pairwise client subjects). */
+  public JWTClaimsSet validateLogoutHint(
+      String value,
+      String currentSubject,
+      Function<JWTClaimsSet, String> subjectResolver) {
     var claims = verifyIdentityHint(value);
     var now = java.time.Instant.now();
-    if ((currentSubject != null && !currentSubject.equals(claims.getSubject()))
+    String resolvedSubject = subjectResolver.apply(claims);
+    if (resolvedSubject == null
+        || (currentSubject != null && !currentSubject.equals(resolvedSubject))
         || (!claims.getExpirationTime().toInstant().isAfter(now)
             && (currentSubject == null
                 || claims.getExpirationTime().toInstant().isBefore(now.minusSeconds(86400)))))

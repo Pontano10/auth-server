@@ -14,6 +14,7 @@ class TokenVisibilityTest extends AdminServiceFixture {
   Token token;
   RevokeService revoke;
   TokenIntrospectionService introspection;
+  PairwiseSubjectService pairwiseSubjects;
 
   @BeforeEach
   void tokenFixture() {
@@ -24,7 +25,11 @@ class TokenVisibilityTest extends AdminServiceFixture {
             tokens,
             serviceTokens,
             grants);
-    introspection = new TokenIntrospectionService(tokens, serviceTokens, userRoles, audiences);
+    pairwiseSubjects = mock(PairwiseSubjectService.class);
+    when(pairwiseSubjects.subjectForExisting(any(), anyString()))
+        .thenAnswer(i -> i.getArgument(1));
+    introspection =
+        new TokenIntrospectionService(tokens, serviceTokens, userRoles, audiences, pairwiseSubjects);
     token = new Token();
     token.setClient(client);
     token.setUser(user);
@@ -75,6 +80,17 @@ class TokenVisibilityTest extends AdminServiceFixture {
     when(tokens.findByAccessToken(accessToken)).thenReturn(Optional.of(token));
     assertFalse(introspection.introspect(accessToken, "access_token").active());
     verify(tokens, never()).findByAccessToken(accessToken);
+  }
+
+  @Test
+  void introspectionAndUserInfoUseTheRegisteredClientSubject() {
+    when(pairwiseSubjects.subjectForExisting(client, "user")).thenReturn("pairwise-user");
+
+    var result = introspection.introspect(accessToken, "access_token");
+
+    assertEquals("pairwise-user", result.sub());
+    assertEquals("pairwise-user", result.claims().get("sub"));
+    assertEquals("client", result.claims().get("client_id"));
   }
 
   void invalidInfo() {
