@@ -1,6 +1,6 @@
 package es.construk.authserver.config;
 
-import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.service.ClientAuthenticationService;
 import es.construk.authserver.service.EndpointPolicyService;
 import es.construk.authserver.web.AuthHandlers;
 import es.construk.authserver.web.LoginLockCheckFilter;
@@ -47,8 +47,8 @@ public class SecurityConfig {
   }
 
   @Bean
-  AuthenticationManager clientAuthManager(ClientRepository repo, PasswordEncoder enc) {
-    return new ProviderManager(new ClientAuthenticationProvider(repo, enc));
+  AuthenticationManager clientAuthManager(ClientAuthenticationService clients) {
+    return new ProviderManager(new ClientAuthenticationProvider(clients));
   }
 
   /**

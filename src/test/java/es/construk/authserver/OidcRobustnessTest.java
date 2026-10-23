@@ -176,7 +176,7 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
   @Test
   void regressionEmptyIntrospectionTokenIsInactiveControl() throws Exception {
     var f = fixture(true);
-    mvc.perform(form("/introspect", f).param("client_secret", "client-secret").param("token", ""))
+    mvc.perform(form("/introspect", f).param("token", ""))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.active").value(false));
   }
@@ -249,10 +249,13 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
   }
 
   private MockHttpServletRequestBuilder form(String path, Fixture f) {
-    return post("/auth-server" + path)
+    var request = post("/auth-server" + path)
         .contextPath("/auth-server")
         .contentType("application/x-www-form-urlencoded")
         .param("client_id", f.client().getClientId());
+    if (f.client().isConfidential())
+      request.header("Authorization", clientAuthorization(f.client(), "client-secret"));
+    return request;
   }
 
   private MockHttpServletRequestBuilder codeRequest(Fixture f) {

@@ -89,6 +89,10 @@ public class RetentionService {
         "DELETE FROM oidc_passkey_challenge WHERE id IN (SELECT id FROM oidc_passkey_challenge"
             + " WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
         shortCutoff);
+    batched(deleted, "oidc_client_assertion_replay",
+        "DELETE FROM oidc_client_assertion_replay WHERE id IN (SELECT id FROM"
+            + " oidc_client_assertion_replay WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
+        now);
     batched(deleted, "identity_notification",
         "DELETE FROM identity_notification WHERE id IN (SELECT id FROM identity_notification"
             + " WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",

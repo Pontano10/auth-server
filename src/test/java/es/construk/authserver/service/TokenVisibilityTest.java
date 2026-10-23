@@ -17,7 +17,13 @@ class TokenVisibilityTest extends AdminServiceFixture {
 
   @BeforeEach
   void tokenFixture() {
-    revoke = new RevokeService(clients, tokens, serviceTokens, encoder, grants);
+    revoke =
+        new RevokeService(
+            new ClientAuthenticationService(
+                clients, encoder, mock(JwtService.class), mock(ClientAssertionReplayService.class)),
+            tokens,
+            serviceTokens,
+            grants);
     introspection = new TokenIntrospectionService(tokens, serviceTokens, userRoles, audiences);
     token = new Token();
     token.setClient(client);

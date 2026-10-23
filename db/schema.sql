@@ -115,6 +115,9 @@ CREATE TABLE IF NOT EXISTS oidc_client (
   access_token_format varchar(16) DEFAULT 'INHERIT' NOT NULL,
   client_id varchar(100) NOT NULL,
   client_secret_hash varchar(255),
+  token_endpoint_auth_method varchar(32),
+  token_endpoint_auth_signing_alg varchar(16) DEFAULT 'RS256' NOT NULL,
+  client_jwks text,
   require_pkce boolean NOT NULL,
   confidential boolean NOT NULL,
   access_token_ttl bigint NOT NULL,
@@ -127,6 +130,28 @@ CREATE TABLE IF NOT EXISTS oidc_client (
   CONSTRAINT fk_client_app FOREIGN KEY (app_id) REFERENCES oidc_app (id) ON UPDATE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ix_oidc_client_app_id ON oidc_client (app_id);
+
+-- Existing clients default to the method they already used; public clients remain unauthenticated.
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS token_endpoint_auth_method varchar(32);
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS token_endpoint_auth_signing_alg varchar(16)
+  DEFAULT 'RS256' NOT NULL;
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS client_jwks text;
+UPDATE oidc_client
+SET token_endpoint_auth_method = CASE WHEN confidential THEN 'client_secret_basic' ELSE 'none' END
+WHERE token_endpoint_auth_method IS NULL;
+ALTER TABLE oidc_client ALTER COLUMN token_endpoint_auth_method SET NOT NULL;
+ALTER TABLE oidc_client ALTER COLUMN token_endpoint_auth_method SET DEFAULT 'none';
+
+CREATE TABLE IF NOT EXISTS oidc_client_assertion_replay (
+  id varchar(64) NOT NULL,
+  client_id varchar(100) NOT NULL,
+  expires_at timestamp(6) with time zone NOT NULL,
+  CONSTRAINT pk_oidc_client_assertion_replay PRIMARY KEY (id),
+  CONSTRAINT fk_client_assertion_replay_client FOREIGN KEY (client_id)
+    REFERENCES oidc_client (client_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_client_assertion_replay_expiry
+  ON oidc_client_assertion_replay (expires_at);
 
 CREATE TABLE IF NOT EXISTS oidc_op_session (
   security_epoch bigint DEFAULT 0 NOT NULL,

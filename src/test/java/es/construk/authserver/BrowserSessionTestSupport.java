@@ -136,7 +136,10 @@ abstract class BrowserSessionTestSupport extends SecurityFlowTestSupport {
 
   Map<String, Object> refresh(Fixture f, Map<String, Object> issued) {
     return tokenService.exchangeRefreshToken(
-        null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
+        clientAuthorization(f.client(), "client-secret"),
+        (String) issued.get("refresh_token"),
+        f.client().getClientId(),
+        null);
   }
 
   String family(Map<String, Object> issued) {

@@ -3,11 +3,11 @@ package es.construk.authserver.config;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.repository.ClientRepository;
-import es.construk.authserver.util.ClientAuthUtils;
-import java.nio.charset.StandardCharsets;
+import es.construk.authserver.service.ClientAssertionReplayService;
+import es.construk.authserver.service.ClientAuthenticationService;
+import es.construk.authserver.service.JwtService;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.*;
@@ -83,7 +83,13 @@ class ConfigurationBoundaryTest {
   void basicProviderRequiresAConfidentialClientAndReturnsNoSecret() {
     ClientRepository clients = mock(ClientRepository.class);
     PasswordEncoder encoder = mock(PasswordEncoder.class);
-    ClientAuthenticationProvider provider = new ClientAuthenticationProvider(clients, encoder);
+    ClientAuthenticationService authenticationService =
+        new ClientAuthenticationService(
+            clients,
+            encoder,
+            mock(JwtService.class),
+            mock(ClientAssertionReplayService.class));
+    ClientAuthenticationProvider provider = new ClientAuthenticationProvider(authenticationService);
     Client client = new Client("c");
     when(clients.findById("c")).thenReturn(Optional.of(client));
     assertThrows(
@@ -108,37 +114,14 @@ class ConfigurationBoundaryTest {
     assertEquals("CLIENT:c", authenticated.getAuthorities().iterator().next().getAuthority());
     assertTrue(provider.supports(UsernamePasswordAuthenticationToken.class));
     assertFalse(provider.supports(AnonymousAuthenticationToken.class));
-  }
-
-  @Test
-  void clientAuthenticationBoundsAndBasicFormAmbiguity() {
-    ClientRepository clients = mock(ClientRepository.class);
-    PasswordEncoder encoder = mock(PasswordEncoder.class);
-    Client client = new Client("c");
-    when(clients.findById("c")).thenReturn(Optional.of(client));
-    for (String id : Arrays.asList(null, " ", "c".repeat(101)))
-      assertThrows(
-          OAuthClientAuthException.class,
-          () -> ClientAuthUtils.authenticateClient(null, id, null, clients, encoder));
-    for (String decoded : List.of("no-colon", ":s", "c%ZZ:s"))
-      assertThrows(
-          OAuthClientAuthException.class,
-          () -> ClientAuthUtils.authenticateClient(basic(decoded), null, null, clients, encoder));
+    client.setTokenEndpointAuthMethod("client_secret_post");
     assertThrows(
-        OAuthClientAuthException.class,
-        () -> ClientAuthUtils.authenticateClient(basic("c:s"), "c", null, clients, encoder));
-    client.setConfidential(true);
-    for (String secret : Arrays.asList(null, " ", "s".repeat(257), "s"))
-      assertThrows(
-          OAuthClientAuthException.class,
-          () -> ClientAuthUtils.authenticateClient(null, "c", secret, clients, encoder));
-    client.setClientSecretHash("hash");
-    when(encoder.matches("s", "hash")).thenReturn(true);
-    assertSame(
-        client, ClientAuthUtils.authenticateClient(basic("c:s"), "c", null, clients, encoder));
+        BadCredentialsException.class,
+        () -> provider.authenticate(new UsernamePasswordAuthenticationToken("c", "s")));
+    client.setTokenEndpointAuthMethod("private_key_jwt");
+    assertThrows(
+        BadCredentialsException.class,
+        () -> provider.authenticate(new UsernamePasswordAuthenticationToken("c", "s")));
   }
 
-  static String basic(String value) {
-    return "Basic " + Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
-  }
 }

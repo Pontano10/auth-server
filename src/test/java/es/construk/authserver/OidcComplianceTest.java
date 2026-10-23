@@ -38,6 +38,7 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
       boolean secretPost, boolean withNonce) throws Exception {
     var f = fixture(true);
     f.client().setRequirePkce(false);
+    if (secretPost) f.client().setTokenEndpointAuthMethod("client_secret_post");
     clients.save(f.client());
     var request =
         get("/auth-server/authorize")
@@ -692,10 +693,18 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
-  void oidcDiscoveryDisablesUnsupportedRequestUri() throws Exception {
+  void oidcDiscoveryAdvertisesClientAuthMethodsAndDisablesUnsupportedRequestUri() throws Exception {
     mvc.perform(get("/auth-server/.well-known/openid-configuration").contextPath("/auth-server"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.request_uri_parameter_supported").value(false));
+        .andExpect(jsonPath("$.request_uri_parameter_supported").value(false))
+        .andExpect(
+            jsonPath("$.token_endpoint_auth_methods_supported")
+                .value(
+                    org.hamcrest.Matchers.contains(
+                        "client_secret_basic", "client_secret_post", "private_key_jwt", "none")))
+        .andExpect(
+            jsonPath("$.token_endpoint_auth_signing_alg_values_supported")
+                .value(org.hamcrest.Matchers.contains("RS256", "PS256", "ES256")));
   }
 
   @Test

@@ -169,11 +169,20 @@ public final class ConformanceLabServer {
                 for (JsonNode definition : lab.required("clients")) {
                   Client client = new Client(definition.required("client_id").asString());
                   client.setApp(app);
-                  client.setConfidential(!"none".equals(definition.required("method").asString()));
+                  String authenticationMethod = definition.required("method").asString();
+                  client.setTokenEndpointAuthMethod(authenticationMethod);
+                  client.setConfidential(!"none".equals(authenticationMethod));
                   client.setRequirePkce(definition.required("require_pkce").asBoolean());
-                  if (client.isConfidential())
+                  if ("client_secret_basic".equals(authenticationMethod)
+                      || "client_secret_post".equals(authenticationMethod))
                     client.setClientSecretHash(
                         passwords.encode(definition.required("client_secret").asString()));
+                  if ("private_key_jwt".equals(authenticationMethod)) {
+                    if (definition.has("token_endpoint_auth_signing_alg"))
+                      client.setTokenEndpointAuthSigningAlg(
+                          definition.get("token_endpoint_auth_signing_alg").asText());
+                    client.setClientJwks(definition.required("client_jwks").asText());
+                  }
                   client.setAccessTokenFormat(
                       AccessTokenFormat.valueOf(lab.required("access_token_format").asString()));
                   client.setAccessTokenTtl(120);

@@ -16,7 +16,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.test.context.jdbc.Sql;
 
+@Sql(
+    statements =
+        "CREATE TABLE IF NOT EXISTS oidc_client_assertion_replay ("
+            + "id varchar(64) NOT NULL PRIMARY KEY, client_id varchar(100) NOT NULL, "
+            + "expires_at timestamp with time zone NOT NULL)")
 class RetentionServiceTest extends BrowserSessionTestSupport {
   @Autowired RetentionService retention;
   @Autowired PlatformTransactionManager transactions;
@@ -84,6 +90,30 @@ class RetentionServiceTest extends BrowserSessionTestSupport {
 
     assertEquals(0, count("select count(*) from oidc_service_access_token where id=?", serviceToken.getId()));
     assertTrue(removed.getOrDefault("oidc_service_access_token", 0) >= 1);
+  }
+
+  @Test
+  void retentionRemovesExpiredClientAssertionReplayIds() throws Exception {
+    var f = fixture(false);
+    String expiredId = UUID.randomUUID().toString().replace("-", "");
+    String freshId = UUID.randomUUID().toString().replace("-", "");
+    jdbc.update(
+        "insert into oidc_client_assertion_replay (id, client_id, expires_at) values (?, ?, ?)",
+        expiredId,
+        f.client().getClientId(),
+        Timestamp.from(Instant.now().minusSeconds(1)));
+    jdbc.update(
+        "insert into oidc_client_assertion_replay (id, client_id, expires_at) values (?, ?, ?)",
+        freshId,
+        f.client().getClientId(),
+        Timestamp.from(Instant.now().plusSeconds(60)));
+
+    var deleted = retention.run();
+
+    // Other test classes may leave replay IDs that expired while the suite was running.
+    assertTrue(deleted.getOrDefault("oidc_client_assertion_replay", 0) >= 1);
+    assertEquals(0, count("select count(*) from oidc_client_assertion_replay where id=?", expiredId));
+    assertEquals(1, count("select count(*) from oidc_client_assertion_replay where id=?", freshId));
   }
 
   @Test

@@ -36,13 +36,17 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
             tokens,
             serviceTokens,
             jwt,
-            encoder,
+            new ClientAuthenticationService(
+                clients,
+                encoder,
+                jwt,
+                mock(ClientAssertionReplayService.class)),
             authorization,
             audiences,
-            clients,
             security,
             grants,
             users);
+    when(clients.findById("client")).thenReturn(Optional.of(client));
     when(grants.create(any(), any(), any(), any(), any()))
         .thenAnswer(i -> family(UUID.randomUUID().toString()));
     client.setRequirePkce(true);
@@ -191,6 +195,7 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     assertThrows(OAuthJsonException.class, () -> exchange(verifier));
     client.setConfidential(true);
     client.setClientSecretHash("hash");
+    client.setTokenEndpointAuthMethod("client_secret_basic");
     client.setRequirePkce(false);
     when(encoder.matches("secret", "hash")).thenReturn(true);
     for (String challenge : Arrays.asList(null, " "))
@@ -199,7 +204,8 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
         code.setCodeChallenge(challenge);
         assertNotNull(
             service
-                .exchangeCodeForTokens(null, credential, redirect, "client", "secret", v)
+                .exchangeCodeForTokens(
+                    basic("client", "secret"), credential, redirect, "client", null, v)
                 .get("access_token"));
       }
     code = validCode();
@@ -208,7 +214,7 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
         OAuthJsonException.class,
         () ->
             service.exchangeCodeForTokens(
-                null, credential, redirect, "client", "secret", verifier));
+                basic("client", "secret"), credential, redirect, "client", null, verifier));
   }
 
   Token refresh() {
@@ -224,6 +230,12 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     when(tokens.findByRefreshToken(TokenDigests.digest(credential))).thenReturn(Optional.of(t));
     when(grants.lock("family")).thenReturn(Optional.of(t.getFamily()));
     return t;
+  }
+
+  private String basic(String clientId, String secret) {
+    return "Basic "
+        + Base64.getEncoder()
+            .encodeToString((clientId + ":" + secret).getBytes(StandardCharsets.UTF_8));
   }
 
   @Test

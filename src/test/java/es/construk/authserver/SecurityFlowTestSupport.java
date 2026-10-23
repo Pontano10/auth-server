@@ -163,12 +163,20 @@ abstract class SecurityFlowTestSupport {
 
   Map<String, Object> exchange(Fixture f) {
     return tokenService.exchangeCodeForTokens(
-        null,
+        clientAuthorization(f.client(), "client-secret"),
         f.code(),
         "https://client.test/cb",
         f.client().getClientId(),
-        f.client().isConfidential() ? "client-secret" : null,
+        null,
         f.verifier());
+  }
+
+  String clientAuthorization(Client client, String secret) {
+    if (!client.isConfidential()) return null;
+    return "Basic "
+        + Base64.getEncoder()
+            .encodeToString(
+                (client.getClientId() + ":" + secret).getBytes(StandardCharsets.UTF_8));
   }
 
   static String transactionId(String location) {

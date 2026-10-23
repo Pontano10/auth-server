@@ -19,7 +19,8 @@ for _ in $(seq 60); do
   # The entrypoint first runs a temporary server on the Unix socket only and restarts it after
   # the init scripts, so a socket query can succeed and the next one hit "starting up". Probe
   # over TCP, which only the final server listens on.
-  if docker exec "$container" psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' >/dev/null 2>&1; then
+  if docker exec -e "PGPASSWORD=$password" "$container" \
+      psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' >/dev/null 2>&1; then
     ready=true; break
   fi
   sleep 1
@@ -35,7 +36,7 @@ port="$(docker port "$container" 5432/tcp | grep -m1 -oE ':[0-9]+$' | tr -d :)"
 [[ "$port" =~ ^[0-9]+$ ]] || { echo 'Unexpected database port binding' >&2; exit 1; }
 # Preserve the coverage and reports from clean verify; this is an additional database run.
 ./mvnw -B -ntp \
-  -Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest \
+  -Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest,ClientAssertionReplayIntegrationTest \
   -Djacoco.skip=true -Dtest.reports.directory=target/postgresql-reports \
   "-Daudit.jdbc.url=jdbc:postgresql://$host:$port/auth" -Daudit.jdbc.driver=org.postgresql.Driver \
   -Daudit.jdbc.username=authserver "-Daudit.jdbc.password=$password" -Daudit.jdbc.ddl=validate \

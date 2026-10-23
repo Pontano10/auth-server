@@ -3,14 +3,11 @@ package es.construk.authserver.service;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
-import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
-import es.construk.authserver.util.ClientAuthUtils;
 import es.construk.authserver.util.TokenDigests;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,19 +16,29 @@ import org.springframework.transaction.annotation.Transactional;
 public class RevokeService {
   @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
-  private final ClientRepository clientRepo;
+  private final ClientAuthenticationService clientAuthenticationService;
   private final TokenRepository tokenRepo;
   private final ServiceAccessTokenRepository serviceTokenRepo;
-  private final PasswordEncoder passwordEncoder;
   private final GrantLifecycleService grants;
 
   @Transactional
   public void revoke(
       String authorization, String tokenValue, String hint, String clientId, String clientSecret) {
+    revoke(authorization, tokenValue, hint, clientId, clientSecret, null, null);
+  }
 
+  @Transactional
+  public void revoke(
+      String authorization,
+      String tokenValue,
+      String hint,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion) {
     Client authenticated =
-        ClientAuthUtils.authenticateClient(
-            authorization, clientId, clientSecret, clientRepo, passwordEncoder);
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
     if (!TokenDigests.isToken(tokenValue)) return;
     Optional<ServiceAccessToken> serviceToken = findServiceAccessForUpdate(tokenValue);
     if (serviceToken.isPresent()) {

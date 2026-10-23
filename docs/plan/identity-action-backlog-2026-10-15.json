@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "timezone": "Europe/Madrid",
   "status": "in_progress",
   "scope": [
@@ -1789,7 +1789,7 @@
       "title": "Añadir client_credentials para identidades de servicio",
       "priority": "P2",
       "effort": "L",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "OID-03",
         "SDK-02"
@@ -1813,11 +1813,28 @@
         "done": [
           "Principal de servicio independiente, grant confidencial explícito, scopes obligatorios y audiencias asignadas.",
           "Tokens OPAQUE/JWT con política heredada, digest persistido, introspección, revocación y retención.",
-          "JDK 25: 833 pruebas locales y 381 pruebas PostgreSQL aprobadas; cobertura de líneas/ramas ≥90 %."
+          "JDK 25: 833 pruebas locales y 381 pruebas PostgreSQL aprobadas; cobertura de líneas/ramas ≥90 %.",
+          "PR #48 fusionado en main (0f565a5); verify, browser, security, PostgreSQL, image y E2E pasaron; notify-e2e se omitió por su condición."
         ],
         "remaining": [
-          "Revisión y fusión del cambio; no publicar release.",
           "RFC 8707 completo sigue en EXT-05: URI absoluta y múltiples indicadores resource."
+        ]
+      },
+      "execution": {
+        "date": "2026-10-23",
+        "report": "docs/history/PLAN_ACCION_AVANCE_EXT01_2026-10-23.md",
+        "pull_request": "https://github.com/construk/auth-server/pull/48",
+        "merge_commit": "0f565a582240e71d4d631784ca8281ea5ddaa4eb",
+        "ci_runs": [
+          "https://github.com/construk/auth-server/actions/runs/39912599100",
+          "https://github.com/construk/auth-server/actions/runs/39912599627"
+        ],
+        "delivered": "Grant client_credentials para identidades de servicio con scopes/audiencias asignados, política OPAQUE/JWT heredada, introspección, revocación y retención.",
+        "remaining": [
+          "RFC 8707 completo sigue en EXT-05."
+        ],
+        "limitations": [
+          "No se desplegó ni publicó un release."
         ]
       }
     },
@@ -1827,13 +1844,14 @@
       "title": "Autenticar clientes con private_key_jwt",
       "priority": "P2",
       "effort": "M",
-      "status": "planned",
+      "status": "in_progress",
       "depends_on": [
         "OID-03",
         "OPS-03"
       ],
       "components": [
-        "auth-server/src/main/java/es/construk/authserver/util/ClientAuthUtils.java",
+        "auth-server/src/main/java/es/construk/authserver/service/ClientAuthenticationService.java",
+        "auth-server/src/main/java/es/construk/authserver/service/ClientAssertionReplayService.java",
         "auth-server/src/main/java/es/construk/authserver/jpa/entity/Client.java",
         "portal-admin/src"
       ],
@@ -1844,7 +1862,25 @@
       "acceptance": [
         "Se rechazan assertions repetidas, de otro endpoint/cliente, algoritmo o clave.",
         "El método se fija por cliente sin downgrade silencioso y sin consultar URLs de claves suministradas libremente en el JWT."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT02_PRIVATE_KEY_JWT_2026-10-23.md",
+        "done": [
+          "Métodos client_secret_basic, client_secret_post, private_key_jwt y none por cliente, con rechazo de downgrade y defaults compatibles con el tipo confidencial/público.",
+          "JWKS públicas locales validadas; assertions verificadas por firma, cliente, issuer, audiencia única, caducidad, jti, iat y nbf; replay consumido de forma atómica.",
+          "Token, introspección y revocación aplican el método registrado; discovery publica algoritmos; introspección de client_credentials reconoce private_key_jwt configurado.",
+          "Portal permite configurar algoritmo y JWKS públicas sin mostrar claves privadas; rotación de claves y actualizaciones administrativas validadas.",
+          "Temurin JDK 25: 862 pruebas, 0 fallos/errores y 5 omitidas; JaCoCo supera los mínimos de 90 % en líneas y ramas, y SpotBugs termina correctamente.",
+          "PostgreSQL 18.6 con esquema canónico y usuario sin privilegios: 383 pruebas, 0 fallos/errores/omisiones.",
+          "Portal: Prettier, typecheck, lint, 73 tests, build, contrato API, npm audit (0 vulnerabilidades) y E2E (17 pasaron, 6 omitidos)."
+        ],
+        "remaining": [
+          "Checks finales y fusión de la PR #49 de auth-server; no publicar release.",
+          "Fusión de la PR #17 de portal-admin después de integrar primero el backend."
+        ]
+      },
+      "execution": null
     },
     {
       "id": "EXT-03",
@@ -2264,20 +2300,23 @@
     }
   ],
   "execution": {
-    "date": "2026-10-22",
-    "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
-    "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
-    "pull_request": "https://github.com/construk/auth-server/pull/46",
-    "checks": "verify, browser, security, postgresql, image and e2e passed on code commit 3b00c0c08c7d5bffe9cd684c859b9221c1b920a7 (workflow 39806866933) and again on documentation head 87f8cacf0cf1c8efb7961b69eda8608382c80eaa (workflow 39812301463); PR #46 merged as f236695",
+    "date": "2026-10-23",
+    "report": "docs/history/PLAN_ACCION_AVANCE_EXT01_2026-10-23.md",
+    "pull_request": "https://github.com/construk/auth-server/pull/48",
+    "merge_commit": "0f565a582240e71d4d631784ca8281ea5ddaa4eb",
+    "ci_runs": [
+      "https://github.com/construk/auth-server/actions/runs/39912599100",
+      "https://github.com/construk/auth-server/actions/runs/39912599627"
+    ],
     "summary": {
-      "completed": 45,
+      "completed": 46,
       "in_progress": 2,
-      "planned": 9
+      "planned": 8
     },
-    "next_task": "EXT-01: añadir client_credentials; GOV-01 sigue a la espera de confirmación del propietario y REL-01 queda aparcada sin publicación.",
-    "next_implementation_task": "EXT-01",
+    "next_task": "EXT-02: autenticar clientes con private_key_jwt en auth-server y portal-admin; GOV-01 espera la comprobación del propietario y REL-01 sigue aparcada sin publicación.",
+    "next_implementation_task": "EXT-02",
     "G1": "open",
-    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; PR #46 fusionado y todos sus checks requeridos en verde; falta confirmar disponibilidad de private vulnerability reporting."
+    "forge_acceptance": "PR #48 fusionado con verify, browser, security, postgresql, image y e2e en verde; notify-e2e se omitió por su condición. PR #49 (backend) y PR #17 (portal) abiertos para EXT-02."
   },
   "execution_history": [
     {
@@ -2583,6 +2622,25 @@
       "next_implementation_task": "EXT-01",
       "G1": "open",
       "forge_acceptance": "PR #46 fusionado en f236695; workflow 39812301463 pasó todos los checks requeridos y confirmó los objetivos de failover, revocación cruzada y recuperación DB."
+    },
+    {
+      "date": "2026-10-23",
+      "report": "docs/history/PLAN_ACCION_AVANCE_EXT01_2026-10-23.md",
+      "pull_request": "https://github.com/construk/auth-server/pull/48",
+      "merge_commit": "0f565a582240e71d4d631784ca8281ea5ddaa4eb",
+      "ci_runs": [
+        "https://github.com/construk/auth-server/actions/runs/39912599100",
+        "https://github.com/construk/auth-server/actions/runs/39912599627"
+      ],
+      "summary": {
+        "completed": 46,
+        "in_progress": 2,
+        "planned": 8
+      },
+      "next_task": "EXT-02",
+      "next_implementation_task": "EXT-02",
+      "G1": "open",
+      "forge_acceptance": "PR #48 fusionado con todos los checks requeridos en verde; EXT-02 abierto en auth-server #49 y portal-admin #17."
     }
   ]
 }

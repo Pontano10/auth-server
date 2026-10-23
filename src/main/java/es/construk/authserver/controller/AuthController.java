@@ -244,10 +244,19 @@ public class AuthController {
       @RequestParam("redirect_uri") String redirectUri,
       @RequestParam(value = "client_id", required = false) String clientId,
       @RequestParam(value = "client_secret", required = false) String clientSecret,
+      @RequestParam(value = "client_assertion_type", required = false) String clientAssertionType,
+      @RequestParam(value = "client_assertion", required = false) String clientAssertion,
       @RequestParam(value = "code_verifier", required = false) String codeVerifier) {
     Map<String, Object> body =
         tokenService.exchangeCodeForTokens(
-            authorization, code, redirectUri, clientId, clientSecret, codeVerifier);
+            authorization,
+            code,
+            redirectUri,
+            clientId,
+            clientSecret,
+            clientAssertionType,
+            clientAssertion,
+            codeVerifier);
     es.construk.authserver.ops.AuthMetrics.tokenIssued("authorization_code");
     return ResponseEntity.ok(body);
   }
@@ -264,10 +273,18 @@ public class AuthController {
       @RequestParam("refresh_token") String refreshToken,
       @RequestParam(value = "client_id", required = false) String clientId,
       @RequestParam(value = "client_secret", required = false) String clientSecret,
+      @RequestParam(value = "client_assertion_type", required = false) String clientAssertionType,
+      @RequestParam(value = "client_assertion", required = false) String clientAssertion,
       @RequestParam(value = "scope", required = false) String scope) {
     Map<String, Object> body =
         tokenService.exchangeRefreshToken(
-            authorization, refreshToken, clientId, clientSecret, scope);
+            authorization,
+            refreshToken,
+            clientId,
+            clientSecret,
+            clientAssertionType,
+            clientAssertion,
+            scope);
     es.construk.authserver.ops.AuthMetrics.tokenIssued("refresh_token");
     return ResponseEntity.ok(body);
   }
@@ -289,6 +306,8 @@ public class AuthController {
             authorization,
             OAuthParameters.single(parameters, "client_id"),
             OAuthParameters.single(parameters, "client_secret"),
+            OAuthParameters.single(parameters, "client_assertion_type"),
+            OAuthParameters.single(parameters, "client_assertion"),
             OAuthParameters.single(parameters, "scope"),
             OAuthParameters.single(parameters, "resource"));
     es.construk.authserver.ops.AuthMetrics.tokenIssued("client_credentials");

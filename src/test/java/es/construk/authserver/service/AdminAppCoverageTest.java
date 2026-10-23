@@ -27,7 +27,7 @@ class AdminAppCoverageTest extends AdminServiceFixture {
       List<String> grants) {
     return new ClientCreateRequest(
         "new-client",
-        secret,
+        Boolean.TRUE.equals(confidential) ? secret : null,
         pkce,
         confidential,
         accessTtl,
@@ -303,6 +303,291 @@ class AdminAppCoverageTest extends AdminServiceFixture {
   }
 
   @Test
+  void registersPrivateKeyJwtWithOnlyNormalizedPublicKeys() {
+    String submittedKeys = "{\"keys\":[{\"kid\":\"key-1\"}]}";
+    String normalizedKeys = "{\"keys\":[{\"kid\":\"key-1\",\"kty\":\"RSA\"}]}";
+    when(clientJwksValidator.validateAndNormalize(submittedKeys, "PS256"))
+        .thenReturn(normalizedKeys);
+    ClientCreateRequest request =
+        new ClientCreateRequest(
+            "private-client",
+            null,
+            true,
+            true,
+            null,
+            null,
+            null,
+            false,
+            null,
+            List.of("https://client.test/cb"),
+            null,
+            List.of("openid"),
+            List.of("authorization_code"),
+            null,
+            null,
+            false,
+            "private_key_jwt",
+            "PS256",
+            submittedKeys);
+
+    var response = service.createClient("APP", request);
+
+    assertEquals("private_key_jwt", response.tokenEndpointAuthMethod());
+    assertEquals("PS256", response.tokenEndpointAuthSigningAlg());
+    assertEquals(normalizedKeys, response.clientJwks());
+    assertNull(client.getClientSecretHash());
+    verify(clientJwksValidator).validateAndNormalize(submittedKeys, "PS256");
+  }
+
+  @Test
+  void registersExplicitPostAndPublicNoneMethods() {
+    var post =
+        service.createClient(
+            "APP",
+            new ClientCreateRequest(
+                "post-client",
+                "post-secret",
+                true,
+                true,
+                null,
+                null,
+                null,
+                false,
+                null,
+                List.of("https://client.test/cb"),
+                null,
+                List.of("openid"),
+                List.of("authorization_code"),
+                null,
+                null,
+                false,
+                "client_secret_post",
+                null,
+                null));
+    assertEquals("client_secret_post", post.tokenEndpointAuthMethod());
+
+    var publicClient =
+        service.createClient(
+            "APP",
+            new ClientCreateRequest(
+                "public-client",
+                null,
+                true,
+                false,
+                null,
+                null,
+                null,
+                false,
+                null,
+                List.of("https://client.test/cb"),
+                null,
+                List.of("openid"),
+                List.of("authorization_code"),
+                null,
+                null,
+                false,
+                "none",
+                null,
+                null));
+    assertEquals("none", publicClient.tokenEndpointAuthMethod());
+  }
+
+  @Test
+  void rejectsUnsupportedSigningAlgorithmsDuringRegistration() {
+    status(
+        400,
+        () ->
+            service.createClient(
+                "APP",
+                new ClientCreateRequest(
+                    "bad-alg-client",
+                    null,
+                    true,
+                    true,
+                    null,
+                    null,
+                    null,
+                    false,
+                    null,
+                    List.of("https://client.test/cb"),
+                    null,
+                    List.of("openid"),
+                    List.of("authorization_code"),
+                    null,
+                    null,
+                    false,
+                    "private_key_jwt",
+                    "HS256",
+                    "{\"keys\":[]}")));
+    verifyNoInteractions(clientJwksValidator);
+  }
+
+  @Test
+  void updatesPrivateKeyAuthAndRequiresNewCredentialsWhenSwitchingMethods() {
+    String submittedKeys = "{\"keys\":[{\"kid\":\"key-1\"}]}";
+    String normalizedKeys = "{\"keys\":[{\"kid\":\"key-1\",\"kty\":\"RSA\"}]}";
+    when(clientJwksValidator.validateAndNormalize(submittedKeys, "ES256"))
+        .thenReturn(normalizedKeys);
+    when(clientJwksValidator.validateAndNormalize(normalizedKeys, "ES256"))
+        .thenReturn(normalizedKeys);
+
+    var configured =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                null,
+                null,
+                true,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "private_key_jwt",
+                "ES256",
+                submittedKeys));
+    assertEquals("private_key_jwt", configured.tokenEndpointAuthMethod());
+    assertEquals(normalizedKeys, configured.clientJwks());
+    assertNull(client.getClientSecretHash());
+
+    var retained =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null));
+    assertEquals("ES256", retained.tokenEndpointAuthSigningAlg());
+    assertEquals(normalizedKeys, retained.clientJwks());
+
+    when(clientJwksValidator.validateAndNormalize(null, "ES256"))
+        .thenThrow(new IllegalArgumentException("missing keys"));
+    status(
+        400,
+        () ->
+            service.updateClient(
+                "client",
+                new ClientUpdateRequest(
+                    null, null, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, " ")));
+    assertEquals(normalizedKeys, client.getClientJwks());
+
+    status(
+        400,
+        () ->
+            service.updateClient(
+                "client",
+                new ClientUpdateRequest(
+                    null, null, true, null, null, null, null, null, null, null, null, null,
+                    null, null, null, "client_secret_basic", null, null)));
+    var basic =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                "new-secret", null, true, null, null, null, null, null, null, null, null, null,
+                null, null, null, "client_secret_basic", null, null));
+    assertEquals("client_secret_basic", basic.tokenEndpointAuthMethod());
+    assertEquals("hash:new-secret", client.getClientSecretHash());
+    assertNull(client.getClientJwks());
+
+    status(
+        400,
+        () ->
+            service.updateClient(
+                "client",
+                new ClientUpdateRequest(
+                    null, null, false, null, null, null, null, null, null, null, null, null,
+                    null, null, null, "none", null, "{\"keys\":[]}")));
+    var publicClient =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                null, null, false, null, null, null, null, null, null, null, null, null,
+                null, null, null, "none", null, null));
+    assertEquals("none", publicClient.tokenEndpointAuthMethod());
+    assertNull(client.getClientSecretHash());
+  }
+
+  @Test
+  void preservesBasicForLegacyConfidentialClientsOnPartialUpdate() {
+    client.setConfidential(true);
+    client.setClientSecretHash("legacy-hash");
+
+    var updated =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                null, null, null, null, null, null, null, null, null, null, null, null));
+
+    assertEquals("client_secret_basic", updated.tokenEndpointAuthMethod());
+    assertEquals("RS256", updated.tokenEndpointAuthSigningAlg());
+    assertEquals("legacy-hash", client.getClientSecretHash());
+  }
+
+  @Test
+  void failedAuthenticationUpdateDoesNotPartiallyMutateTheClient() {
+    assertNull(client.getTokenEndpointAuthMethod());
+    status(
+        400,
+        () ->
+            service.updateClient(
+                "client",
+                new ClientUpdateRequest(
+                    null, null, true, null, null, null, null, null, null, null, null, null)));
+    assertFalse(client.isConfidential());
+    assertNull(client.getTokenEndpointAuthMethod());
+  }
+
+  @Test
+  void rejectsPrivateKeyJwtWhenASecretIsAlsoSupplied() {
+    ClientCreateRequest request =
+        new ClientCreateRequest(
+            "private-client",
+            "must-not-be-stored",
+            true,
+            true,
+            null,
+            null,
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+            "private_key_jwt",
+            "RS256",
+            "{\"keys\":[]}");
+    status(400, () -> service.createClient("APP", request));
+    verifyNoInteractions(clientJwksValidator);
+  }
+
+  @Test
   void partialClientUpdatesAndDeletion() {
     assertEquals(
         "client",
@@ -347,6 +632,7 @@ class AdminAppCoverageTest extends AdminServiceFixture {
                 "client",
                 new ClientUpdateRequest(
                     null, null, true, null, null, null, null, null, null, null, null, null)));
+    assertEquals("none", client.getTokenEndpointAuthMethod());
     client.setConfidential(false);
     when(clients.findByApp_Code("APP")).thenReturn(List.of(client));
     assertEquals(1, service.listClients("APP").size());

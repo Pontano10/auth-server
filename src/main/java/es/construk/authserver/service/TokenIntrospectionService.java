@@ -3,6 +3,7 @@ package es.construk.authserver.service;
 import es.construk.authserver.data.internal.TokenIntrospectionResult;
 import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
+import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
 import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
@@ -112,8 +113,7 @@ public class TokenIntrospectionService {
         token.getRevokedAt() == null
             && token.getExpiresAt() != null
             && token.getExpiresAt().isAfter(now)
-            && client.isConfidential()
-            && client.getClientSecretHash() != null
+            && validClientCredentialsAuthentication(client)
             && grantEnabled
             && token.getAudience() != null
             && audienceRepository
@@ -144,6 +144,30 @@ public class TokenIntrospectionService {
         claims,
         scopes,
         authorities);
+  }
+
+  private static boolean validClientCredentialsAuthentication(
+      es.construk.authserver.jpa.entity.Client client) {
+    if (!client.isConfidential()) return false;
+    String registeredValue = client.getTokenEndpointAuthMethod();
+    ClientAuthMethod method;
+    try {
+      method =
+          registeredValue == null
+              ? ClientAuthMethod.CLIENT_SECRET_BASIC
+              : ClientAuthMethod.fromValue(registeredValue);
+    } catch (IllegalArgumentException ex) {
+      return false;
+    }
+    return switch (method) {
+      case CLIENT_SECRET_BASIC, CLIENT_SECRET_POST -> client.getClientSecretHash() != null;
+      case PRIVATE_KEY_JWT ->
+          client.getClientSecretHash() == null
+              && client.getClientJwks() != null
+              && !client.getClientJwks().isBlank()
+              && client.getTokenEndpointAuthSigningAlg() != null;
+      case NONE -> false;
+    };
   }
 
   private static boolean validCurrentServiceScopes(

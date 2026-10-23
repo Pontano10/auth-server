@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 abstract class AdminServiceFixture {
   @Mock AppRepository apps;
   @Mock ClientRepository clients;
+  @Mock ClientJwksValidator clientJwksValidator;
   @Mock AudienceRepository audiences;
   @Mock EndpointPolicyRepository policies;
   @Mock RoleRepository roles;

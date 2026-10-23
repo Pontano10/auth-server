@@ -18,7 +18,10 @@ public record ClientResponse(
     List<String> grantTypes,
     String accessTokenFormat,
     String backchannelLogoutUri,
-    boolean backchannelLogoutSessionRequired) {
+    boolean backchannelLogoutSessionRequired,
+    String tokenEndpointAuthMethod,
+    String tokenEndpointAuthSigningAlg,
+    String clientJwks) {
   public ClientResponse(
       String clientId,
       String appCode,
@@ -50,7 +53,10 @@ public record ClientResponse(
         grantTypes,
         accessTokenFormat,
         null,
-        false);
+        false,
+        null,
+        null,
+        null);
   }
 
   public ClientResponse(
@@ -81,6 +87,11 @@ public record ClientResponse(
         postLogoutRedirectUris,
         scopes,
         grantTypes,
+        null,
+        null,
+        false,
+        null,
+        null,
         null);
   }
 }

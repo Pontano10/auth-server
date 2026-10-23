@@ -2,20 +2,16 @@ package es.construk.authserver.service;
 
 import es.construk.authserver.data.internal.TokenIntrospectionResult;
 import es.construk.authserver.jpa.repository.AudienceRepository;
-import es.construk.authserver.jpa.repository.ClientRepository;
-import es.construk.authserver.util.ClientAuthUtils;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class IntrospectionService {
-  private final ClientRepository clientRepo;
-  private final PasswordEncoder passwordEncoder;
+  private final ClientAuthenticationService clientAuthenticationService;
   private final TokenIntrospectionService tokenIntrospectionService;
   private final JwtService jwtService;
   private final AudienceRepository audienceRepository;
@@ -23,9 +19,21 @@ public class IntrospectionService {
   @Transactional
   public Map<String, Object> introspect(
       String authorization, String tokenValue, String hint, String clientId, String clientSecret) {
+    return introspect(authorization, tokenValue, hint, clientId, clientSecret, null, null);
+  }
+
+  @Transactional
+  public Map<String, Object> introspect(
+      String authorization,
+      String tokenValue,
+      String hint,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion) {
     var caller =
-        ClientAuthUtils.authenticateClient(
-            authorization, clientId, clientSecret, clientRepo, passwordEncoder);
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
     if (!caller.isConfidential())
       throw new es.construk.authserver.exception.OAuthClientAuthException();
     // This HTTP endpoint is consumed by resource servers. It introspects access tokens only;

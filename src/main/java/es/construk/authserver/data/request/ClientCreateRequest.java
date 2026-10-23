@@ -24,7 +24,11 @@ public record ClientCreateRequest(
     @com.fasterxml.jackson.annotation.JsonAlias("backchannel_logout_uri") @Size(max = 512)
         String backchannelLogoutUri,
     @com.fasterxml.jackson.annotation.JsonAlias("backchannel_logout_session_required")
-        Boolean backchannelLogoutSessionRequired) {
+        Boolean backchannelLogoutSessionRequired,
+    @Size(max = 32) String tokenEndpointAuthMethod,
+    @Size(max = 16) String tokenEndpointAuthSigningAlg,
+    @Size(max = es.construk.authserver.service.ClientJwksValidator.MAX_JWKS_LENGTH)
+        String clientJwks) {
   public ClientCreateRequest(
       String clientId,
       String secret,
@@ -56,7 +60,10 @@ public record ClientCreateRequest(
         grantTypes,
         accessTokenFormat,
         null,
-        false);
+        false,
+        null,
+        null,
+        null);
   }
 
   public ClientCreateRequest(
@@ -87,6 +94,11 @@ public record ClientCreateRequest(
         postLogoutRedirectUris,
         scopes,
         grantTypes,
+        null,
+        null,
+        false,
+        null,
+        null,
         null);
   }
 }
