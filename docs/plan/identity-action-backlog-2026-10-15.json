@@ -2337,7 +2337,8 @@
     "merge_commit": "bbcb8936194f7ea7de46a9429efee7b5ecdb75ab",
     "ci_runs": [
       "https://github.com/construk/auth-server/actions/runs/39930158061",
-      "https://github.com/construk/auth-server/actions/runs/39930158486"
+      "https://github.com/construk/auth-server/actions/runs/39930158486",
+      "https://github.com/construk/auth-server/actions/runs/39935352745"
     ],
     "summary": {
       "completed": 48,
@@ -2347,7 +2348,7 @@
     "next_task": "EXT-04",
     "next_implementation_task": "EXT-04",
     "G1": "open",
-    "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. No hubo despliegue ni release; el workflow produjo la imagen privada de CI pr-50."
+    "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. CI dejó los tags privados pr-50, sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab y main en GHCR; no hubo release ni despliegue."
   },
   "execution_history": [
     {
@@ -2703,7 +2704,8 @@
       "merge_commit": "bbcb8936194f7ea7de46a9429efee7b5ecdb75ab",
       "ci_runs": [
         "https://github.com/construk/auth-server/actions/runs/39930158061",
-        "https://github.com/construk/auth-server/actions/runs/39930158486"
+        "https://github.com/construk/auth-server/actions/runs/39930158486",
+        "https://github.com/construk/auth-server/actions/runs/39935352745"
       ],
       "summary": {
         "completed": 48,
@@ -2713,7 +2715,7 @@
       "next_task": "EXT-04",
       "next_implementation_task": "EXT-04",
       "G1": "open",
-      "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. No hubo despliegue ni release; el workflow produjo la imagen privada de CI pr-50."
+      "forge_acceptance": "EXT-03 fusionado con los seis checks requeridos en verde; verify registró 873 tests, sin fallos ni errores y con 5 omitidos. CI dejó los tags privados pr-50, sha-bbcb8936194f7ea7de46a9429efee7b5ecdb75ab y main en GHCR; no hubo release ni despliegue."
     }
   ]
 }
