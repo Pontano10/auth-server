@@ -56,7 +56,8 @@ public class ConsentController {
       // accept
       try {
         ctx.approveConsent(
-            consentService.accept(ctx.getUserId(), r.getClientId(), r.getScope(), session));
+            consentService.accept(
+                ctx.getUserId(), r.getClientId(), r.getScope(), r.getClaims(), session));
       } catch (es.construk.authserver.exception.OAuthJsonException ex) {
         throw new OAuthRedirectException(ex.getCode(), r.getRedirectUri(), r.getState());
       }
@@ -73,6 +74,33 @@ public class ConsentController {
     out.put("redirectUri", r.getRedirectUri());
     out.put("scopes", requested);
     out.put("claimsByScope", claimsByScope(requested));
+    var claims = es.construk.authserver.util.OidcClaimsRequest.parse(r.getClaims());
+    var requestedClaims = new ArrayList<Map<String, Object>>();
+    claims.idToken().stream()
+        .sorted()
+        .forEach(
+            claim ->
+                requestedClaims.add(
+                    Map.of(
+                        "destination",
+                        "id_token",
+                        "claim",
+                        claim,
+                        "essential",
+                        claims.essentialIdToken().contains(claim))));
+    claims.userInfo().stream()
+        .sorted()
+        .forEach(
+            claim ->
+                requestedClaims.add(
+                    Map.of(
+                        "destination",
+                        "userinfo",
+                        "claim",
+                        claim,
+                        "essential",
+                        claims.essentialUserInfo().contains(claim))));
+    out.put("requestedClaims", requestedClaims);
     return out;
   }
 

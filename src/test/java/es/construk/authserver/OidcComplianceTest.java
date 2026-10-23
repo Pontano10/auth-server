@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -104,15 +105,120 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
-  void basicProfileMinimumUiAndAcrHintsAndUnsupportedClaimsDoNotCauseErrors() throws Exception {
+  void requestedClaimsRemainDestinationBoundAcrossConsentCodeAndRefresh() throws Exception {
     var f = fixture(false);
+    f.client().setAllowedClaims(new java.util.LinkedHashSet<>(java.util.List.of("email", "name")));
+    clients.save(f.client());
+    String claimsRequest =
+        "{\"id_token\":{\"email\":null},\"userinfo\":{\"name\":null}}";
+    String location =
+        mvc.perform(
+                authorize(get("/auth-server/authorize"), f, loggedSession(f, claimsRequest))
+                    .param("claims", claimsRequest))
+            .andExpect(status().isFound())
+            .andReturn()
+            .getResponse()
+            .getRedirectedUrl();
+    String code =
+        org.springframework.web.util.UriComponentsBuilder.fromUriString(location)
+            .build()
+            .getQueryParams()
+            .getFirst("code");
+
+    var issued =
+        tokenService.exchangeCodeForTokens(
+            null, code, "https://client.test/cb", f.client().getClientId(), null, f.verifier());
+    var idToken = SignedJWT.parse((String) issued.get("id_token")).getJWTClaimsSet();
+    assertEquals(f.user().getEmail(), idToken.getStringClaim("email"));
+    assertFalse(idToken.getClaims().containsKey("name"));
+    assertFalse(idToken.getClaims().containsKey("email_verified"));
+    var userInfo =
+        tokenIntrospection.introspect((String) issued.get("access_token"), "access_token").claims();
+    assertEquals(f.user().getUsername(), userInfo.get("name"));
+    assertEquals(f.user().getEmail(), userInfo.get("email"));
+    assertEquals(f.user().isEmailVerified(), userInfo.get("email_verified"));
+
+    var refreshed =
+        tokenService.exchangeRefreshToken(
+            null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
+    var refreshedIdToken =
+        SignedJWT.parse((String) refreshed.get("id_token")).getJWTClaimsSet();
+    assertEquals(f.user().getEmail(), refreshedIdToken.getStringClaim("email"));
+    assertFalse(refreshedIdToken.getClaims().containsKey("name"));
+    var refreshedUserInfo =
+        tokenIntrospection
+            .introspect((String) refreshed.get("access_token"), "access_token")
+            .claims();
+    assertEquals(f.user().getUsername(), refreshedUserInfo.get("name"));
+    assertEquals(f.user().getEmail(), refreshedUserInfo.get("email"));
+  }
+
+  @Test
+  void unavailableEssentialClaimIsOmittedWithoutFailingTheAuthentication() throws Exception {
+    var f = fixture(false);
+    f.user().setEmail(null);
+    users.save(f.user());
+    f.client().setAllowedClaims(new java.util.LinkedHashSet<>(java.util.List.of("email")));
+    clients.save(f.client());
+    String claimsRequest = "{\"id_token\":{\"email\":{\"essential\":true}}}";
+    String location =
+        mvc.perform(
+                authorize(
+                        get("/auth-server/authorize"),
+                        f,
+                        loggedSession(f, claimsRequest),
+                        "openid")
+                    .param("claims", claimsRequest))
+            .andExpect(status().isFound())
+            .andReturn()
+            .getResponse()
+            .getRedirectedUrl();
+    String code =
+        org.springframework.web.util.UriComponentsBuilder.fromUriString(location)
+            .build()
+            .getQueryParams()
+            .getFirst("code");
+
+    var issued =
+        tokenService.exchangeCodeForTokens(
+            null, code, "https://client.test/cb", f.client().getClientId(), null, f.verifier());
+    var idToken = SignedJWT.parse((String) issued.get("id_token")).getJWTClaimsSet();
+    assertFalse(idToken.getClaims().containsKey("email"));
+    var userInfo =
+        tokenIntrospection.introspect((String) issued.get("access_token"), "access_token").claims();
+    assertFalse(userInfo.containsKey("email"));
+  }
+
+  @Test
+  void requestedSubjectValueMismatchFailsAuthentication() throws Exception {
+    var f = fixture(false);
+    String claimsRequest = "{\"id_token\":{\"sub\":{\"value\":\"another-user\"}}}";
     mvc.perform(
-            authorize(get("/auth-server/authorize"), f, loggedSession(f))
+            authorize(get("/auth-server/authorize"), f, loggedSession(f, claimsRequest))
+                .param("claims", claimsRequest))
+        .andExpect(status().isFound())
+        .andExpect(
+            header()
+                .string(
+                    "Location",
+                    org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("error=access_denied"),
+                        org.hamcrest.Matchers.containsString("state=audit-state"))));
+  }
+
+  @Test
+  void basicProfileOptionalHintsAndConsentBoundClaimsWork() throws Exception {
+    var f = fixture(false);
+    f.client().setAllowedClaims(Set.of("name"));
+    clients.save(f.client());
+    String requestedClaims = "{\"userinfo\":{\"name\":{\"essential\":true}}}";
+    mvc.perform(
+            authorize(get("/auth-server/authorize"), f, loggedSession(f, requestedClaims))
                 .param("display", "popup")
                 .param("ui_locales", "es en")
                 .param("claims_locales", "es")
                 .param("acr_values", "urn:example:unspecified")
-                .param("claims", "{\"userinfo\":{\"name\":{\"essential\":true}}}")
+                .param("claims", requestedClaims)
                 .param("unrecognized_hint", "ignored"))
         .andExpect(status().isFound())
         .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
@@ -679,10 +785,15 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   private MockHttpSession loggedSession(Fixture f) throws Exception {
+    return loggedSession(f, null);
+  }
+
+  private MockHttpSession loggedSession(Fixture f, String claims) throws Exception {
     Consent consent = new Consent();
     consent.setClient(f.client());
     consent.setUser(f.user());
     consent.setScopes(SCOPES);
+    consent.setClaims(claims);
     consents.save(consent);
     var session = new MockHttpSession();
     String loginPage = beginLogin(f, session);
@@ -699,13 +810,18 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
 
   private MockHttpServletRequestBuilder authorize(
       MockHttpServletRequestBuilder request, Fixture f, MockHttpSession session) {
+    return authorize(request, f, session, SCOPES);
+  }
+
+  private MockHttpServletRequestBuilder authorize(
+      MockHttpServletRequestBuilder request, Fixture f, MockHttpSession session, String scope) {
     return request
         .contextPath("/auth-server")
         .session(session)
         .param("response_type", "code")
         .param("client_id", f.client().getClientId())
         .param("redirect_uri", "https://client.test/cb")
-        .param("scope", SCOPES)
+        .param("scope", scope)
         .param("state", "audit-state")
         .param("nonce", "audit-nonce")
         .param(

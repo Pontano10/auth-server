@@ -29,7 +29,58 @@ public record ClientUpdateRequest(
     @com.fasterxml.jackson.annotation.JsonAlias("subject_type") @Size(max = 16)
         String subjectType,
     @com.fasterxml.jackson.annotation.JsonAlias("sector_identifier_uri") @Size(max = 512)
-        String sectorIdentifierUri) {
+        String sectorIdentifierUri,
+    @com.fasterxml.jackson.annotation.JsonProperty("id_token_signed_response_alg")
+        @com.fasterxml.jackson.annotation.JsonAlias("idTokenSignedResponseAlg")
+        @Size(max = 16) String idTokenSignedResponseAlg,
+    @Size(max = 4) List<@Size(max = 64) String> allowedClaims) {
+  /** Source compatibility for callers that supplied the previous complete client contract. */
+  public ClientUpdateRequest(
+      String secret,
+      Boolean requirePkce,
+      Boolean confidential,
+      Long accessTokenTtl,
+      Long idTokenTtl,
+      Long refreshTokenTtl,
+      Boolean requireMfa,
+      String mfaMethod,
+      List<String> redirectUris,
+      List<String> postLogoutRedirectUris,
+      List<String> scopes,
+      List<String> grantTypes,
+      String accessTokenFormat,
+      String backchannelLogoutUri,
+      Boolean backchannelLogoutSessionRequired,
+      String tokenEndpointAuthMethod,
+      String tokenEndpointAuthSigningAlg,
+      String clientJwks,
+      String subjectType,
+      String sectorIdentifierUri) {
+    this(
+        secret,
+        requirePkce,
+        confidential,
+        accessTokenTtl,
+        idTokenTtl,
+        refreshTokenTtl,
+        requireMfa,
+        mfaMethod,
+        redirectUris,
+        postLogoutRedirectUris,
+        scopes,
+        grantTypes,
+        accessTokenFormat,
+        backchannelLogoutUri,
+        backchannelLogoutSessionRequired,
+        tokenEndpointAuthMethod,
+        tokenEndpointAuthSigningAlg,
+        clientJwks,
+        subjectType,
+        sectorIdentifierUri,
+        null,
+        null);
+  }
+
   public ClientUpdateRequest(
       String secret,
       Boolean requirePkce,
@@ -69,6 +120,8 @@ public record ClientUpdateRequest(
         tokenEndpointAuthSigningAlg,
         clientJwks,
         null,
+        null,
+        null,
         null);
   }
 
@@ -106,6 +159,8 @@ public record ClientUpdateRequest(
         null,
         null,
         null,
+        null,
+        null,
         null);
   }
 
@@ -135,6 +190,8 @@ public record ClientUpdateRequest(
         postLogoutRedirectUris,
         scopes,
         grantTypes,
+        null,
+        null,
         null,
         null,
         null,

@@ -462,6 +462,105 @@ class AdminAppCoverageTest extends AdminServiceFixture {
   }
 
   @Test
+  void configuresIdTokenSigningAlgorithmAndClientClaimAllowlist() {
+    var request =
+        new ClientCreateRequest(
+            "claims-client",
+            null,
+            true,
+            false,
+            null,
+            null,
+            null,
+            false,
+            null,
+            List.of("https://client.test/cb"),
+            List.of(),
+            List.of("openid", "profile", "email"),
+            List.of("authorization_code"),
+            null,
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "ES256",
+            List.of("email", "name"));
+
+    var created = service.createClient("APP", request);
+
+    assertEquals("ES256", created.idTokenSignedResponseAlg());
+    assertEquals(List.of("email", "name"), created.allowedClaims());
+    assertEquals("ES256", clientRepositorySavedClient().getIdTokenSignedResponseAlg());
+
+    var updated =
+        service.updateClient(
+            "client",
+            new ClientUpdateRequest(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of("openid", "profile"),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "RS384",
+                List.of()));
+
+    assertEquals("RS384", updated.idTokenSignedResponseAlg());
+    assertEquals(List.of(), updated.allowedClaims());
+    assertTrue(client.getAllowedClaims().isEmpty(), "an empty list explicitly clears the allowlist");
+  }
+
+  @Test
+  void rejectsClientIdTokenAlgorithmWhenNoMatchingKeyIsAvailable() {
+    when(idTokenSigningAlgorithms.available("ES384")).thenReturn(false);
+    var request =
+        new ClientCreateRequest(
+            "claims-client",
+            null,
+            true,
+            false,
+            null,
+            null,
+            null,
+            false,
+            null,
+            List.of("https://client.test/cb"),
+            List.of(),
+            List.of("openid"),
+            List.of("authorization_code"),
+            null,
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "ES384",
+            List.of());
+
+    status(503, () -> service.createClient("APP", request));
+    verify(clients, never()).save(any());
+  }
+
+  @Test
   void rejectsUnsupportedSigningAlgorithmsDuringRegistration() {
     status(
         400,

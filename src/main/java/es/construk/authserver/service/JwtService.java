@@ -41,30 +41,56 @@ public class JwtService {
   }
 
   public String signIdToken(String accessToken, Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
-    return sign(accessToken, JOSEObjectType.JWT, claimsCustomizer);
+    return sign(accessToken, JOSEObjectType.JWT, null, claimsCustomizer);
+  }
+
+  public String signIdToken(
+      String accessToken,
+      String algorithm,
+      Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
+    return sign(accessToken, JOSEObjectType.JWT, algorithm, claimsCustomizer);
   }
 
   public String signAccessToken(Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
-    return sign(null, new JOSEObjectType("at+jwt"), claimsCustomizer);
+    return sign(null, new JOSEObjectType("at+jwt"), null, claimsCustomizer);
   }
 
   public String signLogoutToken(Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
-    return sign(null, new JOSEObjectType("logout+jwt"), claimsCustomizer);
+    return sign(null, new JOSEObjectType("logout+jwt"), null, claimsCustomizer);
   }
 
   private String sign(
-      String accessToken, JOSEObjectType type, Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
+      String accessToken,
+      JOSEObjectType type,
+      String requestedAlgorithm,
+      Consumer<JWTClaimsSet.Builder> claimsCustomizer) {
     List<Key> activeKeys = keyRepo.findByActiveTrue();
-    if (activeKeys.size() != 1)
-      throw new IllegalStateException("Exactly one active signing key is required");
-    Key active = activeKeys.getFirst();
-    if (!active.isPublished()) {
-      throw new IllegalStateException(
-          "Active signing key is not published (kid=" + active.getKid() + ")");
+    Key active;
+    if (requestedAlgorithm != null) {
+      List<Key> matching =
+          activeKeys.stream()
+              .filter(key -> requestedAlgorithm.equals(key.getAlg()))
+              .toList();
+      if (matching.size() != 1) throw signingKeyUnavailable();
+      active = matching.getFirst();
+    } else {
+      List<Key> defaults =
+          activeKeys.stream().filter(key -> "RS256".equals(key.getAlg())).toList();
+      if (defaults.size() != 1)
+        throw signingKeyUnavailable();
+      active = defaults.getFirst();
     }
 
     JWSAlgorithm alg = JWSAlgorithm.parse(active.getAlg());
-    JWSSigner signer = jwsSigner(keyEncryptionService.decrypt(active.getPrivatePem()), alg);
+    String privatePem;
+    JWSSigner signer;
+    try {
+      privatePem = keyEncryptionService.decrypt(active.getPrivatePem());
+      if (!IdTokenSigningAlgorithms.isUsable(active, privatePem)) throw signingKeyUnavailable();
+      signer = jwsSigner(privatePem, alg);
+    } catch (RuntimeException exception) {
+      throw signingKeyUnavailable();
+    }
 
     JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder();
     claimsCustomizer.accept(builder);
@@ -93,7 +119,7 @@ public class JwtService {
     try {
       jwt.sign(signer);
     } catch (JOSEException e) {
-      throw new IllegalStateException("Signing error", e);
+      throw signingKeyUnavailable();
     }
     return jwt.serialize();
   }
@@ -109,7 +135,14 @@ public class JwtService {
   }
 
   public String getActiveAlg() {
-    return keyRepo.findFirstByActiveTrueOrderByCreatedAtDesc().map(Key::getAlg).orElse("RS256");
+    List<Key> active = keyRepo.findByActiveTrue();
+    if (active.stream().filter(key -> "RS256".equals(key.getAlg())).count() != 1)
+      throw signingKeyUnavailable();
+    return "RS256";
+  }
+
+  private static es.construk.authserver.exception.OAuthJsonException signingKeyUnavailable() {
+    return new es.construk.authserver.exception.OAuthJsonException("temporarily_unavailable");
   }
 
   /**

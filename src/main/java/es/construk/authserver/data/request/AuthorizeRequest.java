@@ -24,6 +24,43 @@ public class AuthorizeRequest implements Serializable {
   private String resource;
   private String responseMode;
   private String idTokenHint;
+  private String claims;
+
+  /** Source compatibility for authorization calls built before claims support was added. */
+  public AuthorizeRequest(
+      String responseType,
+      String clientId,
+      String redirectUri,
+      String scope,
+      String state,
+      String nonce,
+      String codeChallenge,
+      String codeChallengeMethod,
+      String prompt,
+      Long maxAge,
+      String requestObject,
+      String requestUri,
+      String resource,
+      String responseMode,
+      String idTokenHint) {
+    this(
+        responseType,
+        clientId,
+        redirectUri,
+        scope,
+        state,
+        nonce,
+        codeChallenge,
+        codeChallengeMethod,
+        prompt,
+        maxAge,
+        requestObject,
+        requestUri,
+        resource,
+        responseMode,
+        idTokenHint,
+        null);
+  }
 
   public boolean hasPrompt(String value) {
     return prompt != null && java.util.Arrays.asList(prompt.split(" ")).contains(value);

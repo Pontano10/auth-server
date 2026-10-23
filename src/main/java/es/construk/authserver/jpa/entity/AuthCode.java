@@ -72,6 +72,9 @@ public class AuthCode {
   @Column(name = "resource", length = 255)
   private String resource;
 
+  @Column(name = "claims_request", length = 2048)
+  private String claimsRequest;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "binding_id")
   private OpClientBinding binding;

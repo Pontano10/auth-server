@@ -51,7 +51,8 @@ public class PushedAuthorizationRequestService {
           "request_uri",
           "resource",
           "response_mode",
-          "id_token_hint");
+          "id_token_hint",
+          "claims");
 
   private final JdbcTemplate jdbc;
   private final ClientAuthenticationService clientAuthentication;
@@ -117,6 +118,12 @@ public class PushedAuthorizationRequestService {
     String[] requestUris = input.get("request_uri");
     if (requestUris == null) {
       AuthorizeRequest ordinary = AuthorizeRequests.from(input);
+      if (input.containsKey("transaction_id")) {
+        var flow = es.construk.authserver.web.PreAuthContext.get(request);
+        if (flow == null || !flow.getReq().equals(ordinary))
+          throw new OAuthJsonException("invalid_request");
+        return flow.getReq();
+      }
       if (properties.isRequirePushedAuthorizationRequests()) {
         try {
           authorization.validateAuthorizeParams(ordinary);

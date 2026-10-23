@@ -140,7 +140,8 @@ class InteractiveFlowCoverageTest {
     var users = mock(UserRepository.class);
     var clients = mock(ClientRepository.class);
     var c = new ConsentController(consents);
-    when(consents.accept(eq("user"), eq("client"), eq(scope), any())).thenReturn("consent-id");
+    when(consents.accept(eq("user"), eq("client"), eq(scope), isNull(), any()))
+        .thenReturn("consent-id");
     var empty = new MockHttpServletRequest();
     assertEquals("redirect:/login.html", c.consentPage(empty, new HashMap<>()));
     assertThrows(ResponseStatusException.class, () -> c.consentStatus(empty));

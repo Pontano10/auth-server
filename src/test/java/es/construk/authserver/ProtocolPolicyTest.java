@@ -144,7 +144,7 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.subject_types_supported").value(contains("public")))
         .andExpect(jsonPath("$.request_parameter_supported").value(false))
         .andExpect(jsonPath("$.request_uri_parameter_supported").value(false))
-        .andExpect(jsonPath("$.claims_parameter_supported").value(false))
+        .andExpect(jsonPath("$.claims_parameter_supported").value(true))
         .andExpect(
             jsonPath("$.pushed_authorization_request_endpoint")
                 .value("https://auth.test/auth-server/par"))

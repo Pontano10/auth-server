@@ -14,6 +14,7 @@ import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.util.OAuthParameters;
 import es.construk.authserver.util.OAuthScopes;
+import es.construk.authserver.util.OidcClaimsRequest;
 import es.construk.authserver.util.ResourceIndicators;
 import es.construk.authserver.util.TokenDigests;
 import java.nio.charset.StandardCharsets;
@@ -218,6 +219,7 @@ public class TokenService {
     authorizationService.validateGrant(client, "authorization_code");
     authorizationService.validateCodeState(ac);
     enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
+    validateClaimsForGrant(ac.getScopes(), ac.getClaimsRequest(), client);
 
     String audience = resolveAudience(client, ac.getResource());
     String resource = ResourceIndicators.validate(requestedResource);
@@ -253,7 +255,10 @@ public class TokenService {
             ac.getNonce(),
             ac.getAuthenticatedAt(),
             ac.getAuthenticationMethods(),
-            ac.getBinding());
+            ac.getBinding(),
+            ac.getUser(),
+            ac.getScopes(),
+            ac.getClaimsRequest());
 
     Token t = new Token();
     t.setCreatedAt(now);
@@ -407,6 +412,7 @@ public class TokenService {
     // Rotación: crear nuevo par tokens
     String grantedScope = family.getGrant().getScopes();
     String effectiveScope = effectiveScope(grantedScope, requestedScope);
+    validateClaimsForGrant(grantedScope, family.getGrant().getClaimsRequest(), client);
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
@@ -429,7 +435,10 @@ public class TokenService {
             null,
             family.getGrant().getAuthenticatedAt(),
             family.getGrant().getAuthenticationMethods(),
-            family.getGrant().getBinding()));
+            family.getGrant().getBinding(),
+            old.getUser(),
+            grantedScope,
+            family.getGrant().getClaimsRequest()));
     neo.setRefreshToken(TokenDigests.digest(newRefresh));
     neo.setClient(client);
     neo.setUser(old.getUser());
@@ -516,9 +525,16 @@ public class TokenService {
       String nonce,
       Instant authenticatedAt,
       String methods,
-      es.construk.authserver.jpa.entity.OpClientBinding binding) {
+      es.construk.authserver.jpa.entity.OpClientBinding binding,
+      es.construk.authserver.jpa.entity.User user,
+      String scope,
+      String claimsRequest) {
+    OidcClaimsRequest.Request requested =
+        OidcClaimsRequest.validate(claimsRequest, client.getAllowedClaims(), scope);
+    if (!requested.subjectMatches(subject)) throw oauth("invalid_grant");
     return jwtService.signIdToken(
         access,
+        client.getIdTokenSignedResponseAlg(),
         b -> {
           b.issuer(jwtService.getIssuer())
               .subject(subject)
@@ -529,7 +545,20 @@ public class TokenService {
           if (authenticatedAt != null) b.claim("auth_time", authenticatedAt.getEpochSecond());
           if (methods != null && !methods.isBlank()) b.claim("amr", List.of(methods.split("\\s+")));
           if (binding != null) b.claim("sid", binding.getId());
+          IdentityClaims.forRequestedUser(user, subject, requested, "id_token")
+              .forEach(
+                  (name, value) -> {
+                    if (!"sub".equals(name)) b.claim(name, value);
+                  });
         });
+  }
+
+  private static void validateClaimsForGrant(String scope, String claimsRequest, Client client) {
+    try {
+      OidcClaimsRequest.validate(claimsRequest, client.getAllowedClaims(), scope);
+    } catch (OidcClaimsRequest.RequestException ex) {
+      throw oauth("invalid_grant");
+    }
   }
 
   private static String effectiveScope(String granted, String requested) {

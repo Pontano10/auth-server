@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import es.construk.authserver.data.request.AuthorizeRequest;
+import es.construk.authserver.util.AuthorizeRequests;
+import es.construk.authserver.web.PreAuthContext;
 import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.exception.OAuthJsonException;
 import es.construk.authserver.exception.OAuthPayloadTooLargeException;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
 
 class PushedAuthorizationRequestServiceTest {
   @Test
@@ -45,6 +48,37 @@ class PushedAuthorizationRequestServiceTest {
     assertEquals("https://client.test/cb", error.getRedirectUri());
     assertEquals("state-value", error.getState());
     verify(authorization).validateAuthorizeParams(any(AuthorizeRequest.class));
+  }
+
+  @Test
+  void parContinuationRetainsTheValidatedClaimsRequestAndRejectsOverrides() {
+    var policy = new PushedAuthorizationProperties();
+    policy.setRequirePushedAuthorizationRequests(true);
+    var service =
+        new PushedAuthorizationRequestService(
+            mock(JdbcTemplate.class),
+            mock(ClientAuthenticationService.class),
+            mock(AuthorizationService.class),
+            policy);
+    String claims = "{\"id_token\":{\"name\":null}}";
+    var initial = authorizeRequest();
+    initial.addParameter("claims", claims);
+    var savedRequest = AuthorizeRequests.from(initial.getParameterMap());
+    var session = new MockHttpSession();
+    var flow = PreAuthContext.start(session, savedRequest, "user");
+
+    var continuation = authorizeRequest();
+    continuation.setSession(session);
+    continuation.addParameter("claims", claims);
+    continuation.addParameter("transaction_id", flow.getTransactionId());
+
+    assertEquals(savedRequest, service.authorizationRequest(continuation));
+
+    continuation.setParameter("claims", "{\"id_token\":{\"email\":null}}");
+    assertEquals(
+        "invalid_request",
+        assertThrows(OAuthJsonException.class, () -> service.authorizationRequest(continuation))
+            .getCode());
   }
 
   @Test

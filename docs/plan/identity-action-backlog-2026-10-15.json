@@ -2028,7 +2028,7 @@
       "title": "Negociar algoritmo y claims adicionales por cliente",
       "priority": "P2",
       "effort": "M",
-      "status": "planned",
+      "status": "completed",
       "depends_on": [
         "OID-03",
         "OPS-03"
@@ -2045,7 +2045,23 @@
       "acceptance": [
         "No se sustituye un algoritmo solicitado por otro sin acuerdo ni se habilitan algoritmos inseguros.",
         "Una petición de claims no permite reemplazar identidad, audiencia, tiempos, scopes o evidencia de autenticación."
-      ]
+      ],
+      "progress": {
+        "date": "2026-10-23",
+        "report": "docs/history/EXT06_ALGORITHM_CLAIMS_2026-10-23.md",
+        "done": [
+          "Algoritmo de ID token configurable por cliente, con RS256 por defecto, catálogo RSA/EC respaldado por claves listas y comprobación de compatibilidad al anunciar y firmar.",
+          "Parámetro OIDC claims acotado a un catálogo permitido por cliente; validación de destinos, valores, consentimiento, sub y claims de protocolo en los puntos de emisión y continuación.",
+          "Esquema y migración incremental documentados; configuración OIDC y experiencia de consentimiento actualizadas.",
+          "JDK 25 clean verify: 936 tests, 0 fallos/errores, 5 omitidos; JaCoCo 95,17 % líneas y 90,03 % ramas."
+        ],
+        "remaining": []
+      },
+      "execution": {
+        "pull_request": "https://github.com/construk/auth-server/pull/54",
+        "branch": "codex/ext06-algorithm-claims",
+        "merge_policy": "Fusionar solo cuando todos los checks requeridos estén en verde; no desplegar ni publicar release."
+      }
     },
     {
       "id": "EXT-07",
@@ -2365,20 +2381,20 @@
   ],
   "execution": {
     "date": "2026-10-23",
-    "report": "docs/history/EXT05_RESOURCE_INDICATORS_2026-10-23.md",
-    "branch": "codex/ext05-resource-indicators",
+    "report": "docs/history/EXT06_ALGORITHM_CLAIMS_2026-10-23.md",
+    "branch": "codex/ext06-algorithm-claims",
     "pull_requests": [
-      "https://github.com/construk/auth-server/pull/53"
+      "https://github.com/construk/auth-server/pull/54"
     ],
     "summary": {
-      "completed": 50,
+      "completed": 51,
       "in_progress": 2,
-      "planned": 4
+      "planned": 3
     },
-    "next_task": "EXT-06",
-    "next_implementation_task": "EXT-06",
+    "next_task": "EXT-07",
+    "next_implementation_task": "EXT-07",
     "G1": "open",
-    "forge_acceptance": "EXT-05 implementado y fusionado en auth-server con los checks requeridos en verde. JDK 25 clean verify registró 906 tests, 0 fallos/errores y 5 omitidos; JaCoCo quedó en 95,32 % líneas y 90,05 % ramas. Sin despliegue ni release."
+    "forge_acceptance": "EXT-06 implementado en auth-server #54. JDK 25 clean verify registró 936 tests, 0 fallos/errores y 5 omitidos; JaCoCo quedó en 95,17 % líneas y 90,03 % ramas. La fusión queda condicionada a todos los checks requeridos en verde. Sin despliegue ni release."
   },
   "execution_history": [
     {
@@ -2777,6 +2793,20 @@
       "next_implementation_task": "EXT-06",
       "G1": "open",
       "forge_acceptance": "EXT-05 fusionado con todos los checks requeridos en verde; JDK 25 registró 906 tests, 0 fallos/errores y 5 omitidos; JaCoCo 95,32 % líneas y 90,05 % ramas. Sin despliegue ni release."
+    },
+    {
+      "date": "2026-10-23",
+      "report": "docs/history/EXT06_ALGORITHM_CLAIMS_2026-10-23.md",
+      "pull_request": "https://github.com/construk/auth-server/pull/54",
+      "summary": {
+        "completed": 51,
+        "in_progress": 2,
+        "planned": 3
+      },
+      "next_task": "EXT-07",
+      "next_implementation_task": "EXT-07",
+      "G1": "open",
+      "forge_acceptance": "EXT-06 validado localmente con JDK 25: 936 tests, 0 fallos/errores, 5 omitidos, 95,17 % de líneas y 90,03 % de ramas. PR #54 espera todos los checks requeridos antes de fusionar. Sin despliegue ni release."
     }
   ]
 }

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.authserver.jpa.entity.Key;
 import es.construk.authserver.jpa.repository.KeyRepository;
+import es.construk.authserver.jpa.repository.OperationalLockRepository;
+import es.construk.authserver.data.request.KeyCreateRequest;
 import es.construk.sendmail.EmailClient;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -40,6 +42,8 @@ class OperationsEndpointsTest {
   @LocalManagementPort int managementPort;
   @Autowired KeyRepository keys;
   @Autowired es.construk.authserver.security.KeyEncryptionService encryption;
+  @Autowired OperationalLockRepository operationalLocks;
+  @Autowired es.construk.authserver.service.AdminKeyService keyService;
 
   static HttpResponse<String> get(int port, String path) throws Exception {
     return HttpClient.newHttpClient()
@@ -67,15 +71,21 @@ class OperationsEndpointsTest {
     assertEquals(503, down.statusCode());
     assertFalse(down.body().contains("activeKeys"), "details stay hidden");
 
-    var key = new Key();
-    key.setKid("ops-test");
-    key.setAlg("RS256");
-    key.setPublicPem("public");
-    key.setPrivatePem(encryption.encrypt("private"));
-    key.setActive(true);
-    key.setPublished(true);
-    keys.save(key);
+    var malformed = new Key();
+    malformed.setKid("ops-test-malformed");
+    malformed.setAlg("RS256");
+    malformed.setPublicPem("public");
+    malformed.setPrivatePem(encryption.encrypt("private"));
+    malformed.setActive(true);
+    malformed.setPublished(true);
+    keys.save(malformed);
+    assertEquals(503, get(managementPort, "/actuator/health/readiness").statusCode());
+
+    keys.deleteAll();
+    if (!operationalLocks.existsById("signing_keys"))
+      operationalLocks.save(new es.construk.authserver.jpa.entity.OperationalLock("signing_keys"));
     try {
+      keyService.create(new KeyCreateRequest("RS256", true, true));
       assertEquals(200, get(managementPort, "/actuator/health/readiness").statusCode());
     } finally {
       keys.deleteAll();

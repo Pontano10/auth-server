@@ -195,11 +195,18 @@ public class AuthController {
           mfaPolicyService.isMfaRequired(userId, clientId)
               && !passkeys.satisfies(
                   userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);
-      if (ctx.isConsentOk()
-          && !consentService.isCurrentReceipt(userId, clientId, scope, ctx.getConsentId()))
-        ctx.clearConsent();
+      boolean consentStillCurrent =
+          req.getClaims() == null
+              ? consentService.isCurrentReceipt(userId, clientId, scope, ctx.getConsentId())
+              : consentService.isCurrentReceipt(
+                  userId, clientId, scope, req.getClaims(), ctx.getConsentId());
+      if (ctx.isConsentOk() && !consentStillCurrent) ctx.clearConsent();
+      boolean consentSatisfied =
+          req.getClaims() == null
+              ? consentService.isConsentSatisfied(userId, clientId, scope)
+              : consentService.isConsentSatisfied(userId, clientId, scope, req.getClaims());
       boolean needConsent =
-          (!consentService.isConsentSatisfied(userId, clientId, scope) || req.hasPrompt("consent"))
+          (!consentSatisfied || req.hasPrompt("consent"))
               && !ctx.isConsentOk();
 
       // prompt=none: si hace falta interacción → error

@@ -86,9 +86,15 @@ public class AdminKeyService {
       target.setPublished(true);
     }
 
+    if (!"RS256".equals(target.getAlg())
+        && keyRepository.findByActiveTrue().stream().noneMatch(key -> "RS256".equals(key.getAlg()))) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Debe mantenerse una clave RS256 activa para OIDC Core");
+    }
+
     Instant now = Instant.now();
     for (Key k : keyRepository.findByActiveTrue()) {
-      if (!k.getKid().equals(target.getKid())) {
+      if (!k.getKid().equals(target.getKid()) && k.getAlg().equals(target.getAlg())) {
         k.setActive(false);
         k.setDeactivatedAt(now);
         keyRepository.save(k);

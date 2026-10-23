@@ -10,6 +10,7 @@ import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.client.*;
 import es.construk.authserver.jpa.repository.*;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,7 +21,11 @@ class AuthorizationServiceTest {
   private final ConsentService consent = mock(ConsentService.class);
   private final AuthorizationService service =
       new AuthorizationService(
-          clients, mock(AuthCodeRepository.class), mock(UserRepository.class), consent);
+          clients,
+          mock(AuthCodeRepository.class),
+          mock(UserRepository.class),
+          consent,
+          mock(PairwiseSubjectService.class));
   private Client client;
   private AuthorizeRequest request;
 
@@ -61,6 +66,37 @@ class AuthorizationServiceTest {
   @Test
   void validRequestPasses() {
     assertDoesNotThrow(() -> service.validateAuthorizeParams(request));
+  }
+
+  @Test
+  void claimsParameterIsAllowlistedAndDoesNotReplaceCoreClaimsOrRequireBroadScopes() {
+    client.getAllowedScopes().add(scope("email"));
+    client.setAllowedClaims(Set.of("email", "name"));
+    request =
+        request.toBuilder()
+            .scope("openid profile email")
+            .claims("{\"id_token\":{\"email\":null},\"userinfo\":{\"name\":null}}")
+            .build();
+    assertDoesNotThrow(() -> service.validateAuthorizeParams(request));
+
+    request = request.toBuilder().claims("{\"id_token\":{\"sub\":null}}").build();
+    assertDoesNotThrow(() -> service.validateAuthorizeParams(request));
+
+    request =
+        request.toBuilder().claims("{\"id_token\":{\"email\":null}}").scope("openid").build();
+    assertDoesNotThrow(() -> service.validateAuthorizeParams(request));
+
+    request = request.toBuilder().claims("{\"userinfo\":{\"preferred_username\":null}}").build();
+    assertEquals(
+        "invalid_request",
+        assertThrows(OAuthRedirectException.class, () -> service.validateAuthorizeParams(request))
+            .getCode());
+  }
+
+  private static ClientScope scope(String name) {
+    var scope = new ClientScope();
+    scope.setScope(name);
+    return scope;
   }
 
   @Test

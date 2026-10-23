@@ -35,6 +35,7 @@ abstract class AdminServiceFixture {
   @Mock AuditLogService audit;
   @Mock AppManagementAccessService access;
   @Mock PairwiseSubjectService pairwiseSubjects;
+  @Mock IdTokenSigningAlgorithms idTokenSigningAlgorithms;
   @Mock PasswordEncoder encoder;
   @Mock PasswordStrengthService strength;
   @Mock PasswordHistoryService history;
@@ -91,6 +92,17 @@ abstract class AdminServiceFixture {
             });
     when(encoder.encode(anyString())).thenAnswer(i -> "hash:" + i.getArgument(0));
     when(strength.generate()).thenReturn("GeneratedPassword123!");
+    when(idTokenSigningAlgorithms.normalize(isNull())).thenReturn("RS256");
+    when(idTokenSigningAlgorithms.normalize(anyString()))
+        .thenAnswer(
+            invocation -> {
+              String value = invocation.getArgument(0);
+              String algorithm = value == null || value.isBlank() ? "RS256" : value.trim().toUpperCase();
+              if (!IdTokenSigningAlgorithms.SUPPORTED.contains(algorithm))
+                throw new IllegalArgumentException("unsupported algorithm");
+              return algorithm;
+            });
+    when(idTokenSigningAlgorithms.available(anyString())).thenReturn(true);
   }
 
   @AfterEach

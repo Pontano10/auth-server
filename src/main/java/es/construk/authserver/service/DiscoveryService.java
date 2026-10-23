@@ -3,6 +3,7 @@ package es.construk.authserver.service;
 import es.construk.authserver.Constants;
 import es.construk.authserver.config.OidcProperties;
 import es.construk.authserver.data.response.OpenIdConfigurationResponse;
+import es.construk.authserver.util.OidcClaimsRequest;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -11,21 +12,18 @@ public class DiscoveryService {
   private final JwtService jwtService;
   private final PushedAuthorizationProperties pushedAuthorizationProperties;
   private final OidcProperties oidcProperties;
+  private final IdTokenSigningAlgorithms idTokenSigningAlgorithms;
 
   @org.springframework.beans.factory.annotation.Autowired
   public DiscoveryService(
       JwtService jwtService,
       PushedAuthorizationProperties pushedAuthorizationProperties,
-      OidcProperties oidcProperties) {
+      OidcProperties oidcProperties,
+      IdTokenSigningAlgorithms idTokenSigningAlgorithms) {
     this.jwtService = jwtService;
     this.pushedAuthorizationProperties = pushedAuthorizationProperties;
     this.oidcProperties = oidcProperties;
-  }
-
-  /** Compatibility constructor for tests that exercise discovery with pairwise disabled. */
-  public DiscoveryService(
-      JwtService jwtService, PushedAuthorizationProperties pushedAuthorizationProperties) {
-    this(jwtService, pushedAuthorizationProperties, new OidcProperties());
+    this.idTokenSigningAlgorithms = idTokenSigningAlgorithms;
   }
 
   public OpenIdConfigurationResponse discovery() {
@@ -34,15 +32,14 @@ public class DiscoveryService {
     List<String> GRANT_TYPES_SUPPORTED =
         List.of("authorization_code", "refresh_token", "client_credentials");
     List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "offline_access");
-    List<String> ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED =
-        List.of("RS256", "RS384", "RS512", "ES256", "ES384", "ES512");
     List<String> CODE_CHALLENGE_METHODS_SUPPORTED = List.of("S256");
     OpenIdConfigurationResponse openIdConfigurationResponse = new OpenIdConfigurationResponse();
     openIdConfigurationResponse.setIssuer(basePath);
     openIdConfigurationResponse.setBackchannelLogoutSupported(true);
     openIdConfigurationResponse.setBackchannelLogoutSessionSupported(true);
     openIdConfigurationResponse.setClaimsSupported(
-        List.of(
+        java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(
             "iss",
             "sub",
             "aud",
@@ -52,11 +49,10 @@ public class DiscoveryService {
             "auth_time",
             "amr",
             "sid",
-            "at_hash",
-            "name",
-            "preferred_username",
-            "email",
-            "email_verified"));
+                    "at_hash"),
+                OidcClaimsRequest.SUPPORTED_CLAIMS.stream())
+            .toList());
+    openIdConfigurationResponse.setClaimsParameterSupported(true);
     openIdConfigurationResponse.setAuthorizationEndpoint(basePath + Constants.AuthServer.AUTHORIZE);
     openIdConfigurationResponse.setPushedAuthorizationRequestEndpoint(
         basePath + Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST);
@@ -72,7 +68,7 @@ public class DiscoveryService {
     openIdConfigurationResponse.setSubjectTypesSupported(
         oidcProperties.supportsPairwiseSubjects() ? List.of("public", "pairwise") : List.of("public"));
     openIdConfigurationResponse.setIdTokenSigningAlgValuesSupported(
-        ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED);
+        idTokenSigningAlgorithms.available());
     openIdConfigurationResponse.setCodeChallengeMethodsSupported(CODE_CHALLENGE_METHODS_SUPPORTED);
     openIdConfigurationResponse.setEndSessionEndpoint(basePath + Constants.AuthServer.LOGOUT);
     openIdConfigurationResponse.setRevocationEndpoint(basePath + Constants.AuthServer.REVOKE);

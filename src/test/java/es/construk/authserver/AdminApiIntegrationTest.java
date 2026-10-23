@@ -44,6 +44,8 @@ class AdminApiIntegrationTest {
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;
   @Autowired UserRepository users;
+  @Autowired KeyRepository signingKeys;
+  @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
   @Autowired AppAdminUserRepository managers;
   @Autowired ClientRepository clients;
   @Autowired OperationalLockRepository locks;
@@ -96,6 +98,10 @@ class AdminApiIntegrationTest {
 
   @BeforeEach
   void setup() throws Exception {
+    if (!locks.existsById("signing_keys")) locks.save(new OperationalLock("signing_keys"));
+    if (signingKeys.count() == 0)
+      signingKeyService.create(
+          new es.construk.authserver.data.request.KeyCreateRequest("RS256", true, true));
     org.mockito.Mockito.doAnswer(
             invocation ->
                 ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())

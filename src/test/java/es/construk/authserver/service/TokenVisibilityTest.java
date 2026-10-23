@@ -93,6 +93,58 @@ class TokenVisibilityTest extends AdminServiceFixture {
     assertEquals("client", result.claims().get("client_id"));
   }
 
+  @Test
+  void explicitUserInfoClaimsCanBeRequestedWithoutTheirScopeAndStayDestinationBound() {
+    client.setAllowedClaims(Set.of("email", "name"));
+    token.getFamily().getGrant().setClaimsRequest("{\"userinfo\":{\"email\":null}}");
+    token.setScopes("openid");
+
+    var claims = introspection.introspect(accessToken, "access_token").claims();
+
+    assertEquals("user", claims.get("sub"));
+    assertEquals("alice@example.test", claims.get("email"));
+    assertFalse(claims.containsKey("email_verified"));
+    assertFalse(claims.containsKey("name"));
+  }
+
+  @Test
+  void explicitUserInfoClaimsAreAddedToClaimsRequestedByScopes() {
+    client.setAllowedClaims(Set.of("name"));
+    token.getFamily().getGrant().setClaimsRequest("{\"userinfo\":{\"name\":null}}");
+
+    var claims = introspection.introspect(accessToken, "access_token").claims();
+
+    assertEquals("alice", claims.get("name"));
+    assertEquals("alice", claims.get("preferred_username"));
+    assertEquals("alice@example.test", claims.get("email"));
+    assertEquals(false, claims.get("email_verified"));
+  }
+
+  @Test
+  void requestedClaimsOmitAbsentProfileFieldsAndRetainOnlyRequestedOptionalClaims() {
+    user.setUsername(null);
+    user.setEmail(null);
+    var requested =
+        es.construk.authserver.util.OidcClaimsRequest.parse(
+            "{\"userinfo\":{\"name\":null,\"email\":null}}");
+
+    var claims = IdentityClaims.forRequestedUser(user, "pairwise-user", requested, "userinfo");
+
+    assertEquals(Map.of("sub", "pairwise-user"), claims);
+    Map<String, Object> mixed =
+        new LinkedHashMap<>(
+            Map.of(
+                "sub", "pairwise-user",
+                "name", "Alice",
+                "preferred_username", "alice",
+                "email", "alice@example.test",
+                "email_verified", false,
+                "scope", "openid profile email"));
+    IdentityClaims.retainRequestedOptionalClaims(mixed, Set.of("name", "email_verified"));
+
+    assertEquals(Set.of("sub", "name", "email_verified", "scope"), mixed.keySet());
+  }
+
   void invalidInfo() {
     assertFalse(introspection.introspect(accessToken, "access_token").active());
   }

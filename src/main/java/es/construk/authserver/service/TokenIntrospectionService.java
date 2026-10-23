@@ -9,6 +9,7 @@ import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.util.OAuthScopes;
+import es.construk.authserver.util.OidcClaimsRequest;
 import es.construk.authserver.util.TokenDigests;
 import java.time.Instant;
 import java.util.*;
@@ -75,7 +76,11 @@ public class TokenIntrospectionService {
     } catch (IllegalStateException ex) {
       return BAD_TOKEN;
     }
+    var userInfoRequest = userInfoClaims(t);
     Map<String, Object> userClaims = IdentityClaims.forUser(user, scopes, subject);
+    if (userInfoRequest != null)
+      userClaims.putAll(
+          IdentityClaims.forRequestedUser(user, subject, userInfoRequest, "userinfo"));
     userClaims.put("client_id", t.getClient().getClientId());
     if (t.getAudience() != null) userClaims.put("aud", t.getAudience());
     var roles = userRoleRepository.findByIdUserId(user.getUserId());
@@ -205,5 +210,25 @@ public class TokenIntrospectionService {
     return serviceTokenRepo
         .findByAccessToken(TokenDigests.digest(value))
         .filter(t -> TokenDigests.matches(value, t.getAccessToken()));
+  }
+
+  /** Null means no explicit UserInfo claim request, so the normal scope profile applies. */
+  private OidcClaimsRequest.Request userInfoClaims(Token token) {
+    var family = token.getFamily();
+    if (family == null || family.getGrant() == null) return null;
+    final OidcClaimsRequest.Request request;
+    try {
+      request = OidcClaimsRequest.parse(family.getGrant().getClaimsRequest());
+    } catch (OidcClaimsRequest.RequestException ex) {
+      return OidcClaimsRequest.Request.none();
+    }
+    if (request.userInfo().isEmpty()) return null;
+    var allowed = token.getClient().getAllowedClaims();
+    if (allowed == null) return OidcClaimsRequest.Request.none();
+    try {
+      return request.restrictTo(allowed);
+    } catch (OidcClaimsRequest.RequestException ex) {
+      return OidcClaimsRequest.Request.none();
+    }
   }
 }

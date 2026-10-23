@@ -37,6 +37,9 @@ public class AuthorizationGrant extends RevocableEntity {
   @Column(length = 255)
   private String audience;
 
+  @Column(name = "claims_request", length = 2048)
+  private String claimsRequest;
+
   @Column(name = "authenticated_at")
   private Instant authenticatedAt;
 

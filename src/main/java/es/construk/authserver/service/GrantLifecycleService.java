@@ -41,6 +41,7 @@ public class GrantLifecycleService {
     grant.setClient(code.getClient());
     grant.setBinding(binding);
     grant.setScopes(code.getScopes());
+    grant.setClaimsRequest(code.getClaimsRequest());
     grant.setAudience(audience);
     grant.setAuthenticatedAt(code.getAuthenticatedAt());
     grant.setAuthenticationMethods(code.getAuthenticationMethods());

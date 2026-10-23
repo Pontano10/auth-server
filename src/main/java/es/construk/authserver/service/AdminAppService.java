@@ -23,6 +23,7 @@ import es.construk.authserver.jpa.repository.ConsentRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.util.OidcClaimsRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -56,6 +57,7 @@ public class AdminAppService {
   private final GrantLifecycleService grants;
   private final BackchannelDestinationPolicy backchannelPolicy;
   private final PairwiseSubjectService pairwiseSubjects;
+  private final IdTokenSigningAlgorithms idTokenSigningAlgorithms;
 
   private static final long DEFAULT_ACCESS_TTL = 900L;
   private static final long DEFAULT_ID_TTL = 900L;
@@ -158,6 +160,8 @@ public class AdminAppService {
       client.setAccessTokenFormat(parseFormat(req.accessTokenFormat()));
     client.setSubjectType(parseSubjectType(req.subjectType(), SubjectType.PUBLIC));
     client.setSectorIdentifierUri(trimToNull(req.sectorIdentifierUri()));
+    client.setIdTokenSignedResponseAlg(requireAvailableIdTokenAlgorithm(req.idTokenSignedResponseAlg()));
+    client.setAllowedClaims(validateAllowedClaims(req.allowedClaims()));
 
     boolean confidential = Boolean.TRUE.equals(req.confidential());
     ClientAuthMethod authMethod =
@@ -266,6 +270,11 @@ public class AdminAppService {
     client.setTokenEndpointAuthSigningAlg(signingAlgorithm);
     client.setClientSecretHash(clientSecretHash);
     client.setClientJwks(clientJwks);
+    if (req.idTokenSignedResponseAlg() != null)
+      client.setIdTokenSignedResponseAlg(
+          requireAvailableIdTokenAlgorithm(req.idTokenSignedResponseAlg()));
+    if (req.allowedClaims() != null)
+      client.setAllowedClaims(validateAllowedClaims(req.allowedClaims()));
     if (req.backchannelLogoutUri() != null)
       client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
     if (req.backchannelLogoutSessionRequired() != null)
@@ -403,7 +412,33 @@ public class AdminAppService {
         client.getClientJwks(),
         client.getSubjectType().name().toLowerCase(Locale.ROOT),
         client.getSectorIdentifierUri(),
-        client.isSubjectIdentifierIssued());
+        client.isSubjectIdentifierIssued(),
+        client.getIdTokenSignedResponseAlg(),
+        client.getAllowedClaims() == null
+            ? List.of()
+            : client.getAllowedClaims().stream().sorted().toList());
+  }
+
+  private String requireAvailableIdTokenAlgorithm(String value) {
+    final String algorithm;
+    try {
+      algorithm = idTokenSigningAlgorithms.normalize(value);
+    } catch (IllegalArgumentException ex) {
+      throw badClient("id_token_signed_response_alg no está soportado");
+    }
+    if (!idTokenSigningAlgorithms.available(algorithm))
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "No hay una clave publicada y utilizable para " + algorithm);
+    return algorithm;
+  }
+
+  private Set<String> validateAllowedClaims(List<String> claims) {
+    try {
+      return new java.util.LinkedHashSet<>(OidcClaimsRequest.validateAllowedClaims(claims));
+    } catch (IllegalArgumentException ex) {
+      throw badClient("allowedClaims contiene claims OIDC no soportados o duplicados");
+    }
   }
 
   private void validatePairwiseRegistration(Client client) {

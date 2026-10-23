@@ -35,7 +35,6 @@ class PemAndJwtContractsTest {
     var encryption = mock(KeyEncryptionService.class);
     when(encryption.decrypt(anyString())).thenAnswer(i -> i.getArgument(0));
     var jwt = new JwtService(repo, encryption);
-    assertEquals("RS256", jwt.getActiveAlg());
     var rsa = KeyPairGenerator.getInstance("RSA");
     rsa.initialize(2048);
     KeyPair rsaPair = rsa.generateKeyPair();
@@ -62,10 +61,10 @@ class PemAndJwtContractsTest {
       when(repo.findByActiveTrue()).thenReturn(List.of(key));
       when(repo.findByPublishedTrueOrderByCreatedAtDesc()).thenReturn(List.of(key));
       when(repo.findFirstByActiveTrueOrderByCreatedAtDesc()).thenReturn(Optional.of(key));
-      assertEquals(alg, jwt.getActiveAlg());
       SignedJWT signed =
           SignedJWT.parse(
-              jwt.signIdToken("access-token", b -> b.subject("user").issuer("https://auth.test")));
+              jwt.signIdToken(
+                  "access-token", alg, b -> b.subject("user").issuer("https://auth.test")));
       assertTrue(
           alg.startsWith("RS")
               ? signed.verify(new RSASSAVerifier((RSAPublicKey) pair.getPublic()))
@@ -78,10 +77,6 @@ class PemAndJwtContractsTest {
           PemUtils.b64url(Arrays.copyOf(digest, digest.length / 2)),
           signed.getJWTClaimsSet().getStringClaim("at_hash"));
       assertEquals("user", signed.getJWTClaimsSet().getSubject());
-      assertNull(
-          SignedJWT.parse(jwt.signIdToken(b -> b.subject("user")))
-              .getJWTClaimsSet()
-              .getClaim("at_hash"));
       @SuppressWarnings("unchecked")
       var jwks = (List<Map<String, Object>>) jwt.publicJwks().get("keys");
       assertEquals(1, jwks.size());
@@ -110,24 +105,114 @@ class PemAndJwtContractsTest {
       }
     }
     when(repo.findByActiveTrue()).thenReturn(List.of());
-    assertThrows(IllegalStateException.class, () -> jwt.signIdToken(b -> {}));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken(b -> {}))
+            .getCode());
     Key invalid = new Key();
     invalid.setAlg("HS256");
     invalid.setKid("bad");
     invalid.setPublished(true);
     invalid.setPrivatePem("bad");
     when(repo.findByActiveTrue()).thenReturn(List.of(invalid, invalid));
-    assertThrows(IllegalStateException.class, () -> jwt.signIdToken(b -> {}));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken(b -> {}))
+            .getCode());
     when(repo.findByActiveTrue()).thenReturn(List.of(invalid));
-    assertThrows(IllegalStateException.class, () -> jwt.signIdToken(b -> {}));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken(b -> {}))
+            .getCode());
     invalid.setPublished(false);
-    assertThrows(IllegalStateException.class, () -> jwt.signIdToken(b -> {}));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken(b -> {}))
+            .getCode());
     when(repo.findByPublishedTrueOrderByCreatedAtDesc()).thenReturn(List.of(invalid));
     assertThrows(IllegalStateException.class, jwt::publicJwks);
     invalid.setAlg("RS256");
     invalid.setPublished(true);
-    assertThrows(IllegalStateException.class, () -> jwt.signIdToken(b -> {}));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken(b -> {}))
+            .getCode());
     assertThrows(IllegalStateException.class, jwt::publicJwks);
+  }
+
+  @Test
+  void clientSelectedIdTokenAlgorithmIsUsedWithoutFallback() throws Exception {
+    var pairGenerator = KeyPairGenerator.getInstance("RSA");
+    pairGenerator.initialize(2048);
+    var pair = pairGenerator.generateKeyPair();
+    String privatePem = pem("PRIVATE KEY", pair.getPrivate().getEncoded());
+    var rs256 = new Key();
+    rs256.setKid("rs256");
+    rs256.setAlg("RS256");
+    rs256.setActive(true);
+    rs256.setPublished(true);
+    rs256.setPrivatePem(privatePem);
+    var rs384 = new Key();
+    rs384.setKid("rs384");
+    rs384.setAlg("RS384");
+    rs384.setActive(true);
+    rs384.setPublished(true);
+    rs384.setPrivatePem(privatePem);
+    var repo = mock(KeyRepository.class);
+    when(repo.findByActiveTrue()).thenReturn(List.of(rs256, rs384));
+    var encryption = mock(KeyEncryptionService.class);
+    when(encryption.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+    var jwt = new JwtService(repo, encryption);
+    assertEquals("RS256", jwt.getActiveAlg());
+    assertNull(
+        SignedJWT.parse(jwt.signIdToken(b -> b.subject("user")))
+            .getJWTClaimsSet()
+            .getClaim("at_hash"));
+
+    SignedJWT token =
+        SignedJWT.parse(jwt.signIdToken("access-token", "RS384", b -> b.subject("user")));
+    assertEquals("RS384", token.getHeader().getAlgorithm().getName());
+    assertTrue(token.verify(new RSASSAVerifier((RSAPublicKey) pair.getPublic())));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken("access-token", "ES256", b -> b.subject("user")))
+            .getCode());
+
+    when(encryption.decrypt(privatePem)).thenThrow(new IllegalStateException("KEK unavailable"));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken("access-token", "RS384", b -> b.subject("user")))
+            .getCode());
+
+    var ecGenerator = KeyPairGenerator.getInstance("EC");
+    ecGenerator.initialize(new ECGenParameterSpec("secp384r1"));
+    var wrongCurve = new Key();
+    wrongCurve.setKid("wrong-curve");
+    wrongCurve.setAlg("ES256");
+    wrongCurve.setActive(true);
+    wrongCurve.setPublished(true);
+    wrongCurve.setPrivatePem(pem("PRIVATE KEY", ecGenerator.generateKeyPair().getPrivate().getEncoded()));
+    when(repo.findByActiveTrue()).thenReturn(List.of(wrongCurve));
+    assertEquals(
+        "temporarily_unavailable",
+        assertThrows(
+                es.construk.authserver.exception.OAuthJsonException.class,
+                () -> jwt.signIdToken("access-token", "ES256", b -> b.subject("user")))
+            .getCode());
   }
 
   @Test

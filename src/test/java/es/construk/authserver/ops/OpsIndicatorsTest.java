@@ -20,29 +20,55 @@ class OpsIndicatorsTest {
       new es.construk.authserver.security.KeyEncryptionService(
           java.util.Base64.getEncoder().encodeToString(new byte[32]));
 
-  static Key key(boolean published) {
+  static Key key(boolean published, String algorithm) {
     var key = new Key();
+    key.setAlg(algorithm);
+    key.setActive(true);
     key.setPublished(published);
-    key.setPrivatePem(KEK.encrypt("PEM"));
+    try {
+      var generator =
+          java.security.KeyPairGenerator.getInstance(algorithm.startsWith("RS") ? "RSA" : "EC");
+      if (algorithm.startsWith("RS")) generator.initialize(2048);
+      else
+        generator.initialize(
+            new java.security.spec.ECGenParameterSpec(
+                switch (algorithm) {
+                  case "ES256" -> "secp256r1";
+                  case "ES384" -> "secp384r1";
+                  default -> "secp521r1";
+                }));
+      byte[] privateKey = generator.generateKeyPair().getPrivate().getEncoded();
+      String pem =
+          "-----BEGIN " + "PRIVATE KEY-----\n"
+              + java.util.Base64.getMimeEncoder(64, new byte[] {'\n'}).encodeToString(privateKey)
+              + "\n-----END " + "PRIVATE KEY-----";
+      key.setPrivatePem(KEK.encrypt(pem));
+    } catch (Exception exception) {
+      throw new IllegalStateException(exception);
+    }
     return key;
   }
 
   @Test
-  void signingKeyNeedsExactlyOneActivePublishedKey() {
+  void signingKeysNeedOneActivePublishedKeyPerAlgorithmAndARequiredRs256() {
     var keys = mock(KeyRepository.class);
     var indicator = new SigningKeyHealthIndicator(keys, KEK);
     when(keys.findByActiveTrue()).thenReturn(List.of());
     assertEquals(Status.DOWN, indicator.health().getStatus());
-    when(keys.findByActiveTrue()).thenReturn(List.of(key(true), key(true)));
+    when(keys.findByActiveTrue()).thenReturn(List.of(key(true, "RS256"), key(true, "RS256")));
     assertEquals(Status.DOWN, indicator.health().getStatus());
-    when(keys.findByActiveTrue()).thenReturn(List.of(key(false)));
+    when(keys.findByActiveTrue()).thenReturn(List.of(key(false, "RS256")));
     assertEquals(Status.DOWN, indicator.health().getStatus());
-    when(keys.findByActiveTrue()).thenReturn(List.of(key(true)));
+    when(keys.findByActiveTrue()).thenReturn(List.of(key(true, "ES256")));
+    assertEquals(Status.DOWN, indicator.health().getStatus());
+    when(keys.findByActiveTrue()).thenReturn(List.of(key(true, "RS256"), key(true, "ES256")));
     assertEquals(Status.UP, indicator.health().getStatus());
 
     var other = new byte[32];
     other[0] = 1;
     var unreadable = new Key();
+    unreadable.setAlg("RS256");
+    unreadable.setActive(true);
     unreadable.setPublished(true);
     unreadable.setPrivatePem(
         new es.construk.authserver.security.KeyEncryptionService(
@@ -51,7 +77,7 @@ class OpsIndicatorsTest {
     when(keys.findByActiveTrue()).thenReturn(List.of(unreadable));
     var down = indicator.health();
     assertEquals(Status.DOWN, down.getStatus(), "a key the configured KEKs cannot open is not ready");
-    assertEquals(false, down.getDetails().get("decryptable"));
+    assertEquals(false, down.getDetails().get("usable"));
   }
 
   @Test

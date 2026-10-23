@@ -8,7 +8,9 @@ import es.construk.authserver.jpa.entity.client.ClientScope;
 import es.construk.authserver.data.internal.SubjectType;
 import jakarta.persistence.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +35,10 @@ public class Client {
 
   @Column(name = "token_endpoint_auth_signing_alg", length = 16)
   private String tokenEndpointAuthSigningAlg = "RS256";
+
+  /** OIDC id_token_signed_response_alg; issuance never silently substitutes another value. */
+  @Column(name = "id_token_signed_response_alg", length = 16, nullable = false)
+  private String idTokenSignedResponseAlg = "RS256";
 
   @Column(name = "client_jwks", columnDefinition = "text")
   private String clientJwks;
@@ -70,6 +76,13 @@ public class Client {
 
   @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ClientScope> allowedScopes = new ArrayList<>();
+
+  @ElementCollection
+  @CollectionTable(
+      name = "oidc_client_claim",
+      joinColumns = @JoinColumn(name = "client_id", referencedColumnName = "client_id"))
+  @Column(name = "claim", length = 64, nullable = false)
+  private Set<String> allowedClaims = new LinkedHashSet<>();
 
   @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ClientGrantType> allowedGrantTypes = new ArrayList<>();

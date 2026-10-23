@@ -13,6 +13,7 @@ import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.util.OAuthScopes;
 import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.util.OidcClaimsRequest;
 import es.construk.authserver.util.ResourceIndicators;
 import es.construk.authserver.util.TokenDigests;
 import java.security.SecureRandom;
@@ -38,15 +39,13 @@ public class AuthorizationService {
   private final AuthCodeRepository codeRepo;
   private final UserRepository userRepo;
   private final ConsentService consentService;
+  private final PairwiseSubjectService pairwiseSubjects;
 
   @org.springframework.beans.factory.annotation.Autowired
   private es.construk.authserver.jpa.repository.AudienceRepository audiences;
 
   @org.springframework.beans.factory.annotation.Autowired private JwtService jwtService;
   @org.springframework.beans.factory.annotation.Autowired private OpSessionManager opSessions;
-  @org.springframework.beans.factory.annotation.Autowired
-  private PairwiseSubjectService pairwiseSubjects;
-
   @Transactional
   public String validateAuthorizeParams(AuthorizeRequest r) {
     if (r.getResponseMode() != null && !"query".equals(r.getResponseMode()))
@@ -89,6 +88,11 @@ public class AuthorizationService {
         && c.getAllowedGrantTypes().stream()
             .noneMatch(g -> "refresh_token".equals(g.getGrantType())))
       throw redirectError(r, "invalid_scope");
+    try {
+      OidcClaimsRequest.validate(r.getClaims(), c.getAllowedClaims(), r.getScope());
+    } catch (OidcClaimsRequest.RequestException ex) {
+      throw redirectError(r, ex.oauthError());
+    }
     boolean hasChallenge = r.getCodeChallenge() != null && !r.getCodeChallenge().isBlank();
     if (c.isRequirePkce() || !c.isConfidential() || hasChallenge) {
       if (!"S256".equals(r.getCodeChallengeMethod())
@@ -195,6 +199,10 @@ public class AuthorizationService {
             .filter(User::isEnabled)
             .orElseThrow(() -> redirectError(r, "access_denied"));
 
+    if (!OidcClaimsRequest.parse(r.getClaims())
+        .subjectMatches(pairwiseSubjects.subjectForIssuance(client, userId)))
+      throw redirectError(r, "access_denied");
+
     AuthCode ac = new AuthCode();
     String rawCode = randomUrlSafe(64);
     ac.setCode(TokenDigests.digest(rawCode));
@@ -209,8 +217,14 @@ public class AuthorizationService {
       } catch (OAuthJsonException ex) {
         throw redirectError(r, ex.getCode());
       }
+    }
+    ac.setClaimsRequest(OidcClaimsRequest.parse(r.getClaims()).canonicalJson());
+    if (opSessionId != null || ac.getClaimsRequest() != null) {
       String current =
-          consentService.currentReceiptForUpdate(userId, client.getClientId(), r.getScope());
+          ac.getClaimsRequest() == null
+              ? consentService.currentReceiptForUpdate(userId, client.getClientId(), r.getScope())
+              : consentService.currentReceiptForUpdate(
+                  userId, client.getClientId(), r.getScope(), ac.getClaimsRequest());
       if (current == null
           || (r.hasPrompt("consent") && consentReceipt == null)
           || (consentReceipt != null && !consentReceipt.equals(current)))
@@ -236,13 +250,32 @@ public class AuthorizationService {
   }
 
   public void validateCodeState(AuthCode code) {
-    if (code.getSecurityEpoch() != code.getUser().getSecurityEpoch()
-        || (code.getBinding() != null
-            && !consentService.isCurrentReceiptForUpdate(
-                code.getUser().getUserId(),
-                code.getClient().getClientId(),
-                code.getScopes(),
-                code.getConsentId()))) throw new OAuthJsonException("invalid_grant");
+    if (code.getSecurityEpoch() != code.getUser().getSecurityEpoch())
+      throw new OAuthJsonException("invalid_grant");
+    final OidcClaimsRequest.Request claims;
+    try {
+      claims =
+          OidcClaimsRequest.validate(
+              code.getClaimsRequest(), code.getClient().getAllowedClaims(), code.getScopes());
+    } catch (OidcClaimsRequest.RequestException ex) {
+      throw new OAuthJsonException("invalid_grant");
+    }
+    if (code.getBinding() != null || !claims.isEmpty()) {
+      boolean currentReceipt =
+          code.getClaimsRequest() == null
+              ? consentService.isCurrentReceiptForUpdate(
+                  code.getUser().getUserId(),
+                  code.getClient().getClientId(),
+                  code.getScopes(),
+                  code.getConsentId())
+              : consentService.isCurrentReceiptForUpdate(
+                  code.getUser().getUserId(),
+                  code.getClient().getClientId(),
+                  code.getScopes(),
+                  code.getClaimsRequest(),
+                  code.getConsentId());
+      if (!currentReceipt) throw new OAuthJsonException("invalid_grant");
+    }
   }
 
   public void validateGrant(Client client, String grant) {

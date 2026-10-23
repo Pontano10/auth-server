@@ -79,10 +79,10 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
               latestAccessTokenClaims = claims.build();
               return "signed-access-token";
             });
-    when(jwt.signIdToken(anyString(), any()))
+    when(jwt.signIdToken(anyString(), anyString(), any()))
         .thenAnswer(
             i -> {
-              Consumer<com.nimbusds.jwt.JWTClaimsSet.Builder> customize = i.getArgument(1);
+              Consumer<com.nimbusds.jwt.JWTClaimsSet.Builder> customize = i.getArgument(2);
               var claims = new com.nimbusds.jwt.JWTClaimsSet.Builder();
               customize.accept(claims);
               latestIdTokenClaims = claims.build();

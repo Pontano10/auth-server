@@ -41,8 +41,9 @@ class SigningKeyLifecycleTest {
   }
 
   @Test
-  void generatedKeysAreEncryptedAndActivationKeepsExactlyOnePublishedKey() throws Exception {
+  void generatedKeysAreEncryptedAndActivationKeepsOnePublishedKeyPerAlgorithm() throws Exception {
     fixture();
+    service.create(new KeyCreateRequest("RS256", true, true));
     for (String alg : List.of("RS256", "RS384", "RS512", "ES256", "ES384", "ES512")) {
       Key key = service.create(new KeyCreateRequest(" " + alg.toLowerCase() + " ", false, false));
       assertEquals(alg, key.getAlg());
@@ -58,7 +59,15 @@ class SigningKeyLifecycleTest {
       service.setActive(key.getKid());
       assertTrue(key.isActive());
       assertTrue(key.isPublished());
-      assertEquals(1, service.listKeys().stream().filter(Key::isActive).count());
+      assertEquals(
+          1,
+          service.listKeys().stream()
+              .filter(Key::isActive)
+              .filter(active -> alg.equals(active.getAlg()))
+              .count());
+      assertTrue(
+          service.listKeys().stream()
+              .anyMatch(active -> active.isActive() && "RS256".equals(active.getAlg())));
       assertEquals(
           400,
           assertThrows(
@@ -107,6 +116,7 @@ class SigningKeyLifecycleTest {
   void aReplacedKeyCannotLeaveTheJwksWhileItsTokensMayBeValid() {
     fixture();
     when(clients.maxSignedTokenLifetimeSeconds()).thenReturn(900L);
+    service.create(new KeyCreateRequest("RS256", true, true));
     Key old = service.create(new KeyCreateRequest("ES256", true, false));
     Key fresh = service.create(new KeyCreateRequest("ES256", false, true));
     assertNull(service.retirableAt(old), "the active key is never retirable");

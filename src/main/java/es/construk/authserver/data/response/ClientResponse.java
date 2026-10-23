@@ -24,7 +24,10 @@ public record ClientResponse(
     String clientJwks,
     String subjectType,
     String sectorIdentifierUri,
-    boolean subjectIdentifierIssued) {
+    boolean subjectIdentifierIssued,
+    @com.fasterxml.jackson.annotation.JsonProperty("id_token_signed_response_alg")
+        String idTokenSignedResponseAlg,
+    List<String> allowedClaims) {
   public ClientResponse(
       String clientId,
       String appCode,
@@ -69,7 +72,9 @@ public record ClientResponse(
         clientJwks,
         subjectType,
         sectorIdentifierUri,
-        false);
+        false,
+        "RS256",
+        List.of());
   }
 
   public ClientResponse(
@@ -114,7 +119,9 @@ public record ClientResponse(
         clientJwks,
         "public",
         null,
-        false);
+        false,
+        "RS256",
+        List.of());
   }
 
   public ClientResponse(
@@ -154,7 +161,9 @@ public record ClientResponse(
         null,
         "public",
         null,
-        false);
+        false,
+        "RS256",
+        List.of());
   }
 
   public ClientResponse(
@@ -193,6 +202,8 @@ public record ClientResponse(
         null,
         "public",
         null,
-        false);
+        false,
+        "RS256",
+        List.of());
   }
 }

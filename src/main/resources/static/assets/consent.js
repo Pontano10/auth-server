@@ -16,6 +16,7 @@ document.querySelectorAll('form').forEach(form => {
         } catch (_) { /* The server rejects a missing or invalid CSRF token. */ }
 
         const scopesDiv = document.getElementById('scopes');
+        const requestedClaimsDiv = document.getElementById('requested-claims');
 
         fetch(authBase + '/consent/status' + transactionQuery, { credentials: 'same-origin' })
             .then(r => {
@@ -23,14 +24,9 @@ document.querySelectorAll('form').forEach(form => {
                 return r.json();
             })
             .then(data => {
-                if (!data.scopes || data.scopes.length === 0) {
-                    scopesDiv.innerHTML = '<div class="alert">Este cliente no solicita datos adicionales.</div>';
-                    return;
-                }
-
                 const frag = document.createDocumentFragment();
 
-                data.scopes.forEach(scope => {
+                (data.scopes || []).forEach(scope => {
                     const claims = (data.claimsByScope && data.claimsByScope[scope]) || [];
                     const sec = document.createElement('section');
                     sec.style.marginBottom = '16px';
@@ -59,7 +55,35 @@ document.querySelectorAll('form').forEach(form => {
                 });
 
                 scopesDiv.innerHTML = '';
-                scopesDiv.appendChild(frag);
+                if (!data.scopes || data.scopes.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'alert';
+                    empty.textContent = 'Este cliente no solicita scopes adicionales.';
+                    scopesDiv.appendChild(empty);
+                } else {
+                    scopesDiv.appendChild(frag);
+                }
+
+                const claimFrag = document.createDocumentFragment();
+                (data.requestedClaims || []).forEach(requested => {
+                    const item = document.createElement('div');
+                    item.className = 'alert';
+                    const destination = requested.destination === 'id_token'
+                        ? 'token de identidad'
+                        : 'UserInfo';
+                    item.textContent = requested.claim + ' → ' + destination
+                        + (requested.essential ? ' (imprescindible)' : '');
+                    claimFrag.appendChild(item);
+                });
+                requestedClaimsDiv.innerHTML = '';
+                if (!data.requestedClaims || data.requestedClaims.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'alert';
+                    empty.textContent = 'No se solicitan claims adicionales al scope.';
+                    requestedClaimsDiv.appendChild(empty);
+                } else {
+                    requestedClaimsDiv.appendChild(claimFrag);
+                }
             })
             .catch(err => {
                 scopesDiv.innerHTML = '<div class="alert error">No se pudo cargar la informacion de consentimiento.</div>';

@@ -31,6 +31,10 @@ public class Consent {
   @Column(name = "scopes", length = 512, nullable = false)
   private String scopes; // último consentimiento otorgado
 
+  /** Destination-qualified optional OIDC claims the user granted to this client. */
+  @Column(name = "claims", length = 512)
+  private String claims;
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
 }
