@@ -12,9 +12,12 @@ import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.PairwiseSubjectRepository;
 import java.time.Instant;
 import java.util.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class PairwiseSubjectServiceTest {
   private final ClientRepository clients = mock(ClientRepository.class);
@@ -116,6 +119,27 @@ class PairwiseSubjectServiceTest {
     assertNull(rotated.internalUserId("client-b", oldSubject));
     assertNull(rotated.internalUserId("missing-client", oldSubject));
     assertNull(rotated.internalUserId("client-a", "unknown-subject"));
+  }
+
+  @Test
+  void refreshesTheLockedClientRegistrationBeforeIssuingSubjects() {
+    PairwiseSubjectService service = service("A".repeat(32));
+    EntityManager entityManager = mock(EntityManager.class);
+    ReflectionTestUtils.setField(service, "entityManager", entityManager);
+
+    service.subjectForIssuance(clientA, "user-8");
+
+    verify(entityManager).refresh(clientA, LockModeType.PESSIMISTIC_WRITE);
+  }
+
+  @Test
+  void refusesIssuanceWhenTheClientRegistrationNoLongerExists() {
+    PairwiseSubjectService service = service("A".repeat(32));
+    Client removed = pairwiseClient("removed-client");
+    when(clients.findByClientIdForUpdate("removed-client")).thenReturn(Optional.empty());
+
+    assertThrows(
+        IllegalStateException.class, () -> service.subjectForIssuance(removed, "user-9"));
   }
 
   @Test

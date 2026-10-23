@@ -16,6 +16,8 @@ import org.apache.hc.client5.http.config.TlsConfig;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
+import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -35,20 +37,7 @@ public class SectorIdentifierDocumentFetcher {
 
   public List<String> fetch(URI uri) {
     var addresses = resolvePublicAddresses(uri);
-    var dns =
-        new DnsResolver() {
-          @Override
-          public InetAddress[] resolve(String host) throws UnknownHostException {
-            if (!uri.getHost().equalsIgnoreCase(host)) throw new UnknownHostException();
-            return addresses.toArray(InetAddress[]::new);
-          }
-
-          @Override
-          public String resolveCanonicalHostname(String host) throws UnknownHostException {
-            resolve(host);
-            return host;
-          }
-        };
+    var dns = pinnedDnsResolver(uri, addresses);
     var manager =
         PoolingHttpClientConnectionManagerBuilder.create()
             .setDnsResolver(dns)
@@ -77,34 +66,18 @@ public class SectorIdentifierDocumentFetcher {
       var request = new org.apache.hc.client5.http.classic.methods.HttpGet(uri);
       request.setHeader("Accept", "application/json");
       try (var response = client.executeOpen(null, request, null)) {
-        if (response.getCode() != 200 || response.getEntity() == null)
-          throw invalidDocument(null);
-        var contentType = response.getFirstHeader("Content-Type");
-        if (contentType == null
-            || !contentType.getValue().split(";", 2)[0].trim().equalsIgnoreCase("application/json"))
-          throw invalidDocument(null);
-        long length = response.getEntity().getContentLength();
-        if (length > MAX_DOCUMENT_BYTES || response.getFirstHeader("Content-Encoding") != null)
-          throw invalidDocument(null);
-        try (InputStream body = response.getEntity().getContent()) {
-          byte[] bytes = body.readNBytes(MAX_DOCUMENT_BYTES + 1);
-          if (bytes.length > MAX_DOCUMENT_BYTES) throw invalidDocument(null);
-          List<String> values = json.readValue(bytes, URI_LIST);
-          if (values == null
-              || values.isEmpty()
-              || values.size() > 128
-              || values.stream().anyMatch(value -> value == null || value.length() > 512))
-            throw invalidDocument(null);
-          return List.copyOf(values);
-        }
+        return parseResponse(
+            response.getCode(),
+            response.getFirstHeader("Content-Type"),
+            response.getFirstHeader("Content-Encoding"),
+            response.getEntity());
       }
     } catch (IOException | RuntimeException ex) {
-      if (ex instanceof IllegalArgumentException argument) throw argument;
-      throw invalidDocument(ex);
+      throw translateFetchFailure(ex);
     }
   }
 
-  private static List<InetAddress> resolvePublicAddresses(URI uri) {
+  static List<InetAddress> resolvePublicAddresses(URI uri) {
     if (uri == null
         || uri.toString().length() > 512
         || !"https".equalsIgnoreCase(uri.getScheme())
@@ -115,21 +88,38 @@ public class SectorIdentifierDocumentFetcher {
         || uri.getPort() > 65535)
       throw invalidDocument(null);
     try {
-      InetAddress[] resolved = InetAddress.getAllByName(uri.getHost());
-      if (resolved.length == 0 || resolved.length > 16 || Arrays.stream(resolved).anyMatch(a -> !isPublic(a)))
-        throw invalidDocument(null);
-      return List.of(resolved);
+      return validateResolvedAddresses(InetAddress.getAllByName(uri.getHost()));
     } catch (UnknownHostException ex) {
       throw invalidDocument(ex);
     }
   }
 
-  private static boolean isPublic(InetAddress address) {
-    if (address.isAnyLocalAddress()
-        || address.isLoopbackAddress()
-        || address.isLinkLocalAddress()
-        || address.isSiteLocalAddress()
-        || address.isMulticastAddress()) return false;
+  static List<InetAddress> validateResolvedAddresses(InetAddress[] resolved) {
+    if (resolved == null
+        || resolved.length == 0
+        || resolved.length > 16
+        || Arrays.stream(resolved).anyMatch(address -> address == null || !isPublic(address)))
+      throw invalidDocument(null);
+    return List.of(resolved);
+  }
+
+  static DnsResolver pinnedDnsResolver(URI uri, List<InetAddress> addresses) {
+    return new DnsResolver() {
+      @Override
+      public InetAddress[] resolve(String host) throws UnknownHostException {
+        if (!uri.getHost().equalsIgnoreCase(host)) throw new UnknownHostException();
+        return addresses.toArray(InetAddress[]::new);
+      }
+
+      @Override
+      public String resolveCanonicalHostname(String host) throws UnknownHostException {
+        resolve(host);
+        return host;
+      }
+    };
+  }
+
+  static boolean isPublic(InetAddress address) {
     if (address instanceof Inet4Address) {
       byte[] b = address.getAddress();
       int a = Byte.toUnsignedInt(b[0]);
@@ -141,7 +131,7 @@ public class SectorIdentifierDocumentFetcher {
           || a == 127
           || a == 169 && second == 254
           || a == 172 && second >= 16 && second <= 31
-          || a == 192 && (second == 0 || second == 168)
+          || a == 192 && (second == 168 || second == 0 && (third == 0 || third == 2))
           || a == 192 && second == 88 && third == 99
           || a == 198 && (second == 18 || second == 19 || second == 51 && third == 100)
           || a == 203 && second == 0 && third == 113
@@ -156,16 +146,58 @@ public class SectorIdentifierDocumentFetcher {
       // Permit global unicast, excluding special-purpose, transition and documentation ranges.
       return (first & 0xe0) == 0x20
           && !(first == 0x20 && second == 0x01 && (third & 0xfe) == 0)
-          && !(first == 0x20 && second == 0x01 && third == 0xdb && fourth == 0x08)
+          && !(first == 0x20 && second == 0x01 && third == 0x0d && fourth == 0xb8)
           && !(first == 0x20 && second == 0x02)
           && !(first == 0x3f && second == 0xff && (third & 0xf0) == 0);
     }
     return false;
   }
 
+  List<String> parseResponse(
+      int status, Header contentType, Header contentEncoding, HttpEntity entity) throws IOException {
+    return parseDocument(
+        status,
+        contentType == null ? null : contentType.getValue(),
+        contentEncoding == null ? null : contentEncoding.getValue(),
+        entity == null ? -1 : entity.getContentLength(),
+        entity == null ? null : entity.getContent());
+  }
+
+  List<String> parseDocument(
+      int status,
+      String contentType,
+      String contentEncoding,
+      long contentLength,
+      InputStream body)
+      throws IOException {
+    if (status != 200 || body == null) throw invalidDocument(null);
+    if (contentType == null
+        || !contentType.split(";", 2)[0].trim().equalsIgnoreCase("application/json"))
+      throw invalidDocument(null);
+    if (contentLength > MAX_DOCUMENT_BYTES || contentEncoding != null)
+      throw invalidDocument(null);
+    try (InputStream content = body) {
+      byte[] bytes = content.readNBytes(MAX_DOCUMENT_BYTES + 1);
+      if (bytes.length > MAX_DOCUMENT_BYTES) throw invalidDocument(null);
+      List<String> values = json.readValue(bytes, URI_LIST);
+      if (values == null
+          || values.isEmpty()
+          || values.size() > 128
+          || values.stream().anyMatch(value -> value == null || value.length() > 512))
+        throw invalidDocument(null);
+      return List.copyOf(values);
+    }
+  }
+
   private static IllegalArgumentException invalidDocument(Throwable cause) {
     return cause == null
         ? new IllegalArgumentException("Invalid sector_identifier_uri document")
         : new IllegalArgumentException("Invalid sector_identifier_uri document", cause);
+  }
+
+  static IllegalArgumentException translateFetchFailure(Exception exception) {
+    return exception instanceof IllegalArgumentException argument
+        ? argument
+        : invalidDocument(exception);
   }
 }

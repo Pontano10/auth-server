@@ -23,6 +23,28 @@ class SectorIdentifierPolicyTest {
   }
 
   @Test
+  void normalizesInternationalTrailingDotAndIpv6Hosts() {
+    Client international = client("https://xn--bcher-kva.example./callback");
+    assertEquals("xn--bcher-kva.example", policy.validateAndResolve(international));
+
+    Client ipv6 = client("https://[2001:4860::1]/callback");
+    assertEquals("2001:4860::1", policy.validateAndResolve(ipv6));
+  }
+
+  @Test
+  void blankSectorIdentifiersUseTheRedirectHostAndStoredUrisAvoidNetworkCalls() {
+    Client blank = client("https://example.test/callback");
+    blank.setSectorIdentifierUri(" ");
+    assertEquals("example.test", policy.validateAndResolve(blank));
+    assertEquals("example.test", policy.sectorIdentifier(blank));
+
+    Client stored = client("https://example.test/callback");
+    stored.setSectorIdentifierUri("https://SECTOR.example./sector.json");
+    assertEquals("sector.example", policy.sectorIdentifier(stored));
+    verifyNoInteractions(documents);
+  }
+
+  @Test
   void requiresSectorDocumentForMultipleHostsAndValidatesEveryRedirectExactly() {
     Client client = client("https://one.example/callback", "https://two.example/callback");
     assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(client));
@@ -43,12 +65,40 @@ class SectorIdentifierPolicyTest {
     assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(empty));
 
     Client invalid = client("https://example.test/callback");
-    invalid.setSectorIdentifierUri("http://sector.example/sector.json");
-    assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(invalid));
+    for (String sectorUri :
+        List.of(
+            "http://sector.example/sector.json",
+            "https:/sector.json",
+            "https://user@sector.example/sector.json",
+            "https://sector.example/sector.json#fragment",
+            "https://sector.example:0/sector.json",
+            "https://sector.example:65536/sector.json",
+            "https://sector.example/sector.json?bad=white space",
+            "https://sector.example/" + "x".repeat(512))) {
+      invalid.setSectorIdentifierUri(sectorUri);
+      assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(invalid));
+    }
 
     invalid.setSectorIdentifierUri(null);
     invalid.getRedirectUris().add(redirect("https://other.example/callback"));
     assertThrows(IllegalArgumentException.class, () -> policy.sectorIdentifier(invalid));
+
+    Client malformedRedirect = client("https://example.test/callback", "not a uri");
+    assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(malformedRedirect));
+    assertThrows(IllegalArgumentException.class, () -> policy.sectorIdentifier(malformedRedirect));
+
+    Client relativeRedirect = client("callback");
+    assertThrows(IllegalArgumentException.class, () -> policy.validateAndResolve(relativeRedirect));
+    assertThrows(IllegalArgumentException.class, () -> policy.sectorIdentifier(relativeRedirect));
+
+    assertThrows(IllegalArgumentException.class, () -> SectorIdentifierPolicy.parseSectorUri(null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> SectorIdentifierPolicy.parseSectorUri("https://sector.example/invalid" + (char) 127));
+    assertEquals(
+        "2001:4860::1", SectorIdentifierPolicy.normalizeHost("[2001:4860::1]"));
+    assertThrows(
+        IllegalArgumentException.class, () -> SectorIdentifierPolicy.normalizeHost("[invalid"));
   }
 
   @Test

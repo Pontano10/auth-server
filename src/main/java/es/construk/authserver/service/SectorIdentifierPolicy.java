@@ -49,7 +49,7 @@ public class SectorIdentifierPolicy {
     return hosts.iterator().next();
   }
 
-  private static URI parseSectorUri(String value) {
+  static URI parseSectorUri(String value) {
     try {
       if (value == null || value.length() > 512 || value.chars().anyMatch(c -> c <= 32 || c == 127))
         throw new IllegalArgumentException();
@@ -76,7 +76,7 @@ public class SectorIdentifierPolicy {
     }
   }
 
-  private static String normalizeHost(String value) {
+  static String normalizeHost(String value) {
     String host = value;
     if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
     try {
