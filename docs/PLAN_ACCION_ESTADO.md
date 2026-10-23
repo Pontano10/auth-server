@@ -4,17 +4,17 @@ Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El
 
 ## Situación (22 de octubre de 2026)
 
-- **44 tareas completadas, 3 en curso y 9 pendientes** (56 en total).
+- **45 tareas completadas, 2 en curso y 9 pendientes** (56 en total).
 - **BAS-05** se cierra: las verificaciones requeridas de main están configuradas y la política protege también a administradores. Evidencia en la configuración de GitHub comprobada el 22-10-2026.
 - **OPS-05** se cierra tras probar en staging SMTP de aplicación, carga válida bajo los límites finales y copia externa/restauración. Véase el [informe de cierre](history/PLAN_ACCION_AVANCE_OPS05_2026-10-22.md).
 - **SEC-02** se cierra con el parche acotado de Vite 8.3.4 en portal-admin. El [PR #15](https://github.com/construk/portal-admin/pull/15) y sus checks de imagen/E2E están fusionados; npm audit completo y runtime quedaron en cero.
 - **OPS-06** se cierra como dossier y triage inicial: [informe](history/PLAN_ACCION_AVANCE_OPS06_2026-10-22.md) y [estado de aceptación](security/ACCEPTANCE_DOSSIER_2026-10-22.md). La aceptación de release, ASVS L3 y certificación OIDC siguen abiertas; 176 observaciones SAST mantienen revisión contextual diferida.
 - **CLU-01** completa el estado compartido para sesiones OP, sesiones/transacciones BFF y límites distribuidos, con cifrado, límites de capacidad y fallo cerrado: [informe](history/PLAN_ACCION_AVANCE_CLU01_2026-10-22.md) y [ADR 0019](adr/0019-estado-compartido-sesiones-y-limites.md). La suite local pasó; PostgreSQL se valida en el check obligatorio del PR porque Docker no está disponible en el host.
 - **CLU-02** completa la serialización distribuida de las peticiones con sesión, la atomicidad del step-up con la operación privilegiada y su auditoría, y el uso del reloj de PostgreSQL para los leases del outbox: [informe](history/PLAN_ACCION_AVANCE_CLU02_2026-10-22.md), [ADR 0020](adr/0020-coordinacion-atomica-de-autorizacion.md) y [PR #45](https://github.com/construk/auth-server/pull/45). Pasaron verify, browser, security, postgresql, image y e2e; la comprobación local JDK 25 mantuvo ≥90 % de líneas y ramas.
+- **CLU-03** se cierra tras fusionarse el [PR #46](https://github.com/construk/auth-server/pull/46) en el commit `f236695`. El workflow [39812301463](https://github.com/construk/auth-server/actions/runs/39812301463) pasó verify, browser, security, postgresql, image y e2e; midió revocación cruzada en 59 ms, failover en 3.547 s y recuperación tras reinicio de PostgreSQL en 4.055 s, dentro de los objetivos aprobados. La evidencia corresponde al ensayo aislado de CI; staging sigue con una instancia porque no se hizo un despliegue.
 - En curso:
   - **GOV-01**: protección, borrado automático, permisos de Actions y runners están verificados. La API de GitHub devuelve 404 para private vulnerability reporting en los cuatro repositorios privados; falta confirmar su disponibilidad/estado desde la configuración de la organización.
   - **REL-01**: el proceso de release está preparado ([avance](history/PLAN_ACCION_AVANCE_REL01_2026-10-19.md), [procedimiento](RELEASES.md)); la primera publicación 0.1.0 queda a decisión del propietario.
-  - **CLU-03**: el ensayo reproducible en dos nodos, PostgreSQL y Nginx pasó los checks requeridos del [PR #46](https://github.com/construk/auth-server/pull/46). Revocación cruzada: 77 ms; failover: 3.463 s; recuperación tras reinicio de PostgreSQL: 4.543 s. Se cumplieron los objetivos aprobados (≤1 s, ≤30 s y ≤30 s, respectivamente). El propietario aún debe fusionar el PR; staging conserva una sola instancia hasta entonces. Véase el [informe](history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md).
 
 ## Configuración GitHub y ramas
 
@@ -58,4 +58,4 @@ Límites conocidos: los tiempos corresponden a datos de staging pequeños, no ga
 
 Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
 
-Tarea de implementación en curso: **CLU-03**, cuya validación técnica ya pasó en CI con los objetivos aprobados. El PR #46 espera la fusión por el propietario; después se actualizará el cierre de la tarea. Staging conserva una sola instancia hasta que se fusione. GOV-01 y REL-01 siguen en curso por los puntos anteriores.
+Siguiente tarea de implementación: **EXT-01**, añadir `client_credentials` para identidades de servicio; sus dependencias OID-03 y SDK-02 ya están completadas. GOV-01 sigue pendiente de la comprobación del propietario en la configuración de la organización. REL-01 se mantiene aparcada: no se publicará una release mientras el propietario quiera seguir iterando. Staging conserva una sola instancia; no se ha desplegado el clúster de CI.

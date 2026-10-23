@@ -1,6 +1,6 @@
 # Avance CLU-03: ensayo reproducible de dos nodos
 
-Fecha: 22 de octubre de 2026. Estado: validación técnica completada en CI; PR #46 pendiente de fusión por el propietario. Los objetivos aprobados para staging son failover ≤30 s, revocación efectiva en la siguiente petición y ≤1 s, y recuperación ≤30 s tras restaurar PostgreSQL.
+Fecha: 22 de octubre de 2026. Estado: completado; PR #46 fusionado en main (merge commit f236695). Los objetivos aprobados fueron failover ≤30 s, revocación efectiva en la siguiente petición y ≤1 s, y recuperación ≤30 s tras restaurar PostgreSQL.
 
 ## Alcance implementado
 
@@ -22,6 +22,8 @@ El orden de rotación es: instalar la siguiente clave como clave de lectura en l
 
 El workflow [39806866933](https://github.com/construk/auth-server/actions/runs/39806866933), sobre el commit 3b00c0c08c7d5bffe9cd684c859b9221c1b920a7, terminó correctamente. Pasaron los checks requeridos verify, browser, security, postgresql, image y e2e; Verify usó Temurin 25.0.4, ejecutó 821 pruebas (0 fallos, 0 errores y 5 omitidas) y superó los gates de cobertura de líneas y ramas del 90 %. Las pruebas de scripts también pasaron en Linux CI.
 
+Después de actualizar la documentación, el workflow [39812301463](https://github.com/construk/auth-server/actions/runs/39812301463), sobre el head 87f8cacf0cf1c8efb7961b69eda8608382c80eaa, volvió a pasar todos los checks requeridos. El ensayo midió revocación cruzada en 59 ms, failover y recuperación de sesión en 3.547 ms y recuperación tras PostgreSQL en 4.055 ms.
+
 Las medidas registradas por el ensayo fueron:
 
 - **Revocación cruzada entre nodos**: 77 ms hasta que el otro nodo rechazó el token (objetivo ≤1.000 ms).
@@ -34,4 +36,4 @@ El estado de sesión se confirmó en ambos nodos, la rotación gradual de KEK ma
 
 No se encontró una caché local ni distribuida en auth-server; su caída queda como no aplicable mientras no se incorpore esa dependencia. El ensayo no despliega ni habilita varias instancias en staging.
 
-La latencia de autorización/token/userinfo se registra como observabilidad y no tiene un umbral de aceptación separado. Los tres objetivos aprobados se cumplieron en el ensayo. CLU-03 sigue en curso hasta que el propietario fusione el PR #46; staging mantiene una sola instancia mientras el PR siga abierto.
+La latencia de autorización/token/userinfo se registra como observabilidad y no tiene un umbral de aceptación separado. Los tres objetivos aprobados se cumplieron en el ensayo; CLU-03 queda cerrado tras la fusión del PR #46. El ensayo no desplegó ni habilitó varias instancias en staging, que conserva una sola instancia.

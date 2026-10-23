@@ -1734,7 +1734,7 @@
       "title": "Ejecutar pruebas de dos nodos y pérdida de instancia",
       "priority": "P2",
       "effort": "L",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "CLU-02",
         "MFA-04",
@@ -1764,10 +1764,22 @@
           "Escenarios definidos para código de un solo uso, sesión, revocación, logout, rate limit, partición/parada de nodo, fallo de proxy/DB y rotación gradual con solapamiento de claves.",
           "JDK 25 clean verify local: 821 pruebas, 0 fallos, 5 omitidas; cobertura 96,32 % líneas y 90,23 % ramas. Browser local 29/29.",
           "PR #46: verify, browser, security, postgresql, image y e2e pasaron; 821 pruebas CI, 0 fallos, 5 omitidas y gates de cobertura de líneas/ramas ≥90 %.",
-          "CI midió revocación cruzada en 77 ms, failover y recuperación de sesión en 3.463 ms, y recuperación tras reinicio de PostgreSQL en 4.543 ms; los tres objetivos aprobados se cumplieron."
+          "CI midió revocación cruzada en 59 ms, failover y recuperación de sesión en 3.547 ms, y recuperación tras reinicio de PostgreSQL en 4.055 ms; los tres objetivos aprobados se cumplieron.",
+          "PR #46 fusionado en main (f236695); el workflow 39812301463 volvió a pasar verify, browser, security, postgresql, image y e2e en el head con la documentación finalizada."
         ],
-        "remaining": [
-          "Esperar la fusión del PR #46 por el propietario; mantener staging en una sola instancia hasta entonces."
+        "remaining": []
+      },
+      "execution": {
+        "date": "2026-10-22",
+        "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
+        "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
+        "pull_request": "https://github.com/construk/auth-server/pull/46",
+        "merge_commit": "f2366959db72ca16a943428891a5dfe52ea877d9",
+        "ci_run": "https://github.com/construk/auth-server/actions/runs/39812301463",
+        "delivered": "Ensayo de clúster aislado validado en CI; failover, revocación cruzada y recuperación de PostgreSQL dentro de los objetivos aprobados.",
+        "remaining": [],
+        "limitations": [
+          "El clúster de CI no se desplegó en staging; cualquier ampliación allí requiere un rollout operativo separado."
         ]
       }
     },
@@ -2243,16 +2255,16 @@
     "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
     "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
     "pull_request": "https://github.com/construk/auth-server/pull/46",
-    "checks": "verify, browser, security, postgresql, image and e2e passed on commit 3b00c0c08c7d5bffe9cd684c859b9221c1b920a7; see workflow 39806866933",
+    "checks": "verify, browser, security, postgresql, image and e2e passed on code commit 3b00c0c08c7d5bffe9cd684c859b9221c1b920a7 (workflow 39806866933) and again on documentation head 87f8cacf0cf1c8efb7961b69eda8608382c80eaa (workflow 39812301463); PR #46 merged as f236695",
     "summary": {
-      "completed": 44,
-      "in_progress": 3,
+      "completed": 45,
+      "in_progress": 2,
       "planned": 9
     },
-    "next_task": "Esperar la fusión del PR #46 por el propietario; GOV-01 y REL-01 también permanecen en curso.",
-    "next_implementation_task": "CLU-03",
+    "next_task": "EXT-01: añadir client_credentials; GOV-01 sigue a la espera de confirmación del propietario y REL-01 queda aparcada sin publicación.",
+    "next_implementation_task": "EXT-01",
     "G1": "open",
-    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; CLU-03 pasó sus checks en el PR #46 y espera fusión; falta confirmar disponibilidad de private vulnerability reporting."
+    "forge_acceptance": "Checks de main, borrado automático, Actions y runners self-hosted verificados; PR #46 fusionado y todos sus checks requeridos en verde; falta confirmar disponibilidad de private vulnerability reporting."
   },
   "execution_history": [
     {
@@ -2550,14 +2562,14 @@
       "report": "docs/history/PLAN_ACCION_AVANCE_CLU03_2026-10-22.md",
       "evidence": "docs/audit/identity-action-clu03-results-2026-10-22.json",
       "summary": {
-        "completed": 44,
-        "in_progress": 3,
+        "completed": 45,
+        "in_progress": 2,
         "planned": 9
       },
-      "next_task": "Esperar la fusión del PR #46 por el propietario.",
-      "next_implementation_task": "CLU-03",
+      "next_task": "EXT-01",
+      "next_implementation_task": "EXT-01",
       "G1": "open",
-      "forge_acceptance": "Todos los checks requeridos del PR #46 pasaron; los objetivos de failover, revocación cruzada y recuperación DB se cumplieron."
+      "forge_acceptance": "PR #46 fusionado en f236695; workflow 39812301463 pasó todos los checks requeridos y confirmó los objetivos de failover, revocación cruzada y recuperación DB."
     }
   ]
 }

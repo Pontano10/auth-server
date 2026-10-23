@@ -1,7 +1,7 @@
 {
   "date": "2026-10-22",
   "task": "CLU-03",
-  "status": "in_progress",
+  "status": "completed",
   "pull_request": "https://github.com/construk/auth-server/pull/46",
   "scope": "Ensayo de alta disponibilidad con dos nodos en el check browser; no es despliegue de staging.",
   "topology": {
@@ -93,11 +93,21 @@
       "Stopping the sole proxy made the authentication endpoint unavailable"
     ]
   },
+  "merge": {
+    "merged_at": "2026-10-22T21:13:21Z",
+    "merge_commit": "f2366959db72ca16a943428891a5dfe52ea877d9",
+    "reverification_run": "https://github.com/construk/auth-server/actions/runs/39812301463",
+    "reverification_commit": "87f8cacf0cf1c8efb7961b69eda8608382c80eaa",
+    "reverification_status": "passed",
+    "latest_cluster_measurements_ms": {
+      "cross_node_token_revocation": 59,
+      "node_loss_failover_and_session_recovery": 3547,
+      "postgresql_restart_and_session_recovery": 4055
+    }
+  },
   "not_applicable": [
     "Cache outage: auth-server currently configures no local or distributed application cache."
   ],
-  "remaining": [
-    "Await owner merge of PR #46; keep staging single-node until it is merged."
-  ],
-  "deployment_limit": "Do not enable multiple application instances in staging until CLU-03 is accepted."
+  "remaining": [],
+  "deployment_limit": "The CI rehearsal did not deploy or scale staging; staging remains single-node until a separate operational rollout is chosen."
 }
