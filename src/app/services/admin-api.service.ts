@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type AccessTokenFormat = 'INHERIT' | 'OPAQUE' | 'JWT';
+export type SubjectType = 'public' | 'pairwise';
 
 export type AppResponse = {
   id: number;
@@ -31,6 +32,9 @@ export type ClientResponse = {
   confidential: boolean;
   requirePkce: boolean;
   accessTokenFormat?: AccessTokenFormat;
+  subjectType?: SubjectType;
+  sectorIdentifierUri?: string | null;
+  subjectIdentifierIssued?: boolean;
   accessTokenTtl: number;
   idTokenTtl: number;
   refreshTokenTtl: number;
@@ -53,6 +57,8 @@ export type ClientCreateRequest = {
   secret: string;
   requirePkce: boolean;
   accessTokenFormat?: AccessTokenFormat;
+  subjectType?: SubjectType;
+  sectorIdentifierUri?: string;
   confidential: boolean;
   accessTokenTtl: number;
   idTokenTtl: number;

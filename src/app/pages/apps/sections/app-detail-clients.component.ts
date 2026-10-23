@@ -342,6 +342,47 @@ import {
               >
             </label>
             <label class="field">
+              <span>Identificador OIDC (sub)</span>
+              <select
+                class="input"
+                name="clientSubjectType"
+                [(ngModel)]="clientModel.subjectType"
+                [disabled]="subjectPolicyLocked()"
+                (ngModelChange)="onSubjectTypeChanged($event)"
+              >
+                <option value="public">Público</option>
+                <option value="pairwise">Pairwise por sector</option>
+              </select>
+              <span class="muted small">
+                Público reutiliza el identificador estable del usuario entre clientes. Pairwise
+                ofrece un alias diferente por sector y requiere configurar
+                OIDC_PAIRWISE_SUBJECT_SECRET en auth-server.
+              </span>
+              @if (subjectPolicyLocked()) {
+                <span class="muted small">
+                  El tipo de sub y su sector efectivo quedan fijados después de emitir la primera
+                  identidad; registra otro cliente para cambiarlos.
+                </span>
+              }
+            </label>
+            @if (clientModel.subjectType === 'pairwise') {
+              <label class="field span-two">
+                <span>URL del documento sector_identifier_uri (opcional)</span>
+                <input
+                  class="input"
+                  type="url"
+                  maxlength="512"
+                  name="sectorIdentifierUri"
+                  [(ngModel)]="clientModel.sectorIdentifierUri"
+                  placeholder="https://rp.example/oidc-sector.json"
+                />
+                <span class="muted small">
+                  Debe ser HTTPS y servir un array JSON con todos los redirect URIs registrados. Si
+                  se omite, todos los redirect URIs deben usar el mismo host.
+                </span>
+              </label>
+            }
+            <label class="field">
               <span class="label-with-help">
                 <span>Duración access token (seg.)</span>
                 <span
@@ -534,6 +575,8 @@ export class AppDetailClientsComponent implements OnChanges {
     secret: '',
     requirePkce: true,
     accessTokenFormat: 'INHERIT',
+    subjectType: 'public',
+    sectorIdentifierUri: '',
     confidential: false,
     accessTokenTtl: 900,
     idTokenTtl: 900,
@@ -612,6 +655,8 @@ export class AppDetailClientsComponent implements OnChanges {
       secret: '',
       requirePkce: c.requirePkce,
       accessTokenFormat: c.accessTokenFormat ?? 'INHERIT',
+      subjectType: c.subjectType ?? 'public',
+      sectorIdentifierUri: c.sectorIdentifierUri ?? '',
       confidential: c.confidential,
       accessTokenTtl: c.accessTokenTtl,
       idTokenTtl: c.idTokenTtl,
@@ -643,6 +688,8 @@ export class AppDetailClientsComponent implements OnChanges {
       secret: '',
       requirePkce: true,
       accessTokenFormat: 'INHERIT',
+      subjectType: 'public',
+      sectorIdentifierUri: '',
       confidential: false,
       accessTokenTtl: 900,
       idTokenTtl: 900,
@@ -683,6 +730,14 @@ export class AppDetailClientsComponent implements OnChanges {
     this.clientModel.requirePkce = false;
     this.clientModel.tokenEndpointAuthMethod = 'client_secret_basic';
     this.rotatingClientSecret = !this.selectedClient() || !wasConfidential;
+  }
+
+  subjectPolicyLocked(): boolean {
+    return !!this.selectedClient()?.subjectIdentifierIssued;
+  }
+
+  onSubjectTypeChanged(type: 'public' | 'pairwise'): void {
+    if (type === 'public') this.clientModel.sectorIdentifierUri = '';
   }
 
   showClientSecretInput(): boolean {
