@@ -80,6 +80,15 @@ test('published test endpoints follow a remote Docker daemon host safely', () =>
   assert.throws(() => dockerHostAddress('tcp://:2375'));
 });
 
+test('Mailpit publishes its runner API on a dedicated network and keeps SMTP isolated', () => {
+  const compose = readFileSync(new URL('../../deploy/test/compose.yml', import.meta.url), 'utf8');
+  assert.match(compose, /networks:\s*\[mailpit-api, mailpit\]/);
+  assert.match(compose, /auth-server:[\s\S]*?networks:\s*\[default, mailpit\]/);
+  assert.match(compose, /mailpit:\s*\n\s+internal:\s+true/);
+  assert.match(compose, /mailpit-api:\s*\n\s+internal:\s+false/);
+  assert.match(compose, /MAILPIT_API_PORT[^\n]*:8025/);
+});
+
 test('temporary TCP port forwarder relays data and releases its loopback listener', async () => {
   const target = createServer((socket) => socket.on('data', (data) => socket.write(data)));
   await new Promise((resolve, reject) => {

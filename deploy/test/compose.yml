@@ -23,7 +23,9 @@ services:
     ports:
       # For a TCP Docker daemon, the runner reaches this sidecar-published port through a temporary loopback forwarder.
       - ${MAILPIT_API_BIND:-127.0.0.1}:${MAILPIT_API_PORT:?set MAILPIT_API_PORT}:8025
-    networks: [mailpit]
+    # Keep SMTP on the internal app network. The runner API uses its own bridge;
+    # internal Docker networks cannot serve the published Mailpit API to the runner.
+    networks: [mailpit-api, mailpit]
     mem_limit: 64m
 
   auth-server:
@@ -81,3 +83,5 @@ services:
 networks:
   mailpit:
     internal: true
+  mailpit-api:
+    internal: false
