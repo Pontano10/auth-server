@@ -50,6 +50,9 @@
   "overrides": {
     "@angular/build": {
       "vite": "8.3.4"
+    },
+    "@angular/cli": {
+      "zod": "4.6.7"
     }
   }
 }
