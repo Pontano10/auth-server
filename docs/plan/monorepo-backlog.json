@@ -1211,7 +1211,8 @@
         "a1ca3831f5ab13e0839976020b54f93681ad228f",
         "e9b067d6d40a175e5389257cbf11dbfe383115db",
         "5884b2e667fc6fbc1bf2699769db971ddde4c002",
-        "b4b6246e79580accd0fc5819f15be126c1d3fa7f"
+        "b4b6246e79580accd0fc5819f15be126c1d3fa7f",
+        "d3879819834dce88488adbe9edc64011007cb306"
       ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
@@ -1284,6 +1285,34 @@
           "run": "https://github.com/construk/auth-server/actions/runs/40059212203",
           "artifact": "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
           "details": "Verify, security, PostgreSQL, SDK Java 21, consumer, portal, image build, browser, passkeys and cluster passed. Real SMTP stopped before Playwright cases: Node readiness probe returned ECONNREFUSED on localhost:36247/api/health. The sanitized Compose log shows auth-server, gateway and DemoResourceServer started, but no gateway access for the probe. Compose publishes the gateway on IPv4 loopback while this probe used localhost; updated waitApi to probe 127.0.0.1 without changing the OIDC issuer. SMTP cases remain unvalidated."
+        },
+        {
+          "check": "PR-CI-remote-docker-diagnosis",
+          "result": "failed-diagnosed",
+          "sha": "69fe6daab0d5a7670f7c6c02cc76e1a5999335e9",
+          "run": "https://github.com/construk/auth-server/actions/runs/40062497158",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
+          "details": "The IPv4 probe still returned ECONNREFUSED on 127.0.0.1:40385/api/health, so localhost address-family resolution was not the cause. Compose logs show the candidate stack started and the probe never reached the gateway. The CI runner uses a TCP Docker daemon on the docker sidecar; published ports belong to that daemon host, while the CLI still addressed runner loopback. This evidence led to commit d387981, which routes browser/API origins and port binds through the daemon host and maps that issuer hostname back to gateway loopback for the in-network consumer. This fix has not yet run in CI."
+        },
+        {
+          "check": "remote-docker-endpoint-tests-and-compose-config",
+          "result": "passed",
+          "sha": "d3879819834dce88488adbe9edc64011007cb306",
+          "node": "24.22.1",
+          "tests": 11,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "Node syntax checks, all monorepo-core tests, git diff --check, and Docker Compose config rendering passed. Remote rendering used the docker hostname, matching host allowlist and in-network resource-server alias; local rendering retained 127.0.0.1. Config rendering did not start containers."
+        },
+        {
+          "check": "verify-fast-local-readiness",
+          "result": "incomplete-local",
+          "sha": "d3879819834dce88488adbe9edc64011007cb306",
+          "details": "The bundled Node 24.22.1 ran the focused script tests. Full verify:fast and real SMTP could not be completed locally: installed npm is 9.5.1 rather than the pinned 11.19.0, JDK 25 is absent, and Docker Engine is unavailable. The new commit therefore requires current PR CI evidence."
         }
       ],
       "evidence": [
@@ -1293,13 +1322,14 @@
         "deploy/test/compose.yml",
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java",
-        "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813"
+        "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
+        "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048"
       ],
       "blockers": [
-        "La validación SMTP real sigue pendiente del nuevo run tras el probe IPv4; las cuatro pruebas no se ejecutaron en este SHA.",
-        "La dependencia PR #58 continúa abierta; esta PR está apilada sobre mono/03-browser."
+        "El último CI SMTP falló antes de iniciar Playwright; el fix d387981 aún necesita un run actual. Localmente faltan Docker Engine, JDK 25 y npm 11.19.0 para completar la verificación.",
+        "La dependencia PR #58 sigue abierta y sus checks browser, interop y official fallan; esta PR continúa apilada sobre mono/03-browser."
       ],
-      "next_action": "Ejecutar CI para b4b6246; comprobar que waitApi supera el probe, revisar los cuatro casos email-smtp y registrar los resultados actuales antes de validar MONO-04."
+      "next_action": "Ejecutar CI para d387981; confirmar que los endpoints publicados resuelven vía el host Docker, revisar que pasen los cuatro casos email-smtp y registrar resultados antes de validar MONO-04."
     },
     {
       "id": "MONO-04.01",
@@ -1421,7 +1451,8 @@
       ],
       "implementation_commits": [
         "a1ca3831f5ab13e0839976020b54f93681ad228f",
-        "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        "e9b067d6d40a175e5389257cbf11dbfe383115db",
+        "d3879819834dce88488adbe9edc64011007cb306"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Probar correo, recovery, replay y recuperación del outbox.",
@@ -1460,10 +1491,10 @@
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
       ],
       "blockers": [
-        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; ejecución CI pendiente.",
-        "La PR #58 sigue abierta como dependencia."
+        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; el nuevo ruteo remoto está pendiente de CI.",
+        "La PR #58 sigue abierta como dependencia y tiene fallos actuales en browser, interop y official."
       ],
-      "next_action": "Revisar los cuatro casos en la ejecución CI de la PR #59 y anotar fallos/omisiones exactos."
+      "next_action": "Revisar los cuatro casos y el readiness probe en la ejecución CI nueva de la PR #59; mantener implemented hasta que el conjunto real pase."
     },
     {
       "id": "MONO-05",
