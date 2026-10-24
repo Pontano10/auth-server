@@ -1212,7 +1212,8 @@
         "e9b067d6d40a175e5389257cbf11dbfe383115db",
         "5884b2e667fc6fbc1bf2699769db971ddde4c002",
         "b4b6246e79580accd0fc5819f15be126c1d3fa7f",
-        "d3879819834dce88488adbe9edc64011007cb306"
+        "d3879819834dce88488adbe9edc64011007cb306",
+        "1b86fc97196d7f026a9782f9d65a5783db10e906"
       ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
@@ -1292,7 +1293,7 @@
           "sha": "69fe6daab0d5a7670f7c6c02cc76e1a5999335e9",
           "run": "https://github.com/construk/auth-server/actions/runs/40062497158",
           "artifact": "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
-          "details": "The IPv4 probe still returned ECONNREFUSED on 127.0.0.1:40385/api/health, so localhost address-family resolution was not the cause. Compose logs show the candidate stack started and the probe never reached the gateway. The CI runner uses a TCP Docker daemon on the docker sidecar; published ports belong to that daemon host, while the CLI still addressed runner loopback. This evidence led to commit d387981, which routes browser/API origins and port binds through the daemon host and maps that issuer hostname back to gateway loopback for the in-network consumer. This fix has not yet run in CI."
+          "details": "The IPv4 probe still returned ECONNREFUSED on 127.0.0.1:40385/api/health, so localhost address-family resolution was not the cause. Compose logs show the candidate stack started and the probe never reached the gateway. The CI runner uses a TCP Docker daemon on the docker sidecar; published ports belong to that daemon host, while the CLI still addressed runner loopback. Commit d387981 then routed the origin through docker, but run 40065923273 showed that auth-server rejects a non-loopback HTTP issuer. The replacement in 1b86fc9 keeps the issuer loopback and forwards runner TCP connections to the daemon host; it now awaits CI validation."
         },
         {
           "check": "remote-docker-endpoint-tests-and-compose-config",
@@ -1311,8 +1312,30 @@
         {
           "check": "verify-fast-local-readiness",
           "result": "incomplete-local",
-          "sha": "d3879819834dce88488adbe9edc64011007cb306",
-          "details": "The bundled Node 24.22.1 ran the focused script tests. Full verify:fast and real SMTP could not be completed locally: installed npm is 9.5.1 rather than the pinned 11.19.0, JDK 25 is absent, and Docker Engine is unavailable. The new commit therefore requires current PR CI evidence."
+          "sha": "1b86fc97196d7f026a9782f9d65a5783db10e906",
+          "details": "The bundled Node 24.22.1 ran 12/12 focused script tests and Compose config rendering passed for local and remote bindings with PostgreSQL and MariaDB. Full verify:fast and real SMTP could not be completed locally: installed npm is 9.5.1 rather than the pinned 11.19.0, JDK 25 is absent, and Docker Engine is unavailable."
+        },
+        {
+          "check": "PR-CI-issuer-loopback-constraint",
+          "result": "failed-diagnosed",
+          "sha": "e29a10bc0f828b99a3450407734caa8fef05aff6",
+          "run": "https://github.com/construk/auth-server/actions/runs/40065923273",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738",
+          "details": "Verify (936 tests, 5 skipped), PostgreSQL, security, SDK Java 21, consumer, portal, general browser flows and both passkey profiles passed. The cluster step separately failed because the cross-node session flow stayed at /auth-server/login instead of reaching /mfa. SMTP reached the remote Compose daemon, but auth-server stopped during startup: oidc.issuer must be HTTPS (HTTP only for loopback), because the attempted public origin used http://docker:<port>. No email-smtp Playwright case started. Commit 1b86fc9 keeps the issuer loopback and adds a temporary runner-side TCP forwarder; this correction remains pending CI."
+        },
+        {
+          "check": "loopback-forwarder-unit-and-compose-config",
+          "result": "passed",
+          "sha": "1b86fc97196d7f026a9782f9d65a5783db10e906",
+          "node": "24.22.1",
+          "tests": 12,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-with-loopback-issuer",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-with-loopback-issuer"
+          ],
+          "details": "Node syntax checks, git diff --check, all monorepo-core tests including TCP relay/close, and Docker Compose config rendering passed. In both remote configurations gateway and Mailpit publish on the daemon host while the candidate issuer remains http://127.0.0.1:<port>/auth-server. No containers were started locally."
         }
       ],
       "evidence": [
@@ -1323,13 +1346,14 @@
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java",
         "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
-        "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048"
+        "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
+        "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738"
       ],
       "blockers": [
-        "El último CI SMTP falló antes de iniciar Playwright; el fix d387981 aún necesita un run actual. Localmente faltan Docker Engine, JDK 25 y npm 11.19.0 para completar la verificación.",
-        "La dependencia PR #58 sigue abierta y sus checks browser, interop y official fallan; esta PR continúa apilada sobre mono/03-browser."
+        "El run 40065923273 no inició los casos SMTP: auth-server rechazó el issuer http://docker por no ser loopback. El reenvío TCP de 1b86fc9 debe validarse ahora en CI. Localmente faltan Docker Engine, JDK 25 y npm 11.19.0 para ejecutar la suite completa.",
+        "El run 40065923273 también tuvo un fallo de clúster en el paso de login/MFA. La dependencia PR #58 sigue abierta con checks browser, interop y official fallidos; esta PR continúa apilada sobre mono/03-browser."
       ],
-      "next_action": "Ejecutar CI para d387981; confirmar que los endpoints publicados resuelven vía el host Docker, revisar que pasen los cuatro casos email-smtp y registrar resultados antes de validar MONO-04."
+      "next_action": "Ejecutar CI para 1b86fc9; confirmar que auth-server inicia con issuer loopback a través del reenvío TCP, que Mailpit responde por el mismo reenvío, revisar los cuatro casos email-smtp y registrar resultados antes de validar MONO-04."
     },
     {
       "id": "MONO-04.01",
@@ -1452,7 +1476,8 @@
       "implementation_commits": [
         "a1ca3831f5ab13e0839976020b54f93681ad228f",
         "e9b067d6d40a175e5389257cbf11dbfe383115db",
-        "d3879819834dce88488adbe9edc64011007cb306"
+        "d3879819834dce88488adbe9edc64011007cb306",
+        "1b86fc97196d7f026a9782f9d65a5783db10e906"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Probar correo, recovery, replay y recuperación del outbox.",
@@ -1491,10 +1516,10 @@
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
       ],
       "blockers": [
-        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; el nuevo ruteo remoto está pendiente de CI.",
+        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; el reenvío loopback de 1b86fc9 está pendiente de CI.",
         "La PR #58 sigue abierta como dependencia y tiene fallos actuales en browser, interop y official."
       ],
-      "next_action": "Revisar los cuatro casos y el readiness probe en la ejecución CI nueva de la PR #59; mantener implemented hasta que el conjunto real pase."
+      "next_action": "Revisar startup/readiness y los cuatro recorridos en la nueva ejecución CI de la PR #59; mantener implemented hasta que el conjunto real pase."
     },
     {
       "id": "MONO-05",
