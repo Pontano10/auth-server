@@ -12,6 +12,9 @@ import {
   PLAYWRIGHT_VERSION,
   RUN_MARKER,
   dockerServerVersion,
+  dockerHostAddress,
+  dockerHostAlias,
+  dockerHostBindAddress,
   isPathWithin,
   makeComposeProject,
   makeRunId,
@@ -38,6 +41,10 @@ const E2E_PACKAGE = join(ROOT, 'tests', 'e2e', 'package.json');
 const COMPOSE_BASE = join(ROOT, 'deploy', 'test', 'compose.yml');
 const WINDOWS_POWERSHELL = process.env.AUTH_MONO_POWERSHELL || 'powershell.exe';
 const OPENSSL_COMMAND = process.env.AUTH_MONO_OPENSSL_BIN || 'openssl';
+
+function publishedHttpOrigin(port) {
+  return `http://${dockerHostAddress(process.env.DOCKER_HOST)}:${port}`;
+}
 
 class CommandFailure extends Error {
   constructor(command, args, code, cwd) {
@@ -488,7 +495,7 @@ async function createRun(mode) {
     portLock: reservation.lockPath,
     mailpitApiPort: mailpitReservation.port,
     mailpitApiPortLock: mailpitReservation.lockPath,
-    origin: `http://localhost:${reservation.port}`,
+    origin: publishedHttpOrigin(reservation.port),
     serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
     portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
     resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
@@ -536,9 +543,12 @@ function composeEnvironment(manifest, versions, engine = 'postgresql') {
     AUTH_MONO_WORK_DIR: manifest.workDirectory.replaceAll('\\', '/'),
     E2E_PORT: String(manifest.port),
     MAILPIT_API_PORT: String(manifest.mailpitApiPort),
-    E2E_BIND: process.env.AUTH_MONO_E2E_BIND || '127.0.0.1',
+    E2E_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
+    MAILPIT_API_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
+    AUTH_MONO_DOCKER_HOST_ALIAS: dockerHostAlias(process.env.DOCKER_HOST) || 'auth-mono-docker-host',
+    AUTH_MONO_DOCKER_HOST_ALLOWLIST: dockerHostAddress(process.env.DOCKER_HOST),
     E2E_ORIGIN: manifest.origin,
-    E2E_HOST: 'localhost',
+    E2E_HOST: dockerHostAddress(process.env.DOCKER_HOST),
     AUTH_TOKEN_FORMAT: process.env.AUTH_TOKEN_FORMAT || 'OPAQUE',
     AUTH_MONO_ENGINE: engine,
   };
@@ -672,7 +682,7 @@ async function prepareMailpit(manifest) {
   for (const temporary of [caKey, caConfig, serverCsr, serverExtensions, truststorePasswordFile, `${caCertificate}.srl`]) {
     await rm(temporary, { force: true });
   }
-  return { smtpUsername, smtpPassword, apiUsername, apiPassword, truststorePassword, apiOrigin: `http://127.0.0.1:${manifest.mailpitApiPort}` };
+  return { smtpUsername, smtpPassword, apiUsername, apiPassword, truststorePassword, apiOrigin: publishedHttpOrigin(manifest.mailpitApiPort) };
 }
 
 async function dockerReady() {
@@ -692,8 +702,7 @@ async function composeRun(manifest, engine, versions, args, options = {}) {
 }
 
 async function waitApi(manifest) {
-  // Compose publishes the gateway on IPv4 loopback; Node may resolve localhost to ::1.
-  const endpoint = `http://127.0.0.1:${manifest.port}/api/health`;
+  const endpoint = `${manifest.origin}/api/health`;
   const deadline = Date.now() + 240_000;
   let lastError = 'sin respuesta';
   while (Date.now() < deadline) {
@@ -900,7 +909,7 @@ async function createLocalImagesAndStack(mode, { projects: requestedProjects = n
               PORTAL_TEST_SERVER: 'true',
               PORTAL_TEST_TOKEN_FORMAT: tokenFormat.toUpperCase(),
               ...(project === 'email-smtp' ? {
-                AUTH_MONO_MAILPIT_API_ORIGIN: `http://127.0.0.1:${manifest.mailpitApiPort}`,
+                AUTH_MONO_MAILPIT_API_ORIGIN: publishedHttpOrigin(manifest.mailpitApiPort),
                 AUTH_MONO_MAILPIT_AUTH_FILE: join(manifest.workDirectory, 'mailpit', 'api-auth').replaceAll('\\', '/'),
                 AUTH_MONO_MAILPIT_CONTAINER_ID: mailpitContainerId,
                 AUTH_MONO_DB_CONTAINER_ID: databaseContainerId,
@@ -915,7 +924,7 @@ async function createLocalImagesAndStack(mode, { projects: requestedProjects = n
     } else {
       success = true;
       console.log(`Entorno de desarrollo activo en ${manifest.origin}. ID de ejecución: ${manifest.runId}`);
-      console.log(`Captura SMTP local disponible en http://127.0.0.1:${manifest.mailpitApiPort}; autenticación en ${join(manifest.workDirectory, 'mailpit', 'api-auth')}.`);
+      console.log(`Captura SMTP local disponible en ${publishedHttpOrigin(manifest.mailpitApiPort)}; autenticación en ${join(manifest.workDirectory, 'mailpit', 'api-auth')}.`);
       console.log('Para detener únicamente este entorno: npm run dev:down -- --run-id ' + manifest.runId);
     }
   } catch (error) {

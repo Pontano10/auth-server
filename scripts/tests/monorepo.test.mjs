@@ -7,6 +7,9 @@ import {
   EXPECTED_NPM,
   PLAYWRIGHT_VERSION,
   dockerServerVersion,
+  dockerHostAddress,
+  dockerHostAlias,
+  dockerHostBindAddress,
   makeComposeProject,
   makeRunId,
   missingLinuxX64Optionals,
@@ -61,6 +64,22 @@ test('Docker doctor requires an actual server version, not only a zero exit code
   assert.equal(dockerServerVersion({ code: 0, stdout: '28.0.1\n' }), '28.0.1');
   assert.equal(dockerServerVersion({ code: 0, stdout: '' }), null);
   assert.equal(dockerServerVersion({ code: 1, stdout: '28.0.1' }), null);
+});
+
+test('published test endpoints follow a remote Docker daemon host safely', () => {
+  assert.equal(dockerHostAddress(undefined), '127.0.0.1');
+  assert.equal(dockerHostAddress('unix:///var/run/docker.sock'), '127.0.0.1');
+  assert.equal(dockerHostAddress('tcp://docker:2375'), 'docker');
+  assert.equal(dockerHostAddress('tcp://192.0.2.15:2375'), '192.0.2.15');
+  assert.equal(dockerHostAddress('tcp://[::1]:2375'), '[::1]');
+  assert.equal(dockerHostBindAddress(undefined), '127.0.0.1');
+  assert.equal(dockerHostBindAddress('tcp://localhost:2375'), '127.0.0.1');
+  assert.equal(dockerHostBindAddress('tcp://docker:2375'), '0.0.0.0');
+  assert.equal(dockerHostBindAddress('tcp://docker:2375', '192.0.2.3'), '192.0.2.3');
+  assert.equal(dockerHostAlias('tcp://docker:2375'), 'docker');
+  assert.equal(dockerHostAlias('tcp://192.0.2.15:2375'), null);
+  assert.equal(dockerHostAlias('unix:///var/run/docker.sock'), null);
+  assert.throws(() => dockerHostAddress('tcp://:2375'));
 });
 
 test('diagnostic logs redact credentials, one-time codes, and bearer tokens', () => {

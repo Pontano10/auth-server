@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { isIP } from 'node:net';
 
 export const EXPECTED_NODE = '24.21.0';
 export const EXPECTED_NPM = '11.19.0';
@@ -49,6 +50,34 @@ export function dockerServerVersion(result) {
   if (result?.code !== 0) return null;
   const version = String(result.stdout ?? '').trim();
   return version || null;
+}
+
+export function dockerHostAddress(value) {
+  const dockerHost = String(value ?? '').trim();
+  if (!/^tcp:\/\//i.test(dockerHost)) return '127.0.0.1';
+  let parsed;
+  try { parsed = new URL(dockerHost); }
+  catch { throw new Error('DOCKER_HOST TCP no contiene una dirección válida.'); }
+  if (parsed.protocol !== 'tcp:' || !parsed.hostname) throw new Error('DOCKER_HOST TCP no contiene un host válido.');
+  return parsed.hostname;
+}
+
+export function dockerHostBindAddress(value, override) {
+  const explicit = String(override ?? '').trim();
+  if (explicit) return explicit;
+  const dockerHost = String(value ?? '').trim();
+  if (!/^tcp:\/\//i.test(dockerHost)) return '127.0.0.1';
+  const address = dockerHostAddress(dockerHost).toLowerCase();
+  if (address === 'localhost' || address === '127.0.0.1' || address === '[::1]') return '127.0.0.1';
+  return '0.0.0.0';
+}
+
+export function dockerHostAlias(value) {
+  const dockerHost = String(value ?? '').trim();
+  if (!/^tcp:\/\//i.test(dockerHost)) return null;
+  const address = dockerHostAddress(dockerHost).replace(/^\[|\]$/g, '');
+  if (isIP(address) || address.toLowerCase() === 'localhost') return null;
+  return /^[A-Za-z0-9.-]+$/.test(address) ? address : null;
 }
 
 export function sanitizeDiagnosticLogs(value) {
