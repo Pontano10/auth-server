@@ -8,13 +8,14 @@ import { fileURLToPath } from "node:url";
 import { chromium, request } from "@playwright/test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const directory = fs.realpathSync(process.argv[2]);
-if (!directory.startsWith(fs.realpathSync(path.join(root, ".tmp")) + path.sep))
+if (!directory.startsWith(fs.realpathSync(path.join(repositoryRoot, ".tmp")) + path.sep))
   throw new Error("Official suite inputs must be in a private .tmp child directory");
-const source = path.resolve(root, ".tmp/oidc-conformance-suite");
+const source = path.resolve(repositoryRoot, ".tmp/oidc-conformance-suite");
 const lab = JSON.parse(fs.readFileSync(path.join(directory, "lab.private.json"), "utf8"));
-const profile = JSON.parse(fs.readFileSync(path.join(root, "config/oidc/conformance-profile.json"), "utf8"));
-const lock = JSON.parse(fs.readFileSync(path.join(root, "config/oidc/conformance-suite.lock.json"), "utf8"));
+const profile = JSON.parse(fs.readFileSync(path.join(repositoryRoot, "config/oidc/conformance-profile.json"), "utf8"));
+const lock = JSON.parse(fs.readFileSync(path.join(repositoryRoot, "config/oidc/conformance-suite.lock.json"), "utf8"));
 const config = JSON.parse(fs.readFileSync(path.join(directory, "suite-config.private.json"), "utf8"));
 const selected = new Set(process.argv.slice(3));
 const resultPath = path.join(directory, "official-results.json");
@@ -113,7 +114,7 @@ async function drive(page, url, item, method = "GET") {
   throw new Error("Official module requires manual browser interaction at " + new URL(page.url()).pathname);
 }
 try {
-  execFileSync(process.platform === "win32" ? "python" : "python3", ["scripts/prepare_oidc_conformance.py", "check", "--source-directory", source], { cwd: root, stdio: "pipe" });
+  execFileSync(process.platform === "win32" ? "python" : "python3", [path.join(repositoryRoot, "scripts/prepare_oidc_conformance.py"), "check", "--source-directory", source], { cwd: repositoryRoot, stdio: "pipe" });
   if (execFileSync("git", ["-C", source, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).trim())
     throw new Error("Official suite tracked sources must be unmodified");
   const mongoPort = process.env.OIDC_OFFICIAL_MONGO_PORT ?? "27028";

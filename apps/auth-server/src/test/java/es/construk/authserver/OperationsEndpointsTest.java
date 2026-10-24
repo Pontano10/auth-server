@@ -114,8 +114,10 @@ class OperationsEndpointsTest {
     assertTrue(scrape.contains("factor=\"OTHER\""), "unknown kinds collapse into one series");
     assertFalse(scrape.contains("unexpected-user-input"));
 
-    String rules =
-        java.nio.file.Files.readString(java.nio.file.Path.of("deploy/monitoring/alerts.yml"));
+    var alertRules = java.nio.file.Path.of("deploy/monitoring/alerts.yml");
+    if (!java.nio.file.Files.isRegularFile(alertRules))
+      alertRules = java.nio.file.Path.of("../../deploy/monitoring/alerts.yml");
+    String rules = java.nio.file.Files.readString(alertRules);
     var names = java.util.regex.Pattern.compile("\\b(auth_[a-z_]+)").matcher(rules);
     int checked = 0;
     while (names.find()) {

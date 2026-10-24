@@ -8,10 +8,11 @@ import readline from "node:readline";
 import { chromium } from "@playwright/test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const directory = fs.realpathSync(process.argv[2]);
 const python = path.resolve(process.argv[3]);
 const lab = JSON.parse(fs.readFileSync(path.join(directory, "lab.private.json"), "utf8"));
-const contract = JSON.parse(fs.readFileSync(path.join(root, "config/oidc/interop-cases.json"), "utf8"));
+const contract = JSON.parse(fs.readFileSync(path.join(repositoryRoot, "config/oidc/interop-cases.json"), "utf8"));
 const resultPath = path.join(directory, "interop-results.json");
 fs.rmSync(resultPath, { force: true });
 const children = [];
