@@ -202,6 +202,42 @@ try {
     { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(10000) });
   await check("independent-login", async () => { await login(page); });
   let original = await credentials(page, rp);
+  await check("key-rotation-refetch-and-overlap", async () => {
+    const before = (await rp.call("stats")).result.counts[0].jwks;
+    const rotation = await op.call("rotate");
+    ensure(rotation.kid !== kid(original.id_token));
+    ensure((await post(page, "/refresh")).status() === 200);
+    const rotated = await credentials(page, rp);
+    ensure(kid(rotated.id_token) === rotation.kid);
+    ensure((await rp.call("stats")).result.counts[0].jwks > before);
+    const old = await rp.call("validate", { token: original, nonce: claims(original.id_token).nonce });
+    ensure(!old.error);
+    ensure((await resource(rotated.access_token)).status === 200);
+    if (lab.access_token_format === "JWT")
+      ensure((await resource(rotated.access_token, "local")).status === 200);
+  });
+  const retiredKid = kid(original.id_token);
+  await check("key-retirement-with-fresh-jwks", async () => {
+    // The fixture keeps its normal 120-second token lifetime; allow the additional 60-second
+    // clock-skew window and a CI scheduling margin before retiring the key.
+    activeStep = "wait for the configured key-retirement window";
+    await new Promise(resolve => setTimeout(resolve, 185000));
+    activeStep = "retire the old signing key after its token-retention window";
+    const retirement = await op.call("retire", { kid: retiredKid });
+    ensure(retirement.kid === retiredKid);
+    activeStep = "fetch JWKS after retiring the old key";
+    const refreshed = await rp.call("refresh_keys");
+    ensure(!refreshed.error && !refreshed.result.kids.includes(retiredKid));
+    activeStep = "reject the retired key after refreshing JWKS";
+    ensure((await rp.call("validate", { token: original, nonce: claims(original.id_token).nonce })).error);
+    activeStep = "accept the current key after refreshing JWKS";
+    ensure((await post(page, "/refresh")).status() === 200);
+    const current = await credentials(page, rp);
+    ensure(kid(current.id_token) !== retiredKid);
+    ensure(!(await rp.call("validate", { token: current })).error);
+  });
+  ensure((await post(page, "/refresh")).status() === 200);
+  original = await credentials(page, rp);
   await check("callback-replay-rejection", async () => {
     ensure(lastCallback);
     const count = (await rp.call("stats")).result.counts[0].token;
@@ -255,29 +291,6 @@ try {
     if (lab.access_token_format === "JWT") ensure((await resource(original.access_token, "local")).status === 401);
     await consumerControl(apiChild);
     ensure((await resource(original.access_token)).status === 200);
-  });
-  await check("key-rotation-refetch-and-overlap", async () => {
-    const before = (await rp.call("stats")).result.counts[0].jwks;
-    const rotation = await op.call("rotate");
-    ensure(rotation.kid !== kid(original.id_token));
-    ensure((await post(page, "/refresh")).status() === 200);
-    const rotated = await credentials(page, rp);
-    ensure(kid(rotated.id_token) === rotation.kid);
-    ensure((await rp.call("stats")).result.counts[0].jwks > before);
-    const old = await rp.call("validate", { token: original, nonce: claims(original.id_token).nonce });
-    ensure(!old.error);
-    ensure((await resource(rotated.access_token)).status === 200);
-    if (lab.access_token_format === "JWT")
-      ensure((await resource(rotated.access_token, "local")).status === 200);
-  });
-  await check("key-retirement-with-fresh-jwks", async () => {
-    await op.call("retire", { kid: kid(original.id_token) });
-    activeStep = "fetch JWKS after retiring the old key";
-    ensure(!(await rp.call("refresh_keys")).error);
-    activeStep = "reject the retired key after refreshing JWKS";
-    ensure((await rp.call("validate", { token: original, nonce: claims(original.id_token).nonce })).error);
-    activeStep = "accept the current key after refreshing JWKS";
-    ensure(!(await rp.call("validate", { token: await credentials(page, rp) })).error);
   });
   await check("network-fail-closed", async () => {
     await rp.call("fault", { mode: "network" });

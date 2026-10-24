@@ -12,6 +12,8 @@ on:
     paths:
       - .github/workflows/conformance.yml
       - scripts/*oidc*
+      - config/oidc/conformance-profile.json
+      - apps/auth-server/src/test/java/es/construk/authserver/ConformanceLabServer.java
       - apps/auth-server/e2e/conformance/**
       - apps/auth-server/e2e/interop/**
       - apps/auth-server/e2e/rp/**

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { resolve } from 'node:path';
 import {
   EXPECTED_NODE,
   EXPECTED_NPM,
   PLAYWRIGHT_VERSION,
+  RUN_MARKER,
   dockerServerVersion,
   dockerHostAddress,
   dockerHostBindAddress,
@@ -18,7 +19,6 @@ import {
   quoteCmdArgument,
   readDirectPomVersion,
   readProperty,
-  RUN_MARKER,
   sanitizeDiagnosticLogs,
   startTcpForwarder,
   supportsNode,
@@ -152,24 +152,34 @@ test('each stack run receives a unique and valid compose project name', () => {
   assert.throws(() => makeComposeProject('../outside'));
 });
 
-test('managed stack manifest owns distinct gateway and Mailpit API port locks', () => {
-  const root = resolve('C:/auth-mono-test');
+test('run manifest binds cleanup, images and distinct gateway/Mailpit ports to this execution', () => {
+  const root = resolve('test-auth-repository');
   const runId = '20261024101112-ab12cd34';
+  const runDirectory = resolve(root, '.tmp', 'monorepo', 'runs', runId);
   const manifest = {
     managedBy: RUN_MARKER,
     repositoryRoot: root,
     runId,
     composeProject: makeComposeProject(runId),
-    runDirectory: resolve(root, '.tmp', 'monorepo', 'runs', runId),
-    workDirectory: resolve(root, '.tmp', 'monorepo', 'runs', runId, 'work'),
-    port: 28001,
-    portLock: resolve(root, '.tmp', 'monorepo', 'ports', '28001.json'),
-    mailpitApiPort: 28002,
-    mailpitApiPortLock: resolve(root, '.tmp', 'monorepo', 'ports', '28002.json'),
+    runDirectory,
+    workDirectory: join(runDirectory, 'work'),
+    port: 49152,
+    portLock: resolve(root, '.tmp', 'monorepo', 'ports', '49152.json'),
+    mailpitApiPort: 49153,
+    mailpitApiPortLock: resolve(root, '.tmp', 'monorepo', 'ports', '49153.json'),
+    serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
+    portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
+    resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
   };
+
   assert.equal(validateRunManifest(manifest, root), true);
-  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPort: manifest.port }, root));
-  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPortLock: resolve(root, 'outside.json') }, root));
+  assert.throws(() => validateRunManifest({ ...manifest, serverImage: 'unrelated:latest' }, root), /servidor no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, portalImage: 'unrelated:latest' }, root), /portal no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, resourceImage: 'unrelated:latest' }, root), /consumidor no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, portLock: resolve(root, 'important.json') }, root), /reserva del puerto/);
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPort: manifest.port }, root), /API de Mailpit/);
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPortLock: resolve(root, 'outside.json') }, root), /puerto de Mailpit/);
+  assert.throws(() => validateRunManifest({ ...manifest, workDirectory: resolve(root, 'outside') }, root), /sale del entorno/);
 });
 
 test('Windows command quoting preserves arguments with spaces and shell characters', () => {

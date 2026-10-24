@@ -162,12 +162,14 @@ export function validateRunManifest(manifest, expectedRoot) {
     throw new Error('El puerto de API de Mailpit no es válido.');
   }
   const portsRoot = resolve(expectedRoot, '.tmp', 'monorepo', 'ports');
-  if (resolve(manifest.portLock ?? '') !== resolve(portsRoot, `${manifest.port}.json`)) {
-    throw new Error('El bloqueo del puerto del gateway no coincide con el manifiesto.');
-  }
+  const expectedPortLock = resolve(portsRoot, `${manifest.port}.json`);
+  if (resolve(manifest.portLock ?? '') !== expectedPortLock) throw new Error('El archivo de reserva del puerto no coincide con su manifiesto.');
   if (resolve(manifest.mailpitApiPortLock ?? '') !== resolve(portsRoot, `${manifest.mailpitApiPort}.json`)) {
     throw new Error('El bloqueo del puerto de Mailpit no coincide con el manifiesto.');
   }
+  if (manifest.serverImage !== `ghcr.io/construk/auth-server:local-${manifest.runId}`) throw new Error('La imagen del servidor no pertenece a esta ejecución.');
+  if (manifest.portalImage !== `ghcr.io/construk/portal-admin:local-${manifest.runId}`) throw new Error('La imagen del portal no pertenece a esta ejecución.');
+  if (manifest.resourceImage !== `auth-e2e/demo-resource-server:local-${manifest.runId}`) throw new Error('La imagen del consumidor no pertenece a esta ejecución.');
   return true;
 }
 

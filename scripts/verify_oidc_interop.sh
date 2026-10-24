@@ -17,11 +17,26 @@ python="$venv/bin/python"
 "$python" -m unittest discover -s "$AUTH_SERVER_E2E/rp/tests" -v
 e2e_prepare oidc-lab-classpath.txt
 reports=()
+write_failure_projection() {
+  local exit_code=$?
+  trap - EXIT
+  if (( exit_code != 0 )); then
+    local available=()
+    for report in "${reports[@]}"; do
+      [[ -f "$report" ]] && available+=("$report")
+    done
+    if ((${#available[@]})); then
+      python3 scripts/collect_oidc_interop.py "${available[@]}" --output "$aggregate" || true
+    fi
+  fi
+  exit "$exit_code"
+}
+trap write_failure_projection EXIT
 for format in OPAQUE JWT; do
   dir="$PWD/.tmp/oidc-interop-${format,,}-$(random_hex 4)"
   python3 scripts/prepare_oidc_conformance.py prepare --output-directory "$dir" \
     --suite-base-url "https://localhost:$(free_port)" --access-token-format "$format" --interop
-  NODE_EXTRA_CA_CERTS="$dir/server.crt" node "$AUTH_SERVER_E2E/interop/run.mjs" "$dir" "$python"
   reports+=("$dir/interop-results.json")
+  NODE_EXTRA_CA_CERTS="$dir/server.crt" node "$AUTH_SERVER_E2E/interop/run.mjs" "$dir" "$python"
 done
 python3 scripts/collect_oidc_interop.py "${reports[@]}" --output "$aggregate"

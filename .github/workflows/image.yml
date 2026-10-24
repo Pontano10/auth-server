@@ -126,17 +126,8 @@ jobs:
 
   e2e:
     needs: image
-    if: github.event_name == 'pull_request' && needs.image.outputs.pushed == 'true'
-    # One end-to-end stack at a time per repository: queue instead of cancelling.
-    concurrency:
-      group: auth-e2e
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      packages: read
-    uses: construk/auth-e2e/.github/workflows/e2e.yml@main
-    with:
-      auth-server: ${{ needs.image.outputs.tag }}
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/e2e.yml
 
   notify-e2e:
     needs: image
