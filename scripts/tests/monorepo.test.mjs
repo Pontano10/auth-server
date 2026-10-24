@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { resolve } from 'node:path';
 import {
   EXPECTED_NODE,
   EXPECTED_NPM,
@@ -14,8 +15,10 @@ import {
   quoteCmdArgument,
   readDirectPomVersion,
   readProperty,
+  RUN_MARKER,
   sanitizeDiagnosticLogs,
   supportsNode,
+  validateRunManifest,
 } from '../monorepo-core.mjs';
 
 test('runtime contract is pinned', () => {
@@ -92,6 +95,26 @@ test('each stack run receives a unique and valid compose project name', () => {
   assert.equal(runId, '20261024101112-ab12cd34');
   assert.equal(makeComposeProject(runId), 'auth-mono-20261024101112-ab12cd34');
   assert.throws(() => makeComposeProject('../outside'));
+});
+
+test('managed stack manifest owns distinct gateway and Mailpit API port locks', () => {
+  const root = resolve('C:/auth-mono-test');
+  const runId = '20261024101112-ab12cd34';
+  const manifest = {
+    managedBy: RUN_MARKER,
+    repositoryRoot: root,
+    runId,
+    composeProject: makeComposeProject(runId),
+    runDirectory: resolve(root, '.tmp', 'monorepo', 'runs', runId),
+    workDirectory: resolve(root, '.tmp', 'monorepo', 'runs', runId, 'work'),
+    port: 28001,
+    portLock: resolve(root, '.tmp', 'monorepo', 'ports', '28001.json'),
+    mailpitApiPort: 28002,
+    mailpitApiPortLock: resolve(root, '.tmp', 'monorepo', 'ports', '28002.json'),
+  };
+  assert.equal(validateRunManifest(manifest, root), true);
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPort: manifest.port }, root));
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPortLock: resolve(root, 'outside.json') }, root));
 });
 
 test('Windows command quoting preserves arguments with spaces and shell characters', () => {

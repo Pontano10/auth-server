@@ -74,6 +74,10 @@ const users = {
   superadmin: { id: '00000000-0000-4000-8000-000000000001', username: 'superadmin-e2e' },
   admin: { id: '00000000-0000-4000-8000-000000000002', username: 'admin-e2e' },
   reader: { id: '00000000-0000-4000-8000-000000000003', username: 'reader-e2e' },
+  mailRecovery: { id: '00000000-0000-4000-8000-000000000004', username: 'mail-recovery-e2e', email: 'mail-recovery-e2e@example.test' },
+  mailVerification: { id: '00000000-0000-4000-8000-000000000005', username: 'mail-verification-e2e', email: 'mail-verification-e2e@example.test' },
+  mailMfa: { id: '00000000-0000-4000-8000-000000000006', username: 'mail-mfa-e2e', email: 'mail-mfa-e2e@example.test' },
+  mailOutbox: { id: '00000000-0000-4000-8000-000000000007', username: 'mail-outbox-e2e', email: 'mail-outbox-e2e@example.test' },
 };
 
 const sql = [
@@ -87,6 +91,7 @@ const sql = [
   insert('oidc_role', { id: 1, app_id: 1, name: 'admin' }),
   insert('oidc_role', { id: 2, app_id: 1, name: 'superadmin' }),
   insert('oidc_role', { id: 3, app_id: 2, name: 'reader' }),
+  insert('oidc_role', { id: 4, app_id: 1, name: 'user' }),
 ];
 for (const [key, user] of Object.entries(users)) {
   sql.push(
@@ -94,7 +99,7 @@ for (const [key, user] of Object.entries(users)) {
       user_id: user.id,
       username: user.username,
       password_hash: PASSWORD_HASH,
-      email: `${key}@example.test`,
+      email: user.email ?? `${key}@example.test`,
     }),
   );
 }
@@ -103,6 +108,19 @@ sql.push(
   insert('oidc_user_role', { user_id: users.admin.id, role_id: 1 }),
   insert('oidc_app_admin_user', { app_id: 2, user_id: users.admin.id }),
   insert('oidc_user_role', { user_id: users.reader.id, role_id: 3 }),
+  ...['mailRecovery', 'mailVerification', 'mailMfa', 'mailOutbox'].map((key) =>
+    insert('oidc_user_role', { user_id: users[key].id, role_id: 4 }),
+  ),
+);
+
+for (const key of ['mailRecovery', 'mailMfa', 'mailOutbox']) {
+  const userId = q(users[key].id);
+  sql.push(
+    `UPDATE ${ident('oidc_user')} SET ${ident('email_version')} = 1, ${ident('verified_email_version')} = 1, ${ident('email_verified_at')} = CURRENT_TIMESTAMP WHERE ${ident('user_id')} = ${userId};`,
+  );
+}
+sql.push(
+  `UPDATE ${ident('oidc_user')} SET ${ident('email_factor_enrolled')} = TRUE, ${ident('require_mfa')} = TRUE, ${ident('mfa_method')} = 'EMAIL_CODE' WHERE ${ident('user_id')} = ${q(users.mailMfa.id)};`,
 );
 
 function client({
@@ -159,6 +177,14 @@ client({
   grants: ['authorization_code'],
   audiences: [2],
 });
+client({
+  id: 'identity-test-spa',
+  app: 1,
+  redirects: [`${ORIGIN}/demo/callback`],
+  scopes: ['openid', 'profile', 'email'],
+  grants: ['authorization_code'],
+  audiences: [1],
+});
 client({ id: 'demo-api', app: 2, confidential: true, secretHash: DEMO_API_SECRET_HASH, audiences: [2] });
 
 sql.push(
@@ -183,8 +209,6 @@ writeFileSync(
   join(work, 'auth-server.env'),
   [
     `AUTH_DB_PASSWORD=${dbPassword}`,
-    `MARIADB_PASSWORD=${dbPassword}`,
-    `POSTGRES_PASSWORD=${dbPassword}`,
     `AUTH_AUDIT_PEPPER=${pepper}`,
     `AUTH_KEY_ENCRYPTION_KEY=${kek.toString('base64')}`,
     `AUTH_CLIENT_SECRET=${DEMO_API_SECRET}`,
@@ -194,4 +218,10 @@ writeFileSync(
   ].join('\n'),
   { mode: 0o600 },
 );
+writeFileSync(
+  join(work, 'database.env'),
+  [`MARIADB_PASSWORD=${dbPassword}`, `POSTGRES_PASSWORD=${dbPassword}`, ''].join('\n'),
+  { mode: 0o600 },
+);
+writeFileSync(join(work, 'resource-server.env'), `AUTH_CLIENT_SECRET=${DEMO_API_SECRET}\n`, { mode: 0o600 });
 console.log(`Seed written to ${work}`);

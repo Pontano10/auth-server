@@ -1,8 +1,30 @@
 # End-to-end stack. The monorepo CLI creates a unique AUTH_MONO_WORK_DIR and Compose project
 # for each run, extracts the schema from the candidate image and writes synthetic seed data.
 # The database service (db) comes from compose.mariadb.yml or compose.postgresql.yml,
-# chosen by stack.sh from the engine of that schema.
+# selected by the monorepo CLI for the schema bundled with the candidate image.
 services:
+  mailpit:
+    image: axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+    # The isolated helper reads mode-600 files bind-mounted from the local run directory.
+    user: '0:0'
+    environment:
+      MP_SMTP_TLS_CERT: /run/mailpit/server.pem
+      MP_SMTP_TLS_KEY: /run/mailpit/server.key
+      MP_SMTP_REQUIRE_STARTTLS: 'true'
+      MP_SMTP_AUTH_FILE: /run/mailpit/smtp-auth
+      MP_SMTP_ALLOWED_RECIPIENTS: '@example\.test$'
+      MP_UI_AUTH_FILE: /run/mailpit/api-auth
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1
+    volumes:
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit
+        target: /run/mailpit
+        read_only: true
+    ports:
+      - 127.0.0.1:${MAILPIT_API_PORT:?set MAILPIT_API_PORT}:8025
+    networks: [mailpit]
+    mem_limit: 64m
+
   auth-server:
     image: ghcr.io/construk/auth-server:${AUTH_SERVER_TAG:?set AUTH_SERVER_TAG}
     env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/auth-server.env
@@ -15,11 +37,13 @@ services:
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
       # Plain HTTP on loopback only: the browser reaches this isolated stack on E2E_ORIGIN.
       SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'
-      # No mail is delivered in e2e; the flows under test do not send any.
-      SMTP_HOST: smtp.invalid
-      SMTP_USERNAME: e2e
-      SMTP_PASSWORD: e2e
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Xss512k
+      IDENTITY_OUTBOX_RETRY_SECONDS: '1'
+    volumes:
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit/truststore.p12
+        target: /run/mailpit-truststore.p12
+        read_only: true
+    networks: [default, mailpit]
 
   portal-admin:
     image: ghcr.io/construk/portal-admin:${PORTAL_ADMIN_TAG:?set PORTAL_ADMIN_TAG}
@@ -44,10 +68,14 @@ services:
     # browser uses (auth-rs-lib only allows plain HTTP on loopback).
     network_mode: service:gateway
     depends_on: [gateway]
-    env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/auth-server.env
+    env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/resource-server.env
     environment:
       AUTH_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server
       AUTH_CLIENT_ID: demo-api
       AUTH_AUDIENCE: DEMO_API
       PORT: '8081'
     mem_limit: 320m
+
+networks:
+  mailpit:
+    internal: true

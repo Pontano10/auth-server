@@ -99,6 +99,16 @@ export function validateRunManifest(manifest, expectedRoot) {
   if (resolve(manifest.runDirectory ?? '') !== expectedRunRoot) throw new Error('El directorio de ejecución no coincide con su manifiesto.');
   if (!isPathWithin(expectedRunRoot, manifest.workDirectory ?? '')) throw new Error('El directorio de trabajo sale del entorno de ejecución.');
   if (!Number.isInteger(manifest.port) || manifest.port < 1024 || manifest.port > 65535) throw new Error('El puerto del manifiesto no es válido.');
+  if (!Number.isInteger(manifest.mailpitApiPort) || manifest.mailpitApiPort < 1024 || manifest.mailpitApiPort > 65535 || manifest.mailpitApiPort === manifest.port) {
+    throw new Error('El puerto de API de Mailpit no es válido.');
+  }
+  const portsRoot = resolve(expectedRoot, '.tmp', 'monorepo', 'ports');
+  if (resolve(manifest.portLock ?? '') !== resolve(portsRoot, `${manifest.port}.json`)) {
+    throw new Error('El bloqueo del puerto del gateway no coincide con el manifiesto.');
+  }
+  if (resolve(manifest.mailpitApiPortLock ?? '') !== resolve(portsRoot, `${manifest.mailpitApiPort}.json`)) {
+    throw new Error('El bloqueo del puerto de Mailpit no coincide con el manifiesto.');
+  }
   return true;
 }
 

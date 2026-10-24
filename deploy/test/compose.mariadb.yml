@@ -11,7 +11,7 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
       MARIADB_DATABASE: auth
       MARIADB_USER: auth_server
-    env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/auth-server.env
+    env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/database.env
     volumes:
       - type: bind
         source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/initdb
