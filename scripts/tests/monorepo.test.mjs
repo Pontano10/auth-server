@@ -8,6 +8,7 @@ import {
   dockerServerVersion,
   makeComposeProject,
   makeRunId,
+  missingLinuxX64Optionals,
   parseJavaMajor,
   parseVersion,
   quoteCmdArgument,
@@ -30,21 +31,20 @@ test('runtime contract is pinned', () => {
 
 test('workspace lock retains native optional packages for Windows and Linux x64', () => {
   const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
-  const esbuild = lock.packages['node_modules/esbuild'];
-  const linuxEsbuild = lock.packages['node_modules/@esbuild/linux-x64'];
-  assert.equal(linuxEsbuild.version, esbuild.optionalDependencies['@esbuild/linux-x64']);
-  assert.deepEqual(linuxEsbuild.os, ['linux']);
-  assert.deepEqual(linuxEsbuild.cpu, ['x64']);
-  assert.equal(linuxEsbuild.optional, true);
-  const watcher = lock.packages['node_modules/@parcel/watcher'];
-  const linuxWatcher = lock.packages['node_modules/@parcel/watcher-linux-x64-glibc'];
-  assert.equal(linuxWatcher.version, watcher.optionalDependencies['@parcel/watcher-linux-x64-glibc']);
-  assert.deepEqual(linuxWatcher.os, ['linux']);
-  assert.deepEqual(linuxWatcher.cpu, ['x64']);
-  assert.deepEqual(linuxWatcher.libc, ['glibc']);
-  assert.equal(linuxWatcher.optional, true);
+  assert.deepEqual(missingLinuxX64Optionals(lock), []);
+  assert.equal(lock.packages['node_modules/@esbuild/linux-x64'].version, '0.28.2');
   assert.ok(lock.packages['node_modules/@esbuild/win32-x64']);
   assert.ok(lock.packages['node_modules/@parcel/watcher-win32-x64']);
+});
+
+test('linux native optional lock check detects missing and mismatched binaries', () => {
+  const lock = {
+    packages: {
+      'node_modules/tool': { optionalDependencies: { '@scope/tool-linux-x64-gnu': '1.0.0' } },
+      'node_modules/@scope/tool-linux-x64-gnu': { version: '1.0.1', optional: true, os: ['linux'], cpu: ['x64'] },
+    },
+  };
+  assert.deepEqual(missingLinuxX64Optionals(lock), ['node_modules/tool -> @scope/tool-linux-x64-gnu@1.0.0']);
 });
 
 test('java output parser accepts common vendor formats', () => {

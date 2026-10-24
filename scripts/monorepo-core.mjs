@@ -17,6 +17,29 @@ export function supportsNode(value) {
   return major === 24 && (minor > 21 || (minor === 21 && patch >= 0));
 }
 
+export function missingLinuxX64Optionals(lock) {
+  const missing = [];
+  for (const [parentPath, parent] of Object.entries(lock?.packages ?? {})) {
+    for (const [name, version] of Object.entries(parent.optionalDependencies ?? {})) {
+      if (!/linux-x64/.test(name)) continue;
+      const segments = parentPath.split('/');
+      let nearestNodeModules = -1;
+      for (let index = 0; index < segments.length; index++) {
+        if (segments[index] === 'node_modules') nearestNodeModules = index;
+      }
+      const localPath = `${segments.slice(0, nearestNodeModules + 1).join('/')}/${name}`;
+      const entry = lock.packages?.[localPath] ?? lock.packages?.[`node_modules/${name}`];
+      if (
+        entry?.version !== version ||
+        entry?.optional !== true ||
+        !entry?.os?.includes('linux') ||
+        !entry?.cpu?.includes('x64')
+      ) missing.push(`${parentPath} -> ${name}@${version}`);
+    }
+  }
+  return missing;
+}
+
 export function parseJavaMajor(output) {
   const match = String(output).match(/(?:version\s+"|openjdk\s+|java\s+)(\d+)(?:\.|\s|"|$)/i);
   return match ? Number(match[1]) : null;
