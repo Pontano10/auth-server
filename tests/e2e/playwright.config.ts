@@ -160,6 +160,9 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         baseURL: `${tlsOrigin}/auth-server/`,
         ignoreHTTPSErrors: true,
+        ...(process.env['AUTH_E2E_STORAGE_STATE']
+          ? { storageState: process.env['AUTH_E2E_STORAGE_STATE'] }
+          : {}),
       },
     },
     {
