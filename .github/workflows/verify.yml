@@ -226,7 +226,7 @@ jobs:
       - name: Dependency advisories (OSV)
         run: |
           mkdir -p apps/auth-server/target/security
-          ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress dependency:tree -DoutputFile=apps/auth-server/target/security/dependencies.txt
+          ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress dependency:tree -DoutputFile=target/security/dependencies.txt
           python3 scripts/audit_dependencies.py apps/auth-server/target/security/dependencies.txt \
             --include-owned-public-group es.construk.sendmail --output apps/auth-server/target/security/osv.json
           python3 scripts/audit_npm_lock.py apps/auth-server/e2e/package-lock.json --output apps/auth-server/target/security/osv-npm.json
