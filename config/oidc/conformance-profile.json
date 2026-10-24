@@ -346,14 +346,16 @@
     {
       "id": "CLAIMS",
       "spec": "Core 5.5, 5.5.1",
-      "level": "optional_not_supported",
+        "level": "implemented",
       "modules": [
         "OIDCCClaimsEssential"
       ],
       "local_evidence": [
-        "ProtocolPolicyTest"
+          "OidcClaimsRequestTest",
+          "ConsentClaimsTest",
+          "OidcComplianceTest"
       ],
-      "expectation": "claims_parameter_supported=false; requests must still succeed when this unsupported hint is ignored. Missing essential name can produce an upstream warning."
+        "expectation": "Advertise claims_parameter_supported=true and honor the implemented allowlisted claims and essential/value qualifiers. Requests outside a client's allowlist are rejected; if the fixture has no value for an allowed claim, authorization still succeeds and the official module reports its warning."
     },
     {
       "id": "REFRESH",

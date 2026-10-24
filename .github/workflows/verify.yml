@@ -167,6 +167,10 @@ jobs:
   browser:
     # Cluster E2E needs headroom for two JVMs. Avoid colliding with the heavier
     # build and PostgreSQL jobs when self-hosted runners share one Docker host.
+    # Serialize this job across refs because all five runners share that host.
+    concurrency:
+      group: auth-server-browser-cluster
+      cancel-in-progress: false
     needs: [verify, postgresql, security]
     runs-on: [self-hosted, linux, x64, docker]
     timeout-minutes: 40

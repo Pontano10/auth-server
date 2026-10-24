@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
   EXPECTED_NODE,
   EXPECTED_NPM,
   PLAYWRIGHT_VERSION,
+  RUN_MARKER,
   dockerServerVersion,
   makeComposeProject,
   makeRunId,
@@ -16,6 +18,7 @@ import {
   readProperty,
   sanitizeDiagnosticLogs,
   supportsNode,
+  validateRunManifest,
 } from '../monorepo-core.mjs';
 
 test('runtime contract is pinned', () => {
@@ -92,6 +95,31 @@ test('each stack run receives a unique and valid compose project name', () => {
   assert.equal(runId, '20261024101112-ab12cd34');
   assert.equal(makeComposeProject(runId), 'auth-mono-20261024101112-ab12cd34');
   assert.throws(() => makeComposeProject('../outside'));
+});
+
+test('run manifest limits cleanup resources to the generated run', () => {
+  const root = resolve('test-auth-repository');
+  const runId = '20261024101112-ab12cd34';
+  const runDirectory = resolve(root, '.tmp', 'monorepo', 'runs', runId);
+  const manifest = {
+    managedBy: RUN_MARKER,
+    repositoryRoot: root,
+    runId,
+    composeProject: makeComposeProject(runId),
+    runDirectory,
+    workDirectory: join(runDirectory, 'work'),
+    port: 49152,
+    portLock: resolve(root, '.tmp', 'monorepo', 'ports', '49152.json'),
+    serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
+    portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
+    resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
+  };
+
+  assert.equal(validateRunManifest(manifest, root), true);
+  assert.throws(() => validateRunManifest({ ...manifest, serverImage: 'unrelated:latest' }, root), /servidor no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, portalImage: 'unrelated:latest' }, root), /portal no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, resourceImage: 'unrelated:latest' }, root), /consumidor no pertenece/);
+  assert.throws(() => validateRunManifest({ ...manifest, portLock: resolve(root, 'important.json') }, root), /reserva del puerto/);
 });
 
 test('Windows command quoting preserves arguments with spaces and shell characters', () => {

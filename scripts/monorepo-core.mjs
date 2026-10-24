@@ -99,6 +99,11 @@ export function validateRunManifest(manifest, expectedRoot) {
   if (resolve(manifest.runDirectory ?? '') !== expectedRunRoot) throw new Error('El directorio de ejecución no coincide con su manifiesto.');
   if (!isPathWithin(expectedRunRoot, manifest.workDirectory ?? '')) throw new Error('El directorio de trabajo sale del entorno de ejecución.');
   if (!Number.isInteger(manifest.port) || manifest.port < 1024 || manifest.port > 65535) throw new Error('El puerto del manifiesto no es válido.');
+  const expectedPortLock = resolve(expectedRoot, '.tmp', 'monorepo', 'ports', `${manifest.port}.json`);
+  if (resolve(manifest.portLock ?? '') !== expectedPortLock) throw new Error('El archivo de reserva del puerto no coincide con su manifiesto.');
+  if (manifest.serverImage !== `ghcr.io/construk/auth-server:local-${manifest.runId}`) throw new Error('La imagen del servidor no pertenece a esta ejecución.');
+  if (manifest.portalImage !== `ghcr.io/construk/portal-admin:local-${manifest.runId}`) throw new Error('La imagen del portal no pertenece a esta ejecución.');
+  if (manifest.resourceImage !== `auth-e2e/demo-resource-server:local-${manifest.runId}`) throw new Error('La imagen del consumidor no pertenece a esta ejecución.');
   return true;
 }
 
