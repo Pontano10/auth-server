@@ -48,6 +48,15 @@ async function ready(url, child) {
   }
   throw new Error("Local process readiness timed out");
 }
+async function waitForSeededLab(child) {
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    if (child.launchFailed || child.exitCode !== null) throw new Error("Local process exited before lab initialization");
+    if (fs.existsSync(path.join(directory, "ready"))) return;
+    await delay(100);
+  }
+  throw new Error("Local lab initialization timed out");
+}
 async function call(route, method = "get", data) {
   const response = await api[method](lab.suite_base_url + "/api/" + route, data === undefined ? {} : { data });
   if (!response.ok()) {
@@ -141,6 +150,9 @@ try {
     [path.join(root, "target/test-classes"), path.join(root, "target/classes"), dependencies].join(path.delimiter),
     "es.construk.authserver.ConformanceLabServer", path.join(directory, "lab.private.json")], "op");
   report.processes = { driver: process.pid, suite: suite.pid, op: op.pid };
+  // The HTTP socket opens before the fixture seeds its signing key. Wait for the private marker
+  // written after the seed transaction so official discovery cannot observe an empty key registry.
+  await waitForSeededLab(op);
   await ready(lab.issuer + "/.well-known/openid-configuration", op);
   const cert = new X509Certificate(fs.readFileSync(path.join(directory, "server.crt")));
   const pin = createHash("sha256").update(cert.publicKey.export({ type: "spki", format: "der" })).digest("base64");

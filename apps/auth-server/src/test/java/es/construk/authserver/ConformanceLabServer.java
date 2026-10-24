@@ -173,6 +173,9 @@ public final class ConformanceLabServer {
                   client.setTokenEndpointAuthMethod(authenticationMethod);
                   client.setConfidential(!"none".equals(authenticationMethod));
                   client.setRequirePkce(definition.required("require_pkce").asBoolean());
+                  client
+                      .getAllowedClaims()
+                      .addAll(List.of("email", "email_verified", "name", "preferred_username"));
                   if ("client_secret_basic".equals(authenticationMethod)
                       || "client_secret_post".equals(authenticationMethod))
                     client.setClientSecretHash(
@@ -254,6 +257,22 @@ public final class ConformanceLabServer {
             else if ("retire".equals(operation)) {
               kid = command.required("kid").asString();
               context.getBean(AdminKeyService.class).setPublished(kid, false);
+            } else if ("token_lifetime".equals(operation)) {
+              int seconds = command.required("seconds").asInt();
+              if (seconds != 30 && seconds != 120)
+                throw new IllegalArgumentException("Unsupported conformance token lifetime");
+              new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+                  .executeWithoutResult(
+                      status -> {
+                        var clients = context.getBean(ClientRepository.class);
+                        var configured = clients.findAll();
+                        for (Client client : configured) {
+                          client.setAccessTokenTtl(seconds);
+                          client.setIdTokenTtl(seconds);
+                        }
+                        clients.saveAll(configured);
+                      });
+              kid = "token-lifetime-" + seconds;
             } else throw new IllegalArgumentException("Unknown test-parent operation");
             System.out.println(
                 "OP_CONTROL "
