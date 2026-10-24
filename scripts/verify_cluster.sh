@@ -109,7 +109,7 @@ start_node() {
   local name="$1" alias="$2" key="$3" key_id="$4" previous="$5" skip_seed="$6"
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker run -d --name "$name" --network "$network" --network-alias "$alias" \
-    --memory=2560m --memory-swap=2560m --cpus=1.5 --pids-limit=256 \
+    --memory=4096m --memory-swap=4096m --cpus=1.5 --pids-limit=256 \
     --health-cmd="bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q \" 200\"'" \
     --health-interval=5s --health-timeout=3s --health-retries=30 \
     -e AUTH_E2E_BIND_ADDRESS=0.0.0.0 -e AUTH_E2E_MANAGEMENT_PORT=8081 \

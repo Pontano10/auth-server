@@ -200,7 +200,6 @@ try {
   });
   const resource = async (token, mode = "online") => fetch(api.origin + "/" + mode,
     { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(10000) });
-  ensure(!(await op.call("token_lifetime", { seconds: 30 })).error);
   await check("independent-login", async () => { await login(page); });
   let original = await credentials(page, rp);
   await check("key-rotation-refetch-and-overlap", async () => {
@@ -219,9 +218,10 @@ try {
   });
   const retiredKid = kid(original.id_token);
   await check("key-retirement-with-fresh-jwks", async () => {
-    // The OP retains a retired signing key until the longest signed-token lifetime plus skew.
+    // The fixture keeps its normal 120-second token lifetime; allow the additional 60-second
+    // clock-skew window and a CI scheduling margin before retiring the key.
     activeStep = "wait for the configured key-retirement window";
-    await new Promise(resolve => setTimeout(resolve, 95000));
+    await new Promise(resolve => setTimeout(resolve, 185000));
     activeStep = "retire the old signing key after its token-retention window";
     const retirement = await op.call("retire", { kid: retiredKid });
     ensure(retirement.kid === retiredKid);
@@ -236,7 +236,6 @@ try {
     ensure(kid(current.id_token) !== retiredKid);
     ensure(!(await rp.call("validate", { token: current })).error);
   });
-  ensure(!(await op.call("token_lifetime", { seconds: 120 })).error);
   ensure((await post(page, "/refresh")).status() === 200);
   original = await credentials(page, rp);
   await check("callback-replay-rejection", async () => {
