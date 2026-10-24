@@ -242,8 +242,10 @@ def control(server):
                     identity = providers[0].validate_identity(command["token"], command.get("nonce"))
                     result = {"sub": identity["sub"]}
                 elif operation == "refresh_keys":
-                    providers[0].fetch_jwk_set(force=True)
-                    result = {"refetched": True}
+                    jwks = providers[0].fetch_jwk_set(force=True)
+                    result = {"refetched": True, "kids": sorted(
+                        key["kid"] for key in jwks.get("keys", [])
+                        if isinstance(key.get("kid"), str))}
                 else:
                     raise ValueError("Unknown parent operation")
                 print(json.dumps({"id": command["id"], "result": result}), flush=True)
