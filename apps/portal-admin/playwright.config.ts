@@ -1,10 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 const realServer = process.env['PORTAL_TEST_SERVER'] === 'true';
 const tokenFormat = process.env['PORTAL_TEST_TOKEN_FORMAT'] ?? 'OPAQUE';
 if (realServer && !['OPAQUE', 'JWT'].includes(tokenFormat))
   throw new Error('Invalid portal test token format');
 const development = process.env['PORTAL_TEST_DEV'] === 'true';
+function findRepositoryRoot(startDirectory: string): string {
+  let candidate = resolve(startDirectory);
+  while (true) {
+    if (
+      existsSync(resolve(candidate, '.node-version')) &&
+      existsSync(resolve(candidate, 'libs/auth-rs-lib/pom.xml'))
+    )
+      return candidate;
+    const parent = dirname(candidate);
+    if (parent === candidate) throw new Error('Could not locate the auth-server monorepo root');
+    candidate = parent;
+  }
+}
+const repositoryRoot = findRepositoryRoot(process.cwd());
+const auditDirectory = resolve(repositoryRoot, '.tmp/portal-admin/audit');
+mkdirSync(auditDirectory, { recursive: true });
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -17,7 +35,10 @@ export default defineConfig({
     [
       'json',
       {
-        outputFile: `docs/audit/playwright-${development ? 'development' : realServer ? (tokenFormat === 'JWT' ? 'server-jwt' : 'server') : 'mock'}.json`,
+        outputFile: resolve(
+          auditDirectory,
+          `playwright-${development ? 'development' : realServer ? (tokenFormat === 'JWT' ? 'server-jwt' : 'server') : 'mock'}.json`,
+        ),
       },
     ],
   ],

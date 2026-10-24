@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { APIRequestContext, expect, Page } from '@playwright/test';
 
-export const ORIGIN = 'http://localhost:8080';
+export const ORIGIN = process.env['E2E_ORIGIN'] ?? 'http://localhost:8080';
 export const ISSUER = `${ORIGIN}/auth-server`;
 export const PORTAL = '/auth-server/portal-admin/';
 // Test-only password of every seeded user (scripts/seed.mjs).

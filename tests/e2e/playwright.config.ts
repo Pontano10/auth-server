@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The stack (scripts/stack.sh up) must be running; the browser always reaches it as
-// http://localhost:8080, the issuer registered in the seed.
+// The same origin is passed to the seed, issuer and gateway for each isolated run.
+const origin = process.env['E2E_ORIGIN'] ?? 'http://localhost:8080';
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
@@ -15,7 +16,7 @@ export default defineConfig({
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ],
   use: {
-    baseURL: 'http://localhost:8080',
+    baseURL: origin,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

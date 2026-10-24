@@ -7,7 +7,7 @@ ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="portal-admin" \
       org.opencontainers.image.description="Portal de administración de identidad de construk.es" \
-      org.opencontainers.image.source="https://github.com/construk/portal-admin" \
+      org.opencontainers.image.source="https://github.com/construk/auth-server" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 

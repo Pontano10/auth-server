@@ -13,8 +13,31 @@ repository map:
 | Independent test consumers | `test-apps/` |
 | Test and deployment configurations | `deploy/` |
 
-Build the server and the SDK from the same checkout with `./mvnw verify`; the root Maven POM
-aggregates both without changing their parent POMs or published coordinates.
+The root Maven POM aggregates server and SDK without changing their component parents or published
+coordinates. The portal and cross-component browser suite are npm workspaces with a single root
+lockfile; the server's browser fixture retains its own lockfile.
+
+## Desarrollo y verificación
+
+Usa Node 24.21.0, npm 11.19.0, JDK 25 para el servidor, JDK 21 para SDK/consumidor y Docker Compose
+v2 para los entornos integrados. En Windows, se puede activar el runtime Node verificado desde
+PowerShell con `. .\apps\portal-admin\scripts\use-node.ps1`.
+
+```powershell
+npm ci
+npm run doctor
+npm run version:check
+npm run build
+npm run verify:fast
+npm run e2e:ui
+npm run e2e
+```
+
+`npm run dev` crea un stack con datos sintéticos y devuelve su ID; `npm run dev:down -- --run-id <id>`
+detiene solo ese entorno. Los envoltorios `scripts/monorepo.ps1` y `scripts/monorepo.sh` permiten
+invocar los comandos desde cualquier directorio. `npm run verify` coordina las suites completas;
+consulta `npm run doctor` para dependencias y `docs/plan/monorepo-backlog.json` para el alcance
+actual de cada fase.
 
 El [avance MFA-02](docs/history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra [passkeys/WebAuthn](docs/WEBAUTHN.md): alta, MFA, gestión, evidencia SSO y recuperación limitada con UV, revocación y respaldos de un uso. Permanece desactivado por defecto y requiere RP ID/orígenes HTTPS explícitos. Conserva el perfil OIDC y los access tokens OPAQUE/JWT; el siguiente incremento es el step-up por acción de MFA-03.
 

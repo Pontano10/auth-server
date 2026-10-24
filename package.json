@@ -1,0 +1,34 @@
+{
+  "name": "@construk/auth-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Herramientas Node del monorepo auth-server",
+  "engines": {
+    "node": ">=24.21.0 <25",
+    "npm": ">=11.19.0 <12"
+  },
+  "packageManager": "npm@11.19.0",
+  "workspaces": [
+    "apps/portal-admin",
+    "tests/e2e"
+  ],
+  "overrides": {
+    "@angular/build": {
+      "vite": "8.3.4"
+    },
+    "@angular/cli": {
+      "zod": "4.6.7"
+    }
+  },
+  "scripts": {
+    "doctor": "node scripts/monorepo.mjs doctor",
+    "build": "node scripts/monorepo.mjs build",
+    "verify:fast": "node scripts/monorepo.mjs verify:fast",
+    "dev": "node scripts/monorepo.mjs dev",
+    "dev:down": "node scripts/monorepo.mjs dev:down",
+    "e2e": "node scripts/monorepo.mjs e2e",
+    "e2e:ui": "node scripts/monorepo.mjs e2e:ui",
+    "verify": "node scripts/monorepo.mjs verify",
+    "version:check": "node scripts/monorepo.mjs version:check"
+  }
+}

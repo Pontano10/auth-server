@@ -84,14 +84,15 @@ jobs:
           cache: maven
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
       - name: Select the pinned npm version
         run: npm install --global npm@11.19.0
       - name: Build the JAR
         run: ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress -DskipTests clean package
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
       - name: Build the portal assets
-        working-directory: apps/portal-admin
-        run: npm ci --ignore-scripts && npm run build
+        run: npm run --workspace @construk/portal-admin build
       - name: Build the image
         env:
           TAG: ${{ steps.tag.outputs.tag }}

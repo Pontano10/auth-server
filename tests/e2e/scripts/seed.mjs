@@ -19,7 +19,7 @@ const schema = readFileSync(join(work, 'initdb', '01-schema.sql'), 'utf8');
 // Older server images predate the registered token-endpoint authentication method column.
 const supportsClientAuthMethod = /\btoken_endpoint_auth_method\b/i.test(schema);
 
-const ORIGIN = 'http://localhost:8080';
+const ORIGIN = process.env.E2E_ORIGIN ?? 'http://localhost:8080';
 const ISSUER = `${ORIGIN}/auth-server`;
 
 // Test-only credentials (also in tests/support/identities.ts). The hashes are Argon2id with

@@ -1,9 +1,10 @@
 # Releases de la plataforma y del SDK
 
 La plataforma usa una versión conjunta. `apps/auth-server/pom.xml` es la fuente de verdad y lleva
-`X.Y.Z-SNAPSHOT` mientras se desarrolla la siguiente versión. El servidor y el portal comparten la
-versión, la revisión Git y sus etiquetas de imagen. El SDK mantiene su coordenada y versión
-independientes en `libs/auth-rs-lib/pom.xml`.
+`X.Y.Z-SNAPSHOT` mientras se desarrolla la siguiente versión; `npm run version:check` comprueba que
+el agregador Maven y el paquete privado del portal coinciden. El servidor y el portal comparten la
+revisión Git y sus etiquetas de imagen. El SDK mantiene su coordenada y versión independientes en
+`libs/auth-rs-lib/pom.xml`.
 
 ## Estado de aceptación (22 de octubre de 2026)
 

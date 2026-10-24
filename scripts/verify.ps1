@@ -17,7 +17,8 @@ try {
         $serverTree = Join-Path $serverTarget 'audit-dependency-tree.txt'
         Invoke-AuditNative '.\mvnw.cmd' @('-f',(Join-Path $serverRoot 'pom.xml'),'-B','-ntp','dependency:tree',("-DoutputFile=$serverTree"))
         Invoke-AuditNative 'python' @('scripts/audit_dependencies.py',$serverTree,'--include-owned-public-group','es.construk.sendmail','--output',(Join-Path $serverTarget 'osv-report.json'))
-        Invoke-AuditNative 'python' @('scripts/audit_npm_lock.py',(Join-Path $serverRoot 'e2e/package-lock.json'),'--output',(Join-Path $serverTarget 'osv-npm-report.json'))
+        Invoke-AuditNative 'python' @('scripts/audit_npm_lock.py',(Join-Path $auditRoot 'package-lock.json'),'--output',(Join-Path $serverTarget 'osv-npm-workspaces.json'))
+        Invoke-AuditNative 'python' @('scripts/audit_npm_lock.py',(Join-Path $serverRoot 'e2e/package-lock.json'),'--output',(Join-Path $serverTarget 'osv-npm-server-e2e.json'))
     }
     if ($Secrets) {
         $mount = $auditRoot.Replace('\','/') + ':/repo'

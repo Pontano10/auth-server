@@ -38,7 +38,8 @@ check sast-gate python3 scripts/check_static_analysis.py "$AUTH_SERVER_TARGET/sp
 check server-dependency-tree ./mvnw -f "$server/pom.xml" -B -ntp dependency:tree "-DoutputFile=$AUTH_SERVER_TARGET/security/dependencies.txt"
 check server-osv python3 scripts/audit_dependencies.py "$AUTH_SERVER_TARGET/security/dependencies.txt" \
   --include-owned-public-group es.construk.sendmail --output "$AUTH_SERVER_TARGET/security/osv.json"
-check npm-osv python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm.json"
+check npm-osv-workspaces python3 scripts/audit_npm_lock.py "$PWD/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm-workspaces.json"
+check npm-osv-server-e2e python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm-server-e2e.json"
 check library-verify ./mvnw -B -ntp -f "$library/pom.xml" verify
 check library-dependency-tree ./mvnw -B -ntp -f "$library/pom.xml" dependency:tree \
   "-DoutputFile=$library/target/security-dependencies.txt"

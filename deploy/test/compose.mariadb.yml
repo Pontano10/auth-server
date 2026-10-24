@@ -11,9 +11,12 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
       MARIADB_DATABASE: auth
       MARIADB_USER: auth_server
-    env_file: .work/auth-server.env
+    env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/auth-server.env
     volumes:
-      - ./.work/initdb:/docker-entrypoint-initdb.d:ro
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/initdb
+        target: /docker-entrypoint-initdb.d
+        read_only: true
     tmpfs:
       - /var/lib/mysql
     mem_limit: 384m

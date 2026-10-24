@@ -10,9 +10,9 @@ propietario. Las bibliotecas originales permanecen intactas.
 
 ## Desarrollo
 
-Usar **Node 24.21.0** y **npm 11.19.0**, definidos en `.node-version` y
-`package.json`. El Node 18 instalado originalmente no es compatible. Las
-versiones directas son exactas y el lockfile fija las transitivas.
+Usar **Node 24.21.0** y **npm 11.19.0**, definidos en `.node-version` y el
+`package.json` raíz. Las versiones directas son exactas y el lockfile raíz fija
+las transitivas del portal y la suite `tests/e2e`.
 No se necesitan herramientas globales de Angular.
 
 En Windows, si no tienes ese runtime, puedes activar uno portátil en la sesión
@@ -20,12 +20,12 @@ actual. Se descarga de Node.js, comprueba su SHA-256 y queda en `.tmp`, sin camb
 la instalación global:
 
 ```powershell
-. .\scripts\use-node.ps1
+. .\apps\portal-admin\scripts\use-node.ps1
 ```
 
 ```powershell
 npm ci --ignore-scripts
-npm start
+npm run --workspace @construk/portal-admin start
 ```
 
 Abrir `http://localhost:4200/auth-server/portal-admin/`. El servidor debe estar en
@@ -48,14 +48,14 @@ bootstrap administrativo en el bundle.
 ## Verificación
 
 ```bash
-npx --no-install playwright install chromium
-scripts/verify.sh --install --browser
-scripts/verify.sh --auth-server ../auth-server
-npm run e2e:dev
+npm exec --workspace @construk/portal-admin -- playwright install chromium
+npm run --workspace @construk/portal-admin verify
+npm run e2e:ui
+npm run dev
 ```
 
-En Windows, `scripts/verify.ps1` hace lo mismo (`-Install -Browser`, `-AuthServer
--AuthServerProject ..\auth-server`). CI ejecuta `scripts/verify.sh --browser`.
+En Windows, `scripts/verify.ps1` admite la instalación desde el lockfile raíz. CI instala el
+workspace completo desde la raíz antes de verificar el portal.
 
 La primera verificación comprueba formato, tipos y plantillas, lint, pruebas,
 construcción, dependencias y navegador. La segunda añade el contrato estático de
@@ -67,10 +67,10 @@ producción. Los puertos 8187 y 8097 deben estar libres.
 `e2e:dev` repite los flujos con Angular CLI y su proxy real, en los puertos
 4200 y 8080, usando también la base y cuentas efímeras del servidor de pruebas.
 
-`npm run verify` ejecuta las comprobaciones habituales. Las escrituras reales se
-ejercitan con `-AuthServer`. Los workflows de `.github/workflows` verifican este
-repositorio en runners self-hosted y fijan las acciones por commit. El workflow de
-imagen crea artefactos de PR y de `main`, pero no despliega a producción.
+`npm run --workspace @construk/portal-admin verify` ejecuta las comprobaciones de este workspace.
+Los recorridos con el conjunto real se ejecutan mediante `npm run e2e`; el stack usa artefactos
+construidos desde el mismo checkout. Los workflows de `.github/workflows` fijan las acciones por
+commit. El workflow de imagen construye los artefactos de PR sin publicarlos ni desplegarlos.
 
 ## Estado de seguridad
 
@@ -108,7 +108,7 @@ la asignación de roles de aplicación se gestiona separadamente.
 
 ```powershell
 npm ci --ignore-scripts
-npm run verify
+npm run --workspace @construk/portal-admin verify
 ```
 
 El bundle es **`dist/portal-admin/browser/`**. Montarlo con

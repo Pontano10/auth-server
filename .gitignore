@@ -3,6 +3,8 @@ target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+node_modules/
+**/node_modules/
 
 ### STS ###
 .apt_generated
@@ -45,7 +47,12 @@ __pycache__/
 
 # Browser test dependencies (reports remain under target/).
 /apps/auth-server/e2e/node_modules/
+/apps/auth-server/e2e/test-results/
+/apps/auth-server/e2e/playwright-report/
 /deploy/test/.work/
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
+/test-apps/resource-server/target/
 
 # Staging secrets and extracted schema (OPS-01)
 deploy/staging/staging.env

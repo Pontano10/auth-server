@@ -6,7 +6,7 @@ name: Verify
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> Playwright flows, passkeys and two-node recovery (BAS-06, CLU-03)
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
-#               portal-admin and auth-rs-lib gates are being consolidated into this repository
+#               portal-admin and auth-rs-lib gates are consolidated into this repository
 
 on:
   push:
@@ -122,22 +122,22 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
           cache: npm
-          cache-dependency-path: apps/portal-admin/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Select the pinned npm version
         run: npm install --global npm@11.19.0
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Install portal browser
+        run: npm exec --workspace @construk/portal-admin -- playwright install chromium
       - name: Portal checks
-        working-directory: apps/portal-admin
-        run: |
-          npm ci --ignore-scripts
-          npx --no-install playwright install chromium
-          npm run verify
+        run: npm run --workspace @construk/portal-admin verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: portal-reports
-          path: apps/portal-admin/docs/audit/playwright-mock.json
+          path: .tmp/portal-admin/audit/playwright-mock.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -167,6 +167,10 @@ jobs:
   browser:
     # Cluster E2E needs headroom for two JVMs. Avoid colliding with the heavier
     # build and PostgreSQL jobs when self-hosted runners share one Docker host.
+    # Serialize this job across refs because all five runners share that host.
+    concurrency:
+      group: auth-server-browser-cluster
+      cancel-in-progress: false
     needs: [verify, postgresql, security]
     runs-on: [self-hosted, linux, x64, docker]
     timeout-minutes: 40
@@ -229,7 +233,8 @@ jobs:
           ./mvnw -f apps/auth-server/pom.xml --batch-mode --no-transfer-progress dependency:tree -DoutputFile=target/security/dependencies.txt
           python3 scripts/audit_dependencies.py apps/auth-server/target/security/dependencies.txt \
             --include-owned-public-group es.construk.sendmail --output apps/auth-server/target/security/osv.json
-          python3 scripts/audit_npm_lock.py apps/auth-server/e2e/package-lock.json --output apps/auth-server/target/security/osv-npm.json
+          python3 scripts/audit_npm_lock.py package-lock.json --output apps/auth-server/target/security/osv-npm-workspaces.json
+          python3 scripts/audit_npm_lock.py apps/auth-server/e2e/package-lock.json --output apps/auth-server/target/security/osv-npm-server-e2e.json
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

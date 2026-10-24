@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-10-23",
+  "generated_on": "2026-10-24",
   "statuses": [
     "pending",
     "in_progress",
@@ -340,7 +340,8 @@
         "03566639969124d80c18d03b49ba346a7d1d992b",
         "fc7a497abda745b8dc3a57e5b03cc32f823e3b7a",
         "88007d79d4a073fed326e65e7c2924d20d92425d",
-        "5f7d96a5109ffdd1d13b61c7fbd1dddb94f27dd1"
+        "5f7d96a5109ffdd1d13b61c7fbd1dddb94f27dd1",
+        "dea52d583506a8262ee6b9cbb5cd6dee09dd91d2"
       ],
       "acceptance_criteria": [
         "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables.",
@@ -395,11 +396,19 @@
           "check": "github-pull-request-ci",
           "result": "in_progress",
           "run_ids": [
-            40040740350,
-            40040740846,
-            40040740362
+            40044297102,
+            40044297187,
+            40044297595
           ],
-          "details": "Checks official, interop, image, verify, sdk, consumer, portal, postgresql y security estaban en cola al registrar la PR #56; consultar sus resultados actuales antes de declarar validación."
+          "details": "En la revisión dea52d5: security, image, sdk, consumer y portal pasaron; verify, PostgreSQL y official siguen en ejecución. Interop vuelve a fallar en key-retirement-with-fresh-jwks, incidencia protocolaria ya documentada en la base. No declarar MONO-01 validado hasta finalizar todos los gates."
+        },
+        {
+          "check": "security-relocated-maven-report",
+          "result": "passed",
+          "run_id": 40044297102,
+          "commit": "dea52d583506a8262ee6b9cbb5cd6dee09dd91d2",
+          "details": "La ruta Maven se ajustó a target/security/dependencies.txt; el job security vuelve a pasar en CI.",
+          "job_id": 120722333168
         }
       ],
       "evidence": [
@@ -409,7 +418,7 @@
         "PR #56 checks"
       ],
       "blockers": [],
-      "next_action": "Esperar los checks de CI de la PR #56; resolver fallos nuevos y registrar resultados por suite. No fusionar."
+      "next_action": "Consultar el cierre de Verify, PostgreSQL y official de la revisión dea52d5. Security ya pasa; registrar las incidencias OIDC existentes y no fusionar."
     },
     {
       "id": "MONO-01.01",
@@ -578,30 +587,98 @@
       "depends_on": [
         "MONO-01"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/02-tooling",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "64aa27c",
+        "43d8d19",
+        "4ff3d2b"
+      ],
       "acceptance_criteria": [
         "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash.",
         "Doctor, build, verify, dev/down y E2E devuelven fallos reales y aíslan recursos por ejecución."
       ],
       "validation_commands": [
-        "npm run doctor",
-        "npm run build",
-        "npm run verify:fast",
-        "npm run dev; npm run dev:down"
+        "npm ci --ignore-scripts",
+        "npm run --workspace @construk/portal-admin verify",
+        "npm audit --audit-level=low",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "PowerShell AST y bash -n sobre scripts modificados",
+        "docker compose config para base, PostgreSQL y MariaDB con variables sintéticas",
+        "npm run doctor"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Implementar el CLI raíz y validar rutas, códigos de salida y limpieza de recursos."
+      "validation_results": [
+        {
+          "check": "workspace-clean-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0; npm ci instala los dos workspaces desde el lockfile raíz."
+        },
+        {
+          "check": "portal-workspace-verify",
+          "result": "passed",
+          "details": "Formato, typecheck, lint, 75 unitarias, build, 17 E2E UI y audit; 6 pruebas que requieren el servidor real se omiten en el perfil UI mock."
+        },
+        {
+          "check": "npm-security-audit",
+          "result": "passed",
+          "details": "npm audit --audit-level=low: 0 vulnerabilidades en el lockfile raíz."
+        },
+        {
+          "check": "cli-unit-tests",
+          "result": "passed",
+          "details": "node --test scripts/tests/monorepo.test.mjs: 7/7; cubre parser JDK, detección Docker, aislamiento y saneado de logs."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Plataforma y portal 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT y Playwright 1.64.1/1.64.1."
+        },
+        {
+          "check": "shell-and-powershell-syntax",
+          "result": "passed",
+          "details": "AST PowerShell, bash -n y git diff --check correctos."
+        },
+        {
+          "check": "compose-config",
+          "result": "passed",
+          "details": "docker compose config pasó para base, PostgreSQL y MariaDB usando rutas/variables sintéticas bajo .tmp."
+        },
+        {
+          "check": "playwright-report-isolation",
+          "result": "passed",
+          "details": "Los informes nuevos van a .tmp/portal-admin/audit; el informe histórico en docs/audit permanece sin cambios."
+        },
+        {
+          "check": "local-stack-prerequisites",
+          "result": "not_run",
+          "details": "npm run doctor devuelve 1: este host no tiene JDK 25 ni Docker daemon. No se ejecutaron build de servidor, imágenes ni stack real; quedan a cargo de CI."
+        },
+        {
+          "check": "pull-request-ci",
+          "result": "pending",
+          "details": "PR #57 está abierta; esperar los checks del HEAD actual antes de registrar resultados CI."
+        }
+      ],
+      "evidence": [
+        "scripts/monorepo.mjs",
+        "scripts/monorepo-core.mjs",
+        "scripts/tests/monorepo.test.mjs",
+        "README.md",
+        "tests/e2e/README.md",
+        "PR #57 checks"
+      ],
+      "blockers": [
+        "JDK 25 y Docker daemon no disponibles localmente; CI de PR #57 debe cubrir build e integración del stack antes de marcar validated."
+      ],
+      "next_action": "Esperar Verify, PostgreSQL, seguridad e imágenes de PR #57; resolver fallos propios de MONO-02 y mantener pendientes las suites que dependan de Docker/JDK 25."
     },
     {
       "id": "MONO-02.01",
@@ -609,16 +686,18 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/02-tooling",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "43d8d19"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Implementar comandos raíz y envoltorios Bash/PowerShell.",
         "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
@@ -629,10 +708,25 @@
         "npm run verify:fast",
         "npm run dev; npm run dev:down"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "cli-tests",
+          "result": "passed",
+          "details": "7/7 pruebas de scripts/monorepo.test.mjs."
+        },
+        {
+          "check": "shell-and-powershell-syntax",
+          "result": "passed",
+          "details": "bash -n y parseo AST PowerShell en los wrappers modificados."
+        }
+      ],
+      "evidence": [
+        "scripts/monorepo.mjs",
+        "scripts/monorepo.ps1",
+        "scripts/monorepo.sh"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Implementar comandos raíz y envoltorios Bash/PowerShell."
+      "next_action": "Validar los comandos raíz desde runner limpio Linux y PowerShell en CI de PR #57."
     },
     {
       "id": "MONO-02.02",
@@ -640,16 +734,18 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/02-tooling",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "43d8d19"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Aislar procesos, datos, puertos, Maven y Docker.",
         "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
@@ -660,10 +756,30 @@
         "npm run verify:fast",
         "npm run dev; npm run dev:down"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "run-isolation-unit-tests",
+          "result": "passed",
+          "details": "IDs/proyectos Compose únicos, manifiesto ligado al checkout y saneado de logs: cubiertos por pruebas del CLI."
+        },
+        {
+          "check": "compose-config",
+          "result": "passed",
+          "details": "Configuraciones base, PostgreSQL y MariaDB parsean con variables de un entorno sintético."
+        },
+        {
+          "check": "docker-runtime",
+          "result": "not_run",
+          "details": "El daemon no está disponible localmente; no se crearon contenedores."
+        }
+      ],
+      "evidence": [
+        "scripts/monorepo-core.mjs",
+        "scripts/monorepo.mjs",
+        "deploy/test/compose.yml"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Aislar procesos, datos, puertos, Maven y Docker."
+      "next_action": "Usar los checks de integración de PR #57 para validar recursos reales y limpieza en Docker."
     },
     {
       "id": "MONO-02.03",
@@ -671,16 +787,20 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "branch": "mono/02-tooling",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "64aa27c",
+        "43d8d19",
+        "4ff3d2b"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Verificar Windows y Linux desde clon limpio.",
         "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
@@ -691,10 +811,23 @@
         "npm run verify:fast",
         "npm run dev; npm run dev:down"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "windows-worktree-verification",
+          "result": "passed",
+          "details": "Instalación npm limpia y verificación completa del portal en Windows."
+        },
+        {
+          "check": "linux-clean-checkout",
+          "result": "in_progress",
+          "details": "Pendiente de los checks de PR #57 en runner Linux."
+        }
+      ],
+      "evidence": [
+        "PR #57 checks"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Verificar Windows y Linux desde clon limpio."
+      "next_action": "Confirmar instalación y comandos raíz en CI Linux y no marcar validated si hay omisiones inesperadas."
     },
     {
       "id": "MONO-03",
