@@ -23,8 +23,8 @@ mkdir -p "$tls_dir"
 postgres_image='postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336'
 nginx_image='nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6'
 java_image='eclipse-temurin:25-jre-noble@sha256:3f2223fe04b750aa5a8179e29b5c9a1ddf7665fc9bb08bfe11ad01d143bc13a5'
-# CI recorded an OOM-killed application node at the previous 4 GiB container limit.
-cluster_node_memory='6g'
+# Both application nodes were OOM-killed at 6 GiB on the CI Docker host.
+cluster_node_memory='8g'
 db_password="$(random_hex 32)"
 pepper="$(random_hex 32)"
 key_v1="$(openssl rand -base64 32 | tr -d '\n')"
@@ -57,6 +57,21 @@ cleanup() {
     done
     free -h 2>/dev/null || true
     docker info --format 'Docker host: cpus={{.NCPU}} memory_bytes={{.MemTotal}}' 2>/dev/null || true
+    for file in \
+      /sys/fs/cgroup/memory.max \
+      /sys/fs/cgroup/memory.current \
+      /sys/fs/cgroup/memory.peak \
+      /sys/fs/cgroup/memory.events \
+      /sys/fs/cgroup/memory/memory.limit_in_bytes \
+      /sys/fs/cgroup/memory/memory.usage_in_bytes \
+      /sys/fs/cgroup/memory/memory.max_usage_in_bytes \
+      /sys/fs/cgroup/memory/memory.failcnt; do
+      if [[ -r "$file" ]]; then
+        printf 'Runner cgroup %s=' "${file#/sys/fs/cgroup/}"
+        tr '\n' ' ' < "$file" 2>/dev/null || true
+        printf '\n'
+      fi
+    done
   fi
   for container in "${containers[@]}"; do docker rm -f "$container" >/dev/null 2>&1 || true; done
   docker network rm "$network" >/dev/null 2>&1 || true
@@ -137,7 +152,13 @@ start_node() {
   done
   if [[ "$ready" != true ]]; then
     docker logs --tail 100 "$name" >&2 || true
-    echo "Cluster node $alias failed to start." >&2
+    local oom
+    oom="$(docker inspect --format '{{.State.OOMKilled}}' "$name" 2>/dev/null || true)"
+    if [[ "$oom" == true ]]; then
+      echo "Cluster node $alias was OOM-killed during startup (container limit: $cluster_node_memory)." >&2
+    else
+      echo "Cluster node $alias failed to start." >&2
+    fi
     return 1
   fi
   local healthy=false
@@ -150,7 +171,13 @@ start_node() {
   done
   if [[ "$healthy" != true ]]; then
     docker inspect --format '{{json .State.Health}}' "$name" >&2 || true
-    echo "Cluster node $alias did not become ready." >&2
+    local oom
+    oom="$(docker inspect --format '{{.State.OOMKilled}}' "$name" 2>/dev/null || true)"
+    if [[ "$oom" == true ]]; then
+      echo "Cluster node $alias was OOM-killed before readiness (container limit: $cluster_node_memory)." >&2
+    else
+      echo "Cluster node $alias did not become ready." >&2
+    fi
     return 1
   fi
 }
