@@ -837,7 +837,7 @@
       ],
       "status": "implemented",
       "branch": "mono/03-browser",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
@@ -845,7 +845,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "979f1c7"
+        "979f1c7",
+        "f5a594f"
       ],
       "acceptance_criteria": [
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia.",
@@ -896,7 +897,7 @@
       "blockers": [
         "JDK 25/Docker-dependent suites and the parent MONO-02 Verify gate remain pending in CI."
       ],
-      "next_action": "Abrir la PR apilada sobre mono/02-tooling y revisar los checks de servidor y navegador reales antes de marcar validado."
+      "next_action": "Revisar los checks de CI de la PR #58 y el gate Verify pendiente de la PR #57; actualizar el estado solo con resultados actuales."
     },
     {
       "id": "MONO-03.01",
@@ -906,7 +907,7 @@
       ],
       "status": "implemented",
       "branch": "mono/03-browser",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
@@ -914,7 +915,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "979f1c7"
+        "979f1c7",
+        "f5a594f"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Unificar Playwright y separar proyectos por evidencia.",
@@ -965,7 +967,7 @@
       "blockers": [
         "JDK 25/Docker-dependent suites and the parent MONO-02 Verify gate remain pending in CI."
       ],
-      "next_action": "Abrir la PR apilada sobre mono/02-tooling y revisar los checks de servidor y navegador reales antes de marcar validado."
+      "next_action": "Revisar los checks de CI de la PR #58 y el gate Verify pendiente de la PR #57; actualizar el estado solo con resultados actuales."
     },
     {
       "id": "MONO-03.02",
@@ -975,7 +977,7 @@
       ],
       "status": "implemented",
       "branch": "mono/03-browser",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
@@ -983,7 +985,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "979f1c7"
+        "979f1c7",
+        "f5a594f"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Extraer fixtures y conservar suites especializadas.",
@@ -1034,7 +1037,7 @@
       "blockers": [
         "JDK 25/Docker-dependent suites and the parent MONO-02 Verify gate remain pending in CI."
       ],
-      "next_action": "Abrir la PR apilada sobre mono/02-tooling y revisar los checks de servidor y navegador reales antes de marcar validado."
+      "next_action": "Revisar los checks de CI de la PR #58 y el gate Verify pendiente de la PR #57; actualizar el estado solo con resultados actuales."
     },
     {
       "id": "MONO-03.03",
@@ -1044,7 +1047,7 @@
       ],
       "status": "implemented",
       "branch": "mono/03-browser",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
@@ -1052,7 +1055,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "979f1c7"
+        "979f1c7",
+        "f5a594f"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Mapear pruebas originales, skips y equivalencias.",
@@ -1103,7 +1107,7 @@
       "blockers": [
         "JDK 25/Docker-dependent suites and the parent MONO-02 Verify gate remain pending in CI."
       ],
-      "next_action": "Abrir la PR apilada sobre mono/02-tooling y revisar los checks de servidor y navegador reales antes de marcar validado."
+      "next_action": "Revisar los checks de CI de la PR #58 y el gate Verify pendiente de la PR #57; actualizar el estado solo con resultados actuales."
     },
     {
       "id": "MONO-04",
