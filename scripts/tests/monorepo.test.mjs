@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createConnection, createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
@@ -8,6 +9,8 @@ import {
   PLAYWRIGHT_VERSION,
   RUN_MARKER,
   dockerServerVersion,
+  dockerHostAddress,
+  dockerHostBindAddress,
   makeComposeProject,
   makeRunId,
   missingLinuxX64Optionals,
@@ -17,6 +20,7 @@ import {
   readDirectPomVersion,
   readProperty,
   sanitizeDiagnosticLogs,
+  startTcpForwarder,
   supportsNode,
   validateRunManifest,
 } from '../monorepo-core.mjs';
@@ -63,12 +67,61 @@ test('Docker doctor requires an actual server version, not only a zero exit code
   assert.equal(dockerServerVersion({ code: 1, stdout: '28.0.1' }), null);
 });
 
+test('published test endpoints follow a remote Docker daemon host safely', () => {
+  assert.equal(dockerHostAddress(undefined), '127.0.0.1');
+  assert.equal(dockerHostAddress('unix:///var/run/docker.sock'), '127.0.0.1');
+  assert.equal(dockerHostAddress('tcp://docker:2375'), 'docker');
+  assert.equal(dockerHostAddress('tcp://192.0.2.15:2375'), '192.0.2.15');
+  assert.equal(dockerHostAddress('tcp://[::1]:2375'), '[::1]');
+  assert.equal(dockerHostBindAddress(undefined), '127.0.0.1');
+  assert.equal(dockerHostBindAddress('tcp://localhost:2375'), '127.0.0.1');
+  assert.equal(dockerHostBindAddress('tcp://docker:2375'), '0.0.0.0');
+  assert.equal(dockerHostBindAddress('tcp://docker:2375', '192.0.2.3'), '192.0.2.3');
+  assert.throws(() => dockerHostAddress('tcp://:2375'));
+});
+
+test('Mailpit publishes its runner API on a dedicated network and keeps SMTP isolated', () => {
+  const compose = readFileSync(new URL('../../deploy/test/compose.yml', import.meta.url), 'utf8');
+  assert.match(compose, /networks:\s*\[mailpit-api, mailpit\]/);
+  assert.match(compose, /auth-server:[\s\S]*?networks:\s*\[default, mailpit\]/);
+  assert.match(compose, /mailpit:\s*\n\s+internal:\s+true/);
+  assert.match(compose, /mailpit-api:\s*\n\s+internal:\s+false/);
+  assert.match(compose, /MAILPIT_API_PORT[^\n]*:8025/);
+});
+
+test('temporary TCP port forwarder relays data and releases its loopback listener', async () => {
+  const target = createServer((socket) => socket.on('data', (data) => socket.write(data)));
+  await new Promise((resolve, reject) => {
+    target.once('error', reject);
+    target.listen(0, '127.0.0.1', resolve);
+  });
+  const targetAddress = target.address();
+  const forwarder = await startTcpForwarder({
+    listenAddress: '127.0.0.1',
+    listenPort: 0,
+    targetHost: '127.0.0.1',
+    targetPort: targetAddress.port,
+  });
+  try {
+    const response = await new Promise((resolve, reject) => {
+      const client = createConnection(forwarder.address);
+      client.once('connect', () => client.write('loopback-probe'));
+      client.once('data', (data) => { resolve(data.toString()); client.end(); });
+      client.once('error', reject);
+    });
+    assert.equal(response, 'loopback-probe');
+  } finally {
+    await forwarder.close();
+    await new Promise((resolve, reject) => target.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
 test('diagnostic logs redact credentials, one-time codes, and bearer tokens', () => {
   const source = [
     'Authorization: Bearer super-secret-access-token',
     'Set-Cookie: session=private-session-value',
-    'GET /callback?code=one-time-code&state=csrf-state',
-    'refresh_token="refresh-secret" client_secret=client-secret',
+    'GET /callback?code=one-time-code&token=private-token&state=csrf-state',
+    'refresh_token="refresh-secret" client_secret=client-secret verificationToken=mail-link-token',
     'Authorization: Basic dXNlcjpwYXNzd29yZA==',
   ].join('\n');
   const sanitized = sanitizeDiagnosticLogs(source);
@@ -77,6 +130,8 @@ test('diagnostic logs redact credentials, one-time codes, and bearer tokens', ()
     'private-session-value',
     'one-time-code',
     'csrf-state',
+    'private-token',
+    'mail-link-token',
     'refresh-secret',
     'client-secret',
     'dXNlcjpwYXNzd29yZA==',
@@ -97,7 +152,7 @@ test('each stack run receives a unique and valid compose project name', () => {
   assert.throws(() => makeComposeProject('../outside'));
 });
 
-test('run manifest limits cleanup resources to the generated run', () => {
+test('run manifest binds cleanup, images and distinct gateway/Mailpit ports to this execution', () => {
   const root = resolve('test-auth-repository');
   const runId = '20261024101112-ab12cd34';
   const runDirectory = resolve(root, '.tmp', 'monorepo', 'runs', runId);
@@ -110,6 +165,8 @@ test('run manifest limits cleanup resources to the generated run', () => {
     workDirectory: join(runDirectory, 'work'),
     port: 49152,
     portLock: resolve(root, '.tmp', 'monorepo', 'ports', '49152.json'),
+    mailpitApiPort: 49153,
+    mailpitApiPortLock: resolve(root, '.tmp', 'monorepo', 'ports', '49153.json'),
     serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
     portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
     resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
@@ -120,6 +177,9 @@ test('run manifest limits cleanup resources to the generated run', () => {
   assert.throws(() => validateRunManifest({ ...manifest, portalImage: 'unrelated:latest' }, root), /portal no pertenece/);
   assert.throws(() => validateRunManifest({ ...manifest, resourceImage: 'unrelated:latest' }, root), /consumidor no pertenece/);
   assert.throws(() => validateRunManifest({ ...manifest, portLock: resolve(root, 'important.json') }, root), /reserva del puerto/);
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPort: manifest.port }, root), /API de Mailpit/);
+  assert.throws(() => validateRunManifest({ ...manifest, mailpitApiPortLock: resolve(root, 'outside.json') }, root), /puerto de Mailpit/);
+  assert.throws(() => validateRunManifest({ ...manifest, workDirectory: resolve(root, 'outside') }, root), /sale del entorno/);
 });
 
 test('Windows command quoting preserves arguments with spaces and shell characters', () => {

@@ -1198,16 +1198,24 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "e9b067d6d40a175e5389257cbf11dbfe383115db",
+        "5884b2e667fc6fbc1bf2699769db971ddde4c002",
+        "b4b6246e79580accd0fc5819f15be126c1d3fa7f",
+        "d3879819834dce88488adbe9edc64011007cb306",
+        "1b86fc97196d7f026a9782f9d65a5783db10e906",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
+      ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
         "Email, MFA y recovery usan mensajes capturados; caída/recuperación de outbox está comprobada sin datos reales."
@@ -1216,10 +1224,160 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Fijar Mailpit y material TLS aislado, luego implementar fixture de consulta de mensajes."
+      "validation_results": [
+        {
+          "check": "Node-and-script-tests",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "node": "24.22.1",
+          "npm": "11.19.0",
+          "tests": 10,
+          "version_check": "passed"
+        },
+        {
+          "check": "E2E-TypeScript-Prettier-and-list",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "projects": 4
+        },
+        {
+          "check": "Compose-and-seed",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "engines": [
+            "postgresql",
+            "mariadb"
+          ],
+          "details": "Compose config and synthetic seed generation passed for both engines; environment keys were separated by service."
+        },
+        {
+          "check": "SMTP-certificate-and-truststore",
+          "result": "passed-with-JDK21",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "OpenSSL verified hostname mailpit and JDK 21 imported the CA into PKCS12; JDK 25 check remains in CI."
+        },
+        {
+          "check": "Git-diff-check",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        },
+        {
+          "check": "verify-fast",
+          "result": "incomplete-local",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Version check and 10/10 Node tests passed; command stopped because JDK 25 is not installed."
+        },
+        {
+          "check": "real-SMTP-E2E",
+          "result": "pending-CI",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Not run locally: Docker Engine is unavailable. PR workflow will build candidate images and run the four cases."
+        },
+        {
+          "check": "PR-CI-initial",
+          "result": "failed",
+          "sha": "4b182e7c600cc05bf9a4fd81e6e60ec7b6ad02c7",
+          "run": "https://github.com/construk/auth-server/actions/runs/40055628432",
+          "details": "Verify full server, coverage, PostgreSQL, SDK Java 21, consumer, portal and security jobs passed; candidate image build passed without GHCR publication. Browser/passkey/cluster suites passed, then the real SMTP setup timed out probing http://localhost:44147/api/health with fetch failed. The four SMTP browser cases did not start. Docker Compose logs were kept on the runner but were missing from the uploaded artifact; a follow-up commit uploads only the sanitized compose.log and includes the connection error code."
+        },
+        {
+          "check": "PR-CI-diagnostics",
+          "result": "failed",
+          "sha": "5884b2e667fc6fbc1bf2699769db971ddde4c002",
+          "run": "https://github.com/construk/auth-server/actions/runs/40059212203",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
+          "details": "Verify, security, PostgreSQL, SDK Java 21, consumer, portal, image build, browser, passkeys and cluster passed. Real SMTP stopped before Playwright cases: Node readiness probe returned ECONNREFUSED on localhost:36247/api/health. The sanitized Compose log shows auth-server, gateway and DemoResourceServer started, but no gateway access for the probe. Compose publishes the gateway on IPv4 loopback while this probe used localhost; updated waitApi to probe 127.0.0.1 without changing the OIDC issuer. SMTP cases remain unvalidated."
+        },
+        {
+          "check": "PR-CI-remote-docker-diagnosis",
+          "result": "failed-diagnosed",
+          "sha": "69fe6daab0d5a7670f7c6c02cc76e1a5999335e9",
+          "run": "https://github.com/construk/auth-server/actions/runs/40062497158",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
+          "details": "The IPv4 probe still returned ECONNREFUSED on 127.0.0.1:40385/api/health, so localhost address-family resolution was not the cause. Compose logs show the candidate stack started and the probe never reached the gateway. The CI runner uses a TCP Docker daemon on the docker sidecar; published ports belong to that daemon host, while the CLI still addressed runner loopback. Commit d387981 then routed the origin through docker, but run 40065923273 showed that auth-server rejects a non-loopback HTTP issuer. The replacement in 1b86fc9 keeps the issuer loopback and forwards runner TCP connections to the daemon host; it now awaits CI validation."
+        },
+        {
+          "check": "remote-docker-endpoint-tests-and-compose-config",
+          "result": "passed",
+          "sha": "d3879819834dce88488adbe9edc64011007cb306",
+          "node": "24.22.1",
+          "tests": 11,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "Node syntax checks, all monorepo-core tests, git diff --check, and Docker Compose config rendering passed. Remote rendering used the docker hostname, matching host allowlist and in-network resource-server alias; local rendering retained 127.0.0.1. Config rendering did not start containers."
+        },
+        {
+          "check": "verify-fast-local-readiness",
+          "result": "incomplete-local",
+          "sha": "1b86fc97196d7f026a9782f9d65a5783db10e906",
+          "details": "The bundled Node 24.22.1 ran 12/12 focused script tests and Compose config rendering passed for local and remote bindings with PostgreSQL and MariaDB. Full verify:fast and real SMTP could not be completed locally: installed npm is 9.5.1 rather than the pinned 11.19.0, JDK 25 is absent, and Docker Engine is unavailable."
+        },
+        {
+          "check": "PR-CI-issuer-loopback-constraint",
+          "result": "failed-diagnosed",
+          "sha": "e29a10bc0f828b99a3450407734caa8fef05aff6",
+          "run": "https://github.com/construk/auth-server/actions/runs/40065923273",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738",
+          "details": "Verify (936 tests, 5 skipped), PostgreSQL, security, SDK Java 21, consumer, portal, general browser flows and both passkey profiles passed. The cluster step separately failed because the cross-node session flow stayed at /auth-server/login instead of reaching /mfa. SMTP reached the remote Compose daemon, but auth-server stopped during startup: oidc.issuer must be HTTPS (HTTP only for loopback), because the attempted public origin used http://docker:<port>. No email-smtp Playwright case started. Commit 1b86fc9 keeps the issuer loopback and adds a temporary runner-side TCP forwarder; this correction remains pending CI."
+        },
+        {
+          "check": "loopback-forwarder-unit-and-compose-config",
+          "result": "passed",
+          "sha": "1b86fc97196d7f026a9782f9d65a5783db10e906",
+          "node": "24.22.1",
+          "tests": 12,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-with-loopback-issuer",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-with-loopback-issuer"
+          ],
+          "details": "Node syntax checks, git diff --check, all monorepo-core tests including TCP relay/close, and Docker Compose config rendering passed. In both remote configurations gateway and Mailpit publish on the daemon host while the candidate issuer remains http://127.0.0.1:<port>/auth-server. No containers were started locally."
+        },
+        {
+          "check": "PR-CI-mailpit-published-API",
+          "result": "failed-diagnosed",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088",
+          "details": "Verify, PostgreSQL, SDK Java 21, consumer, security, portal, image, browser, both passkey profiles and two-node cluster passed. SMTP candidate setup built and started the stack, but stopped before Playwright: the Mailpit API loopback probe received no connection on its published port. The gateway forwarder worked. Sanitized Compose logs show Mailpit listening on 8025 while its only network was internal; that network topology is consistent with Docker internal networks having no host-interface connection. Four SMTP browser cases did not start."
+        },
+        {
+          "check": "mailpit-api-dedicated-network-config",
+          "result": "passed-config-only",
+          "sha": "089f50a3fd2b3d40843421bc99224da17d0cc0fe",
+          "node": "24.22.1",
+          "tests": 13,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "All 13 focused script tests passed. Compose config confirms Mailpit joins the dedicated API bridge and internal SMTP network, auth-server remains off the API bridge, and local/remote port binds render as 127.0.0.1/0.0.0.0. No local Docker Engine was available, so this does not validate container reachability."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "tests/e2e/specs/email-smtp/email.spec.ts",
+        "tests/e2e/support/mailpit.ts",
+        "deploy/test/compose.yml",
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java",
+        "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
+        "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
+        "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738",
+        "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088"
+      ],
+      "blockers": [
+        "El run 40068799884 falló antes de ejecutar Playwright porque el runner no alcanzó el puerto API publicado de Mailpit. El commit 089f50a3fd2b3d40843421bc99224da17d0cc0fe añade una red bridge dedicada para esa API y conserva la red SMTP interna; falta demostrar el acceso con un nuevo CI. Localmente falta Docker Engine para arrancar contenedores.",
+        "La dependencia PR #58 sigue abierta con fallos históricos de browser, interop y official; no se ha integrado ni actualizado su estado como parte de esta fase."
+      ],
+      "next_action": "Ejecutar CI para 089f50a3fd2b3d40843421bc99224da17d0cc0fe; confirmar que la sonda API de Mailpit atraviesa el forwarder, que se ejecutan los cuatro casos email-smtp y registrar su resultado. Mantener MONO-04 implemented hasta superar esas comprobaciones."
     },
     {
       "id": "MONO-04.01",
@@ -1227,16 +1385,19 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1245,10 +1406,35 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java."
+      "validation_results": [
+        {
+          "check": "Compose-mailpit-PostgreSQL-y-MariaDB",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        },
+        {
+          "check": "TLS-hostname-and-PKCS12",
+          "result": "passed-with-JDK21",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "OpenSSL verificó DNS:mailpit y keytool JDK 21 creó el truststore; repetir con JDK 25 en CI."
+        },
+        {
+          "check": "CI-candidate-stack-and-Mailpit-startup",
+          "result": "passed-partial",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "details": "El entorno CI con JDK 25 y el stack candidato arrancaron; los logs sanitizados confirman Mailpit con STARTTLS requerido y autenticación HTTP. La prueba se detuvo antes de consultar mensajes o realizar un handshake SMTP, así que no acredita entrega STARTTLS."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "deploy/test/compose.yml",
+        "scripts/monorepo.mjs"
+      ],
+      "blockers": [
+        "El handshake SMTP autenticado con validación de hostname sigue pendiente de que el CI alcance Mailpit por la red API dedicada."
+      ],
+      "next_action": "Repetir el job de correo tras 089f50a3fd2b3d40843421bc99224da17d0cc0fe y comprobar la entrega STARTTLS con verificación de identidad del servidor."
     },
     {
       "id": "MONO-04.02",
@@ -1256,16 +1442,19 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Aislar credenciales, API y buzones sinteticos.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1274,10 +1463,46 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Aislar credenciales, API y buzones sinteticos."
+      "validation_results": [
+        {
+          "check": "Mailpit-aislamiento-y-configuración",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Compose parseado para ambos motores; STARTTLS, auth, dominio sintético y API protegida en loopback."
+        },
+        {
+          "check": "Seed-secret-boundaries",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "engines": [
+            "postgresql",
+            "mariadb"
+          ]
+        },
+        {
+          "check": "Mailpit-API-network-topology",
+          "result": "passed-config-only",
+          "sha": "089f50a3fd2b3d40843421bc99224da17d0cc0fe",
+          "node": "24.22.1",
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "Mailpit usa la red api dedicada y la red SMTP interna; auth-server conserva acceso solo a la red SMTP compartida. Las cuatro configuraciones se renderizaron correctamente. El acceso entre contenedores y el runner queda pendiente de CI con Docker Engine."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "deploy/test/compose.yml",
+        "tests/e2e/scripts/seed.mjs",
+        "tests/e2e/support/mailpit.ts"
+      ],
+      "blockers": [
+        "El run 40068799884 detectó inaccesible el API de Mailpit antes de iniciar Playwright; falta revalidar la red bridge dedicada con contenedores."
+      ],
+      "next_action": "Ejecutar el nuevo CI y verificar acceso del runner y buzones sintéticos mediante la API autenticada."
     },
     {
       "id": "MONO-04.03",
@@ -1285,16 +1510,21 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "e9b067d6d40a175e5389257cbf11dbfe383115db",
+        "d3879819834dce88488adbe9edc64011007cb306",
+        "1b86fc97196d7f026a9782f9d65a5783db10e906"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Probar correo, recovery, replay y recuperación del outbox.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1303,10 +1533,48 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Probar correo, recovery, replay y recuperación del outbox."
+      "validation_results": [
+        {
+          "check": "E2E-MFA-verification-recovery-outbox",
+          "result": "implemented-pending-CI",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "cases": 4
+        },
+        {
+          "check": "Existing-expiry-replay-and-replacement-tests",
+          "result": "preserved",
+          "evidence": [
+            "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+            "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+          ]
+        },
+        {
+          "check": "Playwright-typecheck-format-list",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "tests_listed": 4
+        },
+        {
+          "check": "SMTP-CI-40068799884",
+          "result": "not-started-preflight-failed",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088",
+          "cases": 4,
+          "details": "La preparación llegó a iniciar el stack y después falló la sonda de la API de Mailpit. Los cuatro casos de verificación, MFA, recuperación y retry del outbox no se iniciaron; no se cuenta como fallo funcional de esas pruebas."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "tests/e2e/specs/email-smtp/email.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+      ],
+      "blockers": [
+        "No hay Docker Engine local. El run 40068799884 no inició los cuatro casos E2E porque la sonda de Mailpit falló antes de Playwright; commit 089f50a3fd2b3d40843421bc99224da17d0cc0fe corrige la topología y queda pendiente un CI nuevo.",
+        "La dependencia PR #58 sigue abierta con fallos históricos de browser, interop y official."
+      ],
+      "next_action": "Revisar en el nuevo CI que arrancan los cuatro casos y registrar su resultado antes de validar MONO-04.03."
     },
     {
       "id": "MONO-05",

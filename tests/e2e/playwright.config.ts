@@ -27,6 +27,7 @@ const profiles = new Set([
   'browser-fixture',
   'platform-opaque',
   'platform-jwt',
+  'email-smtp',
   'platform-tls',
   'passkeys',
 ]);
@@ -152,6 +153,16 @@ export default defineConfig({
       name: 'platform-jwt',
       testMatch: platformSpecs,
       use: { ...devices['Desktop Chrome'], baseURL: platformOrigin },
+    },
+    {
+      name: 'email-smtp',
+      testMatch: ['**/email-smtp/*.spec.ts'],
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: platformOrigin,
+        trace: 'off',
+        screenshot: 'off',
+      },
     },
     {
       name: 'platform-tls',

@@ -6,20 +6,25 @@ los resultados actuales quedan bajo `.tmp/e2e/` y no modifican los informes hist
 
 ## Proyectos Playwright
 
-| Proyecto             | Evidencia                                                                        | Servicios                                           |
-| -------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `ui-mock`            | Estados visuales, errores y comportamiento del portal con respuestas controladas | Emisor OIDC simulado y Angular compilado            |
-| `portal-development` | Portal mediante Angular CLI y su proxy, contra el fixture HTTP real              | Servidor Java de pruebas y `ng serve`               |
-| `browser-fixture`    | Flujos de autenticación y recuperación del servidor empaquetado                  | Servidor Java de pruebas con H2 efímera             |
-| `platform-opaque`    | API, OIDC y portal contra imágenes candidatas con access tokens opacos           | Stack Docker construido desde el checkout           |
-| `platform-jwt`       | Los mismos contratos de plataforma con JWT                                       | Stack Docker construido desde el checkout           |
-| `platform-tls`       | Sesiones compartidas, pérdida de nodo y recuperación de PostgreSQL               | Suite especializada de clúster y gateway TLS        |
-| `passkeys`           | Registro, autenticación, recuperación y retirada con autenticadores virtuales    | Servidor Java HTTPS y Chromium con WebAuthn virtual |
+| Proyecto             | Evidencia                                                                        | Servicios                                                          |
+| -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `ui-mock`            | Estados visuales, errores y comportamiento del portal con respuestas controladas | Emisor OIDC simulado y Angular compilado                           |
+| `portal-development` | Portal mediante Angular CLI y su proxy, contra el fixture HTTP real              | Servidor Java de pruebas y `ng serve`                              |
+| `browser-fixture`    | Flujos de autenticación y recuperación del servidor empaquetado                  | Servidor Java de pruebas con H2 efímera                            |
+| `platform-opaque`    | API, OIDC y portal contra imágenes candidatas con access tokens opacos           | Stack Docker construido desde el checkout                          |
+| `platform-jwt`       | Los mismos contratos de plataforma con JWT                                       | Stack Docker construido desde el checkout                          |
+| `email-smtp`         | Verificación, MFA, recuperación y reintento del outbox con mensajes recibidos    | Imágenes candidatas, base de datos de prueba y Mailpit con STARTTLS autenticado |
+| `platform-tls`       | Sesiones compartidas, pérdida de nodo y recuperación de PostgreSQL               | Suite especializada de clúster y gateway TLS                       |
+| `passkeys`           | Registro, autenticación, recuperación y retirada con autenticadores virtuales    | Servidor Java HTTPS y Chromium con WebAuthn virtual                |
 
 Los perfiles `ui-mock` y `portal-development` solo validan sus superficies indicadas;
 no cuentan como prueba de integración del stack completo. Los perfiles de plataforma
 usan servicios reales y el consumidor independiente conserva su proceso y validación.
 Las suites oficial OIDC e interoperabilidad conservan sus lanzadores especializados.
+`email-smtp` consulta la API autenticada de Mailpit desde el ejecutor local; el buzón solo
+se publica en loopback y acepta destinatarios `example.test`. El código de verificación,
+el MFA y las credenciales de recuperación se leen del mensaje entregado, nunca de la base
+de datos. Sus trazas y capturas de pantalla están desactivadas para no guardar esos secretos.
 
 ## Ejecución
 
@@ -36,9 +41,16 @@ npm run e2e
 
 `npm run e2e:ui` ejecuta únicamente `ui-mock`. `npm run e2e:dev` valida el proxy
 de desarrollo. `npm run e2e` construye SDK, servidor, portal y consumidor desde el
-checkout, levanta el stack aislado y ejecuta `platform-opaque`. Para JWT, usar
+checkout, levanta el stack aislado y ejecuta `platform-opaque` y `email-smtp`. Para
+ejecutar solo el recorrido de correo, usar `npm run e2e -- --project=email-smtp`. Para JWT, usar
 `$env:AUTH_TOKEN_FORMAT='JWT'; npm run e2e` en PowerShell o
 `AUTH_TOKEN_FORMAT=JWT npm run e2e` en Bash.
+
+El stack E2E requiere OpenSSL 1.1.1 o superior para emitir una CA y un certificado efímeros
+con `DNS:mailpit`. El ejecutor instala esa CA en un truststore PKCS12 usado por JDK 25; la
+validación de nombre del certificado permanece activa. SMTP y su API usan credenciales
+aleatorias por ejecución, guardadas en `.tmp/monorepo/runs/<id>/work` y eliminadas al cerrar
+el entorno. Mailpit no publica SMTP ni tiene relay externo.
 
 Los recorridos del fixture Java y las passkeys se coordinan mediante
 `scripts/verify_browser.ps1` o `scripts/verify_browser.sh`; el clúster se ejecuta

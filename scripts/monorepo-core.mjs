@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { createConnection, createServer } from 'node:net';
 
 export const EXPECTED_NODE = '24.21.0';
 export const EXPECTED_NPM = '11.19.0';
@@ -51,11 +52,69 @@ export function dockerServerVersion(result) {
   return version || null;
 }
 
+export function dockerHostAddress(value) {
+  const dockerHost = String(value ?? '').trim();
+  if (!/^tcp:\/\//i.test(dockerHost)) return '127.0.0.1';
+  let parsed;
+  try { parsed = new URL(dockerHost); }
+  catch { throw new Error('DOCKER_HOST TCP no contiene una dirección válida.'); }
+  if (parsed.protocol !== 'tcp:' || !parsed.hostname) throw new Error('DOCKER_HOST TCP no contiene un host válido.');
+  return parsed.hostname;
+}
+
+export function dockerHostBindAddress(value, override) {
+  const explicit = String(override ?? '').trim();
+  if (explicit) return explicit;
+  const dockerHost = String(value ?? '').trim();
+  if (!/^tcp:\/\//i.test(dockerHost)) return '127.0.0.1';
+  const address = dockerHostAddress(dockerHost).toLowerCase();
+  if (address === 'localhost' || address === '127.0.0.1' || address === '[::1]') return '127.0.0.1';
+  return '0.0.0.0';
+}
+
+/** Opens a loopback listener and relays each connection to the published Docker-daemon port. */
+export async function startTcpForwarder({ listenAddress = '127.0.0.1', listenPort, targetHost, targetPort }) {
+  if (!Number.isInteger(listenPort) || listenPort < 0 || listenPort > 65535) throw new Error('El puerto local del reenvío TCP no es válido.');
+  if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535) throw new Error('El puerto remoto del reenvío TCP no es válido.');
+  if (!String(targetHost ?? '').trim()) throw new Error('El host remoto del reenvío TCP está vacío.');
+  const sockets = new Set();
+  const server = createServer((client) => {
+    const upstream = createConnection({ host: targetHost, port: targetPort });
+    sockets.add(client);
+    sockets.add(upstream);
+    const closePair = () => {
+      client.destroy();
+      upstream.destroy();
+    };
+    client.once('error', closePair);
+    upstream.once('error', closePair);
+    client.once('close', () => { sockets.delete(client); upstream.destroy(); });
+    upstream.once('close', () => { sockets.delete(upstream); client.destroy(); });
+    client.pipe(upstream);
+    upstream.pipe(client);
+  });
+  await new Promise((resolvePromise, reject) => {
+    const onError = (error) => reject(error);
+    server.once('error', onError);
+    server.listen(listenPort, listenAddress, () => {
+      server.removeListener('error', onError);
+      resolvePromise();
+    });
+  });
+  return {
+    address: server.address(),
+    close: () => new Promise((resolvePromise, reject) => {
+      for (const socket of sockets) socket.destroy();
+      server.close((error) => error ? reject(error) : resolvePromise());
+    }),
+  };
+}
+
 export function sanitizeDiagnosticLogs(value) {
   return String(value ?? '')
     .replace(/((?:authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gi, '$1[REDACTED]')
-    .replace(/([?&](?:code|state|nonce|access_token|refresh_token|id_token|client_secret|password|otp|verification_code)=)[^&#\s"'<>]*/gi, '$1[REDACTED]')
-    .replace(/((?:access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|password|secret|otp|verification[_-]?code)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1[REDACTED]')
+    .replace(/([?&](?:code|state|nonce|access_token|refresh_token|id_token|client_secret|password|otp|token|user_code|reset_code|verification_code)=)[^&#\s"'<>]*/gi, '$1[REDACTED]')
+    .replace(/((?:access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|password|secret|otp|verification[_-]?code|token)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1[REDACTED]')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[REDACTED_JWT]');
 }
@@ -99,8 +158,15 @@ export function validateRunManifest(manifest, expectedRoot) {
   if (resolve(manifest.runDirectory ?? '') !== expectedRunRoot) throw new Error('El directorio de ejecución no coincide con su manifiesto.');
   if (!isPathWithin(expectedRunRoot, manifest.workDirectory ?? '')) throw new Error('El directorio de trabajo sale del entorno de ejecución.');
   if (!Number.isInteger(manifest.port) || manifest.port < 1024 || manifest.port > 65535) throw new Error('El puerto del manifiesto no es válido.');
-  const expectedPortLock = resolve(expectedRoot, '.tmp', 'monorepo', 'ports', `${manifest.port}.json`);
+  if (!Number.isInteger(manifest.mailpitApiPort) || manifest.mailpitApiPort < 1024 || manifest.mailpitApiPort > 65535 || manifest.mailpitApiPort === manifest.port) {
+    throw new Error('El puerto de API de Mailpit no es válido.');
+  }
+  const portsRoot = resolve(expectedRoot, '.tmp', 'monorepo', 'ports');
+  const expectedPortLock = resolve(portsRoot, `${manifest.port}.json`);
   if (resolve(manifest.portLock ?? '') !== expectedPortLock) throw new Error('El archivo de reserva del puerto no coincide con su manifiesto.');
+  if (resolve(manifest.mailpitApiPortLock ?? '') !== resolve(portsRoot, `${manifest.mailpitApiPort}.json`)) {
+    throw new Error('El bloqueo del puerto de Mailpit no coincide con el manifiesto.');
+  }
   if (manifest.serverImage !== `ghcr.io/construk/auth-server:local-${manifest.runId}`) throw new Error('La imagen del servidor no pertenece a esta ejecución.');
   if (manifest.portalImage !== `ghcr.io/construk/portal-admin:local-${manifest.runId}`) throw new Error('La imagen del portal no pertenece a esta ejecución.');
   if (manifest.resourceImage !== `auth-e2e/demo-resource-server:local-${manifest.runId}`) throw new Error('La imagen del consumidor no pertenece a esta ejecución.');

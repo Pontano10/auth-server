@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { access, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -12,6 +12,8 @@ import {
   PLAYWRIGHT_VERSION,
   RUN_MARKER,
   dockerServerVersion,
+  dockerHostAddress,
+  dockerHostBindAddress,
   isPathWithin,
   makeComposeProject,
   makeRunId,
@@ -21,6 +23,7 @@ import {
   readDirectPomVersion,
   readProperty,
   sanitizeDiagnosticLogs,
+  startTcpForwarder,
   supportsNode,
   validateRunManifest,
 } from './monorepo-core.mjs';
@@ -37,6 +40,12 @@ const PORTAL_PACKAGE = join(ROOT, 'apps', 'portal-admin', 'package.json');
 const E2E_PACKAGE = join(ROOT, 'tests', 'e2e', 'package.json');
 const COMPOSE_BASE = join(ROOT, 'deploy', 'test', 'compose.yml');
 const WINDOWS_POWERSHELL = process.env.AUTH_MONO_POWERSHELL || 'powershell.exe';
+const OPENSSL_COMMAND = process.env.AUTH_MONO_OPENSSL_BIN || 'openssl';
+const dockerPortForwarders = new Map();
+
+function publishedHttpOrigin(port) {
+  return `http://127.0.0.1:${port}`;
+}
 
 class CommandFailure extends Error {
   constructor(command, args, code, cwd) {
@@ -231,6 +240,39 @@ async function ensureWorkspaceInstalled() {
   }
 }
 
+async function inspectOpenSsl() {
+  const commands = [OPENSSL_COMMAND];
+  if (IS_WINDOWS && !process.env.AUTH_MONO_OPENSSL_BIN) {
+    const roots = [process.env.ProgramFiles || 'C:\\Program Files', process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs') : null].filter(Boolean);
+    commands.push(
+      ...roots.map((root) => join(root, 'Git', 'usr', 'bin', 'openssl.exe')),
+      ...roots.map((root) => join(root, 'OpenSSL-Win64', 'bin', 'openssl.exe')),
+    );
+  }
+  let output = 'OpenSSL no aparece en PATH ni en las ubicaciones habituales de Windows.';
+  for (const command of new Set(commands)) {
+    try {
+      const result = await capture(command, ['version']);
+      const current = `${result.stdout}\n${result.stderr}`.trim();
+      const match = current.match(/OpenSSL\s+(\d+)\.(\d+)\.(\d+)/i);
+      if (result.code !== 0 || !match) { output = current || `No se pudo ejecutar ${command}.`; continue; }
+      const version = match.slice(1).map(Number);
+      const supported = version[0] > 1 || (version[0] === 1 && (version[1] > 1 || (version[1] === 1 && version[2] >= 1)));
+      if (supported) return { version: current, output: current, command };
+      output = `${current} (se requiere 1.1.1 o superior)`;
+    } catch (error) { output = error.message; }
+  }
+  return { version: null, output, command: OPENSSL_COMMAND };
+}
+
+async function requireOpenSsl() {
+  const info = await inspectOpenSsl();
+  if (!info.version) {
+    throw new Error(`Se requiere OpenSSL 1.1.1 o superior para generar TLS local (${OPENSSL_COMMAND}). Instálalo o define AUTH_MONO_OPENSSL_BIN con la ruta del ejecutable.`);
+  }
+  return info.command;
+}
+
 async function ensurePortAvailable(port, host = '127.0.0.1') {
   return new Promise((resolvePromise, reject) => {
     const server = net.createServer();
@@ -260,6 +302,8 @@ async function doctor() {
   add('Docker daemon', Boolean(serverVersion), serverVersion ?? 'Inicia Docker Engine/Desktop; `docker info` no devuelve la versión del servidor.');
   try { compose = await capture('docker', ['compose', 'version', '--short']); } catch { /* Report below. */ }
   add('Docker Compose', compose.code === 0, compose.code === 0 ? compose.stdout.trim() : 'Instala el plugin Docker Compose v2.');
+  const openssl = await inspectOpenSsl();
+  add('OpenSSL', Boolean(openssl.version), openssl.version ?? 'Instala OpenSSL 1.1.1 o superior o define AUTH_MONO_OPENSSL_BIN.');
   add('npm workspaces', await exists(join(ROOT, 'package-lock.json')), 'Lockfile de raíz para portal y tests/e2e.');
   add('node_modules', await exists(join(ROOT, 'node_modules', '.package-lock.json')), 'Ejecuta `npm ci` desde la raíz si falta.');
   for (const port of [8080, 8187, 8097, 4200]) {
@@ -267,7 +311,7 @@ async function doctor() {
     catch { add(`Puerto ${port}`, false, 'ocupado; el stack E2E elegirá un puerto aleatorio para su gateway.'); }
   }
   for (const result of results) console.log(`${result.ok ? 'OK' : 'FALTA'}  ${result.name}: ${result.detail}`);
-  if (results.some((result) => !result.ok && ['Node', 'npm', 'JDK 25', 'JDK 21', 'Docker daemon', 'Docker Compose'].includes(result.name))) {
+  if (results.some((result) => !result.ok && ['Node', 'npm', 'JDK 25', 'JDK 21', 'Docker daemon', 'Docker Compose', 'OpenSSL'].includes(result.name))) {
     throw new Error('Doctor encontró dependencias obligatorias ausentes.');
   }
 }
@@ -409,6 +453,14 @@ async function reservePort(runId) {
   throw new Error('No se pudo reservar un puerto local libre tras 20 intentos.');
 }
 
+async function releasePortLock(lockPath, runId) {
+  if (!lockPath) return;
+  try {
+    const lock = JSON.parse(await readFile(lockPath, 'utf8'));
+    if (lock.runId === runId) await rm(lockPath, { force: true });
+  } catch { /* A missing port reservation is already released. */ }
+}
+
 async function writeManifest(manifest) {
   validateRunManifest(manifest, ROOT);
   await mkdir(manifest.runDirectory, { recursive: true });
@@ -425,6 +477,12 @@ async function createRun(mode) {
   const workDirectory = join(runDirectory, 'work');
   const source = await sourceIdentity();
   const reservation = await reservePort(runId);
+  let mailpitReservation;
+  try { mailpitReservation = await reservePort(runId); }
+  catch (error) {
+    await releasePortLock(reservation.lockPath, runId);
+    throw error;
+  }
   const manifest = {
     managedBy: RUN_MARKER,
     repositoryRoot: ROOT,
@@ -436,17 +494,26 @@ async function createRun(mode) {
     workDirectory,
     port: reservation.port,
     portLock: reservation.lockPath,
-    origin: `http://localhost:${reservation.port}`,
+    mailpitApiPort: mailpitReservation.port,
+    mailpitApiPortLock: mailpitReservation.lockPath,
+    origin: publishedHttpOrigin(reservation.port),
     serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
     portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
     resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
     source,
     createdAt: new Date().toISOString(),
   };
-  await mkdir(workDirectory, { recursive: true });
-  await writeFile(join(workDirectory, 'auth-server.env'), 'AUTH_DB_URL=jdbc:postgresql://db:5432/auth\nAUTH_DB_USERNAME=auth_server\nAUTH_DB_PASSWORD=placeholder-only\nAUTH_AUDIT_PEPPER=placeholder-only\nAUTH_KEY_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n');
-  await writeManifest(manifest);
-  return manifest;
+  try {
+    await mkdir(workDirectory, { recursive: true });
+    await writePrivateFile(join(workDirectory, 'auth-server.env'), 'AUTH_DB_URL=jdbc:postgresql://db:5432/auth\nAUTH_DB_USERNAME=auth_server\nAUTH_DB_PASSWORD=placeholder-only\nAUTH_AUDIT_PEPPER=placeholder-only\nAUTH_KEY_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n');
+    await writeManifest(manifest);
+    return manifest;
+  } catch (error) {
+    await releasePortLock(reservation.lockPath, runId);
+    await releasePortLock(mailpitReservation.lockPath, runId);
+    await rm(runDirectory, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 async function readManifest(runId) {
@@ -476,7 +543,9 @@ function composeEnvironment(manifest, versions, engine = 'postgresql') {
     AUTH_MONO_RUN_ID: manifest.runId,
     AUTH_MONO_WORK_DIR: manifest.workDirectory.replaceAll('\\', '/'),
     E2E_PORT: String(manifest.port),
-    E2E_BIND: process.env.AUTH_MONO_E2E_BIND || '127.0.0.1',
+    MAILPIT_API_PORT: String(manifest.mailpitApiPort),
+    E2E_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
+    MAILPIT_API_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
     E2E_ORIGIN: manifest.origin,
     E2E_HOST: 'localhost',
     AUTH_TOKEN_FORMAT: process.env.AUTH_TOKEN_FORMAT || 'OPAQUE',
@@ -517,7 +586,102 @@ async function prepareSeed(manifest, versions, env) {
   await writeManifest({ ...manifest, engine });
   const seed = await capture(process.execPath, [join(ROOT, 'tests', 'e2e', 'scripts', 'seed.mjs'), manifest.workDirectory, engine], { env });
   if (seed.code !== 0) throw new Error(seed.stderr.trim() || 'Falló la generación de datos sintéticos E2E.');
-  return { engine };
+  const mailpit = await prepareMailpit(manifest);
+  const authServerEnv = join(manifest.workDirectory, 'auth-server.env');
+  const previous = await readFile(authServerEnv, 'utf8');
+  const javaOptions = [
+    '-XX:MaxRAMPercentage=60',
+    '-XX:+ExitOnOutOfMemoryError',
+    '-XX:TieredStopAtLevel=1',
+    '-Xss512k',
+    '-Djavax.net.ssl.trustStore=/run/mailpit-truststore.p12',
+    '-Djavax.net.ssl.trustStoreType=PKCS12',
+    `-Djavax.net.ssl.trustStorePassword=${mailpit.truststorePassword}`,
+  ].join(' ');
+  await writePrivateFile(authServerEnv, `${previous.trimEnd()}\nSMTP_HOST=mailpit\nSMTP_PORT=1025\nSMTP_USERNAME=${mailpit.smtpUsername}\nSMTP_PASSWORD=${mailpit.smtpPassword}\nSMTP_FROM=e2e@example.test\nJAVA_TOOL_OPTIONS="${javaOptions}"\n`);
+  return { engine, mailpit };
+}
+
+async function writePrivateFile(path, contents) {
+  await writeFile(path, contents, { mode: 0o600 });
+  try { await chmod(path, 0o600); }
+  catch (error) { if (!IS_WINDOWS) throw error; }
+}
+
+async function captureTool(command, args, purpose) {
+  let result;
+  try { result = await capture(command, args); }
+  catch (error) { throw new Error(`No se pudo ${purpose}: ${error.message}`); }
+  if (result.code !== 0) {
+    const diagnostic = sanitizeDiagnosticLogs(result.stderr || result.stdout).trim();
+    throw new Error(`No se pudo ${purpose} (código ${result.code})${diagnostic ? `: ${diagnostic}` : '.'}`);
+  }
+}
+
+async function prepareMailpit(manifest) {
+  const opensslCommand = await requireOpenSsl();
+  const directory = join(manifest.workDirectory, 'mailpit');
+  await mkdir(directory, { recursive: true });
+  const caKey = join(directory, 'ca.key');
+  const caCertificate = join(directory, 'ca.pem');
+  const caConfig = join(directory, 'ca.cnf');
+  const serverKey = join(directory, 'server.key');
+  const serverCsr = join(directory, 'server.csr');
+  const serverCertificate = join(directory, 'server.pem');
+  const serverExtensions = join(directory, 'server.ext');
+  const truststore = join(directory, 'truststore.p12');
+  const truststorePasswordFile = join(directory, 'truststore.pass');
+  const smtpUsername = 'mailpit-e2e';
+  const smtpPassword = randomBytes(32).toString('base64url');
+  const apiUsername = 'mailpit-api';
+  const apiPassword = randomBytes(32).toString('base64url');
+  const truststorePassword = randomBytes(24).toString('base64url');
+
+  await writeFile(caConfig, [
+    '[req]', 'prompt = no', 'distinguished_name = dn', 'x509_extensions = v3_ca',
+    '[dn]', 'CN = Auth monorepo Mailpit E2E CA',
+    '[v3_ca]', 'basicConstraints = critical,CA:TRUE',
+    'keyUsage = critical,keyCertSign,cRLSign', 'subjectKeyIdentifier = hash', '',
+  ].join('\n'));
+  await writeFile(serverExtensions, [
+    'basicConstraints = critical,CA:FALSE',
+    'keyUsage = critical,digitalSignature,keyEncipherment',
+    'extendedKeyUsage = serverAuth',
+    'subjectAltName = DNS:mailpit', '',
+  ].join('\n'));
+  await captureTool(opensslCommand, [
+    'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30',
+    '-keyout', caKey, '-out', caCertificate, '-config', caConfig,
+  ], 'generar la CA SMTP de pruebas');
+  await captureTool(opensslCommand, [
+    'req', '-newkey', 'rsa:2048', '-nodes', '-keyout', serverKey,
+    '-out', serverCsr, '-subj', '/CN=mailpit',
+  ], 'generar la solicitud TLS de Mailpit');
+  await captureTool(opensslCommand, [
+    'x509', '-req', '-in', serverCsr, '-CA', caCertificate, '-CAkey', caKey,
+    '-CAcreateserial', '-out', serverCertificate, '-days', '30', '-sha256',
+    '-extfile', serverExtensions,
+  ], 'firmar el certificado TLS de Mailpit');
+
+  const jdk = await discoverJdk(25);
+  if (!jdk) throw new Error('Se requiere JDK 25 para preparar el truststore de Mailpit.');
+  const keytool = jdk.home ? join(jdk.home, 'bin', IS_WINDOWS ? 'keytool.exe' : 'keytool') : 'keytool';
+  await writePrivateFile(truststorePasswordFile, `${truststorePassword}\n`);
+  await captureTool(keytool, [
+    '-importcert', '-noprompt', '-storetype', 'PKCS12', '-alias', 'auth-mono-mailpit-ca',
+    '-file', caCertificate, '-keystore', truststore, '-storepass:file', truststorePasswordFile,
+  ], 'añadir la CA SMTP al truststore Java');
+
+  await writePrivateFile(join(directory, 'smtp-auth'), `${smtpUsername}:${smtpPassword}\n`);
+  await writePrivateFile(join(directory, 'api-auth'), `${apiUsername}:${apiPassword}\n`);
+  await writePrivateFile(serverKey, await readFile(serverKey));
+  await writePrivateFile(truststore, await readFile(truststore));
+  await chmod(truststore, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
+  await chmod(caCertificate, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
+  for (const temporary of [caKey, caConfig, serverCsr, serverExtensions, truststorePasswordFile, `${caCertificate}.srl`]) {
+    await rm(temporary, { force: true });
+  }
+  return { smtpUsername, smtpPassword, apiUsername, apiPassword, truststorePassword, apiOrigin: publishedHttpOrigin(manifest.mailpitApiPort) };
 }
 
 async function dockerReady() {
@@ -545,10 +709,61 @@ async function waitApi(manifest) {
       const response = await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
       if (response.ok) return;
       lastError = `HTTP ${response.status}`;
-    } catch (error) { lastError = error.message; }
+    } catch (error) {
+      const cause = error?.cause;
+      const code = cause?.code ?? cause?.errors?.find?.((item) => item?.code)?.code;
+      lastError = code ? `${error.message} (${code})` : error.message;
+    }
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 2000));
   }
   throw new Error(`El API de prueba no respondió en ${endpoint}: ${lastError}.`);
+}
+
+async function waitMailpitApi(mailpit) {
+  const endpoint = `${mailpit.apiOrigin}/api/v1/search?query=to%3Aready%40example.test`;
+  const authorization = Buffer.from(`${mailpit.apiUsername}:${mailpit.apiPassword}`).toString('base64');
+  const deadline = Date.now() + 60_000;
+  let lastError = 'sin respuesta';
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(endpoint, {
+        headers: { Authorization: `Basic ${authorization}` },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (response.ok) return;
+      lastError = `HTTP ${response.status}`;
+    } catch { lastError = 'sin conexión'; }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
+  }
+  throw new Error(`La API aislada de Mailpit no respondió en ${mailpit.apiOrigin}: ${lastError}.`);
+}
+
+async function startDockerPortForwarders(manifest) {
+  if (!/^tcp:\/\//i.test(String(process.env.DOCKER_HOST ?? '').trim())) return;
+  const targetHost = dockerHostAddress(process.env.DOCKER_HOST).replace(/^\[|\]$/g, '');
+  const forwarders = [];
+  try {
+    for (const port of [manifest.port, manifest.mailpitApiPort]) {
+      forwarders.push(await startTcpForwarder({
+        listenAddress: '127.0.0.1',
+        listenPort: port,
+        targetHost,
+        targetPort: port,
+      }));
+    }
+    dockerPortForwarders.set(manifest.runId, forwarders);
+  } catch (error) {
+    await Promise.allSettled(forwarders.map((forwarder) => forwarder.close()));
+    throw new Error(`No se pudo crear el reenvío temporal desde loopback al daemon Docker remoto ${targetHost}: ${error.message}`);
+  }
+}
+
+async function stopDockerPortForwarders(runId) {
+  const forwarders = dockerPortForwarders.get(runId) ?? [];
+  dockerPortForwarders.delete(runId);
+  const results = await Promise.allSettled(forwarders.map((forwarder) => forwarder.close()));
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
 async function saveComposeLogs(manifest, engine, versions) {
@@ -559,7 +774,30 @@ async function saveComposeLogs(manifest, engine, versions) {
     });
     const logsDirectory = join(manifest.runDirectory, 'logs');
     await mkdir(logsDirectory, { recursive: true });
-    await writeFile(join(logsDirectory, 'compose.log'), sanitizeDiagnosticLogs(`${result.stdout}\n${result.stderr}`));
+    let logs = sanitizeDiagnosticLogs(`${result.stdout}\n${result.stderr}`);
+    const secretFiles = [
+      join(manifest.workDirectory, 'auth-server.env'),
+      join(manifest.workDirectory, 'database.env'),
+      join(manifest.workDirectory, 'resource-server.env'),
+      join(manifest.workDirectory, 'mailpit', 'smtp-auth'),
+      join(manifest.workDirectory, 'mailpit', 'api-auth'),
+    ];
+    for (const file of secretFiles) {
+      if (!(await exists(file))) continue;
+      const contents = await readFile(file, 'utf8');
+      for (const line of contents.split(/\r?\n/)) {
+        const equal = line.indexOf('=');
+        if (equal > 0 && /(?:PASSWORD|SECRET|PEPPER|ENCRYPTION_KEY)$/i.test(line.slice(0, equal))) {
+          const value = line.slice(equal + 1).replace(/^"|"$/g, '');
+          if (value.length >= 8) logs = logs.split(value).join('[REDACTED]');
+        }
+        const credential = line.match(/^[^:]+:(.+)$/);
+        if (credential?.[1]?.length >= 8) logs = logs.split(credential[1]).join('[REDACTED]');
+        const truststorePassword = line.match(/trustStorePassword=([^\s"]+)/i)?.[1];
+        if (truststorePassword?.length >= 8) logs = logs.split(truststorePassword).join('[REDACTED]');
+      }
+    }
+    await writeFile(join(logsDirectory, 'compose.log'), logs);
   } catch (error) { console.error(`No se pudieron guardar logs Compose: ${error.message}`); }
 }
 
@@ -585,12 +823,8 @@ async function clearOwnedRun(manifest, { keepLogs = false } = {}) {
   if (await exists(manifest.workDirectory)) await rm(manifest.workDirectory, { recursive: true, force: true });
   const repository = join(manifest.runDirectory, 'maven-repository');
   if (isPathWithin(manifest.runDirectory, repository) && await exists(repository)) await rm(repository, { recursive: true, force: true });
-  if (manifest.portLock) {
-    try {
-      const lock = JSON.parse(await readFile(manifest.portLock, 'utf8'));
-      if (lock.runId === manifest.runId) await rm(manifest.portLock, { force: true });
-    } catch { /* A missing port reservation is already released. */ }
-  }
+  await releasePortLock(manifest.portLock, manifest.runId);
+  await releasePortLock(manifest.mailpitApiPortLock, manifest.runId);
   if (keepLogs) {
     const current = await readManifest(manifest.runId).catch(() => manifest);
     await writeManifest({ ...current, status: 'failed', finishedAt: new Date().toISOString() });
@@ -602,6 +836,7 @@ async function clearOwnedRun(manifest, { keepLogs = false } = {}) {
 async function startStack(manifest, versions, { localImages = true } = {}) {
   await dockerReady();
   await ensurePortAvailable(manifest.port);
+  await ensurePortAvailable(manifest.mailpitApiPort);
   await mkdir(manifest.workDirectory, { recursive: true });
   await writeManifest({ ...manifest, status: 'preparing' });
   let engine = manifest.engine;
@@ -609,11 +844,29 @@ async function startStack(manifest, versions, { localImages = true } = {}) {
   const seed = await prepareSeed(manifest, versions, composeEnvironment(manifest, versions, engine));
   engine = seed.engine;
   await writeManifest({ ...manifest, engine, status: 'starting' });
-  await composeRun(manifest, engine, versions, ['up', '--detach', '--wait', '--wait-timeout', '240', 'db', 'auth-server', 'portal-admin', 'gateway']);
+  await composeRun(manifest, engine, versions, ['up', '--detach', '--wait', '--wait-timeout', '240', 'db', 'mailpit', 'auth-server', 'portal-admin', 'gateway']);
   await composeRun(manifest, engine, versions, ['up', '--detach', '--build', 'resource-server']);
+  await startDockerPortForwarders(manifest);
   await waitApi(manifest);
+  await waitMailpitApi(seed.mailpit);
+  const container = await capture('docker', [...composeBaseArgs(manifest, engine), 'ps', '--quiet', 'mailpit'], {
+    cwd: ROOT,
+    env: composeEnvironment({ ...manifest, engine }, versions, engine),
+  });
+  const mailpitContainerId = container.stdout.trim();
+  if (container.code !== 0 || !/^[a-f0-9]{12,64}$/i.test(mailpitContainerId)) {
+    throw new Error('No se pudo identificar el contenedor Mailpit de esta ejecución.');
+  }
+  const database = await capture('docker', [...composeBaseArgs(manifest, engine), 'ps', '--quiet', 'db'], {
+    cwd: ROOT,
+    env: composeEnvironment({ ...manifest, engine }, versions, engine),
+  });
+  const databaseContainerId = database.stdout.trim();
+  if (database.code !== 0 || !/^[a-f0-9]{12,64}$/i.test(databaseContainerId)) {
+    throw new Error('No se pudo identificar el contenedor de base de datos de esta ejecución.');
+  }
   await writeManifest({ ...manifest, engine, status: 'active', readyAt: new Date().toISOString() });
-  return engine;
+  return { engine, mailpitContainerId, databaseContainerId };
 }
 
 async function stackLogs(manifest) {
@@ -625,6 +878,8 @@ async function stackLogs(manifest) {
 }
 
 async function closeRun(manifest, { failed = false } = {}) {
+  try { await stopDockerPortForwarders(manifest.runId); }
+  catch (error) { console.error(`No se pudieron cerrar los reenvíos TCP de ${manifest.runId}: ${error.message}`); }
   if (!manifest.engine && manifest.status === 'preparing') {
     try {
       await removeRunImages(manifest);
@@ -649,11 +904,15 @@ async function closeRun(manifest, { failed = false } = {}) {
   await clearOwnedRun(manifest, { keepLogs: failed });
 }
 
-async function createLocalImagesAndStack(mode) {
+async function createLocalImagesAndStack(mode, { projects: requestedProjects = null } = {}) {
+  if (mode === 'dev' && /^tcp:\/\//i.test(String(process.env.DOCKER_HOST ?? '').trim())) {
+    throw new Error('El modo dev requiere Docker local; el reenvío temporal a través de DOCKER_HOST TCP está reservado para npm run e2e.');
+  }
   const versions = await versionCheck();
   await ensureNodeRuntime();
   await ensureWorkspaceInstalled();
   await dockerReady();
+  await requireOpenSsl();
   for (const major of [25, 21]) {
     if (!(await discoverJdk(major))) throw new Error(`Se requiere JDK ${major}; configura AUTH_MONO_JAVA${major}_HOME. No se inició ningún servicio.`);
   }
@@ -663,35 +922,42 @@ async function createLocalImagesAndStack(mode) {
     const repository = join(manifest.runDirectory, 'maven-repository');
     await buildProducts(repository, { skipTests: mode === 'dev' });
     await rm(repository, { recursive: true, force: true });
-    const engine = await startStack(manifest, versions, { localImages: true });
+    const stack = await startStack(manifest, versions, { localImages: true });
+    const { engine, mailpitContainerId, databaseContainerId } = stack;
     await writeManifest({ ...manifest, engine, status: mode === 'dev' ? 'active' : 'testing' });
     if (mode === 'e2e') {
       const tokenFormat = process.env.AUTH_TOKEN_FORMAT === 'JWT' ? 'jwt' : 'opaque';
-      await runNpm(
-        [
-          'run',
-          '--workspace',
-          '@construk/auth-e2e',
-          'test',
-          '--',
-          `--project=platform-${tokenFormat}`,
-        ],
-        {
-          env: {
-            ...composeEnvironment({ ...manifest, engine }, versions, engine),
-            E2E_ORIGIN: manifest.origin,
-            AUTH_MONO_E2E_PROFILE: `platform-${tokenFormat}`,
-            PORTAL_TEST_SERVER: 'true',
-            PORTAL_TEST_TOKEN_FORMAT: tokenFormat.toUpperCase(),
+      const selectedProjects = requestedProjects ?? [`platform-${tokenFormat}`, 'email-smtp'];
+      const allowedProjects = new Set([`platform-${tokenFormat}`, 'email-smtp']);
+      const invalidProject = selectedProjects.find((project) => !allowedProjects.has(project));
+      if (invalidProject) throw new Error(`El proyecto E2E ${invalidProject} no es compatible con el formato ${tokenFormat.toUpperCase()} de este stack.`);
+      for (const project of selectedProjects) {
+        await runNpm(
+          ['run', '--workspace', '@construk/auth-e2e', 'test', '--', `--project=${project}`],
+          {
+            env: {
+              ...composeEnvironment({ ...manifest, engine }, versions, engine),
+              E2E_ORIGIN: manifest.origin,
+              AUTH_MONO_E2E_PROFILE: project,
+              PORTAL_TEST_SERVER: 'true',
+              PORTAL_TEST_TOKEN_FORMAT: tokenFormat.toUpperCase(),
+              ...(project === 'email-smtp' ? {
+                AUTH_MONO_MAILPIT_API_ORIGIN: publishedHttpOrigin(manifest.mailpitApiPort),
+                AUTH_MONO_MAILPIT_AUTH_FILE: join(manifest.workDirectory, 'mailpit', 'api-auth').replaceAll('\\', '/'),
+                AUTH_MONO_MAILPIT_CONTAINER_ID: mailpitContainerId,
+                AUTH_MONO_DB_CONTAINER_ID: databaseContainerId,
+              } : {}),
+            },
           },
-        },
-      );
+        );
+      }
       await closeRun({ ...manifest, engine }, { failed: false });
       success = true;
       console.log(`E2E correctas. Origen probado: ${manifest.origin}`);
     } else {
       success = true;
       console.log(`Entorno de desarrollo activo en ${manifest.origin}. ID de ejecución: ${manifest.runId}`);
+      console.log(`Captura SMTP local disponible en ${publishedHttpOrigin(manifest.mailpitApiPort)}; autenticación en ${join(manifest.workDirectory, 'mailpit', 'api-auth')}.`);
       console.log('Para detener únicamente este entorno: npm run dev:down -- --run-id ' + manifest.runId);
     }
   } catch (error) {
@@ -728,6 +994,15 @@ function optionValue(args, option) {
   if (eq) return eq.slice(option.length + 1);
   const index = args.indexOf(option);
   return index >= 0 ? args[index + 1] : null;
+}
+
+function optionValues(args, option) {
+  const values = [];
+  for (let index = 0; index < args.length; index++) {
+    if (args[index].startsWith(`${option}=`)) values.push(args[index].slice(option.length + 1));
+    else if (args[index] === option && args[index + 1]) values.push(args[++index]);
+  }
+  return values;
 }
 
 async function devDown(args = []) {
@@ -843,6 +1118,7 @@ function printHelp() {
   dev             Construye y levanta un stack sintético aislado
   dev:down        Detiene solo un stack creado por esta herramienta
   e2e             Construye artefactos candidatos y ejecuta navegador contra el stack real
+                  (por defecto, plataforma y email-smtp; --project permite seleccionar uno)
   e2e:dev         Ejecuta el portal contra el fixture y el proxy de desarrollo
   e2e:ui          Ejecuta el proyecto de navegador del portal con emisor controlado
   verify          Ejecuta los gates completos y suites especializadas
@@ -860,7 +1136,18 @@ async function main(argv = process.argv.slice(2)) {
       case 'verify:fast': return await verifyFast();
       case 'dev': return await withTargetLock('dev', () => createLocalImagesAndStack('dev'));
       case 'dev:down': return await devDown(args);
-      case 'e2e': return await withTargetLock('e2e', () => createLocalImagesAndStack('e2e'));
+      case 'e2e': {
+        const projects = optionValues(args, '--project');
+        const validArguments = args.every((value, index) => value.startsWith('--project=') || value === '--project' || args[index - 1] === '--project');
+        if (!validArguments || projects.some((project) => !project)) {
+          throw new Error('Uso: npm run e2e [-- --project=platform-opaque|platform-jwt|email-smtp].');
+        }
+        const tokenFormat = process.env.AUTH_TOKEN_FORMAT === 'JWT' ? 'jwt' : 'opaque';
+        const allowedProjects = new Set([`platform-${tokenFormat}`, 'email-smtp']);
+        const invalidProject = projects.find((project) => !allowedProjects.has(project));
+        if (invalidProject) throw new Error(`El proyecto ${invalidProject} no coincide con AUTH_TOKEN_FORMAT=${tokenFormat.toUpperCase()}.`);
+        return await withTargetLock('e2e', () => createLocalImagesAndStack('e2e', { projects: projects.length ? projects : null }));
+      }
       case 'e2e:dev': return await portalDevelopmentE2e();
       case 'e2e:ui': return await uiE2e();
       case 'verify': return await verifyFull();
