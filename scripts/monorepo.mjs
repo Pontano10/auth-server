@@ -692,7 +692,8 @@ async function composeRun(manifest, engine, versions, args, options = {}) {
 }
 
 async function waitApi(manifest) {
-  const endpoint = `${manifest.origin}/api/health`;
+  // Compose publishes the gateway on IPv4 loopback; Node may resolve localhost to ::1.
+  const endpoint = `http://127.0.0.1:${manifest.port}/api/health`;
   const deadline = Date.now() + 240_000;
   let lastError = 'sin respuesta';
   while (Date.now() < deadline) {
