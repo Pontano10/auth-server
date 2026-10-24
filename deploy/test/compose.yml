@@ -14,13 +14,14 @@ services:
       MP_SMTP_AUTH_FILE: /run/mailpit/smtp-auth
       MP_SMTP_ALLOWED_RECIPIENTS: '@example\.test$'
       MP_UI_AUTH_FILE: /run/mailpit/api-auth
-      MP_ALLOWED_HOSTS: ${AUTH_MONO_DOCKER_HOST_ALLOWLIST:-localhost},localhost,127.0.0.1
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1
     volumes:
       - type: bind
         source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit
         target: /run/mailpit
         read_only: true
     ports:
+      # For a TCP Docker daemon, the runner reaches this sidecar-published port through a temporary loopback forwarder.
       - ${MAILPIT_API_BIND:-127.0.0.1}:${MAILPIT_API_PORT:?set MAILPIT_API_PORT}:8025
     networks: [mailpit]
     mem_limit: 64m
@@ -58,6 +59,7 @@ services:
         target: /etc/nginx/conf.d/default.conf
         read_only: true
     ports:
+      # Keep local runs on loopback; remote daemon runs publish on its sidecar interface for the runner forwarder.
       - ${E2E_BIND:-127.0.0.1}:${E2E_PORT:-8080}:${E2E_PORT:-8080}
     mem_limit: 32m
 
@@ -68,11 +70,6 @@ services:
     # browser uses (auth-rs-lib only allows plain HTTP on loopback).
     network_mode: service:gateway
     depends_on: [gateway]
-    # A remote Docker runner can reach published ports through its daemon-sidecar hostname.
-    # Inside this shared network namespace, that same issuer hostname must resolve to the
-    # gateway loopback so the consumer reaches the exact issuer it validates.
-    extra_hosts:
-      - ${AUTH_MONO_DOCKER_HOST_ALIAS:-auth-mono-docker-host}:127.0.0.1
     env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/resource-server.env
     environment:
       AUTH_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server

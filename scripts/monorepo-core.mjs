@@ -1,5 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { isIP } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 
 export const EXPECTED_NODE = '24.21.0';
 export const EXPECTED_NPM = '11.19.0';
@@ -72,12 +72,42 @@ export function dockerHostBindAddress(value, override) {
   return '0.0.0.0';
 }
 
-export function dockerHostAlias(value) {
-  const dockerHost = String(value ?? '').trim();
-  if (!/^tcp:\/\//i.test(dockerHost)) return null;
-  const address = dockerHostAddress(dockerHost).replace(/^\[|\]$/g, '');
-  if (isIP(address) || address.toLowerCase() === 'localhost') return null;
-  return /^[A-Za-z0-9.-]+$/.test(address) ? address : null;
+/** Opens a loopback listener and relays each connection to the published Docker-daemon port. */
+export async function startTcpForwarder({ listenAddress = '127.0.0.1', listenPort, targetHost, targetPort }) {
+  if (!Number.isInteger(listenPort) || listenPort < 0 || listenPort > 65535) throw new Error('El puerto local del reenvío TCP no es válido.');
+  if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535) throw new Error('El puerto remoto del reenvío TCP no es válido.');
+  if (!String(targetHost ?? '').trim()) throw new Error('El host remoto del reenvío TCP está vacío.');
+  const sockets = new Set();
+  const server = createServer((client) => {
+    const upstream = createConnection({ host: targetHost, port: targetPort });
+    sockets.add(client);
+    sockets.add(upstream);
+    const closePair = () => {
+      client.destroy();
+      upstream.destroy();
+    };
+    client.once('error', closePair);
+    upstream.once('error', closePair);
+    client.once('close', () => { sockets.delete(client); upstream.destroy(); });
+    upstream.once('close', () => { sockets.delete(upstream); client.destroy(); });
+    client.pipe(upstream);
+    upstream.pipe(client);
+  });
+  await new Promise((resolvePromise, reject) => {
+    const onError = (error) => reject(error);
+    server.once('error', onError);
+    server.listen(listenPort, listenAddress, () => {
+      server.removeListener('error', onError);
+      resolvePromise();
+    });
+  });
+  return {
+    address: server.address(),
+    close: () => new Promise((resolvePromise, reject) => {
+      for (const socket of sockets) socket.destroy();
+      server.close((error) => error ? reject(error) : resolvePromise());
+    }),
+  };
 }
 
 export function sanitizeDiagnosticLogs(value) {

@@ -13,7 +13,6 @@ import {
   RUN_MARKER,
   dockerServerVersion,
   dockerHostAddress,
-  dockerHostAlias,
   dockerHostBindAddress,
   isPathWithin,
   makeComposeProject,
@@ -24,6 +23,7 @@ import {
   readDirectPomVersion,
   readProperty,
   sanitizeDiagnosticLogs,
+  startTcpForwarder,
   supportsNode,
   validateRunManifest,
 } from './monorepo-core.mjs';
@@ -41,9 +41,10 @@ const E2E_PACKAGE = join(ROOT, 'tests', 'e2e', 'package.json');
 const COMPOSE_BASE = join(ROOT, 'deploy', 'test', 'compose.yml');
 const WINDOWS_POWERSHELL = process.env.AUTH_MONO_POWERSHELL || 'powershell.exe';
 const OPENSSL_COMMAND = process.env.AUTH_MONO_OPENSSL_BIN || 'openssl';
+const dockerPortForwarders = new Map();
 
 function publishedHttpOrigin(port) {
-  return `http://${dockerHostAddress(process.env.DOCKER_HOST)}:${port}`;
+  return `http://127.0.0.1:${port}`;
 }
 
 class CommandFailure extends Error {
@@ -545,10 +546,8 @@ function composeEnvironment(manifest, versions, engine = 'postgresql') {
     MAILPIT_API_PORT: String(manifest.mailpitApiPort),
     E2E_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
     MAILPIT_API_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
-    AUTH_MONO_DOCKER_HOST_ALIAS: dockerHostAlias(process.env.DOCKER_HOST) || 'auth-mono-docker-host',
-    AUTH_MONO_DOCKER_HOST_ALLOWLIST: dockerHostAddress(process.env.DOCKER_HOST),
     E2E_ORIGIN: manifest.origin,
-    E2E_HOST: dockerHostAddress(process.env.DOCKER_HOST),
+    E2E_HOST: 'localhost',
     AUTH_TOKEN_FORMAT: process.env.AUTH_TOKEN_FORMAT || 'OPAQUE',
     AUTH_MONO_ENGINE: engine,
   };
@@ -739,6 +738,34 @@ async function waitMailpitApi(mailpit) {
   throw new Error(`La API aislada de Mailpit no respondió en ${mailpit.apiOrigin}: ${lastError}.`);
 }
 
+async function startDockerPortForwarders(manifest) {
+  if (!/^tcp:\/\//i.test(String(process.env.DOCKER_HOST ?? '').trim())) return;
+  const targetHost = dockerHostAddress(process.env.DOCKER_HOST).replace(/^\[|\]$/g, '');
+  const forwarders = [];
+  try {
+    for (const port of [manifest.port, manifest.mailpitApiPort]) {
+      forwarders.push(await startTcpForwarder({
+        listenAddress: '127.0.0.1',
+        listenPort: port,
+        targetHost,
+        targetPort: port,
+      }));
+    }
+    dockerPortForwarders.set(manifest.runId, forwarders);
+  } catch (error) {
+    await Promise.allSettled(forwarders.map((forwarder) => forwarder.close()));
+    throw new Error(`No se pudo crear el reenvío temporal desde loopback al daemon Docker remoto ${targetHost}: ${error.message}`);
+  }
+}
+
+async function stopDockerPortForwarders(runId) {
+  const forwarders = dockerPortForwarders.get(runId) ?? [];
+  dockerPortForwarders.delete(runId);
+  const results = await Promise.allSettled(forwarders.map((forwarder) => forwarder.close()));
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
 async function saveComposeLogs(manifest, engine, versions) {
   try {
     const result = await capture('docker', [...composeBaseArgs(manifest, engine), 'logs', '--no-color', '--timestamps'], {
@@ -819,6 +846,7 @@ async function startStack(manifest, versions, { localImages = true } = {}) {
   await writeManifest({ ...manifest, engine, status: 'starting' });
   await composeRun(manifest, engine, versions, ['up', '--detach', '--wait', '--wait-timeout', '240', 'db', 'mailpit', 'auth-server', 'portal-admin', 'gateway']);
   await composeRun(manifest, engine, versions, ['up', '--detach', '--build', 'resource-server']);
+  await startDockerPortForwarders(manifest);
   await waitApi(manifest);
   await waitMailpitApi(seed.mailpit);
   const container = await capture('docker', [...composeBaseArgs(manifest, engine), 'ps', '--quiet', 'mailpit'], {
@@ -850,6 +878,8 @@ async function stackLogs(manifest) {
 }
 
 async function closeRun(manifest, { failed = false } = {}) {
+  try { await stopDockerPortForwarders(manifest.runId); }
+  catch (error) { console.error(`No se pudieron cerrar los reenvíos TCP de ${manifest.runId}: ${error.message}`); }
   if (!manifest.engine && manifest.status === 'preparing') {
     try {
       await removeRunImages(manifest);
@@ -875,6 +905,9 @@ async function closeRun(manifest, { failed = false } = {}) {
 }
 
 async function createLocalImagesAndStack(mode, { projects: requestedProjects = null } = {}) {
+  if (mode === 'dev' && /^tcp:\/\//i.test(String(process.env.DOCKER_HOST ?? '').trim())) {
+    throw new Error('El modo dev requiere Docker local; el reenvío temporal a través de DOCKER_HOST TCP está reservado para npm run e2e.');
+  }
   const versions = await versionCheck();
   await ensureNodeRuntime();
   await ensureWorkspaceInstalled();

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createConnection, createServer } from 'node:net';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import {
@@ -8,7 +9,6 @@ import {
   PLAYWRIGHT_VERSION,
   dockerServerVersion,
   dockerHostAddress,
-  dockerHostAlias,
   dockerHostBindAddress,
   makeComposeProject,
   makeRunId,
@@ -20,6 +20,7 @@ import {
   readProperty,
   RUN_MARKER,
   sanitizeDiagnosticLogs,
+  startTcpForwarder,
   supportsNode,
   validateRunManifest,
 } from '../monorepo-core.mjs';
@@ -76,10 +77,34 @@ test('published test endpoints follow a remote Docker daemon host safely', () =>
   assert.equal(dockerHostBindAddress('tcp://localhost:2375'), '127.0.0.1');
   assert.equal(dockerHostBindAddress('tcp://docker:2375'), '0.0.0.0');
   assert.equal(dockerHostBindAddress('tcp://docker:2375', '192.0.2.3'), '192.0.2.3');
-  assert.equal(dockerHostAlias('tcp://docker:2375'), 'docker');
-  assert.equal(dockerHostAlias('tcp://192.0.2.15:2375'), null);
-  assert.equal(dockerHostAlias('unix:///var/run/docker.sock'), null);
   assert.throws(() => dockerHostAddress('tcp://:2375'));
+});
+
+test('temporary TCP port forwarder relays data and releases its loopback listener', async () => {
+  const target = createServer((socket) => socket.on('data', (data) => socket.write(data)));
+  await new Promise((resolve, reject) => {
+    target.once('error', reject);
+    target.listen(0, '127.0.0.1', resolve);
+  });
+  const targetAddress = target.address();
+  const forwarder = await startTcpForwarder({
+    listenAddress: '127.0.0.1',
+    listenPort: 0,
+    targetHost: '127.0.0.1',
+    targetPort: targetAddress.port,
+  });
+  try {
+    const response = await new Promise((resolve, reject) => {
+      const client = createConnection(forwarder.address);
+      client.once('connect', () => client.write('loopback-probe'));
+      client.once('data', (data) => { resolve(data.toString()); client.end(); });
+      client.once('error', reject);
+    });
+    assert.equal(response, 'loopback-probe');
+  } finally {
+    await forwarder.close();
+    await new Promise((resolve, reject) => target.close((error) => error ? reject(error) : resolve()));
+  }
 });
 
 test('diagnostic logs redact credentials, one-time codes, and bearer tokens', () => {
