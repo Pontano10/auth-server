@@ -3,9 +3,8 @@
 #
 #   scripts/verify.sh [--install] [--browser] [--auth-server [path]]
 #
-# --browser runs the Playwright suite against the mock issuer; --auth-server also checks the
-# contract against an auth-server checkout (default ../auth-server) and runs the suite
-# against it.
+# --browser runs the shared Playwright UI project; --auth-server also checks the contract
+# against a selected auth-server checkout and runs the portal-development profile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo_root="$(cd ../.. && pwd)"
@@ -34,10 +33,10 @@ for task in format:check typecheck lint test build audit; do
   npm run "$task" || { echo "Falló la comprobación: $task" >&2; exit 1; }
 done
 if $browser || $auth_server; then
-  PORTAL_TEST_SERVER=false npm run e2e
+  npm run e2e
 fi
 if $auth_server; then
   project=$(cd "$auth_server_project" && pwd)
   npm run contract -- "$project"
-  AUTH_SERVER_PROJECT=$project PORTAL_TEST_SERVER=true npm run e2e
+  AUTH_SERVER_PROJECT=$project npm run e2e:dev
 fi

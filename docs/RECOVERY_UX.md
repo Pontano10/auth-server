@@ -7,16 +7,16 @@ OIDC ni cambian las capacidades publicadas en Discovery.
 
 ## Resultados y errores
 
-| Situación | Comportamiento |
-| --- | --- |
-| Solicitud pública de contraseña | Mensaje genérico, tanto si existe una cuenta recuperable como si no; la cola resuelve la cuenta |
-| Contraseña rechazada por política o historial | El servidor conserva la prueba válida; el formulario borra secretos y anuncia el error |
-| Credencial inválida, agotada, caducada o sustituida | Mensaje común; no identifica la cuenta ni su estado |
-| HTTP 403 de protección del formulario | Se ofrece recargar; no se vuelve a enviar el cuerpo automáticamente |
-| HTTP 429 del formulario | Se explica la espera de al menos un minuto del límite por origen; no se programa un reenvío |
+| Situación                                                          | Comportamiento                                                                                                   |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Solicitud pública de contraseña                                    | Mensaje genérico, tanto si existe una cuenta recuperable como si no; la cola resuelve la cuenta                  |
+| Contraseña rechazada por política o historial                      | El servidor conserva la prueba válida; el formulario borra secretos y anuncia el error                           |
+| Credencial inválida, agotada, caducada o sustituida                | Mensaje común; no identifica la cuenta ni su estado                                                              |
+| HTTP 403 de protección del formulario                              | Se ofrece recargar; no se vuelve a enviar el cuerpo automáticamente                                              |
+| HTTP 429 del formulario                                            | Se explica la espera de al menos un minuto del límite por origen; no se programa un reenvío                      |
 | HTTP 403 con `error=reauthentication_required` en API de identidad | El portal pide reautenticación; no lo presenta como falta de permisos ni confunde un refresh con prueba reciente |
-| Otro 403 administrativo | Se conserva el rechazo; no se rebajan permisos ni se aprueba otra solicitud |
-| Red interrumpida o HTTP 5xx | Resultado no confirmado: comprobar el estado antes de repetir. Una respuesta perdida no demuestra rollback |
+| Otro 403 administrativo                                            | Se conserva el rechazo; no se rebajan permisos ni se aprueba otra solicitud                                      |
+| Red interrumpida o HTTP 5xx                                        | Resultado no confirmado: comprobar el estado antes de repetir. Una respuesta perdida no demuestra rollback       |
 
 El código `reauthentication_required` pertenece a la API de identidad. No se usa como error OAuth
 del endpoint de autorización ni como un nuevo nivel ACR. Se conserva HTTP 403 y no se publican
@@ -50,20 +50,30 @@ Estas comprobaciones no constituyen una auditoría completa ni certificación de
 
 ## Matriz de aceptación
 
-| Riesgo o necesidad | Pruebas y frontera |
-| --- | --- |
-| Caducidad, doble uso y cambio de correo/identidad | `PasswordRecoveryTest`, `EmailVerificationTest`, `FactorRecoveryTest`: HTTP, versiones, epochs, propósito y consumo persistido |
-| Bloqueo y carreras | Consumo único, cuotas, regeneración y aprobación concurrentes; repetidos en MariaDB. Chromium comprueba reto caducado y respaldo rechazado |
-| Fallo SMTP | `IdentityNotificationTest` y `PasswordRecoveryTest`: rechazo, reintento, plazo inmutable, borrado del sobre y contraseña sin cambios; SMTP simulado |
-| Error sin mutar identidades o grants ajenos | Pruebas de política/confirmación, pruebas de credencial, cambio de dirección y revocación; aislamiento OPAQUE/JWT y navegador ajeno |
-| Pérdida de respuesta, foco y secretos | `recovery-ux.spec.cjs`, `factor-recovery.component.spec.ts`, casos UX de `portal-admin/e2e/auth.spec.ts`; errores de transporte inyectados expresamente |
-| Contexto y marca configurables | Los dos flujos positivos de `password-recovery.spec.cjs`, con Spring real en `/identidad/recuperacion` y marca de prueba; el primero también usa viewport móvil. Conservan MFA y revocan credenciales |
+| Riesgo o necesidad                                | Pruebas y frontera                                                                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Caducidad, doble uso y cambio de correo/identidad | `PasswordRecoveryTest`, `EmailVerificationTest`, `FactorRecoveryTest`: HTTP, versiones, epochs, propósito y consumo persistido                                                                        |
+| Bloqueo y carreras                                | Consumo único, cuotas, regeneración y aprobación concurrentes; repetidos en MariaDB. Chromium comprueba reto caducado y respaldo rechazado                                                            |
+| Fallo SMTP                                        | `IdentityNotificationTest` y `PasswordRecoveryTest`: rechazo, reintento, plazo inmutable, borrado del sobre y contraseña sin cambios; SMTP simulado                                                   |
+| Error sin mutar identidades o grants ajenos       | Pruebas de política/confirmación, pruebas de credencial, cambio de dirección y revocación; aislamiento OPAQUE/JWT y navegador ajeno                                                                   |
+| Pérdida de respuesta, foco y secretos             | `recovery-ux.spec.cjs`, `factor-recovery.component.spec.ts`, casos UX de `tests/e2e/specs/portal/auth.spec.ts`; errores de transporte inyectados expresamente                                         |
+| Contexto y marca configurables                    | Los dos flujos positivos de `password-recovery.spec.cjs`, con Spring real en `/identidad/recuperacion` y marca de prueba; el primero también usa viewport móvil. Conservan MFA y revocan credenciales |
 
 La prueba adicional de contexto usa `AUTH_E2E_CONTEXT` y `AUTH_E2E_BRAND` únicamente en el
 launcher de test `BrowserE2eServer`, con su base efímera y adaptador SMTP simulado. Después de
-compilar clases de test y generar `target/e2e-classpath.txt`, ejecutar desde `e2e`:
-`npm test -- password-recovery`, con ambas variables definidas. La configuración de producción
-sigue siendo `server.servlet.context-path` y el recurso `assets/branding.json` del despliegue.
+compilar clases de test y generar `apps/auth-server/target/e2e-classpath.txt`, ejecutar
+desde la raíz con el workspace compartido y un puerto libre:
+
+```powershell
+$env:AUTH_MONO_E2E_PROFILE = 'browser-fixture'
+$env:AUTH_E2E_CONTEXT = '/identidad/recuperacion'
+$env:AUTH_E2E_BRAND = 'Marca de prueba'
+$env:AUTH_E2E_PORT = '18881'
+npm run --workspace @construk/auth-e2e test -- --project=browser-fixture browser-fixture/password-recovery.spec.cjs
+```
+
+La configuración de producción sigue siendo `server.servlet.context-path` y el recurso
+`assets/branding.json` del despliegue.
 
 ## Límites que conservan su tarea
 

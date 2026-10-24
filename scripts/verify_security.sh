@@ -38,8 +38,7 @@ check sast-gate python3 scripts/check_static_analysis.py "$AUTH_SERVER_TARGET/sp
 check server-dependency-tree ./mvnw -f "$server/pom.xml" -B -ntp dependency:tree "-DoutputFile=$AUTH_SERVER_TARGET/security/dependencies.txt"
 check server-osv python3 scripts/audit_dependencies.py "$AUTH_SERVER_TARGET/security/dependencies.txt" \
   --include-owned-public-group es.construk.sendmail --output "$AUTH_SERVER_TARGET/security/osv.json"
-check npm-osv-workspaces python3 scripts/audit_npm_lock.py "$PWD/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm-workspaces.json"
-check npm-osv-server-e2e python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm-server-e2e.json"
+check npm-osv-workspaces python3 scripts/audit_npm_lock.py "$REPO_ROOT/package-lock.json" --output "$AUTH_SERVER_TARGET/security/osv-npm-workspaces.json"
 check library-verify ./mvnw -B -ntp -f "$library/pom.xml" verify
 check library-dependency-tree ./mvnw -B -ntp -f "$library/pom.xml" dependency:tree \
   "-DoutputFile=$library/target/security-dependencies.txt"
@@ -75,8 +74,9 @@ if $frontend; then
         check "portal-$script" env -u PORTAL_TEST_SERVER -u PORTAL_TEST_TOKEN_FORMAT npm run "$script"
       done
       if $browser; then
-        check portal-e2e-server env PORTAL_TEST_SERVER=true PORTAL_TEST_TOKEN_FORMAT=OPAQUE npm run e2e
-        check portal-e2e-server-jwt env PORTAL_TEST_SERVER=true PORTAL_TEST_TOKEN_FORMAT=JWT npm run e2e
+        cd "$root" || exit 2
+        check portal-e2e-server env AUTH_TOKEN_FORMAT=OPAQUE npm run e2e
+        check portal-e2e-server-jwt env AUTH_TOKEN_FORMAT=JWT npm run e2e
       fi
       check frontend-runtime-advisories npm audit --package-lock-only --omit=dev --audit-level=low --registry=https://registry.npmjs.org
       # The complete inventory is a separate gate: development tools can compromise builds.

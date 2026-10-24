@@ -8,12 +8,13 @@ const origin =
 const issuer = `${origin}${process.env.AUTH_E2E_CONTEXT || "/auth-server"}`;
 const callback = issuer + "/portal-admin/e2e-callback.html";
 const password = "BrowserE2e!2026";
+const serverE2eTarget = path.resolve(
+  __dirname,
+  "../../../../apps/auth-server/target/e2e",
+);
 function identities() {
   return JSON.parse(
-    fs.readFileSync(
-      path.resolve(__dirname, "../../target/e2e/fixture.json"),
-      "utf8",
-    ),
+    fs.readFileSync(path.join(serverE2eTarget, "fixture.json"), "utf8"),
   );
 }
 function flow(extra = {}) {

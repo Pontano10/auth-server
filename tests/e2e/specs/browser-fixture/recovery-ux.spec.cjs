@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { issuer, login } = require("../support/oauth.cjs");
+const { issuer, login } = require("../../support/auth-server/oauth.cjs");
 async function resetForm(page) {
   await page.goto(issuer + "/recover.html");
   await expect(

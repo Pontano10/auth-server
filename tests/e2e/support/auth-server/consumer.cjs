@@ -2,8 +2,12 @@ const { fork } = require("node:child_process");
 const path = require("node:path");
 const { once } = require("node:events");
 async function consumer(issuer) {
+  const repositoryRoot = path.resolve(__dirname, "../../../..");
   const child = fork(
-    path.resolve(__dirname, "../consumer/resource-server.mjs"),
+    path.resolve(
+      repositoryRoot,
+      "apps/auth-server/e2e/consumer/resource-server.mjs",
+    ),
     [],
     {
       windowsHide: true,

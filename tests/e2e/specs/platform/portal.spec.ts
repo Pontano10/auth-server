@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { portalLogin } from './support/auth';
+import { portalLogin } from '../../support/platform/auth';
 
 test('el superadministrador ve la administración global y la aplicación de ejemplo', async ({
   page,

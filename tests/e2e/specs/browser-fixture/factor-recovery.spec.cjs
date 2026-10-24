@@ -7,7 +7,7 @@ const {
   accept,
   exchange,
   bearer,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 async function authenticate(page, name, backup) {
   const current = await login(
     page,

@@ -1,8 +1,15 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { delimiter, resolve } from 'node:path';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { delimiter, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const server = resolve(process.env.AUTH_SERVER_PROJECT ?? '../auth-server');
+const portalScripts = dirname(fileURLToPath(import.meta.url));
+const repositoryRoot = resolve(portalScripts, '../../..');
+const server = resolve(
+  process.env.AUTH_SERVER_PROJECT ?? resolve(repositoryRoot, 'apps/auth-server'),
+);
+const mavenWrapper = resolve(repositoryRoot, process.platform === 'win32' ? 'mvnw.cmd' : 'mvnw');
+mkdirSync(resolve(server, '.tmp'), { recursive: true });
 const port = process.argv[2] ?? '8097';
 const frontendOrigin = process.argv[3];
 const build =
@@ -13,12 +20,12 @@ const build =
           '/d',
           '/s',
           '/c',
-          'mvnw.cmd -DskipTests test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=.tmp/portal-e2e-classpath.txt',
+          `"${mavenWrapper}" -DskipTests test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=.tmp/portal-e2e-classpath.txt`,
         ],
         { cwd: server, stdio: 'inherit' },
       )
     : spawnSync(
-        './mvnw',
+        mavenWrapper,
         [
           '-DskipTests',
           'test-compile',
@@ -47,7 +54,7 @@ const child = spawn(
     classpath,
     'es.construk.authserver.PortalE2eServer',
     port,
-    resolve('dist/portal-admin/browser'),
+    resolve(repositoryRoot, 'apps/portal-admin/dist/portal-admin/browser'),
     ...(frontendOrigin ? [frontendOrigin] : []),
   ],
   { cwd: server, stdio: 'inherit', windowsHide: true },

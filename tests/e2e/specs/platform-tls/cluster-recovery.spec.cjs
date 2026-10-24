@@ -1,20 +1,27 @@
 const { test, expect } = require("@playwright/test");
 const { createHash } = require("node:crypto");
-const { issuer, flow } = require("../support/oauth.cjs");
+const { issuer, flow } = require("../../support/auth-server/oauth.cjs");
 
-test("el nodo disponible conserva la sesión y completa una autorización silenciosa", async ({ page }) => {
+test("el nodo disponible conserva la sesión y completa una autorización silenciosa", async ({
+  page,
+}) => {
   const route = process.env.AUTH_E2E_CLUSTER_ROUTE;
   const headers = route ? { "X-Auth-Cluster-Route": route } : {};
   const sessionCookieFingerprint = async () => {
-    const cookie = (await page.context().cookies(issuer)).find((item) => item.name === "JSESSIONID");
+    const cookie = (await page.context().cookies(issuer)).find(
+      (item) => item.name === "JSESSIONID",
+    );
     return cookie
       ? createHash("sha256").update(cookie.value).digest("hex").slice(0, 12)
       : "absent";
   };
   const initialSessionCookieFingerprint = await sessionCookieFingerprint();
-  const discovery = await page.request.get(issuer + "/.well-known/openid-configuration", {
-    headers,
-  });
+  const discovery = await page.request.get(
+    issuer + "/.well-known/openid-configuration",
+    {
+      headers,
+    },
+  );
   expect(discovery.status()).toBe(200);
   const upstreams = (discovery.headers()["x-auth-e2e-upstream"] || "")
     .split(",")
@@ -31,7 +38,9 @@ test("el nodo disponible conserva la sesión y completa una autorización silenc
   );
   expect(sessionStateResponse.status()).toBe(200);
   const sessionState = await sessionStateResponse.json();
-  console.log(`Shared session state on ${route || "balanced"}: ${JSON.stringify(sessionState)}`);
+  console.log(
+    `Shared session state on ${route || "balanced"}: ${JSON.stringify(sessionState)}`,
+  );
   expect(sessionState).toEqual({
     sessionPresent: true,
     requestedSessionIdPresent: true,
@@ -75,6 +84,8 @@ test("el nodo disponible conserva la sesión y completa una autorización silenc
       `current=${currentSessionCookieFingerprint}`,
   );
   if (process.env.AUTH_E2E_STORAGE_STATE) {
-    await page.context().storageState({ path: process.env.AUTH_E2E_STORAGE_STATE });
+    await page
+      .context()
+      .storageState({ path: process.env.AUTH_E2E_STORAGE_STATE });
   }
 });

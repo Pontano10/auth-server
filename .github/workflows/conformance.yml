@@ -52,7 +52,13 @@ jobs:
           cache: maven
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Install the shared E2E workspace
+        run: npm ci --ignore-scripts
+      - name: Install shared Playwright browser
+        run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
       - name: Pinned official suite checkout
         run: |
           rm -rf .tmp/oidc-conformance-suite
@@ -85,7 +91,13 @@ jobs:
           cache: maven
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Install the shared E2E workspace
+        run: npm ci --ignore-scripts
+      - name: Install shared Playwright browser
+        run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
       - name: Independent relying parties with both token formats
         run: scripts/verify_oidc_interop.sh
       - name: Keep the safe projection

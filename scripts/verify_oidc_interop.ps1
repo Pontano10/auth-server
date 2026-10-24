@@ -32,11 +32,10 @@ try {
     Invoke-InteropNative $python @('scripts/audit_python_dependencies.py',$requirements,'--output',(Join-Path $interopTarget 'security/oidc-rp-osv.json'))
     Invoke-InteropNative $python @('-m','unittest','discover','-s',(Join-Path $interopServer 'e2e/rp/tests'),'-v')
     Invoke-InteropNative '.\mvnw.cmd' @('-f',(Join-Path $interopServer 'pom.xml'),'-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test',('-Dmdep.outputFile=' + (Join-Path $interopTarget 'oidc-lab-classpath.txt')))
-    Push-Location (Join-Path $interopServer 'e2e')
-    try {
+    if (!(Test-Path -LiteralPath (Join-Path $interopRoot 'node_modules/.package-lock.json'))) {
         Invoke-InteropNative 'npm.cmd' @('ci','--no-audit','--no-fund')
-        Invoke-InteropNative 'npx.cmd' @('--no-install','playwright','install','chromium')
-    } finally { Pop-Location }
+    }
+    Invoke-InteropNative 'npm.cmd' @('exec','--workspace','@construk/auth-e2e','--','playwright','install','chromium')
     $reports = [System.Collections.Generic.List[string]]::new()
     foreach ($format in @('OPAQUE','JWT')) {
         $runName = 'oidc-interop-' + $format.ToLowerInvariant() + '-' + [guid]::NewGuid().ToString('N').Substring(0,8)

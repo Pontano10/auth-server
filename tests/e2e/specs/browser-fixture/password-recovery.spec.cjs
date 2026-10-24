@@ -11,12 +11,12 @@ const {
   signedIn,
   bearer,
   password,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 const newPassword = "RecoveredBrowser123!";
 async function receive(name) {
   const file = path.resolve(
     __dirname,
-    "../../target/e2e/mail-" + name + ".txt",
+    "../../../../apps/auth-server/target/e2e/mail-" + name + ".txt",
   );
   // This file belongs to the test-only SMTP mock and is outside the HTTP static directory.
   await expect
@@ -64,7 +64,7 @@ test("recuperar contraseña cierra las credenciales anteriores y continúa el lo
     await page.screenshot({
       path: path.resolve(
         __dirname,
-        "../../target/e2e/recovery-custom-brand.png",
+        "../../../../apps/auth-server/target/e2e/recovery-custom-brand.png",
       ),
       fullPage: true,
     });

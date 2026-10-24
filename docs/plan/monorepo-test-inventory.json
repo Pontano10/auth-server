@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "baseline_date": "2026-10-23",
-  "purpose": "Suites existentes antes de mover o cambiar pruebas; MONO-03 añadira mapa por caso.",
+  "purpose": "Suites existentes antes de mover o cambiar pruebas; browser_migrations registra el destino y la evidencia por proyecto Playwright.",
   "source_refs": {
     "auth_server": {
       "repository": "construk/auth-server",
@@ -80,10 +80,7 @@
       "runner": "Verify/browser",
       "command": "scripts/verify_browser.sh; scripts/verify_browser.sh --passkeys",
       "runtime": "JDK 25 + Node 24 + Chromium + virtual WebAuthn",
-      "evidence": [
-        "normal browser flows",
-        "passkeys under OPAQUE and JWT"
-      ],
+      "evidence": ["normal browser flows", "passkeys under OPAQUE and JWT"],
       "status": "validated",
       "run_id": 40015091346,
       "steps": {
@@ -117,10 +114,7 @@
       "runner": "Verify/security",
       "command": "Gitleaks dir + git --all; Maven dependency tree/OSV; npm lock OSV",
       "runtime": "Docker + Maven + Python",
-      "evidence": [
-        "source and full history",
-        "dependency findings"
-      ],
+      "evidence": ["source and full history", "dependency findings"],
       "status": "validated",
       "run_id": 40015091346
     },
@@ -172,10 +166,7 @@
       "runner": "Conformance/interop",
       "command": "scripts/verify_oidc_interop.sh",
       "runtime": "JDK 25 + Node 24 + Docker + locked Python deps",
-      "evidence": [
-        "independent Node/Python relying parties",
-        "OPAQUE + JWT"
-      ],
+      "evidence": ["independent Node/Python relying parties", "OPAQUE + JWT"],
       "status": "failed",
       "run_id": 40021608092,
       "baseline_attempt": {
@@ -192,10 +183,7 @@
       },
       "candidate_ci": {
         "lock_remediation": "certifi 2026.10.23",
-        "osv_runs": [
-          40020336454,
-          40021608092
-        ],
+        "osv_runs": [40020336454, 40021608092],
         "osv": "passed",
         "rp_unit_tests": 14,
         "rp_unit_failures": 0,
@@ -246,11 +234,7 @@
       "runner": "Optional local script",
       "command": "scripts/verify.sh --auth-server <path>",
       "runtime": "Node 24.21.0 + npm 11.19.0 + auth-server",
-      "evidence": [
-        "contract checker",
-        "browser against auth-server",
-        "development proxy"
-      ],
+      "evidence": ["contract checker", "browser against auth-server", "development proxy"],
       "configuration": "Not called by portal Verify; current script expects sibling checkout.",
       "status": "pending",
       "gap": true
@@ -282,9 +266,7 @@
       "runner": "Nightly",
       "command": "reusable e2e.yml with auth-server:main and portal-admin:main",
       "runtime": "JDK 21 + Node 24 + Docker + Chromium",
-      "evidence": [
-        "latest main images and SDK 0.2.0"
-      ],
+      "evidence": ["latest main images and SDK 0.2.0"],
       "configuration": "Run after verifying image labels/digests match selected commits.",
       "status": "validated",
       "image_digests": {
@@ -310,10 +292,7 @@
       "runner": "Verify/unit",
       "command": "./mvnw --batch-mode --no-transfer-progress clean verify",
       "runtime": "JDK 21",
-      "evidence": [
-        "unit tests",
-        "JAR, sources and javadoc package"
-      ],
+      "evidence": ["unit tests", "JAR, sources and javadoc package"],
       "status": "validated",
       "run_id": 40015797803,
       "counts": {
@@ -329,9 +308,7 @@
       "runner": "auth-e2e resource-server",
       "command": "resource-server/mvnw ... -Dauth-rs-lib.version=0.2.0 clean package",
       "runtime": "JDK 21",
-      "evidence": [
-        "independent consumer against published SDK"
-      ],
+      "evidence": ["independent consumer against published SDK"],
       "configuration": "Current baseline has no candidate JAR consumer test.",
       "status": "pending",
       "gap": true
@@ -342,10 +319,7 @@
       "runner": "Not configured",
       "command": null,
       "runtime": "Not configured",
-      "evidence": [
-        "server tests mock EmailClient",
-        "auth-e2e compose uses smtp.invalid"
-      ],
+      "evidence": ["server tests mock EmailClient", "auth-e2e compose uses smtp.invalid"],
       "status": "not_covered",
       "target": "MONO-04"
     }
@@ -436,9 +410,7 @@
       ],
       "jwt": "not run after OPAQUE failure",
       "certification": "not requested",
-      "earlier_failures": [
-        "ValidateIdTokenSignature (run 40019163247 only)"
-      ]
+      "earlier_failures": ["ValidateIdTokenSignature (run 40019163247 only)"]
     },
     "oidc_interop_candidate": {
       "run_id": 40021608092,
@@ -452,6 +424,72 @@
       "failure_inference": "Immediate retirement conflicts with the configured 120-second signed token TTL plus 60-second skew; exact response not preserved by fixture."
     }
   },
+  "browser_migrations": [
+    {
+      "source_repo": "auth-e2e",
+      "source_paths": ["tests/api.spec.ts", "tests/oidc.spec.ts", "tests/portal.spec.ts"],
+      "destination_paths": [
+        "tests/e2e/specs/platform/api.spec.ts",
+        "tests/e2e/specs/platform/oidc.spec.ts",
+        "tests/e2e/specs/platform/portal.spec.ts"
+      ],
+      "projects": ["platform-opaque", "platform-jwt"],
+      "evidence": "E2E del stack con imágenes candidatas, gateway y base de datos; el consumidor de políticas conserva proceso y validación independientes.",
+      "status": "moved"
+    },
+    {
+      "source_repo": "portal-admin",
+      "source_paths": ["e2e/auth.spec.ts"],
+      "destination_paths": ["tests/e2e/specs/portal/auth.spec.ts"],
+      "projects": ["ui-mock", "portal-development", "platform-opaque", "platform-jwt"],
+      "evidence": "ui-mock usa respuestas controladas; portal-development usa el proxy y fixture Java; los perfiles platform usan las imágenes candidatas y habilitan las pruebas de persistencia reales. Los casos que controlan una respuesta de API siguen siendo pruebas de UI y no sustituyen el resultado del stack.",
+      "status": "moved"
+    },
+    {
+      "source_repo": "auth-server",
+      "source_paths": [
+        "e2e/tests/authentication.spec.cjs",
+        "e2e/tests/consumer-revocation.spec.cjs",
+        "e2e/tests/factor-recovery.spec.cjs",
+        "e2e/tests/password-recovery.spec.cjs",
+        "e2e/tests/recovery-ux.spec.cjs"
+      ],
+      "destination_paths": [
+        "tests/e2e/specs/browser-fixture/authentication.spec.cjs",
+        "tests/e2e/specs/browser-fixture/consumer-revocation.spec.cjs",
+        "tests/e2e/specs/browser-fixture/factor-recovery.spec.cjs",
+        "tests/e2e/specs/browser-fixture/password-recovery.spec.cjs",
+        "tests/e2e/specs/browser-fixture/recovery-ux.spec.cjs"
+      ],
+      "projects": ["browser-fixture"],
+      "evidence": "Aplicación Java empaquetada y H2 efímera; el adaptador de correo sigue siendo determinista y no demuestra transporte SMTP.",
+      "status": "moved"
+    },
+    {
+      "source_repo": "auth-server",
+      "source_paths": ["e2e/tests/passkeys.spec.cjs"],
+      "destination_paths": ["tests/e2e/specs/passkeys/passkeys.spec.cjs"],
+      "projects": ["passkeys"],
+      "evidence": "Ceremonias WebAuthn con servidor Java HTTPS y autenticadores virtuales; se ejecuta por formato de token.",
+      "status": "moved"
+    },
+    {
+      "source_repo": "auth-server",
+      "source_paths": [
+        "e2e/tests/cluster.spec.cjs",
+        "e2e/tests/cluster-database-outage.spec.cjs",
+        "e2e/tests/cluster-recovery.spec.cjs"
+      ],
+      "destination_paths": [
+        "tests/e2e/specs/platform-tls/cluster.spec.cjs",
+        "tests/e2e/specs/platform-tls/cluster-database-outage.spec.cjs",
+        "tests/e2e/specs/platform-tls/cluster-recovery.spec.cjs"
+      ],
+      "projects": ["platform-tls"],
+      "evidence": "Dos nodos reales, gateway TLS, PostgreSQL compartido, pérdida de nodo, rotación de clave y recuperación; el lanzador conserva la selección individual de casos.",
+      "status": "moved"
+    }
+  ],
   "known_gaps": [
     "Portal Verify solo usa emisor simulado; la integración contra auth-server está disponible como script opcional, no como gate CI.",
     "auth-e2e verifica imágenes reales y base de datos, pero SMTP_HOST=smtp.invalid; no demuestra entrega de correo.",

@@ -10,7 +10,7 @@ const test = base.extend({
     }
   },
 });
-const { consumer } = require("../support/consumer.cjs");
+const { consumer } = require("../../support/auth-server/consumer.cjs");
 const {
   issuer,
   identities,
@@ -19,7 +19,7 @@ const {
   exchange,
   signedIn,
   bearer,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const observations = [];
@@ -100,7 +100,10 @@ test.afterEach(async ({}, info) => {
 test.afterAll(async () => {
   await sharedContext?.close();
   fs.writeFileSync(
-    path.resolve(__dirname, "../../target/e2e/consumer-observations.json"),
+    path.resolve(
+      __dirname,
+      "../../../../apps/auth-server/target/e2e/consumer-observations.json",
+    ),
     JSON.stringify(
       {
         independentProcess: true,

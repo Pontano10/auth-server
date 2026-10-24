@@ -9,7 +9,7 @@ const {
   accept,
   identities,
   bearer,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 
 function route(node) {
   return { "X-Auth-Cluster-Route": node };
@@ -28,7 +28,9 @@ async function exchange(request, currentFlow, code, selectedRoute) {
   });
 }
 
-test("sesión, consumo único, revocación, logout y límites cruzan los dos nodos", async ({ page }) => {
+test("sesión, consumo único, revocación, logout y límites cruzan los dos nodos", async ({
+  page,
+}) => {
   const routes = new Set();
   page.on("response", async (response) => {
     if (response.url().startsWith(issuer)) {
@@ -87,8 +89,12 @@ test("sesión, consumo único, revocación, logout y límites cruzan los dos nod
     exchange(page.request, currentFlow, code, "node-a"),
     exchange(page.request, currentFlow, code, "node-b"),
   ]);
-  expect(responses.map((response) => response.status()).sort()).toEqual([200, 400]);
-  const issued = await responses.find((response) => response.status() === 200).json();
+  expect(responses.map((response) => response.status()).sort()).toEqual([
+    200, 400,
+  ]);
+  const issued = await responses
+    .find((response) => response.status() === 200)
+    .json();
 
   // Replaying the consumed code revokes the winning grant by design. Verify that
   // security behavior separately from active-token and explicit-revocation checks.
@@ -98,7 +104,12 @@ test("sesión, consumo único, revocación, logout y límites cruzan los dos nod
   expect(replayedGrant.status()).toBe(401);
 
   await page.setExtraHTTPHeaders(route("node-a"));
-  const mfaFlow = await login(page, "mfa", password, flow({ prompt: "login consent" }));
+  const mfaFlow = await login(
+    page,
+    "mfa",
+    password,
+    flow({ prompt: "login consent" }),
+  );
   await expect(page).toHaveURL(/\/mfa(?:\.html)?(?:\?|$)/);
   // mfa.html starts with a placeholder cell; wait for /mfa/status to render the
   // challenge before reading its randomly selected coordinate.
@@ -143,7 +154,9 @@ test("sesión, consumo único, revocación, logout y límites cruzan los dos nod
   });
   const revocationVisibilityMs = Date.now() - revocationStarted;
   expect(afterRevocation.status()).toBe(401);
-  console.log(`Cross-node access-token revocation visibility: ${revocationVisibilityMs} ms`);
+  console.log(
+    `Cross-node access-token revocation visibility: ${revocationVisibilityMs} ms`,
+  );
   expect(revocationVisibilityMs).toBeLessThanOrEqual(1000);
 
   const logout = new URLSearchParams({
@@ -153,7 +166,9 @@ test("sesión, consumo único, revocación, logout y límites cruzan los dos nod
   });
   await page.setExtraHTTPHeaders(route("node-a"));
   await page.goto(issuer + "/logout?" + logout);
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Cerrar sesión", exact: true })
+    .click();
   await page.setExtraHTTPHeaders(route("node-b"));
   await page.goto(flow({ prompt: "none" }).url);
   await expect(page).toHaveURL(/e2e-callback\.html\?error=login_required/);
@@ -161,13 +176,26 @@ test("sesión, consumo único, revocación, logout y límites cruzan los dos nod
   // Create the retained browser session on node A so the failover harness can
   // verify that both the survivor and the recovered origin read the same row.
   await page.setExtraHTTPHeaders(route("node-a"));
-  const retainedFlow = await login(page, "bob", password, flow({ prompt: "login consent" }));
+  const retainedFlow = await login(
+    page,
+    "bob",
+    password,
+    flow({ prompt: "login consent" }),
+  );
   await page.setExtraHTTPHeaders(route("node-b"));
   const retainedCode = await accept(page, retainedFlow);
-  const retained = await exchange(page.request, retainedFlow, retainedCode, "node-b");
+  const retained = await exchange(
+    page.request,
+    retainedFlow,
+    retainedCode,
+    "node-b",
+  );
   expect(retained.status()).toBe(200);
   await page.context().storageState({
-    path: path.resolve(__dirname, "../../target/e2e/cluster-session.json"),
+    path: path.resolve(
+      __dirname,
+      "../../../../apps/auth-server/target/e2e/cluster-session.json",
+    ),
   });
 
   await page.setExtraHTTPHeaders(route("node-a"));

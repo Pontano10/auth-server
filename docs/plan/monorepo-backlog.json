@@ -835,8 +835,8 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "pending",
-      "branch": "mono/03-e2e",
+      "status": "implemented",
+      "branch": "mono/03-browser",
       "pull_request": null,
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
@@ -850,14 +850,51 @@
         "UI mocks y E2E de plataforma quedan separados; pruebas retiradas tienen equivalencia demostrada."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0; npm ci --ignore-scripts; 0 advisories."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "7/7 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright discovered 148 project invocations across 13 files and all seven projects; --list only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "Pinned Node was available through the repository helper. JDK 25 and Docker daemon unavailable; real Java fixture, platform, passkeys, and cluster profiles remain unvalidated locally."
+        }
+      ],
       "evidence": [],
-      "blockers": [],
-      "next_action": "Inventariar y mover las suites de navegador después de estabilizar los comandos raíz."
+      "blockers": [
+        "MONO-02 CI is still running; rebase and PR depend on its final result."
+      ],
+      "next_action": "Cuando termine MONO-02 CI, rebasar sobre mono/02-tooling, conservar sus arreglos del lockfile, ejecutar los perfiles reales en CI y abrir la PR apilada."
     },
     {
       "id": "MONO-03.01",
@@ -865,7 +902,7 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/03-e2e",
       "pull_request": null,
       "source_commits": [
@@ -880,14 +917,49 @@
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0; npm ci --ignore-scripts; 0 advisories."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "7/7 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright discovered 148 project invocations across 13 files and all seven projects; --list only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "Pinned Node was available through the repository helper. JDK 25 and Docker daemon unavailable; real Java fixture, platform, passkeys, and cluster profiles remain unvalidated locally."
+        }
+      ],
       "evidence": [],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Unificar Playwright y separar proyectos por evidencia."
+      "next_action": "Validar los perfiles que requieren JDK 25/Docker en CI y cerrar tras revisión del resultado."
     },
     {
       "id": "MONO-03.02",
@@ -895,7 +967,7 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/03-e2e",
       "pull_request": null,
       "source_commits": [
@@ -910,14 +982,49 @@
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0; npm ci --ignore-scripts; 0 advisories."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "7/7 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright discovered 148 project invocations across 13 files and all seven projects; --list only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "Pinned Node was available through the repository helper. JDK 25 and Docker daemon unavailable; real Java fixture, platform, passkeys, and cluster profiles remain unvalidated locally."
+        }
+      ],
       "evidence": [],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Extraer fixtures y conservar suites especializadas."
+      "next_action": "Validar los perfiles que requieren JDK 25/Docker en CI y cerrar tras revisión del resultado."
     },
     {
       "id": "MONO-03.03",
@@ -925,7 +1032,7 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/03-e2e",
       "pull_request": null,
       "source_commits": [
@@ -940,14 +1047,49 @@
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0; npm ci --ignore-scripts; 0 advisories."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "7/7 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright discovered 148 project invocations across 13 files and all seven projects; --list only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "Pinned Node was available through the repository helper. JDK 25 and Docker daemon unavailable; real Java fixture, platform, passkeys, and cluster profiles remain unvalidated locally."
+        }
+      ],
       "evidence": [],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Mapear pruebas originales, skips y equivalencias."
+      "next_action": "Validar los perfiles que requieren JDK 25/Docker en CI y cerrar tras revisión del resultado."
     },
     {
       "id": "MONO-04",

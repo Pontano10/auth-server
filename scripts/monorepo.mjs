@@ -178,7 +178,8 @@ async function readVersions() {
     aggregator: readDirectPomVersion(rootPom),
     sdk: readProperty(sdkPom, 'revision'),
     portal: portal.version,
-    portalPlaywright: portal.devDependencies?.['@playwright/test'],
+    portalPlaywright:
+      portal.devDependencies?.['@playwright/test'] ?? portal.dependencies?.['@playwright/test'],
     e2ePlaywright: e2e.devDependencies?.['@playwright/test'],
     rootPackage,
     lock,
@@ -196,7 +197,8 @@ async function versionCheck(quiet = false) {
   check(versions.nodeVersion === EXPECTED_NODE, `.node-version debe ser ${EXPECTED_NODE}.`);
   check(versions.rootPackage.packageManager === `npm@${EXPECTED_NPM}`, `packageManager debe ser npm@${EXPECTED_NPM}.`);
   check(versions.rootPackage.engines?.node === '>=24.21.0 <25', 'El rango Node raíz debe ser >=24.21.0 <25.');
-  check(versions.portalPlaywright === PLAYWRIGHT_VERSION && versions.e2ePlaywright === PLAYWRIGHT_VERSION, `Portal y E2E deben usar Playwright ${PLAYWRIGHT_VERSION}.`);
+  check(!versions.portalPlaywright, 'El portal no debe declarar una copia propia de Playwright.');
+  check(versions.e2ePlaywright === PLAYWRIGHT_VERSION, `El workspace E2E debe usar Playwright ${PLAYWRIGHT_VERSION}.`);
   check(!await exists(join(ROOT, 'apps', 'portal-admin', 'package-lock.json')), 'El lockfile del portal debe estar centralizado en la raíz.');
   check(!await exists(join(ROOT, 'tests', 'e2e', 'package-lock.json')), 'El lockfile E2E debe estar centralizado en la raíz.');
   check(versions.lock.packages?.['apps/portal-admin']?.version === versions.portal, 'package-lock raíz no registra la versión del workspace portal.');
@@ -204,7 +206,7 @@ async function versionCheck(quiet = false) {
   const missingLinuxPackages = missingLinuxX64Optionals(versions.lock);
   check(!missingLinuxPackages.length, `package-lock raíz no conserva todos los binarios opcionales Linux x64: ${missingLinuxPackages.join(', ')}.`);
   if (!quiet) {
-    console.log(`Plataforma: ${versions.platform}; portal: ${versions.portal}; SDK: ${versions.sdk}; Playwright: ${versions.portalPlaywright}/${versions.e2ePlaywright}.`);
+    console.log(`Plataforma: ${versions.platform}; portal: ${versions.portal}; SDK: ${versions.sdk}; Playwright compartido: ${versions.e2ePlaywright}.`);
     for (const failure of failures) console.error(`ERROR: ${failure}`);
     if (!failures.length) console.log('Contrato de versiones y lockfile: correcto.');
   }
@@ -664,9 +666,26 @@ async function createLocalImagesAndStack(mode) {
     const engine = await startStack(manifest, versions, { localImages: true });
     await writeManifest({ ...manifest, engine, status: mode === 'dev' ? 'active' : 'testing' });
     if (mode === 'e2e') {
-      await runNpm(['run', '--workspace', '@construk/auth-e2e', 'test'], {
-        env: { ...composeEnvironment({ ...manifest, engine }, versions, engine), E2E_ORIGIN: manifest.origin },
-      });
+      const tokenFormat = process.env.AUTH_TOKEN_FORMAT === 'JWT' ? 'jwt' : 'opaque';
+      await runNpm(
+        [
+          'run',
+          '--workspace',
+          '@construk/auth-e2e',
+          'test',
+          '--',
+          `--project=platform-${tokenFormat}`,
+        ],
+        {
+          env: {
+            ...composeEnvironment({ ...manifest, engine }, versions, engine),
+            E2E_ORIGIN: manifest.origin,
+            AUTH_MONO_E2E_PROFILE: `platform-${tokenFormat}`,
+            PORTAL_TEST_SERVER: 'true',
+            PORTAL_TEST_TOKEN_FORMAT: tokenFormat.toUpperCase(),
+          },
+        },
+      );
       await closeRun({ ...manifest, engine }, { failed: false });
       success = true;
       console.log(`E2E correctas. Origen probado: ${manifest.origin}`);
@@ -724,18 +743,57 @@ async function devDown(args = []) {
   console.log(`Entorno ${manifest.runId} detenido y limpiado.`);
 }
 
+async function portalDevelopmentE2e() {
+  await ensureNodeRuntime();
+  await ensureWorkspaceInstalled();
+  await withTargetLock('e2e:dev', async () => {
+    const { chromium } = await import('@playwright/test');
+    if (!(await exists(chromium.executablePath())))
+      throw new Error('Falta Chromium; ejecuta `npm exec --workspace @construk/auth-e2e -- playwright install chromium`.');
+    for (const port of [8080, 4200]) {
+      try {
+        await ensurePortAvailable(port);
+      } catch {
+        throw new Error(`El puerto ${port} está ocupado y lo necesita el perfil de desarrollo del portal.`);
+      }
+    }
+    await runNpm(
+      ['run', '--workspace', '@construk/auth-e2e', 'test', '--', '--project=portal-development'],
+      {
+        env: {
+          ...process.env,
+          AUTH_MONO_E2E_PROFILE: 'portal-development',
+          PORTAL_TEST_SERVER: 'true',
+          PORTAL_TEST_DEV: 'true',
+        },
+      },
+    );
+  });
+}
+
 async function uiE2e() {
   await ensureNodeRuntime();
   await ensureWorkspaceInstalled();
   await withTargetLock('e2e:ui', async () => {
     const versions = await readVersions();
-    if (versions.portalPlaywright !== PLAYWRIGHT_VERSION) throw new Error('Playwright no coincide con el pin del monorepo.');
+    if (versions.e2ePlaywright !== PLAYWRIGHT_VERSION) throw new Error('Playwright no coincide con el pin del monorepo.');
     const { chromium } = await import('@playwright/test');
-    if (!(await exists(chromium.executablePath()))) throw new Error('Falta Chromium; ejecuta `npm exec --workspace @construk/portal-admin -- playwright install chromium`.');
+    if (!(await exists(chromium.executablePath()))) throw new Error('Falta Chromium; ejecuta `npm exec --workspace @construk/auth-e2e -- playwright install chromium`.');
     try { await ensurePortAvailable(8187); }
     catch { throw new Error('El puerto 8187 está ocupado, lo necesita el emisor controlado de portal-admin.'); }
     await runNpm(['run', '--workspace', '@construk/portal-admin', 'build']);
-    await runNpm(['run', '--workspace', '@construk/portal-admin', 'e2e']);
+    await runNpm(
+      ['run', '--workspace', '@construk/auth-e2e', 'test', '--', '--project=ui-mock'],
+      {
+        env: {
+          ...process.env,
+          AUTH_MONO_E2E_PROFILE: 'ui-mock',
+          PORTAL_TEST_SERVER: 'false',
+          PORTAL_TEST_DEV: 'false',
+          PORTAL_TEST_TOKEN_FORMAT: 'OPAQUE',
+        },
+      },
+    );
   });
 }
 
@@ -785,6 +843,7 @@ function printHelp() {
   dev             Construye y levanta un stack sintético aislado
   dev:down        Detiene solo un stack creado por esta herramienta
   e2e             Construye artefactos candidatos y ejecuta navegador contra el stack real
+  e2e:dev         Ejecuta el portal contra el fixture y el proxy de desarrollo
   e2e:ui          Ejecuta el proyecto de navegador del portal con emisor controlado
   verify          Ejecuta los gates completos y suites especializadas
   version:check   Comprueba las versiones plataforma/SDK/Node/Playwright
@@ -802,6 +861,7 @@ async function main(argv = process.argv.slice(2)) {
       case 'dev': return await withTargetLock('dev', () => createLocalImagesAndStack('dev'));
       case 'dev:down': return await devDown(args);
       case 'e2e': return await withTargetLock('e2e', () => createLocalImagesAndStack('e2e'));
+      case 'e2e:dev': return await portalDevelopmentE2e();
       case 'e2e:ui': return await uiE2e();
       case 'verify': return await verifyFull();
       case 'logs': {
