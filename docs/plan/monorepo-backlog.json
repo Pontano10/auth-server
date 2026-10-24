@@ -1,0 +1,1630 @@
+{
+  "schema_version": 1,
+  "generated_on": "2026-10-23",
+  "statuses": [
+    "pending",
+    "in_progress",
+    "implemented",
+    "validated",
+    "merged",
+    "blocked"
+  ],
+  "plan_reference": "Plan de unificación de Auth Server y cierre de cobertura funcional",
+  "tasks": [
+    {
+      "id": "MONO-00",
+      "title": "Proteger el trabajo y fijar la base",
+      "depends_on": [],
+      "status": "validated",
+      "branch": "mono/00-baseline",
+      "pull_request": "https://github.com/construk/auth-server/pull/55",
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [
+        "ef7965784d1a8ef5537007bec7f84a873a270cc4",
+        "a55093035eee051cebb277e42b27f181e03af679"
+      ],
+      "acceptance_criteria": [
+        "Las cuatro referencias SHA están fijadas; cada cambio local tiene destino o copia verificada.",
+        "Los resultados actuales, exclusiones y límites están documentados sin atribuir validez a pendientes."
+      ],
+      "validation_commands": [
+        "git bundle verify <bundle>",
+        "gh run view 40015091346 --repo construk/auth-server",
+        "Comprobar JSON, IDs únicos, estados y campos requeridos."
+      ],
+      "validation_results": [
+        {
+          "check": "bundles-and-local-work",
+          "result": "passed",
+          "details": "Cuatro bundles verificados; patches staged/worktree separados y untracked copiados con SHA-256."
+        },
+        {
+          "check": "server-Verify",
+          "result": "passed",
+          "run_id": 40015091346,
+          "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+          "tests": 936,
+          "skipped": 5,
+          "lines": 95.168,
+          "branches": 90.035
+        },
+        {
+          "check": "server-PostgreSQL",
+          "result": "passed",
+          "run_id": 40015091346,
+          "tests": 392,
+          "skipped": 0
+        },
+        {
+          "check": "portal-Verify",
+          "result": "passed",
+          "run_id": 40015797490,
+          "unit_tests": 75,
+          "browser_tests": 17
+        },
+        {
+          "check": "SDK-JDK21",
+          "result": "passed",
+          "run_id": 40015797803,
+          "tests": 48
+        },
+        {
+          "check": "auth-e2e",
+          "result": "passed",
+          "run_ids": [
+            40018545505,
+            40018874016
+          ],
+          "latest_main_tests": 10
+        },
+        {
+          "check": "OIDC-conformance",
+          "result": "failed-and-documented",
+          "run_ids": [
+            40019163247,
+            40020336454,
+            40021608092
+          ],
+          "details": "Lock remediation passes OSV. Interop stops at old-key retirement before JWKS refresh; official OPAQUE retains two failures in latest run; JWT not reached."
+        },
+        {
+          "check": "local-runtime-limits",
+          "result": "documented",
+          "details": "JDK 25 and Docker daemon unavailable locally; corresponding suites ran in CI."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-baseline.json",
+        "docs/plan/monorepo-test-inventory.json",
+        "docs/plan/monorepo-backlog.json",
+        "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/manifest.json"
+      ],
+      "blockers": [],
+      "next_action": "Continuar MONO-01 apilada sobre PR #55 hasta que la PR se integre."
+    },
+    {
+      "id": "MONO-00.01",
+      "title": "Registrar repositorios, instrucciones, refs y PRs",
+      "depends_on": [],
+      "status": "validated",
+      "branch": "mono/00-baseline",
+      "pull_request": "https://github.com/construk/auth-server/pull/55",
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "HEAD, origin/main, árbol, índice, untracked y relación de ramas registrados en los cuatro repositorios.",
+        "PRs abiertas y worktrees inventariados; PR #54 incluida por estar fusionada y PR #35 excluida."
+      ],
+      "validation_commands": [
+        "git status --short --branch",
+        "git worktree list --porcelain",
+        "gh pr list --repo construk/auth-server --state all"
+      ],
+      "validation_results": [
+        {
+          "check": "baseline",
+          "result": "passed",
+          "details": "Estados, instrucciones, refs y PRs registrados."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-baseline.json",
+        "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/manifest.json"
+      ],
+      "blockers": [],
+      "next_action": "Confirmar que la tabla de refs y PRs refleja el estado capturado tras fetch."
+    },
+    {
+      "id": "MONO-00.02",
+      "title": "Guardar y verificar bundles, parches y untracked",
+      "depends_on": [],
+      "status": "validated",
+      "branch": "mono/00-baseline",
+      "pull_request": "https://github.com/construk/auth-server/pull/55",
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Cuatro bundles --all pasan git bundle verify.",
+        "Parches index/worktree y copias untracked tienen hashes verificados; ningún worktree preexistente fue modificado."
+      ],
+      "validation_commands": [
+        "git bundle verify <backup>/<repo>.bundle",
+        "Get-FileHash <backup>/manifest.json -Algorithm SHA256"
+      ],
+      "validation_results": [
+        {
+          "check": "baseline",
+          "result": "passed",
+          "details": "Bundles, parches y copias con SHA-256 verificados."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-baseline.json",
+        "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/manifest.json"
+      ],
+      "blockers": [],
+      "next_action": "Cerrar la verificación de los bundles y mantener la ubicación de recuperación registrada."
+    },
+    {
+      "id": "MONO-00.03",
+      "title": "Ejecutar verificaciones y escáneres actuales",
+      "depends_on": [],
+      "status": "validated",
+      "branch": "mono/00-baseline",
+      "pull_request": "https://github.com/construk/auth-server/pull/55",
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [
+        "ef7965784d1a8ef5537007bec7f84a873a270cc4",
+        "a55093035eee051cebb277e42b27f181e03af679"
+      ],
+      "acceptance_criteria": [
+        "Las verificaciones actuales de los cuatro componentes se ejecutan sobre los SHA fijados o quedan marcadas como pendientes.",
+        "Cobertura, skips, findings, imágenes y límites locales/CI quedan respaldados por ejecuciones actuales."
+      ],
+      "validation_commands": [
+        "gh run view 40015091346 --repo construk/auth-server",
+        "gh run view <run-id> --repo construk/portal-admin",
+        "gh run view <run-id> --repo construk/auth-e2e",
+        "gh run view <run-id> --repo construk/auth-rs-lib"
+      ],
+      "validation_results": [
+        {
+          "check": "base component suites",
+          "result": "passed",
+          "run_ids": [
+            40015091346,
+            40015797490,
+            40015797803,
+            40018545505,
+            40018874016
+          ]
+        },
+        {
+          "check": "certifi lock audit",
+          "result": "passed",
+          "run_ids": [
+            40020336454,
+            40021608092
+          ],
+          "version": "2026.10.23",
+          "osv_advisories": 0,
+          "rp_unit_tests": 14
+        },
+        {
+          "check": "OIDC interop protocol",
+          "result": "failed-and-documented",
+          "run_ids": [
+            40020336454,
+            40021608092
+          ],
+          "details": "OPAQUE first 10 cases pass; key-retirement-with-fresh-jwks fails before JWKS refresh; JWT not reached."
+        },
+        {
+          "check": "OIDC official",
+          "result": "failed-and-documented",
+          "run_id": 40021608092,
+          "job_id": 120647289036,
+          "failures": [
+            "OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported",
+            "CheckIfAuthorizationEndpointError"
+          ],
+          "jwt": "not run"
+        },
+        {
+          "check": "five unit skips",
+          "result": "passed",
+          "details": "All H2-specific skips were exercised by PostgreSQL suite."
+        },
+        {
+          "check": "local runtime",
+          "result": "documented",
+          "details": "No JDK 25 or Docker daemon; CI self-hosted supplied those runtimes."
+        }
+      ],
+      "evidence": [],
+      "blockers": [
+        "OIDC interop and official suite have current failures; preserved as baseline findings for protocol/test correction in later phase."
+      ],
+      "next_action": "Usar los fallos OIDC como brechas de MONO-03/09; no marcar como superadas hasta reejecutar."
+    },
+    {
+      "id": "MONO-00.04",
+      "title": "Crear inventario, baseline y backlog",
+      "depends_on": [],
+      "status": "validated",
+      "branch": "mono/00-baseline",
+      "pull_request": "https://github.com/construk/auth-server/pull/55",
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Baseline, inventario de suites y backlog son JSON válidos con refs completas.",
+        "El inventario separa validado, pendiente y brechas; cada suite explica comando, configuración y evidencia."
+      ],
+      "validation_commands": [
+        "ConvertFrom-Json sobre los tres ficheros",
+        "Comprobar unicidad de IDs y estados permitidos en el backlog",
+        "git diff --check"
+      ],
+      "validation_results": [
+        {
+          "check": "JSON parse and schema checks",
+          "result": "passed",
+          "details": "Three valid JSON files; 49 unique task IDs; allowed statuses and required fields present."
+        },
+        {
+          "check": "git diff --check",
+          "result": "passed"
+        },
+        {
+          "check": "path sanitization",
+          "result": "passed",
+          "details": "Committed plan contains portable backup aliases and no workstation absolute paths."
+        }
+      ],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Mantener inventarios sincronizados con cada fase y los resultados de sus commits."
+    },
+    {
+      "id": "MONO-01",
+      "title": "Importar historiales y crear la base monorepo",
+      "depends_on": [
+        "MONO-00"
+      ],
+      "status": "pending",
+      "branch": "mono/01-foundation",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables.",
+        "Artefactos compilan desde el commit candidato y consumidor usa el JAR SDK construido en esa revisión."
+      ],
+      "validation_commands": [
+        "git merge-base --is-ancestor <source-sha> HEAD",
+        "./mvnw -B clean verify",
+        "npm ci; npm run build"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Crear la rama de fundación desde MONO-00 y realizar primero los movimientos mecánicos."
+    },
+    {
+      "id": "MONO-01.01",
+      "title": "Mover servidor e importar tres historiales con subtree sin squash",
+      "depends_on": [
+        "MONO-01"
+      ],
+      "status": "pending",
+      "branch": "mono/01-foundation",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Mover servidor e importar tres historiales con subtree sin squash.",
+        "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
+      ],
+      "validation_commands": [
+        "git merge-base --is-ancestor <source-sha> HEAD",
+        "./mvnw -B clean verify",
+        "npm ci; npm run build"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Mover servidor e importar tres historiales con subtree sin squash."
+    },
+    {
+      "id": "MONO-01.02",
+      "title": "Reubicar suites y preservar cambios locales en commits separados",
+      "depends_on": [
+        "MONO-01"
+      ],
+      "status": "pending",
+      "branch": "mono/01-foundation",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Reubicar suites y preservar cambios locales en commits separados.",
+        "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
+      ],
+      "validation_commands": [
+        "git merge-base --is-ancestor <source-sha> HEAD",
+        "./mvnw -B clean verify",
+        "npm ci; npm run build"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Reubicar suites y preservar cambios locales en commits separados."
+    },
+    {
+      "id": "MONO-01.03",
+      "title": "Adaptar build/CI y verificar ancestros, tags y clon limpio",
+      "depends_on": [
+        "MONO-01"
+      ],
+      "status": "pending",
+      "branch": "mono/01-foundation",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Adaptar build/CI y verificar ancestros, tags y clon limpio.",
+        "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
+      ],
+      "validation_commands": [
+        "git merge-base --is-ancestor <source-sha> HEAD",
+        "./mvnw -B clean verify",
+        "npm ci; npm run build"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Adaptar build/CI y verificar ancestros, tags y clon limpio."
+    },
+    {
+      "id": "MONO-02",
+      "title": "Unificar herramientas de desarrollo",
+      "depends_on": [
+        "MONO-01"
+      ],
+      "status": "pending",
+      "branch": "mono/02-tooling",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash.",
+        "Doctor, build, verify, dev/down y E2E devuelven fallos reales y aíslan recursos por ejecución."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run build",
+        "npm run verify:fast",
+        "npm run dev; npm run dev:down"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Implementar el CLI raíz y validar rutas, códigos de salida y limpieza de recursos."
+    },
+    {
+      "id": "MONO-02.01",
+      "title": "Implementar comandos raíz y envoltorios Bash/PowerShell",
+      "depends_on": [
+        "MONO-02"
+      ],
+      "status": "pending",
+      "branch": "mono/02-tooling",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Implementar comandos raíz y envoltorios Bash/PowerShell.",
+        "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run build",
+        "npm run verify:fast",
+        "npm run dev; npm run dev:down"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Implementar comandos raíz y envoltorios Bash/PowerShell."
+    },
+    {
+      "id": "MONO-02.02",
+      "title": "Aislar procesos, datos, puertos, Maven y Docker",
+      "depends_on": [
+        "MONO-02"
+      ],
+      "status": "pending",
+      "branch": "mono/02-tooling",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Aislar procesos, datos, puertos, Maven y Docker.",
+        "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run build",
+        "npm run verify:fast",
+        "npm run dev; npm run dev:down"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Aislar procesos, datos, puertos, Maven y Docker."
+    },
+    {
+      "id": "MONO-02.03",
+      "title": "Verificar Windows y Linux desde clon limpio",
+      "depends_on": [
+        "MONO-02"
+      ],
+      "status": "pending",
+      "branch": "mono/02-tooling",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Verificar Windows y Linux desde clon limpio.",
+        "Los comandos raíz funcionan desde cualquier cwd en PowerShell y Bash."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run build",
+        "npm run verify:fast",
+        "npm run dev; npm run dev:down"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Verificar Windows y Linux desde clon limpio."
+    },
+    {
+      "id": "MONO-03",
+      "title": "Centralizar pruebas de navegador",
+      "depends_on": [
+        "MONO-02"
+      ],
+      "status": "pending",
+      "branch": "mono/03-e2e",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia.",
+        "UI mocks y E2E de plataforma quedan separados; pruebas retiradas tienen equivalencia demostrada."
+      ],
+      "validation_commands": [
+        "npm run e2e:ui",
+        "npm run e2e -- --list",
+        "npm run e2e"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Inventariar y mover las suites de navegador después de estabilizar los comandos raíz."
+    },
+    {
+      "id": "MONO-03.01",
+      "title": "Unificar Playwright y separar proyectos por evidencia",
+      "depends_on": [
+        "MONO-03"
+      ],
+      "status": "pending",
+      "branch": "mono/03-e2e",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Unificar Playwright y separar proyectos por evidencia.",
+        "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
+      ],
+      "validation_commands": [
+        "npm run e2e:ui",
+        "npm run e2e -- --list",
+        "npm run e2e"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Unificar Playwright y separar proyectos por evidencia."
+    },
+    {
+      "id": "MONO-03.02",
+      "title": "Extraer fixtures y conservar suites especializadas",
+      "depends_on": [
+        "MONO-03"
+      ],
+      "status": "pending",
+      "branch": "mono/03-e2e",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Extraer fixtures y conservar suites especializadas.",
+        "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
+      ],
+      "validation_commands": [
+        "npm run e2e:ui",
+        "npm run e2e -- --list",
+        "npm run e2e"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Extraer fixtures y conservar suites especializadas."
+    },
+    {
+      "id": "MONO-03.03",
+      "title": "Mapear pruebas originales, skips y equivalencias",
+      "depends_on": [
+        "MONO-03"
+      ],
+      "status": "pending",
+      "branch": "mono/03-e2e",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Mapear pruebas originales, skips y equivalencias.",
+        "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
+      ],
+      "validation_commands": [
+        "npm run e2e:ui",
+        "npm run e2e -- --list",
+        "npm run e2e"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Mapear pruebas originales, skips y equivalencias."
+    },
+    {
+      "id": "MONO-04",
+      "title": "Incorporar SMTP real aislado",
+      "depends_on": [
+        "MONO-03"
+      ],
+      "status": "pending",
+      "branch": "mono/04-smtp",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
+        "Email, MFA y recovery usan mensajes capturados; caída/recuperación de outbox está comprobada sin datos reales."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Fijar Mailpit y material TLS aislado, luego implementar fixture de consulta de mensajes."
+    },
+    {
+      "id": "MONO-04.01",
+      "title": "Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java",
+      "depends_on": [
+        "MONO-04"
+      ],
+      "status": "pending",
+      "branch": "mono/04-smtp",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java.",
+        "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java."
+    },
+    {
+      "id": "MONO-04.02",
+      "title": "Aislar credenciales, API y buzones sinteticos",
+      "depends_on": [
+        "MONO-04"
+      ],
+      "status": "pending",
+      "branch": "mono/04-smtp",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Aislar credenciales, API y buzones sinteticos.",
+        "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Aislar credenciales, API y buzones sinteticos."
+    },
+    {
+      "id": "MONO-04.03",
+      "title": "Probar correo, recovery, replay y recuperación del outbox",
+      "depends_on": [
+        "MONO-04"
+      ],
+      "status": "pending",
+      "branch": "mono/04-smtp",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Probar correo, recovery, replay y recuperación del outbox.",
+        "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Probar correo, recovery, replay y recuperación del outbox."
+    },
+    {
+      "id": "MONO-05",
+      "title": "Unificar CI y preparar entregas",
+      "depends_on": [
+        "MONO-04"
+      ],
+      "status": "pending",
+      "branch": "mono/05-ci",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Verify ejecuta todos los gates requeridos y falla por job fallido, cancelado u omitido.",
+        "Las suites usan imágenes del checkout y el SDK candidato; preparación de releases se comprueba sin publicar."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "npm run version:check",
+        "gh workflow run Verify --ref <branch>"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Diseñar la matriz y resumen obligatorio antes de reemplazar workflows existentes."
+    },
+    {
+      "id": "MONO-05.01",
+      "title": "Crear Verify y resumen required checks",
+      "depends_on": [
+        "MONO-05"
+      ],
+      "status": "pending",
+      "branch": "mono/05-ci",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Crear Verify y resumen required checks.",
+        "Verify ejecuta todos los gates requeridos y falla por job fallido, cancelado u omitido."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "npm run version:check",
+        "gh workflow run Verify --ref <branch>"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Crear Verify y resumen required checks."
+    },
+    {
+      "id": "MONO-05.02",
+      "title": "Ejecutar suites JDK25/JDK21, imágenes e integración",
+      "depends_on": [
+        "MONO-05"
+      ],
+      "status": "pending",
+      "branch": "mono/05-ci",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Ejecutar suites JDK25/JDK21, imágenes e integración.",
+        "Verify ejecuta todos los gates requeridos y falla por job fallido, cancelado u omitido."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "npm run version:check",
+        "gh workflow run Verify --ref <branch>"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Ejecutar suites JDK25/JDK21, imágenes e integración."
+    },
+    {
+      "id": "MONO-05.03",
+      "title": "Validar versionado y workflows sin publicar",
+      "depends_on": [
+        "MONO-05"
+      ],
+      "status": "pending",
+      "branch": "mono/05-ci",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Validar versionado y workflows sin publicar.",
+        "Verify ejecuta todos los gates requeridos y falla por job fallido, cancelado u omitido."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "npm run version:check",
+        "gh workflow run Verify --ref <branch>"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Validar versionado y workflows sin publicar."
+    },
+    {
+      "id": "MONO-06",
+      "title": "Construir catálogo de capacidades y contratos",
+      "depends_on": [
+        "MONO-05"
+      ],
+      "status": "pending",
+      "branch": "mono/06-catalog",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Cada mapping de Spring pertenece a una capacidad, alias canónico o exclusión operativa justificada.",
+        "Contratos DTO, roles, UI, pruebas y documentos del catálogo se verifican automáticamente."
+      ],
+      "validation_commands": [
+        "npm run verify:capabilities",
+        "npm run verify:contracts"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Extraer mappings y contrastarlos con las rutas Angular antes de cerrar el catálogo."
+    },
+    {
+      "id": "MONO-06.01",
+      "title": "Inventariar endpoints y crear capabilities.json",
+      "depends_on": [
+        "MONO-06"
+      ],
+      "status": "pending",
+      "branch": "mono/06-catalog",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Inventariar endpoints y crear capabilities.json.",
+        "Cada mapping de Spring pertenece a una capacidad, alias canónico o exclusión operativa justificada."
+      ],
+      "validation_commands": [
+        "npm run verify:capabilities",
+        "npm run verify:contracts"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Inventariar endpoints y crear capabilities.json."
+    },
+    {
+      "id": "MONO-06.02",
+      "title": "Clasificar capacidades y enlazar UI/API/permisos",
+      "depends_on": [
+        "MONO-06"
+      ],
+      "status": "pending",
+      "branch": "mono/06-catalog",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Clasificar capacidades y enlazar UI/API/permisos.",
+        "Cada mapping de Spring pertenece a una capacidad, alias canónico o exclusión operativa justificada."
+      ],
+      "validation_commands": [
+        "npm run verify:capabilities",
+        "npm run verify:contracts"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Clasificar capacidades y enlazar UI/API/permisos."
+    },
+    {
+      "id": "MONO-06.03",
+      "title": "Validar DTO, referencias y evidencia",
+      "depends_on": [
+        "MONO-06"
+      ],
+      "status": "pending",
+      "branch": "mono/06-catalog",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Validar DTO, referencias y evidencia.",
+        "Cada mapping de Spring pertenece a una capacidad, alias canónico o exclusión operativa justificada."
+      ],
+      "validation_commands": [
+        "npm run verify:capabilities",
+        "npm run verify:contracts"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Validar DTO, referencias y evidencia."
+    },
+    {
+      "id": "MONO-07",
+      "title": "Completar portal administrativo",
+      "depends_on": [
+        "MONO-06"
+      ],
+      "status": "pending",
+      "branch": "mono/07-portal-admin",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Todas las operaciones administrativas interactivas tienen lectura/edición y estado de error/vacío cuando aplique.",
+        "Permisos, persistencia tras recarga, auditoría, rewrap y configuración OIDC/WebAuthn se prueban."
+      ],
+      "validation_commands": [
+        "npm run verify:portal",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Implementar primero auditoría y rewrap identificados como ausentes, junto con WebAuthn local preservado."
+    },
+    {
+      "id": "MONO-07.01",
+      "title": "Completar pantallas administrativas y auditoría/rewrap",
+      "depends_on": [
+        "MONO-07"
+      ],
+      "status": "pending",
+      "branch": "mono/07-portal-admin",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Completar pantallas administrativas y auditoría/rewrap.",
+        "Todas las operaciones administrativas interactivas tienen lectura/edición y estado de error/vacío cuando aplique."
+      ],
+      "validation_commands": [
+        "npm run verify:portal",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Completar pantallas administrativas y auditoría/rewrap."
+    },
+    {
+      "id": "MONO-07.02",
+      "title": "Verificar WebAuthn y round-trip OIDC",
+      "depends_on": [
+        "MONO-07"
+      ],
+      "status": "pending",
+      "branch": "mono/07-portal-admin",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Verificar WebAuthn y round-trip OIDC.",
+        "Todas las operaciones administrativas interactivas tienen lectura/edición y estado de error/vacío cuando aplique."
+      ],
+      "validation_commands": [
+        "npm run verify:portal",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Verificar WebAuthn y round-trip OIDC."
+    },
+    {
+      "id": "MONO-07.03",
+      "title": "Probar permisos, persistencia, errores y recarga",
+      "depends_on": [
+        "MONO-07"
+      ],
+      "status": "pending",
+      "branch": "mono/07-portal-admin",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Probar permisos, persistencia, errores y recarga.",
+        "Todas las operaciones administrativas interactivas tienen lectura/edición y estado de error/vacío cuando aplique."
+      ],
+      "validation_commands": [
+        "npm run verify:portal",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Probar permisos, persistencia, errores y recarga."
+    },
+    {
+      "id": "MONO-08",
+      "title": "Completar autoservicio y recuperación",
+      "depends_on": [
+        "MONO-07"
+      ],
+      "status": "pending",
+      "branch": "mono/08-self-service",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Autoservicio, email, recuperación y passkeys tienen recorridos correctos y rechazos relevantes.",
+        "Pruebas usan SMTP real aislado y autenticadores virtuales; enlaces retornan correctamente detrás del proxy."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run e2e -- --project=passkeys"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Completar enlaces de portal hacia las superficies de seguridad existentes y verificar retornos."
+    },
+    {
+      "id": "MONO-08.01",
+      "title": "Completar perfil, email, factores, sesiones y consentimientos",
+      "depends_on": [
+        "MONO-08"
+      ],
+      "status": "pending",
+      "branch": "mono/08-self-service",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Completar perfil, email, factores, sesiones y consentimientos.",
+        "Autoservicio, email, recuperación y passkeys tienen recorridos correctos y rechazos relevantes."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run e2e -- --project=passkeys"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Completar perfil, email, factores, sesiones y consentimientos."
+    },
+    {
+      "id": "MONO-08.02",
+      "title": "Completar recovery y passkeys",
+      "depends_on": [
+        "MONO-08"
+      ],
+      "status": "pending",
+      "branch": "mono/08-self-service",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Completar recovery y passkeys.",
+        "Autoservicio, email, recuperación y passkeys tienen recorridos correctos y rechazos relevantes."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run e2e -- --project=passkeys"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Completar recovery y passkeys."
+    },
+    {
+      "id": "MONO-08.03",
+      "title": "Probar recorridos portal-servidor con SMTP y autenticador virtual",
+      "depends_on": [
+        "MONO-08"
+      ],
+      "status": "pending",
+      "branch": "mono/08-self-service",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Probar recorridos portal-servidor con SMTP y autenticador virtual.",
+        "Autoservicio, email, recuperación y passkeys tienen recorridos correctos y rechazos relevantes."
+      ],
+      "validation_commands": [
+        "npm run e2e -- --project=email-smtp",
+        "npm run e2e -- --project=passkeys"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Probar recorridos portal-servidor con SMTP y autenticador virtual."
+    },
+    {
+      "id": "MONO-09",
+      "title": "Completar sesiones y compatibilidad",
+      "depends_on": [
+        "MONO-08"
+      ],
+      "status": "pending",
+      "branch": "mono/09-sessions",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Sesiones y consentimientos producen revocación observable en consumidor independiente.",
+        "SDK candidato y versión publicada 0.2.0 se prueban con Java 21; modos NONE, INTROSPECTION y JWT conservan contratos."
+      ],
+      "validation_commands": [
+        "JAVA_HOME=<JDK21> npm run verify:sdk",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Conectar las operaciones de sesión a consumidores independientes antes de optimizar cachés."
+    },
+    {
+      "id": "MONO-09.01",
+      "title": "Completar sesiones OP/grants/revocación y BFF concurrente",
+      "depends_on": [
+        "MONO-09"
+      ],
+      "status": "pending",
+      "branch": "mono/09-sessions",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Completar sesiones OP/grants/revocación y BFF concurrente.",
+        "Sesiones y consentimientos producen revocación observable en consumidor independiente."
+      ],
+      "validation_commands": [
+        "JAVA_HOME=<JDK21> npm run verify:sdk",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Completar sesiones OP/grants/revocación y BFF concurrente."
+    },
+    {
+      "id": "MONO-09.02",
+      "title": "Probar SDK candidato y publicado con consumidores independientes",
+      "depends_on": [
+        "MONO-09"
+      ],
+      "status": "pending",
+      "branch": "mono/09-sessions",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Probar SDK candidato y publicado con consumidores independientes.",
+        "Sesiones y consentimientos producen revocación observable en consumidor independiente."
+      ],
+      "validation_commands": [
+        "JAVA_HOME=<JDK21> npm run verify:sdk",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Probar SDK candidato y publicado con consumidores independientes."
+    },
+    {
+      "id": "MONO-09.03",
+      "title": "Conservar protocolos y modos de token",
+      "depends_on": [
+        "MONO-09"
+      ],
+      "status": "pending",
+      "branch": "mono/09-sessions",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Conservar protocolos y modos de token.",
+        "Sesiones y consentimientos producen revocación observable en consumidor independiente."
+      ],
+      "validation_commands": [
+        "JAVA_HOME=<JDK21> npm run verify:sdk",
+        "npm run e2e -- --project=platform-opaque",
+        "npm run e2e -- --project=platform-jwt"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Conservar protocolos y modos de token."
+    },
+    {
+      "id": "MONO-10",
+      "title": "Consolidar documentación y mantenimiento",
+      "depends_on": [
+        "MONO-09"
+      ],
+      "status": "pending",
+      "branch": "mono/10-docs",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Documentación permite clonar, ejecutar, probar y operar desde un único repositorio.",
+        "Procedencia histórica, límites, compatibilidad, seguridad y decisiones pendientes se mantienen explícitos."
+      ],
+      "validation_commands": [
+        "npm run docs:check",
+        "npm run version:check",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Consolidar índices y enlaces después de estabilizar rutas y comandos."
+    },
+    {
+      "id": "MONO-10.01",
+      "title": "Consolidar docs y procedencia histórica",
+      "depends_on": [
+        "MONO-10"
+      ],
+      "status": "pending",
+      "branch": "mono/10-docs",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Consolidar docs y procedencia histórica.",
+        "Documentación permite clonar, ejecutar, probar y operar desde un único repositorio."
+      ],
+      "validation_commands": [
+        "npm run docs:check",
+        "npm run version:check",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Consolidar docs y procedencia histórica."
+    },
+    {
+      "id": "MONO-10.02",
+      "title": "Unificar Dependabot, rutas, instrucciones y plantilla PR",
+      "depends_on": [
+        "MONO-10"
+      ],
+      "status": "pending",
+      "branch": "mono/10-docs",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Unificar Dependabot, rutas, instrucciones y plantilla PR.",
+        "Documentación permite clonar, ejecutar, probar y operar desde un único repositorio."
+      ],
+      "validation_commands": [
+        "npm run docs:check",
+        "npm run version:check",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Unificar Dependabot, rutas, instrucciones y plantilla PR."
+    },
+    {
+      "id": "MONO-10.03",
+      "title": "Documentar operación, versiones, compatibilidad y límites",
+      "depends_on": [
+        "MONO-10"
+      ],
+      "status": "pending",
+      "branch": "mono/10-docs",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Documentar operación, versiones, compatibilidad y límites.",
+        "Documentación permite clonar, ejecutar, probar y operar desde un único repositorio."
+      ],
+      "validation_commands": [
+        "npm run docs:check",
+        "npm run version:check",
+        "npm run verify:fast"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Documentar operación, versiones, compatibilidad y límites."
+    },
+    {
+      "id": "MONO-11",
+      "title": "Validar y preparar el cambio",
+      "depends_on": [
+        "MONO-10"
+      ],
+      "status": "pending",
+      "branch": "mono/11-final",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Clon limpio pasa Verify y todas las capacidades incluidas enlazan a evidencia actual.",
+        "Historiales, licencias, cambios locales y deltas fusionados quedan reconciliados; no hay dependencia de repos vecinos."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run verify",
+        "npm run version:check",
+        "git merge-base --is-ancestor <source-sha> HEAD"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Clonar la rama final en una carpeta limpia y ejecutar la verificación completa."
+    },
+    {
+      "id": "MONO-11.01",
+      "title": "Ejecutar desde clon limpio y comparar inventarios",
+      "depends_on": [
+        "MONO-11"
+      ],
+      "status": "pending",
+      "branch": "mono/11-final",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Ejecutar desde clon limpio y comparar inventarios.",
+        "Clon limpio pasa Verify y todas las capacidades incluidas enlazan a evidencia actual."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run verify",
+        "npm run version:check",
+        "git merge-base --is-ancestor <source-sha> HEAD"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Ejecutar desde clon limpio y comparar inventarios."
+    },
+    {
+      "id": "MONO-11.02",
+      "title": "Verificar historias, licencias, cambios y deltas fusionados",
+      "depends_on": [
+        "MONO-11"
+      ],
+      "status": "pending",
+      "branch": "mono/11-final",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Verificar historias, licencias, cambios y deltas fusionados.",
+        "Clon limpio pasa Verify y todas las capacidades incluidas enlazan a evidencia actual."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run verify",
+        "npm run version:check",
+        "git merge-base --is-ancestor <source-sha> HEAD"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Verificar historias, licencias, cambios y deltas fusionados."
+    },
+    {
+      "id": "MONO-11.03",
+      "title": "Preparar integración, reversión, manifiesto y pasos del propietario",
+      "depends_on": [
+        "MONO-11"
+      ],
+      "status": "pending",
+      "branch": "mono/11-final",
+      "pull_request": null,
+      "source_commits": [
+        "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
+        "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+      ],
+      "implementation_commits": [],
+      "acceptance_criteria": [
+        "Se completan los entregables descritos por: Preparar integración, reversión, manifiesto y pasos del propietario.",
+        "Clon limpio pasa Verify y todas las capacidades incluidas enlazan a evidencia actual."
+      ],
+      "validation_commands": [
+        "npm run doctor",
+        "npm run verify",
+        "npm run version:check",
+        "git merge-base --is-ancestor <source-sha> HEAD"
+      ],
+      "validation_results": [],
+      "evidence": [],
+      "blockers": [],
+      "next_action": "Ejecutar y registrar evidencia de: Preparar integración, reversión, manifiesto y pasos del propietario."
+    }
+  ]
+}

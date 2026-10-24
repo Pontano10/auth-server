@@ -1,0 +1,463 @@
+{
+  "schema_version": 1,
+  "baseline_date": "2026-10-23",
+  "purpose": "Suites existentes antes de mover o cambiar pruebas; MONO-03 añadira mapa por caso.",
+  "source_refs": {
+    "auth_server": {
+      "repository": "construk/auth-server",
+      "ref": "origin/main",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5"
+    },
+    "portal_admin": {
+      "repository": "construk/portal-admin",
+      "ref": "origin/main",
+      "sha": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95"
+    },
+    "auth_e2e": {
+      "repository": "construk/auth-e2e",
+      "ref": "origin/main",
+      "sha": "339563f469362d064ca172f3b10371339566db28"
+    },
+    "auth_rs_lib": {
+      "repository": "construk/auth-rs-lib",
+      "ref": "origin/main",
+      "sha": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+    }
+  },
+  "suites": [
+    {
+      "id": "server.unit-coverage-static",
+      "repo": "auth-server",
+      "runner": "Verify/verify",
+      "command": "./mvnw --batch-mode --no-transfer-progress -Psecurity-audit clean verify spotbugs:spotbugs; python3 scripts/check_static_analysis.py target/spotbugsXml.xml; python3 -m unittest discover -s scripts/tests",
+      "runtime": "JDK 25",
+      "evidence": [
+        "JaCoCo line >= 90%",
+        "JaCoCo branch >= 90%",
+        "Surefire",
+        "SpotBugs/FindSecBugs",
+        "Python script tests",
+        "SBOM artifacts"
+      ],
+      "status": "validated",
+      "run_id": 40015091346,
+      "counts": {
+        "tests": 936,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 5,
+        "lines": 95.168,
+        "branches": 90.035
+      }
+    },
+    {
+      "id": "server.postgresql",
+      "repo": "auth-server",
+      "runner": "Verify/postgresql",
+      "command": "scripts/verify_postgresql.sh",
+      "runtime": "JDK 25 + PostgreSQL 18.6 digest-pinned Docker",
+      "evidence": [
+        "SecurityFlowTest",
+        "AdminApiIntegrationTest",
+        "OIDC/session/revocation/replay/logout",
+        "notification/email/password/factor/passkey recovery",
+        "shared JDBC state",
+        "client_credentials/assertion replay"
+      ],
+      "configuration": "Isolated container, schema.sql as non-superuser owner; coverage outputs kept separate.",
+      "status": "validated",
+      "run_id": 40015091346,
+      "counts": {
+        "tests": 392,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "server.browser-passkeys",
+      "repo": "auth-server",
+      "runner": "Verify/browser",
+      "command": "scripts/verify_browser.sh; scripts/verify_browser.sh --passkeys",
+      "runtime": "JDK 25 + Node 24 + Chromium + virtual WebAuthn",
+      "evidence": [
+        "normal browser flows",
+        "passkeys under OPAQUE and JWT"
+      ],
+      "status": "validated",
+      "run_id": 40015091346,
+      "steps": {
+        "browser": "passed",
+        "passkeys": "passed",
+        "run_id": 40015091346,
+        "job_id": 120629586756
+      }
+    },
+    {
+      "id": "server.cluster",
+      "repo": "auth-server",
+      "runner": "Verify/browser",
+      "command": "scripts/verify_cluster.sh",
+      "runtime": "JDK 25 + Node 24 + Docker",
+      "evidence": [
+        "two nodes/shared state",
+        "node loss",
+        "database outage/recovery",
+        "HTTPS gateway",
+        "All Playwright cases passed; report artifact archived.",
+        "All Playwright cluster recovery and outage cases passed; safe report artifact archived."
+      ],
+      "status": "validated",
+      "run_id": 40015091346,
+      "job_id": 120629586756
+    },
+    {
+      "id": "server.security",
+      "repo": "auth-server",
+      "runner": "Verify/security",
+      "command": "Gitleaks dir + git --all; Maven dependency tree/OSV; npm lock OSV",
+      "runtime": "Docker + Maven + Python",
+      "evidence": [
+        "source and full history",
+        "dependency findings"
+      ],
+      "status": "validated",
+      "run_id": 40015091346
+    },
+    {
+      "id": "server.oidc-official",
+      "repo": "auth-server",
+      "runner": "Conformance/official",
+      "command": "scripts/verify_oidc_official.sh",
+      "runtime": "JDK 21 and 25 + Node 24 + Docker",
+      "evidence": [
+        "pinned OpenID suite bc8674283d8f78f5b8e7e5a9348eb4d44e1a49c9",
+        "Basic OP + Config OP",
+        "OPAQUE + JWT"
+      ],
+      "configuration": "Separate workflow; passing is local evidence, not certification.",
+      "status": "failed",
+      "run_id": 40021608092,
+      "job_id": 120647289036,
+      "failure_conditions": [
+        "oidcc-discovery-endpoint-verification: OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported",
+        "oidcc-claims-essential: CheckIfAuthorizationEndpointError"
+      ],
+      "token_formats": {
+        "OPAQUE": "failed; latest run had 22 passed, 2 failed, 4 review, 3 warning, 4 skipped",
+        "JWT": "not run"
+      },
+      "attempts": [
+        {
+          "run_id": 40019163247,
+          "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+          "result": "OPAQUE failed; three conditions; JWT not run"
+        },
+        {
+          "run_id": 40020336454,
+          "sha": "ef7965784d1a8ef5537007bec7f84a873a270cc4",
+          "result": "OPAQUE failed; two conditions; JWT not run"
+        },
+        {
+          "run_id": 40021608092,
+          "sha": "a55093035eee051cebb277e42b27f181e03af679",
+          "result": "OPAQUE failed; same two conditions; JWT not run"
+        }
+      ],
+      "observed_variability": "ValidateIdTokenSignature failed only in the first observed run; later runs passed it while two other OPAQUE conditions remained failing."
+    },
+    {
+      "id": "server.oidc-interop",
+      "repo": "auth-server",
+      "runner": "Conformance/interop",
+      "command": "scripts/verify_oidc_interop.sh",
+      "runtime": "JDK 25 + Node 24 + Docker + locked Python deps",
+      "evidence": [
+        "independent Node/Python relying parties",
+        "OPAQUE + JWT"
+      ],
+      "status": "failed",
+      "run_id": 40021608092,
+      "baseline_attempt": {
+        "run_id": 40019163247,
+        "status": "failed",
+        "cause": "OSV findings in certifi 2026.7.22",
+        "protocol_tests": "not executed"
+      },
+      "candidate_local_checks": {
+        "certifi": "2026.10.23",
+        "osv": "passed",
+        "unit_tests": 14,
+        "unit_failures": 0
+      },
+      "candidate_ci": {
+        "lock_remediation": "certifi 2026.10.23",
+        "osv_runs": [
+          40020336454,
+          40021608092
+        ],
+        "osv": "passed",
+        "rp_unit_tests": 14,
+        "rp_unit_failures": 0,
+        "runs": [
+          {
+            "run_id": 40020336454,
+            "sha": "ef7965784d1a8ef5537007bec7f84a873a270cc4",
+            "opaque": "first 10 required cases passed; key-retirement-with-fresh-jwks failed",
+            "jwt": "not run"
+          },
+          {
+            "run_id": 40021608092,
+            "sha": "a55093035eee051cebb277e42b27f181e03af679",
+            "opaque": "first 10 required cases passed; key-retirement-with-fresh-jwks failed before JWKS refresh",
+            "jwt": "not run"
+          }
+        ],
+        "failure_inference": "Lab client ID/access TTL is 120 seconds; retirement guard adds 60 seconds clock skew. The fixture asks to retire immediately. The exact rejection is not captured because its control child exits before replying."
+      }
+    },
+    {
+      "id": "portal.verify",
+      "repo": "portal-admin",
+      "runner": "Verify portal",
+      "command": "scripts/verify.sh --browser",
+      "runtime": "Node 24.21.0 + npm 11.19.0 + Chromium",
+      "evidence": [
+        "format:check",
+        "typecheck",
+        "lint",
+        "unit",
+        "production build",
+        "npm audit",
+        "mock issuer Playwright"
+      ],
+      "status": "validated",
+      "run_id": 40015797490,
+      "counts": {
+        "unit_files": 16,
+        "unit_tests": 75,
+        "browser_tests": 17,
+        "npm_vulnerabilities": 0
+      }
+    },
+    {
+      "id": "portal.server-integration",
+      "repo": "portal-admin",
+      "runner": "Optional local script",
+      "command": "scripts/verify.sh --auth-server <path>",
+      "runtime": "Node 24.21.0 + npm 11.19.0 + auth-server",
+      "evidence": [
+        "contract checker",
+        "browser against auth-server",
+        "development proxy"
+      ],
+      "configuration": "Not called by portal Verify; current script expects sibling checkout.",
+      "status": "pending",
+      "gap": true
+    },
+    {
+      "id": "auth-e2e.matrix",
+      "repo": "auth-e2e",
+      "runner": "Verify/e2e",
+      "command": "Reusable e2e.yml via versions.yml",
+      "runtime": "JDK 21 + Node 24 + Docker + Chromium",
+      "evidence": [
+        "API, OIDC and portal specs",
+        "real DB + server image + portal image",
+        "independent resource-server + TLS gateway"
+      ],
+      "matrix": {
+        "portal_admin": "sha-b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "sdk": "0.2.0",
+        "server_image_ref": "sha-5dc773a286ba7b99b4391611a0fe0659aa5182d8"
+      },
+      "configuration": "MariaDB/PostgreSQL chosen by extracted schema; SMTP_HOST=smtp.invalid; no email delivery.",
+      "status": "validated",
+      "run_id": 40018545505,
+      "conclusion": "success"
+    },
+    {
+      "id": "auth-e2e.latest-main",
+      "repo": "auth-e2e",
+      "runner": "Nightly",
+      "command": "reusable e2e.yml with auth-server:main and portal-admin:main",
+      "runtime": "JDK 21 + Node 24 + Docker + Chromium",
+      "evidence": [
+        "latest main images and SDK 0.2.0"
+      ],
+      "configuration": "Run after verifying image labels/digests match selected commits.",
+      "status": "validated",
+      "image_digests": {
+        "auth_server": "sha256:7de7b99a1cf9861c00f3b1a0a7fee57c208d816a513bef0e264f2e6223b1893f",
+        "portal_admin": "sha256:e515d9a8d94b023fa6429a0809a659f06bf9d893a87cacdca94801e04df311f8"
+      },
+      "run_id": 40018874016,
+      "conclusion": "success",
+      "counts": {
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0
+      },
+      "resolved_images": {
+        "auth_server": "main",
+        "portal_admin": "main",
+        "sdk": "0.2.0"
+      }
+    },
+    {
+      "id": "sdk.verify",
+      "repo": "auth-rs-lib",
+      "runner": "Verify/unit",
+      "command": "./mvnw --batch-mode --no-transfer-progress clean verify",
+      "runtime": "JDK 21",
+      "evidence": [
+        "unit tests",
+        "JAR, sources and javadoc package"
+      ],
+      "status": "validated",
+      "run_id": 40015797803,
+      "counts": {
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "sdk.consumer",
+      "repo": "auth-rs-lib/auth-e2e",
+      "runner": "auth-e2e resource-server",
+      "command": "resource-server/mvnw ... -Dauth-rs-lib.version=0.2.0 clean package",
+      "runtime": "JDK 21",
+      "evidence": [
+        "independent consumer against published SDK"
+      ],
+      "configuration": "Current baseline has no candidate JAR consumer test.",
+      "status": "pending",
+      "gap": true
+    },
+    {
+      "id": "email.smtp-real",
+      "repo": "auth-server/auth-e2e",
+      "runner": "Not configured",
+      "command": null,
+      "runtime": "Not configured",
+      "evidence": [
+        "server tests mock EmailClient",
+        "auth-e2e compose uses smtp.invalid"
+      ],
+      "status": "not_covered",
+      "target": "MONO-04"
+    }
+  ],
+  "replacement_rule": "No prueba se elimina sin mapa de equivalencia por caso y revisión de las aserciones.",
+  "current_results": {
+    "server_unit": {
+      "run_id": 40015091346,
+      "job_id": 120625126797,
+      "status": "passed",
+      "tests": 936,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "line_coverage_percent": 95.168,
+      "branch_coverage_percent": 90.035
+    },
+    "server_postgresql": {
+      "run_id": 40015091346,
+      "job_id": 120625126261,
+      "status": "passed",
+      "tests": 392,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "server_browser": {
+      "run_id": 40015091346,
+      "job_id": 120629586756,
+      "status": "passed",
+      "browser": "passed",
+      "passkeys": "passed"
+    },
+    "server_cluster": {
+      "run_id": 40015091346,
+      "job_id": 120629586756,
+      "status": "passed",
+      "artifact": "cluster-reports/cluster-junit.xml"
+    },
+    "portal": {
+      "run_id": 40015797490,
+      "status": "passed",
+      "unit_tests": 75,
+      "browser_tests": 17,
+      "npm_vulnerabilities": 0
+    },
+    "auth_e2e_matrix": {
+      "run_id": 40018545505,
+      "status": "passed",
+      "sha": "339563f469362d064ca172f3b10371339566db28"
+    },
+    "auth_e2e_latest_main": {
+      "run_id": 40018874016,
+      "status": "passed",
+      "sha": "339563f469362d064ca172f3b10371339566db28",
+      "tests": 10,
+      "url": "https://github.com/construk/auth-e2e/actions/runs/40018874016",
+      "images": {
+        "auth_server": "main",
+        "portal_admin": "main",
+        "sdk": "0.2.0",
+        "auth_server_digest": "sha256:7de7b99a1cf9861c00f3b1a0a7fee57c208d816a513bef0e264f2e6223b1893f",
+        "portal_admin_digest": "sha256:e515d9a8d94b023fa6429a0809a659f06bf9d893a87cacdca94801e04df311f8"
+      }
+    },
+    "sdk": {
+      "run_id": 40015797803,
+      "status": "passed",
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "oidc_interop_baseline": {
+      "run_id": 40019163247,
+      "status": "failed",
+      "reason": "certifi 2026.7.22 advisories GHSA-6q48-6c7w-9gw2 and PYSEC-2026-4320",
+      "tests_not_run": true
+    },
+    "oidc_official": {
+      "run_id": 40021608092,
+      "job_id": 120647289036,
+      "status": "failed",
+      "format": "OPAQUE",
+      "failure_conditions": [
+        "OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported",
+        "CheckIfAuthorizationEndpointError"
+      ],
+      "jwt": "not run after OPAQUE failure",
+      "certification": "not requested",
+      "earlier_failures": [
+        "ValidateIdTokenSignature (run 40019163247 only)"
+      ]
+    },
+    "oidc_interop_candidate": {
+      "run_id": 40021608092,
+      "status": "failed",
+      "sha": "a55093035eee051cebb277e42b27f181e03af679",
+      "osv": "passed",
+      "rp_unit_tests": 14,
+      "opaque_required_cases_passed": 10,
+      "failing_case": "key-retirement-with-fresh-jwks",
+      "jwt": "not run",
+      "failure_inference": "Immediate retirement conflicts with the configured 120-second signed token TTL plus 60-second skew; exact response not preserved by fixture."
+    }
+  },
+  "known_gaps": [
+    "Portal Verify solo usa emisor simulado; la integración contra auth-server está disponible como script opcional, no como gate CI.",
+    "auth-e2e verifica imágenes reales y base de datos, pero SMTP_HOST=smtp.invalid; no demuestra entrega de correo.",
+    "El consumidor E2E usa auth-rs-lib publicado 0.2.0, no el JAR candidato del mismo checkout.",
+    "La suite candidata interop supera OSV con certifi 2026.10.23, pero falla al retirar una clave antigua antes de refrescar JWKS; el perfil JWT no se alcanza. La causa temporal indicada está inferida.",
+    "La suite oficial OIDC falla en OPAQUE; el perfil JWT no se alcanza. Las fallas de OPAQUE varían entre ejecuciones y requieren investigación; esto no constituye certificación.",
+    "El entorno local no ofrece JDK 25 ni Docker daemon, por lo que las comprobaciones completas se ejecutaron en CI self-hosted; no se presentan como ejecución local."
+  ]
+}

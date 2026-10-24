@@ -1,0 +1,576 @@
+{
+  "schema_version": 1,
+  "baseline_date": "2026-10-23",
+  "status": "in_progress",
+  "objective": "Fijar referencias, cambios locales, PRs, worktrees, copias recuperables y validaciones actuales.",
+  "selected_refs": {
+    "auth_server": {
+      "repository": "construk/auth-server",
+      "ref": "origin/main",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5"
+    },
+    "portal_admin": {
+      "repository": "construk/portal-admin",
+      "ref": "origin/main",
+      "sha": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95"
+    },
+    "auth_e2e": {
+      "repository": "construk/auth-e2e",
+      "ref": "origin/main",
+      "sha": "339563f469362d064ca172f3b10371339566db28"
+    },
+    "auth_rs_lib": {
+      "repository": "construk/auth-rs-lib",
+      "ref": "origin/main",
+      "sha": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
+    }
+  },
+  "local_checkouts": [
+    {
+      "repository": "auth-server",
+      "branch": "main",
+      "head": "e66179df8941f9ec41d4013bda4f9bc8310f8a9f",
+      "remote_main": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "relationship": "behind 1",
+      "untracked": [
+        "docs/history/REVISION_CAMBIOS_2026-10-21.md"
+      ]
+    },
+    {
+      "repository": "portal-admin",
+      "branch": "main",
+      "head": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "remote_main": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "relationship": "at origin/main",
+      "modified": [
+        "src/app/auth/auth.service.ts",
+        "src/app/auth/portal-config.ts",
+        "src/app/pages/apps/sections/app-detail-clients.component.ts",
+        "src/app/pages/apps/sections/app-detail-users.component.ts",
+        "src/app/pages/users/user-self-page.component.ts",
+        "src/app/pages/users/users-page.component.ts"
+      ],
+      "untracked": [
+        ".gitattributes",
+        "docs/HALLAZGOS_REVISION_2026-10-16.md",
+        "docs/audit/history/2026-10-18/playwright-mock.json",
+        "docs/audit/history/2026-10-18/playwright-server-jwt.json",
+        "docs/audit/history/2026-10-18/playwright-server.json"
+      ]
+    },
+    {
+      "repository": "auth-e2e",
+      "branch": "main",
+      "head": "339563f469362d064ca172f3b10371339566db28",
+      "remote_main": "339563f469362d064ca172f3b10371339566db28",
+      "index_changes": [
+        "resource-server/mvnw.cmd: line-ending normalization; diff empty with --ignore-space-at-eol"
+      ]
+    },
+    {
+      "repository": "auth-rs-lib",
+      "branch": "release/maven-central",
+      "head": "57da13e629376d913fbad01a3e7a5dc0c54d8596",
+      "remote_main": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8",
+      "relationship": "local branch's upstream is gone; use origin/main"
+    }
+  ],
+  "pull_requests": [
+    {
+      "repository": "construk/auth-server",
+      "number": 54,
+      "title": "EXT-06: negotiate ID token algorithms and claims",
+      "state": "MERGED",
+      "merged_at": "2026-10-23T19:39:33Z",
+      "included_in_selected_main": true,
+      "url": "https://github.com/construk/auth-server/pull/54"
+    },
+    {
+      "repository": "construk/auth-e2e",
+      "number": 35,
+      "title": "Bump auth-server to main e66179d",
+      "state": "OPEN",
+      "head": "bump/auth-server-main",
+      "included_in_selected_main": false,
+      "url": "https://github.com/construk/auth-e2e/pull/35",
+      "handling": "Exclude; inspect any relevant delta in MONO-11.",
+      "head_sha": "2d20e57ad48d0df912afb93aac5d78b2d5523ac0",
+      "updated_at": "2026-10-23T19:44:10Z"
+    }
+  ],
+  "worktrees": [
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/main",
+      "branch": "main",
+      "head": "e66179df8941f9ec41d4013bda4f9bc8310f8a9f",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/smtp-provider-explicit",
+      "branch": "codex/smtp-provider-explicit",
+      "head": "2c1971291023284ed2e062bed027678a2969c91f",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/ext01-client-credentials",
+      "branch": "codex/ext01-client-credentials",
+      "head": "c1717a899944b66ea84d2a783fa952832c09fc02",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/ext02-private-key-jwt",
+      "branch": "codex/ext02-private-key-jwt",
+      "head": "2779ee894350516a1e1d76b116f4a652beded79e",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/ext04-pairwise-subjects",
+      "branch": "codex/ext04-pairwise-subjects",
+      "head": "12253e7eb2970dbd3c9c2519e9f66142f57ce9b9",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/ext07-dpop-test-api",
+      "branch": "codex/ext07-dpop-test-api",
+      "head": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/clu03-closeout",
+      "branch": "codex/clu03-closeout",
+      "head": "7f03d45914f864161832488930d1cf30bb74fdf3",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/claude/plan-accion-5v4qv0",
+      "branch": "claude/plan-accion-5v4qv0",
+      "head": "5e08b7eccf36f09735c8b4cce69e3af0871dcb47",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/codex/smtp-from-required",
+      "branch": "codex/smtp-from-required",
+      "head": "e01b438ff2259c955c0f15eb8e7319f544ccc0f6",
+      "touched": false
+    },
+    {
+      "repository": "auth-server",
+      "path": "local-worktree/auth-server/mono/00-baseline",
+      "branch": "mono/00-baseline",
+      "head": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "touched": true
+    },
+    {
+      "repository": "portal-admin",
+      "path": "local-worktree/portal-admin/main",
+      "branch": "main",
+      "head": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "touched": false
+    },
+    {
+      "repository": "portal-admin",
+      "path": "local-worktree/portal-admin/codex/ext02-private-key-jwt",
+      "branch": "codex/ext02-private-key-jwt",
+      "head": "98e31396e73608402bcf2941d889498ff82c304f",
+      "touched": false
+    },
+    {
+      "repository": "portal-admin",
+      "path": "local-worktree/portal-admin/codex/ops06-portal-admin",
+      "branch": "codex/ops06-portal-admin",
+      "head": "f51fededd9666e49aaf881f2e9f319f703764e68",
+      "touched": false
+    },
+    {
+      "repository": "portal-admin",
+      "path": "local-worktree/portal-admin/codex/ext04-pairwise-subjects",
+      "branch": "codex/ext04-pairwise-subjects",
+      "head": "fc32bd1165b51a641030fa0815e19bc0aaa2f816",
+      "touched": false
+    },
+    {
+      "repository": "portal-admin",
+      "path": "local-worktree/portal-admin/codex/sec02-portal-vite",
+      "branch": "codex/sec02-portal-vite",
+      "head": "1b80770888378196b1d3ccb95af2f161aaef36b3",
+      "touched": false
+    },
+    {
+      "repository": "auth-e2e",
+      "path": "local-worktree/auth-e2e/main",
+      "branch": "main",
+      "head": "339563f469362d064ca172f3b10371339566db28",
+      "touched": false
+    },
+    {
+      "repository": "auth-e2e",
+      "path": "local-worktree/auth-e2e/codex/e2e-client-auth-method",
+      "branch": "codex/e2e-client-auth-method",
+      "head": "79a0a7b735429c27c5cf2f7324d685692a0ba2fb",
+      "touched": false
+    },
+    {
+      "repository": "auth-rs-lib",
+      "path": "local-worktree/auth-rs-lib/release/maven-central",
+      "branch": "release/maven-central",
+      "head": "57da13e629376d913fbad01a3e7a5dc0c54d8596",
+      "touched": false
+    },
+    {
+      "repository": "auth-rs-lib",
+      "path": "local-worktree/auth-rs-lib/codex/ext07-dpop-test-api",
+      "branch": "codex/ext07-dpop-test-api",
+      "head": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8",
+      "touched": false
+    },
+    {
+      "repository": "auth-rs-lib",
+      "path": "local-worktree/auth-rs-lib/codex/ops06-auth-rs-lib",
+      "branch": "codex/ops06-auth-rs-lib",
+      "head": "3df494cd43bb39d2760735c695f6d1b6f45173f0",
+      "touched": false
+    }
+  ],
+  "untouched_existing_worktrees": "All pre-existing worktrees listed here were read only during MONO-00 and remain untouched.",
+  "new_migration_worktree": {
+    "path": "local-worktree/auth-server/mono-00-baseline",
+    "branch": "mono/00-baseline",
+    "base": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5"
+  },
+  "preserved_local_work": {
+    "external_backup_directory": "%USERPROFILE%\\Documents\\Codex\\2026-10-23\\unificacion-auth-server-baseline",
+    "manifest": "%USERPROFILE%\\Documents\\Codex\\2026-10-23\\unificacion-auth-server-baseline\\manifest.json",
+    "recovery": "Cuatro bundles --all con git bundle verify correcto; diff binario staged e unstaged separados; archivos untracked copiados con SHA-256.",
+    "planned_destinations": [
+      {
+        "repository": "auth-server",
+        "item": "REVISION_CAMBIOS_2026-10-21.md",
+        "destination": "docs/history/auth-server",
+        "treatment": "historico"
+      },
+      {
+        "repository": "portal-admin",
+        "item": "cambios locales passkeys/WebAuthn y URL base",
+        "destination": "apps/portal-admin",
+        "treatment": "commit funcional separado; pruebas a cerrar en MONO-07/08"
+      },
+      {
+        "repository": "portal-admin",
+        "item": "gitattributes y notas/informes",
+        "destination": "apps/portal-admin y docs/history/portal-admin",
+        "treatment": "preservar; informes identificados como historicos"
+      },
+      {
+        "repository": "auth-e2e",
+        "item": "resource-server/mvnw.cmd staged",
+        "destination": "test-apps/resource-server",
+        "treatment": "commit mecanico separado"
+      },
+      {
+        "repository": "auth-rs-lib",
+        "item": "HALLAZGOS_REVISION_2026-10-16.md",
+        "destination": "docs/history/auth-rs-lib",
+        "treatment": "historico"
+      }
+    ]
+  },
+  "local_environment": {
+    "java": "21.0.2 (JDK 25 ausente)",
+    "node": "18.16.0",
+    "npm": "9.5.1 (requeridos Node 24.21.0/npm 11.19.0)",
+    "docker": "CLI instalado; daemon no disponible",
+    "fallback": "GitHub runners self-hosted Linux tienen JDK 25/21, Node 24 y Docker."
+  },
+  "validations": [
+    {
+      "id": "server-verify",
+      "repository": "auth-server",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "status": "passed",
+      "run_id": 40015091346,
+      "url": "https://github.com/construk/auth-server/actions/runs/40015091346",
+      "scope": "clean verify, cobertura 90/90, SpotBugs, pruebas de scripts, PostgreSQL, browser, passkeys OPAQUE/JWT, cluster, Gitleaks historial, OSV",
+      "conclusion": "success",
+      "job_ids": {
+        "verify": 120625126797,
+        "postgresql": 120625126261,
+        "security": 120625126719,
+        "browser": 120629586756
+      }
+    },
+    {
+      "id": "server-conformance",
+      "repository": "auth-server",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "status": "failed",
+      "scope": "OpenID official suite y relying parties independientes Node/Python, ambos formatos",
+      "run_id": 40019163247,
+      "url": "https://github.com/construk/auth-server/actions/runs/40019163247",
+      "interop_initial_result": "failed: locked certifi had two advisories",
+      "candidate_lock": "e2e/rp/requirements.lock -> certifi 2026.10.23; local audit passed; CI revalidation pending",
+      "conclusion": "failure",
+      "job_ids": {
+        "interop": 120638919725,
+        "official": 120638920273
+      },
+      "official_failures": [
+        "oidcc-discovery-endpoint-verification: OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported",
+        "oidcc-server: ValidateIdTokenSignature",
+        "oidcc-claims-essential: CheckIfAuthorizationEndpointError"
+      ],
+      "official_scope": "OPAQUE profile failed; JWT profile not reached",
+      "interop_failure": "OSV rejected certifi 2026.7.22 before protocol tests",
+      "interop_candidate_local": "certifi 2026.10.23 passed OSV; 14 RP unit tests passed; CI pending"
+    },
+    {
+      "id": "portal-verify",
+      "repository": "portal-admin",
+      "sha": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "status": "passed",
+      "scope": "formato, tipos, lint, unitarias, build, audit, mock browser, actionlint y Gitleaks historial",
+      "run_id": 40015797490,
+      "url": "https://github.com/construk/portal-admin/actions/runs/40015797490",
+      "conclusion": "success"
+    },
+    {
+      "id": "auth-e2e-verify",
+      "repository": "auth-e2e",
+      "sha": "339563f469362d064ca172f3b10371339566db28",
+      "status": "passed",
+      "scope": "actionlint, Gitleaks historial y Docker/Playwright sobre versions.yml",
+      "run_id": 40018545505,
+      "url": "https://github.com/construk/auth-e2e/actions/runs/40018545505",
+      "conclusion": "success"
+    },
+    {
+      "id": "auth-e2e-latest-main",
+      "repository": "auth-e2e",
+      "sha": "339563f469362d064ca172f3b10371339566db28",
+      "status": "passed",
+      "scope": "Nightly con imágenes auth-server:main y portal-admin:main más SDK 0.2.0; requiere confirmar los SHAs de imagen",
+      "run_id": 40018874016,
+      "url": "https://github.com/construk/auth-e2e/actions/runs/40018874016",
+      "conclusion": "success",
+      "tests": 10
+    },
+    {
+      "id": "sdk-verify",
+      "repository": "auth-rs-lib",
+      "sha": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8",
+      "status": "passed",
+      "scope": "JDK 21 clean verify y empaquetado, actionlint y Gitleaks historial",
+      "run_id": 40015797803,
+      "url": "https://github.com/construk/auth-rs-lib/actions/runs/40015797803",
+      "conclusion": "success"
+    },
+    {
+      "id": "server-security",
+      "repository": "construk/auth-server",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "status": "passed",
+      "run_id": 40015091346,
+      "job_id": 120625126719,
+      "url": "https://github.com/construk/auth-server/actions/runs/40015091346/job/120625126719",
+      "scope": "Gitleaks full history and OSV Maven/npm"
+    },
+    {
+      "id": "server-postgresql",
+      "repository": "construk/auth-server",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "status": "passed",
+      "run_id": 40015091346,
+      "job_id": 120625126261,
+      "url": "https://github.com/construk/auth-server/actions/runs/40015091346/job/120625126261",
+      "scope": "PostgreSQL 18.6 integration tests"
+    },
+    {
+      "id": "server-conformance-candidate",
+      "repository": "auth-server",
+      "sha": "ef7965784d1a8ef5537007bec7f84a873a270cc4",
+      "status": "failed",
+      "scope": "Conformance after certifi lock remediation: OSV passed, Python RP unit tests passed, interop stopped at key retirement, official suite failed.",
+      "run_id": 40020336454,
+      "url": "https://github.com/construk/auth-server/actions/runs/40020336454",
+      "conclusion": "failure",
+      "interop_job_id": 120642957089,
+      "official_job_id": 120642956925
+    },
+    {
+      "id": "server-conformance-diagnostic",
+      "repository": "auth-server",
+      "sha": "a55093035eee051cebb277e42b27f181e03af679",
+      "status": "failed",
+      "scope": "Safe stage diagnostic confirmed the interop error occurs during the retire control operation before JWKS refresh.",
+      "run_id": 40021608092,
+      "url": "https://github.com/construk/auth-server/actions/runs/40021608092",
+      "conclusion": "failure",
+      "interop_job_id": 120647289338,
+      "official_job_id": 120647289036
+    }
+  ],
+  "known_gaps": [
+    "auth-e2e versions.yml fija auth-server sha-5dc773a286ba7b99b4391611a0fe0659aa5182d8, portal-admin sha-b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95 y SDK 0.2.0; no integra el auth-server main fijado.",
+    "PR #35 sigue abierta y se excluye; referencia e66179d es anterior al main 3f6bcfe con EXT-06.",
+    "Portal Verify solo corre Playwright con emisor simulado; scripts/verify.sh --auth-server no es gate del workflow y requiere el checkout del servidor.",
+    "auth-e2e configura SMTP_HOST=smtp.invalid y no entrega correo; no hay evidencia de SMTP real.",
+    "auth-e2e compila su consumidor con SDK publicado 0.2.0, no con el JAR candidato.",
+    "La base de interop bloqueaba el protocolo por certifi 2026.7.22 (GHSA-6q48-6c7w-9gw2 y PYSEC-2026-4320). La actualización a 2026.10.23 pasó OSV en CI, pero la suite candidata se detuvo al retirar una clave y no llegó al perfil JWT.",
+    "Diagnóstico inferido de interop: el fixture pide retirar una clave antes de que venza el mayor TTL firmado (120 s) más 60 s de margen. El proceso de control sale antes de informar el rechazo y el refresco JWKS no se ejecuta.",
+    "La suite oficial OIDC falló en OPAQUE. La primera ejecución tuvo tres condiciones fallidas; dos ejecuciones posteriores tuvieron OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported y CheckIfAuthorizationEndpointError. JWT no llegó a ejecutarse. No se trata como certificación."
+  ],
+  "image_builds": [
+    {
+      "repository": "construk/auth-server",
+      "sha": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "run_id": 40013141466,
+      "status": "success",
+      "url": "https://github.com/construk/auth-server/actions/runs/40013141466",
+      "digest": "sha256:7de7b99a1cf9861c00f3b1a0a7fee57c208d816a513bef0e264f2e6223b1893f",
+      "tags": [
+        "sha-3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+        "main"
+      ]
+    },
+    {
+      "repository": "construk/portal-admin",
+      "sha": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "run_id": 39949945553,
+      "status": "success",
+      "url": "https://github.com/construk/portal-admin/actions/runs/39949945553",
+      "digest": "sha256:e515d9a8d94b023fa6429a0809a659f06bf9d893a87cacdca94801e04df311f8",
+      "tags": [
+        "sha-b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+        "main"
+      ]
+    }
+  ],
+  "remote_tags": {
+    "auth_server": [],
+    "portal_admin": [],
+    "auth_e2e": [],
+    "auth_rs_lib": [
+      {
+        "name": "v0.1.0",
+        "commit": "e51b937b60d146651da08f2144d8a2ff5c769184",
+        "ancestor_of_origin_main": true,
+        "monorepo_tag": "legacy/auth-rs-lib/v0.1.0"
+      },
+      {
+        "name": "v0.2.0",
+        "commit": "92e574f9a1c126d92fe6fffa171a571261191f67",
+        "ancestor_of_origin_main": true,
+        "monorepo_tag": "legacy/auth-rs-lib/v0.2.0"
+      }
+    ]
+  },
+  "current_results": {
+    "server_unit": {
+      "run_id": 40015091346,
+      "job_id": 120625126797,
+      "status": "passed",
+      "tests": 936,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "line_coverage_percent": 95.168,
+      "line_covered": 8705,
+      "line_missed": 442,
+      "branch_coverage_percent": 90.035,
+      "branch_covered": 4942,
+      "branch_missed": 547,
+      "spotbugs_check": "passed",
+      "script_tests": "passed",
+      "reports": "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/artifacts/auth-server-verify"
+    },
+    "server_postgresql": {
+      "run_id": 40015091346,
+      "job_id": 120625126261,
+      "status": "passed",
+      "tests": 392,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reports": "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/artifacts/auth-server-postgresql"
+    },
+    "expected_h2_skips": [
+      {
+        "class": "SharedStateJdbcTest",
+        "count": 4,
+        "reason": "audit.jdbc.url no existe en el perfil unitario",
+        "postgresql_recheck": "all four ran"
+      },
+      {
+        "class": "AdminApiIntegrationTest",
+        "test": "theAuditTrailIsAppendOnlyOnPostgresql",
+        "reason": "test especifico del motor PostgreSQL",
+        "postgresql_recheck": "ran"
+      }
+    ],
+    "portal_admin": {
+      "run_id": 40015797490,
+      "status": "passed",
+      "unit_test_files": 16,
+      "unit_tests": 75,
+      "unit_failures": 0,
+      "browser_tests": 17,
+      "browser_failures": 0,
+      "npm_vulnerabilities": 0,
+      "workflow": "https://github.com/construk/portal-admin/actions/runs/40015797490"
+    },
+    "auth_rs_lib": {
+      "run_id": 40015797803,
+      "status": "passed",
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "workflow": "https://github.com/construk/auth-rs-lib/actions/runs/40015797803"
+    },
+    "server_browser": {
+      "run_id": 40015091346,
+      "job_id": 120629586756,
+      "step": "Browser flows",
+      "status": "passed",
+      "tests": "count pendiente de informe final"
+    }
+  },
+  "baseline_findings": [
+    {
+      "package": "certifi",
+      "source": "e2e/rp/requirements.lock",
+      "baseline_version": "2026.7.22",
+      "advisories": [
+        "GHSA-6q48-6c7w-9gw2",
+        "PYSEC-2026-4320"
+      ],
+      "severity": "Critical",
+      "initial_run_id": 40019163247,
+      "initial_result": "OSV blocked interop before protocol tests",
+      "advisory_url": "https://github.com/advisories/GHSA-6q48-6c7w-9gw2",
+      "affected_versions": ">=2019.03.09, <2026.10.19",
+      "selected_fix_version": "2026.10.23",
+      "pypi_release_url": "https://pypi.org/project/certifi/2026.10.23/",
+      "patched_lock_hashes": [
+        "sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd",
+        "sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1"
+      ],
+      "local_audit": "passed; no advisories",
+      "local_rp_tests": "14 passed",
+      "ci_revalidation": "OSV passed on CI runs 40020336454 and 40021608092; protocol suite progressed after the lock update but failed at key retirement.",
+      "candidate_protocol_result": "OPAQUE first 10 cases passed; key-retirement-with-fresh-jwks failed before the JWKS refresh; JWT not reached.",
+      "candidate_run_id": 40020336454,
+      "diagnostic_run_id": 40021608092,
+      "failure_inference": "The lab uses 120-second ID/access token TTLs and the server guards retirement until deactivation plus maximum signed-token lifetime plus 60-second skew. The fixture requested retirement immediately. The IPC fixture did not preserve the underlying response, so this cause is inferred."
+    }
+  ],
+  "oidc_conformance_boundary": "La evidencia oficial es de diagnóstico local; la certificación y aceptación de release siguen fuera del alcance de migración."
+}
