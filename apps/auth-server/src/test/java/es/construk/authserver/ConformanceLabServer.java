@@ -173,6 +173,9 @@ public final class ConformanceLabServer {
                   client.setTokenEndpointAuthMethod(authenticationMethod);
                   client.setConfidential(!"none".equals(authenticationMethod));
                   client.setRequirePkce(definition.required("require_pkce").asBoolean());
+                  client
+                      .getAllowedClaims()
+                      .addAll(List.of("email", "email_verified", "name", "preferred_username"));
                   if ("client_secret_basic".equals(authenticationMethod)
                       || "client_secret_post".equals(authenticationMethod))
                     client.setClientSecretHash(
