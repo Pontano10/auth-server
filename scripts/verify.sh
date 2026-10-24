@@ -25,7 +25,8 @@ if $dependencies; then
   ./mvnw -f "$AUTH_SERVER_ROOT/pom.xml" -B -ntp dependency:tree "-DoutputFile=$AUTH_SERVER_TARGET/audit-dependency-tree.txt"
   python3 scripts/audit_dependencies.py "$AUTH_SERVER_TARGET/audit-dependency-tree.txt" \
     --include-owned-public-group es.construk.sendmail --output "$AUTH_SERVER_TARGET/osv-report.json"
-  python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/osv-npm-report.json"
+  python3 scripts/audit_npm_lock.py "$PWD/package-lock.json" --output "$AUTH_SERVER_TARGET/osv-npm-workspaces.json"
+  python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/osv-npm-server-e2e.json"
 fi
 if $secrets; then gitleaks "$PWD"; fi
 if $database; then

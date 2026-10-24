@@ -8,6 +8,7 @@
 # against it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+repo_root="$(cd ../.. && pwd)"
 
 install=false browser=false auth_server=false auth_server_project=../auth-server
 while [ $# -gt 0 ]; do
@@ -24,11 +25,11 @@ done
 
 node_version=$(node --version)
 npm_version=$(npm --version)
-if [ "$node_version" != "v$(cat .node-version)" ] || [ "$npm_version" != 11.19.0 ]; then
-  echo "Usa Node $(cat .node-version) y npm 11.19.0, definidos en .node-version y package.json." >&2
+if [ "$node_version" != "v$(cat "$repo_root/.node-version")" ] || [ "$npm_version" != 11.19.0 ]; then
+  echo "Usa Node $(cat "$repo_root/.node-version") y npm 11.19.0, definidos en la raíz del monorepo." >&2
   exit 1
 fi
-if $install; then npm ci --ignore-scripts; fi
+if $install; then npm --prefix "$repo_root" ci --ignore-scripts; fi
 for task in format:check typecheck lint test build audit; do
   npm run "$task" || { echo "Falló la comprobación: $task" >&2; exit 1; }
 done

@@ -1,6 +1,7 @@
 param([switch]$Install, [switch]$Browser, [switch]$AuthServer, [string]$AuthServerProject = '..\auth-server')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$repositoryRoot = Split-Path -Parent (Split-Path -Parent $projectRoot)
 Push-Location -LiteralPath $projectRoot
 $previousTestServer = $env:PORTAL_TEST_SERVER
 $previousServerProject = $env:AUTH_SERVER_PROJECT
@@ -10,7 +11,11 @@ try {
     if ($nodeVersion -ne 'v24.21.0' -or $npmVersion -ne '11.19.0') {
         throw 'Usa Node 24.21.0 y npm 11.19.0, definidos en .node-version y package.json.'
     }
-    if ($Install) { & npm ci --ignore-scripts; if ($LASTEXITCODE) { throw 'npm ci falló' } }
+    if ($Install) {
+        Push-Location -LiteralPath $repositoryRoot
+        try { & npm ci --ignore-scripts; if ($LASTEXITCODE) { throw 'npm ci falló' } }
+        finally { Pop-Location }
+    }
     foreach ($task in 'format:check', 'typecheck', 'lint', 'test', 'build', 'audit') {
         & npm run $task
         if ($LASTEXITCODE) { throw "Falló la comprobación: $task" }

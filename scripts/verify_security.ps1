@@ -41,7 +41,8 @@ try {
     $serverTree = Join-Path $securityReportDirectory 'dependencies.txt'
     Invoke-SecurityCheck 'server-dependency-tree' '.\mvnw.cmd' @('-f',(Join-Path $securityServer 'pom.xml'),'-B','-ntp','dependency:tree',('-DoutputFile=' + $serverTree))
     Invoke-SecurityCheck 'server-osv' 'python' @('scripts/audit_dependencies.py',$serverTree,'--include-owned-public-group','es.construk.sendmail','--output',(Join-Path $securityReportDirectory 'osv.json'))
-    Invoke-SecurityCheck 'npm-osv' 'python' @('scripts/audit_npm_lock.py',(Join-Path $securityServer 'e2e/package-lock.json'),'--output',(Join-Path $securityReportDirectory 'osv-npm.json'))
+    Invoke-SecurityCheck 'npm-osv-workspaces' 'python' @('scripts/audit_npm_lock.py',(Join-Path $securityRoot 'package-lock.json'),'--output',(Join-Path $securityReportDirectory 'osv-npm-workspaces.json'))
+    Invoke-SecurityCheck 'npm-osv-server-e2e' 'python' @('scripts/audit_npm_lock.py',(Join-Path $securityServer 'e2e/package-lock.json'),'--output',(Join-Path $securityReportDirectory 'osv-npm-server-e2e.json'))
     $securityLibrary = Join-Path $securityRoot 'libs/auth-rs-lib'
     Invoke-SecurityCheck 'library-verify' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'verify')
     Invoke-SecurityCheck 'library-dependency-tree' '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $securityLibrary 'pom.xml'),'dependency:tree',('-DoutputFile=' + (Join-Path $securityLibrary 'target/security-dependencies.txt')))
