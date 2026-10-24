@@ -1209,7 +1209,9 @@
       ],
       "implementation_commits": [
         "a1ca3831f5ab13e0839976020b54f93681ad228f",
-        "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        "e9b067d6d40a175e5389257cbf11dbfe383115db",
+        "5884b2e667fc6fbc1bf2699769db971ddde4c002",
+        "b4b6246e79580accd0fc5819f15be126c1d3fa7f"
       ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
@@ -1267,6 +1269,21 @@
           "result": "pending-CI",
           "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
           "details": "Not run locally: Docker Engine is unavailable. PR workflow will build candidate images and run the four cases."
+        },
+        {
+          "check": "PR-CI-initial",
+          "result": "failed",
+          "sha": "4b182e7c600cc05bf9a4fd81e6e60ec7b6ad02c7",
+          "run": "https://github.com/construk/auth-server/actions/runs/40055628432",
+          "details": "Verify full server, coverage, PostgreSQL, SDK Java 21, consumer, portal and security jobs passed; candidate image build passed without GHCR publication. Browser/passkey/cluster suites passed, then the real SMTP setup timed out probing http://localhost:44147/api/health with fetch failed. The four SMTP browser cases did not start. Docker Compose logs were kept on the runner but were missing from the uploaded artifact; a follow-up commit uploads only the sanitized compose.log and includes the connection error code."
+        },
+        {
+          "check": "PR-CI-diagnostics",
+          "result": "failed",
+          "sha": "5884b2e667fc6fbc1bf2699769db971ddde4c002",
+          "run": "https://github.com/construk/auth-server/actions/runs/40059212203",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
+          "details": "Verify, security, PostgreSQL, SDK Java 21, consumer, portal, image build, browser, passkeys and cluster passed. Real SMTP stopped before Playwright cases: Node readiness probe returned ECONNREFUSED on localhost:36247/api/health. The sanitized Compose log shows auth-server, gateway and DemoResourceServer started, but no gateway access for the probe. Compose publishes the gateway on IPv4 loopback while this probe used localhost; updated waitApi to probe 127.0.0.1 without changing the OIDC issuer. SMTP cases remain unvalidated."
         }
       ],
       "evidence": [
@@ -1275,13 +1292,14 @@
         "tests/e2e/support/mailpit.ts",
         "deploy/test/compose.yml",
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
-        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java",
+        "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813"
       ],
       "blockers": [
-        "La validación real requiere Docker Engine y JDK 25 del runner CI; resultado pendiente en la PR #59.",
+        "La validación SMTP real sigue pendiente del nuevo run tras el probe IPv4; las cuatro pruebas no se ejecutaron en este SHA.",
         "La dependencia PR #58 continúa abierta; esta PR está apilada sobre mono/03-browser."
       ],
-      "next_action": "Revisar el job Real SMTP de la PR #59 para el SHA e9b067d y actualizar estado/evidencia; integrar después de resolver MONO-03."
+      "next_action": "Ejecutar CI para b4b6246; comprobar que waitApi supera el probe, revisar los cuatro casos email-smtp y registrar los resultados actuales antes de validar MONO-04."
     },
     {
       "id": "MONO-04.01",
