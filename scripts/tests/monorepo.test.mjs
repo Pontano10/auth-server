@@ -67,8 +67,8 @@ test('diagnostic logs redact credentials, one-time codes, and bearer tokens', ()
   const source = [
     'Authorization: Bearer super-secret-access-token',
     'Set-Cookie: session=private-session-value',
-    'GET /callback?code=one-time-code&state=csrf-state',
-    'refresh_token="refresh-secret" client_secret=client-secret',
+    'GET /callback?code=one-time-code&token=private-token&state=csrf-state',
+    'refresh_token="refresh-secret" client_secret=client-secret verificationToken=mail-link-token',
     'Authorization: Basic dXNlcjpwYXNzd29yZA==',
   ].join('\n');
   const sanitized = sanitizeDiagnosticLogs(source);
@@ -77,6 +77,8 @@ test('diagnostic logs redact credentials, one-time codes, and bearer tokens', ()
     'private-session-value',
     'one-time-code',
     'csrf-state',
+    'private-token',
+    'mail-link-token',
     'refresh-secret',
     'client-secret',
     'dXNlcjpwYXNzd29yZA==',

@@ -700,7 +700,11 @@ async function waitApi(manifest) {
       const response = await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
       if (response.ok) return;
       lastError = `HTTP ${response.status}`;
-    } catch (error) { lastError = error.message; }
+    } catch (error) {
+      const cause = error?.cause;
+      const code = cause?.code ?? cause?.errors?.find?.((item) => item?.code)?.code;
+      lastError = code ? `${error.message} (${code})` : error.message;
+    }
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 2000));
   }
   throw new Error(`El API de prueba no respondió en ${endpoint}: ${lastError}.`);

@@ -54,8 +54,8 @@ export function dockerServerVersion(result) {
 export function sanitizeDiagnosticLogs(value) {
   return String(value ?? '')
     .replace(/((?:authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gi, '$1[REDACTED]')
-    .replace(/([?&](?:code|state|nonce|access_token|refresh_token|id_token|client_secret|password|otp|verification_code)=)[^&#\s"'<>]*/gi, '$1[REDACTED]')
-    .replace(/((?:access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|password|secret|otp|verification[_-]?code)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1[REDACTED]')
+    .replace(/([?&](?:code|state|nonce|access_token|refresh_token|id_token|client_secret|password|otp|token|user_code|reset_code|verification_code)=)[^&#\s"'<>]*/gi, '$1[REDACTED]')
+    .replace(/((?:access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|password|secret|otp|verification[_-]?code|token)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1[REDACTED]')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[REDACTED_JWT]');
 }

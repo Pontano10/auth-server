@@ -218,6 +218,7 @@ jobs:
           path: |
             .tmp/e2e/reports/
             .tmp/e2e/results/
+            .tmp/monorepo/runs/*/logs/compose.log
           if-no-files-found: ignore
           retention-days: 14
 
