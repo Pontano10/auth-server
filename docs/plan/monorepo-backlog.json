@@ -1213,7 +1213,8 @@
         "5884b2e667fc6fbc1bf2699769db971ddde4c002",
         "b4b6246e79580accd0fc5819f15be126c1d3fa7f",
         "d3879819834dce88488adbe9edc64011007cb306",
-        "1b86fc97196d7f026a9782f9d65a5783db10e906"
+        "1b86fc97196d7f026a9782f9d65a5783db10e906",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
       ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
@@ -1336,6 +1337,28 @@
             "mariadb/remote-daemon-with-loopback-issuer"
           ],
           "details": "Node syntax checks, git diff --check, all monorepo-core tests including TCP relay/close, and Docker Compose config rendering passed. In both remote configurations gateway and Mailpit publish on the daemon host while the candidate issuer remains http://127.0.0.1:<port>/auth-server. No containers were started locally."
+        },
+        {
+          "check": "PR-CI-mailpit-published-API",
+          "result": "failed-diagnosed",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088",
+          "details": "Verify, PostgreSQL, SDK Java 21, consumer, security, portal, image, browser, both passkey profiles and two-node cluster passed. SMTP candidate setup built and started the stack, but stopped before Playwright: the Mailpit API loopback probe received no connection on its published port. The gateway forwarder worked. Sanitized Compose logs show Mailpit listening on 8025 while its only network was internal; that network topology is consistent with Docker internal networks having no host-interface connection. Four SMTP browser cases did not start."
+        },
+        {
+          "check": "mailpit-api-dedicated-network-config",
+          "result": "passed-config-only",
+          "sha": "089f50a3fd2b3d40843421bc99224da17d0cc0fe",
+          "node": "24.22.1",
+          "tests": 13,
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "All 13 focused script tests passed. Compose config confirms Mailpit joins the dedicated API bridge and internal SMTP network, auth-server remains off the API bridge, and local/remote port binds render as 127.0.0.1/0.0.0.0. No local Docker Engine was available, so this does not validate container reachability."
         }
       ],
       "evidence": [
@@ -1347,13 +1370,14 @@
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java",
         "https://github.com/construk/auth-server/actions/runs/40059212203/artifacts/12547706813",
         "https://github.com/construk/auth-server/actions/runs/40062497158/artifacts/12549570048",
-        "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738"
+        "https://github.com/construk/auth-server/actions/runs/40065923273/artifacts/12550630738",
+        "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088"
       ],
       "blockers": [
-        "El run 40065923273 no inició los casos SMTP: auth-server rechazó el issuer http://docker por no ser loopback. El reenvío TCP de 1b86fc9 debe validarse ahora en CI. Localmente faltan Docker Engine, JDK 25 y npm 11.19.0 para ejecutar la suite completa.",
-        "El run 40065923273 también tuvo un fallo de clúster en el paso de login/MFA. La dependencia PR #58 sigue abierta con checks browser, interop y official fallidos; esta PR continúa apilada sobre mono/03-browser."
+        "El run 40068799884 falló antes de ejecutar Playwright porque el runner no alcanzó el puerto API publicado de Mailpit. El commit 089f50a3fd2b3d40843421bc99224da17d0cc0fe añade una red bridge dedicada para esa API y conserva la red SMTP interna; falta demostrar el acceso con un nuevo CI. Localmente falta Docker Engine para arrancar contenedores.",
+        "La dependencia PR #58 sigue abierta con fallos históricos de browser, interop y official; no se ha integrado ni actualizado su estado como parte de esta fase."
       ],
-      "next_action": "Ejecutar CI para 1b86fc9; confirmar que auth-server inicia con issuer loopback a través del reenvío TCP, que Mailpit responde por el mismo reenvío, revisar los cuatro casos email-smtp y registrar resultados antes de validar MONO-04."
+      "next_action": "Ejecutar CI para 089f50a3fd2b3d40843421bc99224da17d0cc0fe; confirmar que la sonda API de Mailpit atraviesa el forwarder, que se ejecutan los cuatro casos email-smtp y registrar su resultado. Mantener MONO-04 implemented hasta superar esas comprobaciones."
     },
     {
       "id": "MONO-04.01",
@@ -1371,7 +1395,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "a1ca3831f5ab13e0839976020b54f93681ad228f"
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java.",
@@ -1392,6 +1417,13 @@
           "result": "passed-with-JDK21",
           "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
           "details": "OpenSSL verificó DNS:mailpit y keytool JDK 21 creó el truststore; repetir con JDK 25 en CI."
+        },
+        {
+          "check": "CI-candidate-stack-and-Mailpit-startup",
+          "result": "passed-partial",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "details": "El entorno CI con JDK 25 y el stack candidato arrancaron; los logs sanitizados confirman Mailpit con STARTTLS requerido y autenticación HTTP. La prueba se detuvo antes de consultar mensajes o realizar un handshake SMTP, así que no acredita entrega STARTTLS."
         }
       ],
       "evidence": [
@@ -1400,9 +1432,9 @@
         "scripts/monorepo.mjs"
       ],
       "blockers": [
-        "Confirmar preparación del truststore con JDK 25 en el runner CI."
+        "El handshake SMTP autenticado con validación de hostname sigue pendiente de que el CI alcance Mailpit por la red API dedicada."
       ],
-      "next_action": "Confirmar el resultado del job CI que construye los artefactos candidatos."
+      "next_action": "Repetir el job de correo tras 089f50a3fd2b3d40843421bc99224da17d0cc0fe y comprobar la entrega STARTTLS con verificación de identidad del servidor."
     },
     {
       "id": "MONO-04.02",
@@ -1420,7 +1452,8 @@
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
       "implementation_commits": [
-        "a1ca3831f5ab13e0839976020b54f93681ad228f"
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "089f50a3fd2b3d40843421bc99224da17d0cc0fe"
       ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Aislar credenciales, API y buzones sinteticos.",
@@ -1445,6 +1478,19 @@
             "postgresql",
             "mariadb"
           ]
+        },
+        {
+          "check": "Mailpit-API-network-topology",
+          "result": "passed-config-only",
+          "sha": "089f50a3fd2b3d40843421bc99224da17d0cc0fe",
+          "node": "24.22.1",
+          "compose_configs": [
+            "postgresql/local-loopback",
+            "postgresql/remote-daemon-host",
+            "mariadb/local-loopback",
+            "mariadb/remote-daemon-host"
+          ],
+          "details": "Mailpit usa la red api dedicada y la red SMTP interna; auth-server conserva acceso solo a la red SMTP compartida. Las cuatro configuraciones se renderizaron correctamente. El acceso entre contenedores y el runner queda pendiente de CI con Docker Engine."
         }
       ],
       "evidence": [
@@ -1454,9 +1500,9 @@
         "tests/e2e/support/mailpit.ts"
       ],
       "blockers": [
-        "La comprobación de entrega por SMTP real sigue pendiente del CI de la PR #59."
+        "El run 40068799884 detectó inaccesible el API de Mailpit antes de iniciar Playwright; falta revalidar la red bridge dedicada con contenedores."
       ],
-      "next_action": "Confirmar el resultado del job SMTP real en CI."
+      "next_action": "Ejecutar el nuevo CI y verificar acceso del runner y buzones sintéticos mediante la API autenticada."
     },
     {
       "id": "MONO-04.03",
@@ -1507,6 +1553,15 @@
           "result": "passed",
           "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
           "tests_listed": 4
+        },
+        {
+          "check": "SMTP-CI-40068799884",
+          "result": "not-started-preflight-failed",
+          "sha": "a3f185bb3e587cc4def5fdafe80000073f8af12c",
+          "run": "https://github.com/construk/auth-server/actions/runs/40068799884",
+          "artifact": "https://github.com/construk/auth-server/actions/runs/40068799884/artifacts/12551592088",
+          "cases": 4,
+          "details": "La preparación llegó a iniciar el stack y después falló la sonda de la API de Mailpit. Los cuatro casos de verificación, MFA, recuperación y retry del outbox no se iniciaron; no se cuenta como fallo funcional de esas pruebas."
         }
       ],
       "evidence": [
@@ -1516,10 +1571,10 @@
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
       ],
       "blockers": [
-        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; el reenvío loopback de 1b86fc9 está pendiente de CI.",
-        "La PR #58 sigue abierta como dependencia y tiene fallos actuales en browser, interop y official."
+        "No hay Docker Engine local. El run 40068799884 no inició los cuatro casos E2E porque la sonda de Mailpit falló antes de Playwright; commit 089f50a3fd2b3d40843421bc99224da17d0cc0fe corrige la topología y queda pendiente un CI nuevo.",
+        "La dependencia PR #58 sigue abierta con fallos históricos de browser, interop y official."
       ],
-      "next_action": "Revisar startup/readiness y los cuatro recorridos en la nueva ejecución CI de la PR #59; mantener implemented hasta que el conjunto real pase."
+      "next_action": "Revisar en el nuevo CI que arrancan los cuatro casos y registrar su resultado antes de validar MONO-04.03."
     },
     {
       "id": "MONO-05",
