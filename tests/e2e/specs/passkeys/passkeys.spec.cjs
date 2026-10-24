@@ -8,7 +8,7 @@ const {
   signedIn,
   issuer,
   bearer,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 async function virtual(page, backup = true) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("WebAuthn.enable");

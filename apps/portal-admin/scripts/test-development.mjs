@@ -1,11 +1,19 @@
 import { spawn } from 'node:child_process';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const child = spawn(process.execPath, [resolve('node_modules/@playwright/test/cli.js'), 'test'], {
-  env: { ...process.env, PORTAL_TEST_SERVER: 'true', PORTAL_TEST_DEV: 'true' },
-  stdio: 'inherit',
-  windowsHide: true,
-});
+const portalScripts = dirname(fileURLToPath(import.meta.url));
+const repositoryRoot = resolve(portalScripts, '../../..');
+const child = spawn(
+  process.execPath,
+  [resolve(repositoryRoot, 'scripts/monorepo.mjs'), 'e2e:dev'],
+  {
+    cwd: repositoryRoot,
+    env: process.env,
+    stdio: 'inherit',
+    windowsHide: true,
+  },
+);
 const stop = () => child.kill();
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

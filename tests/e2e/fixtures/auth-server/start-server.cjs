@@ -1,7 +1,8 @@
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const root = path.resolve(__dirname, "..");
+const repository = path.resolve(__dirname, "../../../..");
+const root = path.join(repository, "apps", "auth-server");
 const output = path.join(root, "target", "e2e");
 fs.mkdirSync(output, { recursive: true });
 const classpath = [

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { demoTokens, ORIGIN } from './support/auth';
+import { demoTokens, ORIGIN } from '../../support/platform/auth';
 
 // The demo API is a Spring resource server with auth-rs-lib: it introspects bearer tokens at
 // the OP and loads the endpoint policies of the DEMO_API audience from auth-server.
@@ -10,9 +10,7 @@ test('la API protegida rechaza peticiones sin token o con un token inventado', a
   request,
 }) => {
   expect((await request.get(greeting)).status()).toBe(401);
-  expect((await request.get(greeting, { headers: bearer('not-a-real-token') })).status()).toBe(
-    401,
-  );
+  expect((await request.get(greeting, { headers: bearer('not-a-real-token') })).status()).toBe(401);
 });
 
 test('un usuario con el rol de la policy accede a la API protegida', async ({ page, request }) => {

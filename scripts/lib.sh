@@ -17,8 +17,11 @@ require_node() {  # require_node <minimum major.minor.patch>
 # Docker publishes ports on its daemon: loopback locally, the sidecar named by a tcp://
 # DOCKER_HOST on the self-hosted runners.
 docker_host() { if [[ "${DOCKER_HOST:-}" =~ ^tcp://([^:/]+) ]]; then echo "${BASH_REMATCH[1]}"; else echo 127.0.0.1; fi; }
-e2e_prepare() {  # Test classpath for the in-process server and the Playwright runtime.
+e2e_prepare() {  # Test classpath for the in-process server and the shared Playwright runtime.
   "$REPO_ROOT/mvnw" -f "$AUTH_SERVER_ROOT/pom.xml" -B -ntp test-compile dependency:build-classpath \
     -Dmdep.includeScope=test "-Dmdep.outputFile=$AUTH_SERVER_TARGET/$1"
-  (cd "$AUTH_SERVER_E2E" && npm ci --no-audit --no-fund && npx --no-install playwright install chromium)
+  if [[ ! -f "$REPO_ROOT/node_modules/.package-lock.json" ]]; then
+    (cd "$REPO_ROOT" && npm ci --no-audit --no-fund)
+  fi
+  (cd "$REPO_ROOT" && npm exec --workspace @construk/auth-e2e -- playwright install chromium)
 }

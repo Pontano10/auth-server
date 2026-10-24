@@ -28,11 +28,10 @@ try {
     # Build the upstream tester using its documented build-only command. Product gates stay enabled.
     Invoke-OfficialNative '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $source 'pom.xml'),'-Dmaven.test.skip=true','-Dpmd.skip=true','-Dcheckstyle.skip=true','package')
     Invoke-OfficialNative '.\mvnw.cmd' @('-f',(Join-Path $officialServer 'pom.xml'),'-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test',('-Dmdep.outputFile=' + (Join-Path $officialTarget 'oidc-lab-classpath.txt')))
-    Push-Location (Join-Path $officialServer 'e2e')
-    try {
+    if (!(Test-Path -LiteralPath (Join-Path $officialRoot 'node_modules/.package-lock.json'))) {
         Invoke-OfficialNative 'npm.cmd' @('ci','--no-audit','--no-fund')
-        Invoke-OfficialNative 'npx.cmd' @('--no-install','playwright','install','chromium')
-    } finally { Pop-Location }
+    }
+    Invoke-OfficialNative 'npm.cmd' @('exec','--workspace','@construk/auth-e2e','--','playwright','install','chromium')
     Invoke-OfficialNative 'docker' @('run','-d','--name',$officialContainer,'-p','127.0.0.1::27017',$officialImage)
     $mongoBinding = (& docker port $officialContainer '27017/tcp').Trim()
     if ($LASTEXITCODE -ne 0 -or $mongoBinding -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Invalid MongoDB loopback binding.' }

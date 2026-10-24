@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
-require_node 20.0.0
-[[ -f "$AUTH_SERVER_TARGET/e2e-classpath.txt" && -d "$AUTH_SERVER_E2E/node_modules" ]] || {
+require_node 24.21.0
+[[ -f "$AUTH_SERVER_TARGET/e2e-classpath.txt" && -f "$REPO_ROOT/node_modules/.package-lock.json" ]] || {
   echo 'Run scripts/verify_browser.sh first to prepare the test classpath and Playwright.' >&2
   exit 2
 }
@@ -226,16 +226,18 @@ start_gateway() {
 run_cluster_spec() {
   local spec="$1" state_file="${2:-}" expected_upstream="${3:-}" cluster_route="${4:-}"
   if [[ -n "$state_file" ]]; then
-    (cd "$AUTH_SERVER_E2E" && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
+    (cd "$REPO_ROOT" && AUTH_MONO_E2E_PROFILE=platform-tls AUTH_E2E_CLUSTER=true \
+      AUTH_E2E_CLUSTER_SPEC="$spec" AUTH_E2E_PORT="$gateway_port" \
       AUTH_E2E_ORIGIN="$origin" AUTH_E2E_STORAGE_STATE="$state_file" \
       AUTH_E2E_EXPECT_UPSTREAM="$expected_upstream" \
       AUTH_E2E_CLUSTER_ROUTE="$cluster_route" \
-      npx --no-install playwright test "tests/$spec")
+      npm run --workspace @construk/auth-e2e test -- --project=platform-tls)
   else
-    (cd "$AUTH_SERVER_E2E" && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
+    (cd "$REPO_ROOT" && AUTH_MONO_E2E_PROFILE=platform-tls AUTH_E2E_CLUSTER=true \
+      AUTH_E2E_CLUSTER_SPEC="$spec" AUTH_E2E_PORT="$gateway_port" \
       AUTH_E2E_ORIGIN="$origin" AUTH_E2E_EXPECT_UPSTREAM="$expected_upstream" \
       AUTH_E2E_CLUSTER_ROUTE="$cluster_route" \
-      npx --no-install playwright test "tests/$spec")
+      npm run --workspace @construk/auth-e2e test -- --project=platform-tls)
   fi
 }
 
@@ -261,7 +263,7 @@ start_gateway
 
 echo 'Checking cross-node login, single-use code, revocation, logout and rate limits.'
 run_cluster_spec cluster.spec.cjs
-state_file=../target/e2e/cluster-session.json
+state_file="$AUTH_SERVER_TARGET/e2e/cluster-session.json"
 [[ -f "$AUTH_SERVER_TARGET/e2e/cluster-session.json" ]] || { echo 'The browser did not preserve its test session.' >&2; exit 1; }
 echo 'Checking the persisted session directly on both nodes before partition.'
 run_cluster_spec cluster-recovery.spec.cjs "$state_file" "$node_a_ip:8080" node-a

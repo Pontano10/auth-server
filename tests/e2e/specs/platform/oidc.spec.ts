@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ISSUER, ORIGIN, PORTAL, portalLogin } from './support/auth';
+import { ISSUER, ORIGIN, PORTAL, portalLogin } from '../../support/platform/auth';
 
 test('el discovery publica el emisor y endpoints dentro de su origen', async ({ request }) => {
   const response = await request.get(`${ISSUER}/.well-known/openid-configuration`);
@@ -26,7 +26,8 @@ test('login OIDC del portal con PKCE S256, sin tokens persistidos ni fallos CSP'
   });
   page.on('request', (request) => {
     if (request.url().includes('/authorize?')) authorizations.push(request.url());
-    if (new URL(request.url()).pathname === '/auth-server/token') browserExchanges.push(request.url());
+    if (new URL(request.url()).pathname === '/auth-server/token')
+      browserExchanges.push(request.url());
   });
 
   await portalLogin(page);

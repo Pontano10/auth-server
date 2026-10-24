@@ -181,14 +181,14 @@ test('el login no depende del almacenamiento del navegador', async ({ page }) =>
 
 test('el portal permite navegar en una pantalla móvil sin desbordar el documento', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await expect(page.getByRole('link', { name: 'Apps', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  await page.screenshot({ path: '.tmp/portal-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('portal-mobile.png'), fullPage: true });
   await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -557,14 +557,16 @@ test.describe('Cierre de navegadores y global contra el servidor real', () => {
       await context.close();
     }
   });
-  test('cerrar el navegador actual limpia el portal inmediatamente', async ({ page }) => {
+  test('cerrar el navegador actual limpia el portal inmediatamente', async ({ page }, testInfo) => {
     await login(page);
     await page.getByRole('link', { name: 'Mi perfil', exact: true }).click();
     const row = page.locator('[data-op-session-id]').filter({ hasText: '(sesión actual)' });
     await expect(row).toHaveCount(1);
     await row.scrollIntoViewIfNeeded();
     await page.screenshot({
-      path: tokenFormat === 'JWT' ? '.tmp/portal-sessions-jwt.png' : '.tmp/portal-sessions.png',
+      path: testInfo.outputPath(
+        tokenFormat === 'JWT' ? 'portal-sessions-jwt.png' : 'portal-sessions.png',
+      ),
     });
     const response = page.waitForResponse(
       (r) => /\/op-sessions\/[^/]+\/revoke$/.test(new URL(r.url()).pathname) && r.ok(),

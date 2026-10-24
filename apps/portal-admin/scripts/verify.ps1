@@ -21,7 +21,6 @@ try {
         if ($LASTEXITCODE) { throw "Falló la comprobación: $task" }
     }
     if ($Browser -or $AuthServer) {
-        $env:PORTAL_TEST_SERVER = 'false'
         & npm run e2e
         if ($LASTEXITCODE) { throw 'Fallaron las pruebas de navegador con el emisor simulado' }
     }
@@ -29,8 +28,7 @@ try {
         $env:AUTH_SERVER_PROJECT = (Resolve-Path -LiteralPath $AuthServerProject).Path
         & npm run contract -- $env:AUTH_SERVER_PROJECT
         if ($LASTEXITCODE) { throw 'El contrato no coincide con auth-server' }
-        $env:PORTAL_TEST_SERVER = 'true'
-        & npm run e2e
+        & npm run e2e:dev
         if ($LASTEXITCODE) { throw 'Fallaron las pruebas de navegador con auth-server' }
     }
 } finally {

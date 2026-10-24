@@ -235,9 +235,9 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
         server=junit(sorted((server / "target/surefire-reports").glob("TEST-*.xml"))),
         postgresql=junit(sorted((root / "apps/auth-server/target/postgresql-reports").glob("TEST-*.xml"))),
         library=junit(sorted((library / "target/surefire-reports").glob("TEST-*.xml"))),
-        server_browser=junit([root / "apps/auth-server/target/e2e/junit.xml"] if
-                             (root / "apps/auth-server/target/e2e/junit.xml").is_file() else []),
-        passkeys_browser=(passkey_browser(root / "apps/auth-server/target/e2e")
+        server_browser=junit([root / ".tmp/e2e/reports/browser-fixture-junit.xml"] if
+                             (root / ".tmp/e2e/reports/browser-fixture-junit.xml").is_file() else []),
+        passkeys_browser=(passkey_browser(root / ".tmp/e2e/reports")
                           if any(c["check"] == "passkeys-browser" for c in checks) else dict(status="not_requested")),
         independent_consumer=(independent_consumer(root / "apps/auth-server/target/e2e/consumer-observations.json")
                               if any(c["check"] == "server-browser" for c in checks) else dict(status="not_requested")),
@@ -246,9 +246,9 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
         oidc_official=(oidc_official(root / "apps/auth-server/target/e2e/oidc-official.json")
                       if any(c["check"] == "oidc-official" for c in checks) else dict(status="not_requested")),
         portal_unit=portal_unit_tests(portal_log),
-        portal_mock=playwright(portal / "docs/audit/playwright-mock.json"),
-        portal_server=playwright(portal / "docs/audit/playwright-server.json"),
-        portal_server_jwt=(playwright(portal / "docs/audit/playwright-server-jwt.json")
+        portal_mock=playwright(root / ".tmp/e2e/reports/ui-mock.json"),
+        portal_server=playwright(root / ".tmp/e2e/reports/platform-opaque.json"),
+        portal_server_jwt=(playwright(root / ".tmp/e2e/reports/platform-jwt.json")
                            if any(c["check"] == "portal-e2e-server-jwt" for c in checks) else dict(status="not_requested")),
         coverage=coverage,
         coverage_requirement=dict(LINE=90, BRANCH=90),

@@ -587,7 +587,7 @@
       "depends_on": [
         "MONO-01"
       ],
-      "status": "implemented",
+      "status": "validated",
       "branch": "mono/02-tooling",
       "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
@@ -663,8 +663,8 @@
         },
         {
           "check": "pull-request-ci",
-          "result": "pending",
-          "details": "PR #57 está abierta; esperar los checks del HEAD actual antes de registrar resultados CI."
+          "result": "passed",
+          "details": "PR #57, head d2a4cab0d830d434a573c7e751c0061aca521761: Verify 40046595200 y build de imágenes 40046595507 completados correctamente. Verify, PostgreSQL, browser, SDK, consumer, portal, security e image pasaron."
         }
       ],
       "evidence": [
@@ -673,12 +673,12 @@
         "scripts/tests/monorepo.test.mjs",
         "README.md",
         "tests/e2e/README.md",
-        "PR #57 checks"
+        "PR #57 checks",
+        "https://github.com/construk/auth-server/actions/runs/40046595200",
+        "https://github.com/construk/auth-server/actions/runs/40046595507"
       ],
-      "blockers": [
-        "JDK 25 y Docker daemon no disponibles localmente; CI de PR #57 debe cubrir build e integración del stack antes de marcar validated."
-      ],
-      "next_action": "Esperar Verify, PostgreSQL, seguridad e imágenes de PR #57; resolver fallos propios de MONO-02 y mantener pendientes las suites que dependan de Docker/JDK 25."
+      "blockers": [],
+      "next_action": "Conservar PR #57 abierta y pendiente de integración por el propietario; MONO-03 continúa en su rama dependiente mono/03-browser."
     },
     {
       "id": "MONO-02.01",
@@ -686,7 +686,7 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "implemented",
+      "status": "validated",
       "branch": "mono/02-tooling",
       "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
@@ -718,15 +718,22 @@
           "check": "shell-and-powershell-syntax",
           "result": "passed",
           "details": "bash -n y parseo AST PowerShell en los wrappers modificados."
+        },
+        {
+          "check": "pull-request-ci",
+          "result": "passed",
+          "details": "PR #57, head d2a4cab0d830d434a573c7e751c0061aca521761: Verify 40046595200 y build de imágenes 40046595507 completados correctamente. Verify, PostgreSQL, browser, SDK, consumer, portal, security e image pasaron."
         }
       ],
       "evidence": [
         "scripts/monorepo.mjs",
         "scripts/monorepo.ps1",
-        "scripts/monorepo.sh"
+        "scripts/monorepo.sh",
+        "https://github.com/construk/auth-server/actions/runs/40046595200",
+        "https://github.com/construk/auth-server/actions/runs/40046595507"
       ],
       "blockers": [],
-      "next_action": "Validar los comandos raíz desde runner limpio Linux y PowerShell en CI de PR #57."
+      "next_action": "MONO-02 queda validado para d2a4cab0d830d434a573c7e751c0061aca521761; integración pendiente del propietario."
     },
     {
       "id": "MONO-02.02",
@@ -734,7 +741,7 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "implemented",
+      "status": "validated",
       "branch": "mono/02-tooling",
       "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
@@ -771,15 +778,22 @@
           "check": "docker-runtime",
           "result": "not_run",
           "details": "El daemon no está disponible localmente; no se crearon contenedores."
+        },
+        {
+          "check": "pull-request-ci",
+          "result": "passed",
+          "details": "PR #57, head d2a4cab0d830d434a573c7e751c0061aca521761: Verify 40046595200 y build de imágenes 40046595507 completados correctamente. Verify, PostgreSQL, browser, SDK, consumer, portal, security e image pasaron."
         }
       ],
       "evidence": [
         "scripts/monorepo-core.mjs",
         "scripts/monorepo.mjs",
-        "deploy/test/compose.yml"
+        "deploy/test/compose.yml",
+        "https://github.com/construk/auth-server/actions/runs/40046595200",
+        "https://github.com/construk/auth-server/actions/runs/40046595507"
       ],
       "blockers": [],
-      "next_action": "Usar los checks de integración de PR #57 para validar recursos reales y limpieza en Docker."
+      "next_action": "MONO-02 queda validado para d2a4cab0d830d434a573c7e751c0061aca521761; integración pendiente del propietario."
     },
     {
       "id": "MONO-02.03",
@@ -787,7 +801,7 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "in_progress",
+      "status": "validated",
       "branch": "mono/02-tooling",
       "pull_request": "https://github.com/construk/auth-server/pull/57",
       "source_commits": [
@@ -819,15 +833,22 @@
         },
         {
           "check": "linux-clean-checkout",
-          "result": "in_progress",
-          "details": "Pendiente de los checks de PR #57 en runner Linux."
+          "result": "passed",
+          "details": "Clon y checks Linux en PR #57, Verify 40046595200 sobre head d2a4cab0d830d434a573c7e751c0061aca521761; portal, seguridad, SDK, consumidor, PostgreSQL, browser e integración Verify completados. El host local sin JDK 25/Docker queda documentado por separado."
+        },
+        {
+          "check": "pull-request-ci",
+          "result": "passed",
+          "details": "PR #57, head d2a4cab0d830d434a573c7e751c0061aca521761: Verify 40046595200 y build de imágenes 40046595507 completados correctamente. Verify, PostgreSQL, browser, SDK, consumer, portal, security e image pasaron."
         }
       ],
       "evidence": [
-        "PR #57 checks"
+        "PR #57 checks",
+        "https://github.com/construk/auth-server/actions/runs/40046595200",
+        "https://github.com/construk/auth-server/actions/runs/40046595507"
       ],
       "blockers": [],
-      "next_action": "Confirmar instalación y comandos raíz en CI Linux y no marcar validated si hay omisiones inesperadas."
+      "next_action": "MONO-02 queda validado para d2a4cab0d830d434a573c7e751c0061aca521761; integración pendiente del propietario."
     },
     {
       "id": "MONO-03",
@@ -835,29 +856,94 @@
       "depends_on": [
         "MONO-02"
       ],
-      "status": "pending",
-      "branch": "mono/03-e2e",
-      "pull_request": null,
+      "status": "validated",
+      "branch": "mono/03-browser",
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "979f1c7",
+        "f5a594f",
+        "8f88fb8"
+      ],
       "acceptance_criteria": [
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia.",
         "UI mocks y E2E de plataforma quedan separados; pruebas retiradas tienen equivalencia demostrada."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Inventariar y mover las suites de navegador después de estabilizar los comandos raíz."
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0 via pinned runtime helper; npm ci --ignore-scripts; 0 npm findings."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform and portal 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1; Linux optional lock entries checked."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "9/9 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright --list discovered 148 project invocations across 13 files and all seven projects; discovery only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "JDK 25 and Docker daemon unavailable locally; Java fixture, platform, passkeys, and cluster profiles not validated locally."
+        },
+        {
+          "check": "browser-runtime-ci",
+          "result": "passed",
+          "details": "PR #58, head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88: Verify 40050300468 (server clean verify/cobertura, PostgreSQL, portal, security, SDK, consumer y browser) e Image 40050300806 pasaron. El run previo 40047964873 falló al no cargar el estado de sesión; 8f88fb8 restaura esa opción. El job browser 120744743203 completó browser flows, passkeys OPAQUE/JWT y clúster; el log confirma estado de sesión autenticado en ambos nodos, failover, caída/recuperación de PostgreSQL, rotación de claves y cierre correcto."
+        },
+        {
+          "check": "conformance-baseline-comparison",
+          "result": "baseline_failure",
+          "details": "Conformance 40050300448 no se cuenta como aprobado: official falla en oidcc-discovery-endpoint-verification (OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported) y oidcc-claims-essential (CheckIfAuthorizationEndpointError); interop falla en key-retirement-with-fresh-jwks. El baseline de PR #56, run 40044297187, reproduce esos mismos fallos; oidcc-server también falló entonces y no se reprodujo ahora."
+        },
+        {
+          "check": "conditional-image-e2e",
+          "result": "not_run",
+          "details": "Los jobs e2e y notify-e2e de Image (40050300806) se omitieron por sus condiciones de publicación. La validación de browser se ejecutó realmente desde Verify en imágenes construidas del checkout."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/58",
+        "https://github.com/construk/auth-server/actions/runs/40050300468",
+        "https://github.com/construk/auth-server/actions/runs/40050300806",
+        "https://github.com/construk/auth-server/actions/runs/40050300448",
+        "https://github.com/construk/auth-server/actions/runs/40044297187",
+        "tests/e2e/playwright.config.ts",
+        "scripts/verify_browser.sh",
+        "scripts/verify_cluster.sh"
+      ],
+      "blockers": [
+        "Las suites de conformidad oficial/interoperabilidad conservan los fallos de base documentados; no son una validación aprobada ni un fallo nuevo atribuible a MONO-03."
+      ],
+      "next_action": "Iniciar MONO-04 en una rama dependiente de mono/03-browser; mantener PR #58 abierta y dejar la integración al propietario."
     },
     {
       "id": "MONO-03.01",
@@ -865,29 +951,82 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
-      "branch": "mono/03-e2e",
-      "pull_request": null,
+      "status": "validated",
+      "branch": "mono/03-browser",
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "979f1c7",
+        "f5a594f",
+        "8f88fb8"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Unificar Playwright y separar proyectos por evidencia.",
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0 via pinned runtime helper; npm ci --ignore-scripts; 0 npm findings."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform and portal 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1; Linux optional lock entries checked."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "9/9 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright --list discovered 148 project invocations across 13 files and all seven projects; discovery only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "JDK 25 and Docker daemon unavailable locally; Java fixture, platform, passkeys, and cluster profiles not validated locally."
+        },
+        {
+          "check": "browser-runtime-ci",
+          "result": "passed",
+          "details": "PR #58, head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88: Verify 40050300468 (server clean verify/cobertura, PostgreSQL, portal, security, SDK, consumer y browser) e Image 40050300806 pasaron. El run previo 40047964873 falló al no cargar el estado de sesión; 8f88fb8 restaura esa opción. El job browser 120744743203 completó browser flows, passkeys OPAQUE/JWT y clúster; el log confirma estado de sesión autenticado en ambos nodos, failover, caída/recuperación de PostgreSQL, rotación de claves y cierre correcto."
+        },
+        {
+          "check": "conformance-baseline-comparison",
+          "result": "baseline_failure",
+          "details": "Conformance 40050300448 no se cuenta como aprobado: official falla en oidcc-discovery-endpoint-verification (OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported) y oidcc-claims-essential (CheckIfAuthorizationEndpointError); interop falla en key-retirement-with-fresh-jwks. El baseline de PR #56, run 40044297187, reproduce esos mismos fallos; oidcc-server también falló entonces y no se reprodujo ahora."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/actions/runs/40050300468",
+        "tests/e2e/playwright.config.ts",
+        "scripts/verify_cluster.sh"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Unificar Playwright y separar proyectos por evidencia."
+      "next_action": "Validado en PR #58 / head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88; Unificación de configuración y perfiles Playwright. La integración de la PR queda pendiente del propietario."
     },
     {
       "id": "MONO-03.02",
@@ -895,29 +1034,81 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
-      "branch": "mono/03-e2e",
-      "pull_request": null,
+      "status": "validated",
+      "branch": "mono/03-browser",
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "979f1c7",
+        "f5a594f"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Extraer fixtures y conservar suites especializadas.",
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0 via pinned runtime helper; npm ci --ignore-scripts; 0 npm findings."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform and portal 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1; Linux optional lock entries checked."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "9/9 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright --list discovered 148 project invocations across 13 files and all seven projects; discovery only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "JDK 25 and Docker daemon unavailable locally; Java fixture, platform, passkeys, and cluster profiles not validated locally."
+        },
+        {
+          "check": "browser-runtime-ci",
+          "result": "passed",
+          "details": "PR #58, head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88: Verify 40050300468 (server clean verify/cobertura, PostgreSQL, portal, security, SDK, consumer y browser) e Image 40050300806 pasaron. El run previo 40047964873 falló al no cargar el estado de sesión; 8f88fb8 restaura esa opción. El job browser 120744743203 completó browser flows, passkeys OPAQUE/JWT y clúster; el log confirma estado de sesión autenticado en ambos nodos, failover, caída/recuperación de PostgreSQL, rotación de claves y cierre correcto."
+        },
+        {
+          "check": "conformance-baseline-comparison",
+          "result": "baseline_failure",
+          "details": "Conformance 40050300448 no se cuenta como aprobado: official falla en oidcc-discovery-endpoint-verification (OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported) y oidcc-claims-essential (CheckIfAuthorizationEndpointError); interop falla en key-retirement-with-fresh-jwks. El baseline de PR #56, run 40044297187, reproduce esos mismos fallos; oidcc-server también falló entonces y no se reprodujo ahora."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/actions/runs/40050300468",
+        "tests/e2e/playwright.config.ts",
+        "scripts/verify_cluster.sh"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Extraer fixtures y conservar suites especializadas."
+      "next_action": "Validado en PR #58 / head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88; Suites especializadas ejecutadas en Browser CI. La integración de la PR queda pendiente del propietario."
     },
     {
       "id": "MONO-03.03",
@@ -925,29 +1116,81 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
-      "branch": "mono/03-e2e",
-      "pull_request": null,
+      "status": "validated",
+      "branch": "mono/03-browser",
+      "pull_request": "https://github.com/construk/auth-server/pull/58",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "979f1c7",
+        "f5a594f"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Mapear pruebas originales, skips y equivalencias.",
         "Todas las pruebas de navegador originales tienen destino y clasificación por evidencia."
       ],
       "validation_commands": [
-        "npm run e2e:ui",
-        "npm run e2e -- --list",
-        "npm run e2e"
+        "npm ci --ignore-scripts",
+        "npm run version:check",
+        "node --test scripts/tests/monorepo.test.mjs",
+        "python -m unittest discover -s scripts/tests",
+        "npm run --workspace @construk/auth-e2e test -- --list",
+        "npm run --workspace @construk/portal-admin verify",
+        "git diff HEAD --check"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "workspace-install",
+          "result": "passed",
+          "details": "Node 24.21.0/npm 11.19.0 via pinned runtime helper; npm ci --ignore-scripts; 0 npm findings."
+        },
+        {
+          "check": "version-contract",
+          "result": "passed",
+          "details": "Platform and portal 0.1.0-SNAPSHOT, SDK 0.2.1-SNAPSHOT, shared Playwright 1.64.1; Linux optional lock entries checked."
+        },
+        {
+          "check": "monorepo-tool-tests",
+          "result": "passed",
+          "details": "9/9 Node tests and 41/41 Python script tests."
+        },
+        {
+          "check": "browser-discovery",
+          "result": "passed",
+          "details": "Playwright --list discovered 148 project invocations across 13 files and all seven projects; discovery only, not runtime evidence."
+        },
+        {
+          "check": "portal-verify",
+          "result": "passed",
+          "details": "Format, typecheck, lint, 75 unit tests, production build, ui-mock 17 passed/6 server-backed skipped, npm audit 0 findings."
+        },
+        {
+          "check": "local-runtime-limit",
+          "result": "documented",
+          "details": "JDK 25 and Docker daemon unavailable locally; Java fixture, platform, passkeys, and cluster profiles not validated locally."
+        },
+        {
+          "check": "browser-runtime-ci",
+          "result": "passed",
+          "details": "PR #58, head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88: Verify 40050300468 (server clean verify/cobertura, PostgreSQL, portal, security, SDK, consumer y browser) e Image 40050300806 pasaron. El run previo 40047964873 falló al no cargar el estado de sesión; 8f88fb8 restaura esa opción. El job browser 120744743203 completó browser flows, passkeys OPAQUE/JWT y clúster; el log confirma estado de sesión autenticado en ambos nodos, failover, caída/recuperación de PostgreSQL, rotación de claves y cierre correcto."
+        },
+        {
+          "check": "conformance-baseline-comparison",
+          "result": "baseline_failure",
+          "details": "Conformance 40050300448 no se cuenta como aprobado: official falla en oidcc-discovery-endpoint-verification (OIDCCCheckDiscEndpointIdTokenSigningAlgValuesSupported) y oidcc-claims-essential (CheckIfAuthorizationEndpointError); interop falla en key-retirement-with-fresh-jwks. El baseline de PR #56, run 40044297187, reproduce esos mismos fallos; oidcc-server también falló entonces y no se reprodujo ahora."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/actions/runs/40050300468",
+        "tests/e2e/playwright.config.ts",
+        "scripts/verify_cluster.sh"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Mapear pruebas originales, skips y equivalencias."
+      "next_action": "Validado en PR #58 / head 8f88fb88c58bcc4d9e6ce25c586ffbdeef988b88; Inventario y descubrimiento de las pruebas trasladadas. La integración de la PR queda pendiente del propietario."
     },
     {
       "id": "MONO-04",

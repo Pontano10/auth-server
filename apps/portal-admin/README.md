@@ -48,7 +48,7 @@ bootstrap administrativo en el bundle.
 ## Verificación
 
 ```bash
-npm exec --workspace @construk/portal-admin -- playwright install chromium
+npm exec --workspace @construk/auth-e2e -- playwright install chromium
 npm run --workspace @construk/portal-admin verify
 npm run e2e:ui
 npm run dev
@@ -64,7 +64,7 @@ rutas/métodos y el servidor real. Necesita JDK 21, Maven Wrapper y la clase
 cuentas/claves de prueba y sustituye el correo. No utiliza la base ni SMTP de
 producción. Los puertos 8187 y 8097 deben estar libres.
 
-`e2e:dev` repite los flujos con Angular CLI y su proxy real, en los puertos
+`npm run e2e:dev` repite los flujos con Angular CLI y su proxy real, en los puertos
 4200 y 8080, usando también la base y cuentas efímeras del servidor de pruebas.
 
 `npm run --workspace @construk/portal-admin verify` ejecuta las comprobaciones de este workspace.

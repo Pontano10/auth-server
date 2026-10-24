@@ -75,12 +75,12 @@ credencial activa y recencia, y `prompt=none` devuelve error si falta alguna gar
 que ya emite una ceremonia integrada; la recencia sigue exigiendo además el marcador `mfa`,
 la concesión activa y las comprobaciones anteriores. Estar en el catálogo no concede acceso.
 
-| Proveedor | Operativo | Garantía y función |
-| --- | --- | --- |
-| EMAIL_CODE / `otp` | Sí | Código por correo; no acredita resistencia al phishing ni UV WebAuthn |
-| COORDINATE_CARD / `urn:construk:amr:coordinate_card` | Sí | Factor de coordenadas; no se presenta como passkey |
-| RECOVERY_CODE / `urn:construk:amr:recovery_code` | Sí | Contingencia de un uso; conserva REC-04 y sus límites |
-| WEBAUTHN / `urn:construk:amr:webauthn` | Sí, si está habilitado | Prueba criptográfica integrada; UV adicional para gestión y recuperación |
+| Proveedor                                            | Operativo              | Garantía y función                                                       |
+| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------ |
+| EMAIL_CODE / `otp`                                   | Sí                     | Código por correo; no acredita resistencia al phishing ni UV WebAuthn    |
+| COORDINATE_CARD / `urn:construk:amr:coordinate_card` | Sí                     | Factor de coordenadas; no se presenta como passkey                       |
+| RECOVERY_CODE / `urn:construk:amr:recovery_code`     | Sí                     | Contingencia de un uso; conserva REC-04 y sus límites                    |
+| WEBAUTHN / `urn:construk:amr:webauthn`               | Sí, si está habilitado | Prueba criptográfica integrada; UV adicional para gestión y recuperación |
 
 `WebAuthnPolicy` es configuración de confianza construida por el servidor. Acepta RP ID ASCII
 minúsculo, hasta 253 caracteres y etiquetas de hasta 63; rechaza IP, comodines y componentes
@@ -168,8 +168,7 @@ El [informe de MFA-02](history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) identific
 de la integración actual; el de MFA-01 conserva la evidencia histórica del motor. El formato OPAQUE/JWT continúa afectando al access token;
 WebAuthn no cambia el formato firmado del ID token ni añade grants OAuth/OIDC.
 
-
-La batería de navegador dedicada se ejecuta con `scripts/verify_browser.sh --passkeys` (`verify_passkeys_browser.ps1` en Windows):
+La batería de navegador dedicada se ejecuta con `scripts/verify_browser.sh --passkeys` o `scripts/verify_browser.ps1 -Passkeys` en Windows:
 Chromium, HTTPS local y autenticador virtual CTAP2 con UV y credenciales sincronizables,
 para access tokens OPAQUE y JWT. Utiliza las [operaciones WebAuthn de CDP](https://chromedevtools.github.io/devtools-protocol/tot/WebAuthn/).
 No sustituye aceptación con llaves físicas, plataformas, PIN o biometría reales; esa aceptación se

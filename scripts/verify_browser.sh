@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Linux equivalent of verify_browser.ps1 and, with --passkeys, verify_passkeys_browser.ps1:
-# the Playwright suite in e2e/ against an in-process auth-server on a free loopback port.
+# Linux equivalent of verify_browser.ps1; use -Passkeys for the virtual WebAuthn project:
+# the central Playwright suite against an in-process auth-server on a free loopback port.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
 passkeys=false
 case "${1:-}" in --passkeys) passkeys=true ;; '') ;; *) echo "Usage: $0 [--passkeys]" >&2; exit 2 ;; esac
-require_node 20.0.0
+require_node 24.21.0
 e2e_prepare e2e-classpath.txt
 if ! $passkeys; then
-  (cd "$AUTH_SERVER_E2E" && AUTH_E2E_PORT=$(free_port) npm test)
+  (cd "$REPO_ROOT" && AUTH_MONO_E2E_PROFILE=browser-fixture AUTH_E2E_PORT=$(free_port) \
+    npm run --workspace @construk/auth-e2e test -- --project=browser-fixture)
   exit 0
 fi
 mkdir -p .tmp
@@ -20,5 +21,6 @@ if [ ! -f "$AUTH_E2E_PASSKEY_KEYSTORE" ]; then
     -storepass fixture-only -keypass fixture-only -noprompt
 fi
 for format in OPAQUE JWT; do
-  (cd "$AUTH_SERVER_E2E" && AUTH_E2E_TOKEN_FORMAT=$format AUTH_E2E_PORT=$(free_port) npm test)
+  (cd "$REPO_ROOT" && AUTH_MONO_E2E_PROFILE=passkeys AUTH_E2E_TOKEN_FORMAT=$format \
+    AUTH_E2E_PORT=$(free_port) npm run --workspace @construk/auth-e2e test -- --project=passkeys)
 done

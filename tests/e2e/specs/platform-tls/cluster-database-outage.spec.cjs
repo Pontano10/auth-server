@@ -1,7 +1,9 @@
 const { test, expect } = require("@playwright/test");
-const { flow } = require("../support/oauth.cjs");
+const { flow } = require("../../support/auth-server/oauth.cjs");
 
-test("la caída de PostgreSQL falla cerrada y no resucita estado local", async ({ page }) => {
+test("la caída de PostgreSQL falla cerrada y no resucita estado local", async ({
+  page,
+}) => {
   const response = await page.request.get(flow({ prompt: "none" }).url, {
     maxRedirects: 0,
   });

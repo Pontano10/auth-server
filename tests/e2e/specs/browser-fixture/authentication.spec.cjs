@@ -9,7 +9,7 @@ const {
   exchange,
   signedIn,
   bearer,
-} = require("../support/oauth.cjs");
+} = require("../../support/auth-server/oauth.cjs");
 
 test("login, consentimiento, PKCE, claims y logout confirmado en navegador", async ({
   page,

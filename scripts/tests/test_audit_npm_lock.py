@@ -14,9 +14,9 @@ spec.loader.exec_module(audit)
 
 class NpmLockAuditTest(unittest.TestCase):
     def test_actual_lock_scans_all_resolved_packages_including_scoped_packages(self):
-        packages = audit.locked_packages(Path(__file__).resolve().parents[2] / "apps/auth-server/e2e/package-lock.json")
+        packages = audit.locked_packages(Path(__file__).resolve().parents[2] / "package-lock.json")
         self.assertGreaterEqual(len(packages), 4)
-        self.assertIn(("@playwright/test", "1.64.0"), packages)
+        self.assertIn(("@playwright/test", "1.64.1"), packages)
         self.assertIn(("oauth4webapi", "3.8.8"), packages)
 
     def test_incomplete_lock_inventories_are_rejected(self):
