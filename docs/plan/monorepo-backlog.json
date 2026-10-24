@@ -1198,16 +1198,19 @@
       "depends_on": [
         "MONO-03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "e9b067d6d40a175e5389257cbf11dbfe383115db"
+      ],
       "acceptance_criteria": [
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS.",
         "Email, MFA y recovery usan mensajes capturados; caída/recuperación de outbox está comprobada sin datos reales."
@@ -1216,10 +1219,69 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Fijar Mailpit y material TLS aislado, luego implementar fixture de consulta de mensajes."
+      "validation_results": [
+        {
+          "check": "Node-and-script-tests",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "node": "24.22.1",
+          "npm": "11.19.0",
+          "tests": 10,
+          "version_check": "passed"
+        },
+        {
+          "check": "E2E-TypeScript-Prettier-and-list",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "projects": 4
+        },
+        {
+          "check": "Compose-and-seed",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "engines": [
+            "postgresql",
+            "mariadb"
+          ],
+          "details": "Compose config and synthetic seed generation passed for both engines; environment keys were separated by service."
+        },
+        {
+          "check": "SMTP-certificate-and-truststore",
+          "result": "passed-with-JDK21",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "OpenSSL verified hostname mailpit and JDK 21 imported the CA into PKCS12; JDK 25 check remains in CI."
+        },
+        {
+          "check": "Git-diff-check",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        },
+        {
+          "check": "verify-fast",
+          "result": "incomplete-local",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Version check and 10/10 Node tests passed; command stopped because JDK 25 is not installed."
+        },
+        {
+          "check": "real-SMTP-E2E",
+          "result": "pending-CI",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Not run locally: Docker Engine is unavailable. PR workflow will build candidate images and run the four cases."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "tests/e2e/specs/email-smtp/email.spec.ts",
+        "tests/e2e/support/mailpit.ts",
+        "deploy/test/compose.yml",
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+      ],
+      "blockers": [
+        "La validación real requiere Docker Engine y JDK 25 del runner CI; resultado pendiente en la PR #59.",
+        "La dependencia PR #58 continúa abierta; esta PR está apilada sobre mono/03-browser."
+      ],
+      "next_action": "Revisar el job Real SMTP de la PR #59 para el SHA e9b067d y actualizar estado/evidencia; integrar después de resolver MONO-03."
     },
     {
       "id": "MONO-04.01",
@@ -1227,16 +1289,18 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1245,10 +1309,28 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Fijar Mailpit, TLS, STARTTLS, autenticación y trust Java."
+      "validation_results": [
+        {
+          "check": "Compose-mailpit-PostgreSQL-y-MariaDB",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db"
+        },
+        {
+          "check": "TLS-hostname-and-PKCS12",
+          "result": "passed-with-JDK21",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "OpenSSL verificó DNS:mailpit y keytool JDK 21 creó el truststore; repetir con JDK 25 en CI."
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "deploy/test/compose.yml",
+        "scripts/monorepo.mjs"
+      ],
+      "blockers": [
+        "Confirmar preparación del truststore con JDK 25 en el runner CI."
+      ],
+      "next_action": "Confirmar el resultado del job CI que construye los artefactos candidatos."
     },
     {
       "id": "MONO-04.02",
@@ -1256,16 +1338,18 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Aislar credenciales, API y buzones sinteticos.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1274,10 +1358,33 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Aislar credenciales, API y buzones sinteticos."
+      "validation_results": [
+        {
+          "check": "Mailpit-aislamiento-y-configuración",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "details": "Compose parseado para ambos motores; STARTTLS, auth, dominio sintético y API protegida en loopback."
+        },
+        {
+          "check": "Seed-secret-boundaries",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "engines": [
+            "postgresql",
+            "mariadb"
+          ]
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "deploy/test/compose.yml",
+        "tests/e2e/scripts/seed.mjs",
+        "tests/e2e/support/mailpit.ts"
+      ],
+      "blockers": [
+        "La comprobación de entrega por SMTP real sigue pendiente del CI de la PR #59."
+      ],
+      "next_action": "Confirmar el resultado del job SMTP real en CI."
     },
     {
       "id": "MONO-04.03",
@@ -1285,16 +1392,19 @@
       "depends_on": [
         "MONO-04"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/04-smtp",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/59",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "a1ca3831f5ab13e0839976020b54f93681ad228f",
+        "e9b067d6d40a175e5389257cbf11dbfe383115db"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Probar correo, recovery, replay y recuperación del outbox.",
         "E2E de correo recibe mensajes por SMTP autenticado STARTTLS con validación TLS."
@@ -1303,10 +1413,39 @@
         "npm run e2e -- --project=email-smtp",
         "npm run verify:fast"
       ],
-      "validation_results": [],
-      "evidence": [],
-      "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Probar correo, recovery, replay y recuperación del outbox."
+      "validation_results": [
+        {
+          "check": "E2E-MFA-verification-recovery-outbox",
+          "result": "implemented-pending-CI",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "cases": 4
+        },
+        {
+          "check": "Existing-expiry-replay-and-replacement-tests",
+          "result": "preserved",
+          "evidence": [
+            "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+            "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+          ]
+        },
+        {
+          "check": "Playwright-typecheck-format-list",
+          "result": "passed",
+          "sha": "e9b067d6d40a175e5389257cbf11dbfe383115db",
+          "tests_listed": 4
+        }
+      ],
+      "evidence": [
+        "https://github.com/construk/auth-server/pull/59",
+        "tests/e2e/specs/email-smtp/email.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaServiceTest.java"
+      ],
+      "blockers": [
+        "No se pudo ejecutar el SMTP real localmente: falta Docker Engine; ejecución CI pendiente.",
+        "La PR #58 sigue abierta como dependencia."
+      ],
+      "next_action": "Revisar los cuatro casos en la ejecución CI de la PR #59 y anotar fallos/omisiones exactos."
     },
     {
       "id": "MONO-05",
