@@ -1,0 +1,19 @@
+@if (auth.reauthenticationRequired()) {
+<div class="reauth-banner" role="status">
+  <span>Esta operación exige que vuelvas a autenticarte.</span>
+  <button class="btn" type="button" (click)="auth.login(true)" [disabled]="auth.busy()">
+    Volver a autenticarme
+  </button>
+  <button
+    class="btn"
+    type="button"
+    (click)="auth.reauthenticationRequired.set(false)"
+    aria-label="Cerrar aviso"
+  >
+    Cerrar
+  </button>
+</div>
+}
+<div class="app-container">
+  <router-outlet></router-outlet>
+</div>

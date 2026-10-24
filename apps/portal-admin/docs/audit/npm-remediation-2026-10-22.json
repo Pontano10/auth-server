@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-10-22T01:08:58Z",
+  "scope": "portal-admin dependency remediation",
+  "baseCommit": "31dbe39",
+  "runtime": {
+    "node": "24.21.0",
+    "npm": "11.19.0"
+  },
+  "finding": {
+    "package": "vite",
+    "resolvedBefore": "8.3.0",
+    "severity": "high",
+    "dependencyPath": "@angular/build@22.2.2 > vite",
+    "affectedRange": "8.3.0 - 8.3.2",
+    "advisories": [
+      "GHSA-698v-4r3x-3vcv",
+      "GHSA-r825-w8mm-5pxw",
+      "GHSA-587h-7wmj-h5pm",
+      "GHSA-9jrq-w75r-8gcw",
+      "GHSA-rq7h-c2jc-7f22",
+      "GHSA-vfpm-58rq-9qcg"
+    ]
+  },
+  "remediation": {
+    "strategy": "npm override scoped to @angular/build",
+    "resolvedAfter": "8.3.4",
+    "packageLockSha256": "737b7a288be6a5f641de07c9c257610742e59702d4980bdf7a46bcf508fcddee",
+    "forceInstall": false,
+    "angularBuildVersionChanged": false
+  },
+  "audit": {
+    "runtime": {
+      "command": "npm audit --package-lock-only --omit=dev --registry=https://registry.npmjs.org",
+      "exitCode": 0,
+      "vulnerabilities": 0
+    },
+    "fullLockfile": {
+      "command": "npm audit --package-lock-only --registry=https://registry.npmjs.org",
+      "exitCode": 0,
+      "vulnerabilities": 0
+    }
+  },
+  "verification": {
+    "cleanInstall": "npm ci --ignore-scripts passed",
+    "format": "passed with --end-of-line crlf for the Windows autocrlf checkout; CI runs the repository default on Linux",
+    "typecheck": "passed",
+    "lint": "passed",
+    "unitTests": {
+      "filesPassed": 15,
+      "testsPassed": 70
+    },
+    "productionBuild": "passed",
+    "playwright": {
+      "passed": 17,
+      "skipped": 6,
+      "failed": 0,
+      "scope": "mock OIDC and portal flows; real-server-only cases are intentionally skipped"
+    }
+  },
+  "limitations": [
+    "Advisory and package resolution are point-in-time results from the public npm registry.",
+    "The remediation changes only the nested Vite version used by @angular/build; it does not certify OIDC or ASVS conformance."
+  ]
+}

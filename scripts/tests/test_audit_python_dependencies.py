@@ -10,7 +10,7 @@ spec.loader.exec_module(audit)
 
 class PythonLockTest(unittest.TestCase):
     def test_actual_rp_lock_has_exact_versions_and_hashes(self):
-        packages = audit.locked_packages(Path(__file__).resolve().parents[2] / "e2e/rp/requirements.lock")
+        packages = audit.locked_packages(Path(__file__).resolve().parents[2] / "apps/auth-server/e2e/rp/requirements.lock")
         self.assertEqual(10, len(packages))
         self.assertIn({"name": "Authlib", "version": "1.9.1"}, packages)
 

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "plan_task": "MONO-01",
+  "import_method": "git subtree, without --squash",
+  "merge_base": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+  "sources": [
+    {
+      "repository": "construk/auth-server",
+      "selected_ref": "origin/main",
+      "source_commit": "3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
+      "import_commit": "1a132de7d328f088412370735d220fc68e68d4ab",
+      "import_prefix": "repository root",
+      "final_path": "apps/auth-server",
+      "history_preserved": true
+    },
+    {
+      "repository": "construk/portal-admin",
+      "selected_ref": "origin/main",
+      "source_commit": "b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
+      "import_commit": "37e9929824237924376577bad4fcd59e300aeed2",
+      "import_prefix": "apps/portal-admin",
+      "final_path": "apps/portal-admin",
+      "history_preserved": true
+    },
+    {
+      "repository": "construk/auth-rs-lib",
+      "selected_ref": "origin/main",
+      "source_commit": "b0c9e5269c9b96d24484bf4aff7892bcca6ebda8",
+      "import_commit": "ee4b850e6a9ebd594e83da09e741cf389f4fa1af",
+      "import_prefix": "libs/auth-rs-lib",
+      "final_path": "libs/auth-rs-lib",
+      "history_preserved": true,
+      "legacy_tags": [
+        {
+          "source_tag": "v0.1.0",
+          "source_object": "e51b937b60d146651da08f2144d8a2ff5c769184",
+          "monorepo_tag": "legacy/auth-rs-lib/v0.1.0"
+        },
+        {
+          "source_tag": "v0.2.0",
+          "source_object": "92e574f9a1c126d92fe6fffa171a571261191f67",
+          "monorepo_tag": "legacy/auth-rs-lib/v0.2.0"
+        }
+      ]
+    },
+    {
+      "repository": "construk/auth-e2e",
+      "selected_ref": "origin/main",
+      "source_commit": "339563f469362d064ca172f3b10371339566db28",
+      "import_commit": "a1985b68e9067a575d488c37db606aa3558b23ef",
+      "import_prefix": "imports/auth-e2e",
+      "relocation_commit": "4563b4ceacd74de86b1583e36db7874ee5453056",
+      "final_paths": {
+        "tests": "tests/e2e",
+        "deployment": "deploy/test",
+        "resource_server": "test-apps/resource-server"
+      },
+      "history_preserved": true,
+      "legacy_tags": []
+    }
+  ],
+  "preserved_local_work": [
+    {
+      "source": "construk/portal-admin working tree",
+      "commit": "ba8f5eed1b0b805c105bcd30789697be7c2cc81e",
+      "description": "Restored local passkey/WebAuthn controls and authServerBase configuration."
+    },
+    {
+      "source": "construk/auth-e2e index",
+      "commit": "0d1f889430cdaa743909b32c4ca32561325cb1d6",
+      "description": "Preserved the resource-server Maven wrapper final-newline normalization."
+    },
+    {
+      "source": "Local historical review reports",
+      "commit": "878d8bff95c30d7fd9ee435c20b1aa2688b19c43",
+      "description": "Copied reports to docs/history and verified their SHA-256 values against the baseline manifest."
+    },
+    {
+      "source": "construk/portal-admin untracked .gitattributes",
+      "commit": "8e6eac35035cd882b05c9938869d2cc2ecb18a4b",
+      "description": "Preserved local text attributes."
+    }
+  ],
+  "ancestry_validation": {
+    "command": "git merge-base --is-ancestor <source_commit> HEAD",
+    "sources_checked": 4,
+    "result": "passed"
+  },
+  "notes": [
+    "The selected refs are the immutable MONO-00 baseline; later source changes are not imported implicitly.",
+    "The SDK tags remain independent from platform versioning.",
+    "The temporary auth-e2e prefix was fully relocated; no imports/auth-e2e paths remain in the final tree."
+  ]
+}

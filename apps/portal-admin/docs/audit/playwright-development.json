@@ -1,0 +1,1037 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Dev\\Proyectos\\Release\\portal-admin\\.tmp\\node-runtime\\node-v24.21.0-win-x64\\node.exe",
+      "C:\\Dev\\Proyectos\\Release\\portal-admin\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "C:\\Dev\\Proyectos\\Release\\portal-admin\\playwright.config.ts",
+    "rootDir": "C:/Dev/Proyectos/Release/portal-admin/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Dev/Proyectos/Release/portal-admin/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "auth-server-chromium",
+        "name": "auth-server-chromium",
+        "testDir": "C:/Dev/Proyectos/Release/portal-admin/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/audit/playwright-development.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "auth.spec.ts",
+      "file": "auth.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "una ruta protegida no acepta una sesión inexistente",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 380,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:51.604Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-96d23e80037e6207e889",
+          "file": "auth.spec.ts",
+          "line": 34,
+          "column": 5
+        },
+        {
+          "title": "login S256 con firma, perfil y permisos; sin tokens persistidos ni fallos CSP",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1162,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:52.957Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-f74a6f98312c02abf73e",
+          "file": "auth.spec.ts",
+          "line": 40,
+          "column": 5
+        },
+        {
+          "title": "al recargar se exige reentrada SSO sin recuperar credenciales del navegador",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:54.125Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-4723e39891731b3f6383",
+          "file": "auth.spec.ts",
+          "line": 67,
+          "column": 5
+        },
+        {
+          "title": "el administrador de aplicación tiene vistas acotadas a sus permisos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 920,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:54.821Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-77c4c3ca21e8484bc442",
+          "file": "auth.spec.ts",
+          "line": 75,
+          "column": 5
+        },
+        {
+          "title": "una renovación atiende varias llamadas concurrentes sin reutilizar el refresh token",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 803,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:55.748Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-27f165785bfffcbb7973",
+          "file": "auth.spec.ts",
+          "line": 87,
+          "column": 5
+        },
+        {
+          "title": "logout revoca, limpia otras pestañas y conserva la confirmación del servidor",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:56.559Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-787ef16db8ffcb5c8407",
+          "file": "auth.spec.ts",
+          "line": 106,
+          "column": 5
+        },
+        {
+          "title": "el bloqueo del almacenamiento muestra un error recuperable sin romper la página",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 317,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:57.748Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-ef0803e1a36445620414",
+          "file": "auth.spec.ts",
+          "line": 125,
+          "column": 5
+        },
+        {
+          "title": "el portal permite navegar en una pantalla móvil sin desbordar el documento",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-server-chromium",
+              "projectName": "auth-server-chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 671,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-07T15:55:58.071Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d748ac400d08b85935ef-ca92e0f1a2bd77ca8078",
+          "file": "auth.spec.ts",
+          "line": 141,
+          "column": 5
+        }
+      ],
+      "suites": [
+        {
+          "title": "Administración contra el servidor real",
+          "file": "auth.spec.ts",
+          "line": 158,
+          "column": 6,
+          "specs": [
+            {
+              "title": "guarda roles, audiencias, policies y un cliente público con su audiencia",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1703,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:55:58.748Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-73326706b7717d0396fd",
+              "file": "auth.spec.ts",
+              "line": 160,
+              "column": 7
+            },
+            {
+              "title": "crea un usuario y su tarjeta MFA; Escape cierra y elimina el contenido sensible",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6981,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:00.458Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-98864851fd07475d2ff6",
+              "file": "auth.spec.ts",
+              "line": 204,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Rechazo de respuestas OIDC manipuladas",
+          "file": "auth.spec.ts",
+          "line": 230,
+          "column": 6,
+          "specs": [
+            {
+              "title": "rechaza nonce aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.445Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-ae9b490f39f8c6cefe2e",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza issuer aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-e4c427c81523b2f0827b",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza audience aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-5a29a974362ea8140996",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza expiration aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-7f81cfe547e3af55e41c",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza signature aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-f4f3691e305beefd2038",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza hash aunque la respuesta llegue del endpoint esperado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-9b95db57c4d4116f9ec0",
+              "file": "auth.spec.ts",
+              "line": 236,
+              "column": 9
+            },
+            {
+              "title": "rechaza un state ajeno antes del intercambio de tokens",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-9d62d62aa185dd5c84e7",
+              "file": "auth.spec.ts",
+              "line": 246,
+              "column": 7
+            },
+            {
+              "title": "una transacción caducada no puede consumir un código",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-34d7e2890e09fd8cd157",
+              "file": "auth.spec.ts",
+              "line": 256,
+              "column": 7
+            },
+            {
+              "title": "rechaza un userinfo de otra identidad",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-350d2bf86c8e564f9717",
+              "file": "auth.spec.ts",
+              "line": 269,
+              "column": 7
+            },
+            {
+              "title": "no reintenta un refresh cuya respuesta se pierde",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-6fcb86aa598151cfeaea",
+              "file": "auth.spec.ts",
+              "line": 277,
+              "column": 7
+            },
+            {
+              "title": "impide endpoints publicados en un origen ajeno",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                      "location": {
+                        "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                        "line": 231,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "auth-server-chromium",
+                  "projectName": "auth-server-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-07T15:56:07.446Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Los errores de protocolo se inyectan exclusivamente en el servidor simulado.",
+                          "location": {
+                            "file": "C:\\Dev\\Proyectos\\Release\\portal-admin\\e2e\\auth.spec.ts",
+                            "line": 231,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d748ac400d08b85935ef-5d2347dfa9d7587eb037",
+              "file": "auth.spec.ts",
+              "line": 290,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-07T15:55:35.259Z",
+    "duration": 32791.861000000004,
+    "expected": 10,
+    "skipped": 11,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated dependencies, builds, reports and local runtimes are excluded from source scanning"
+paths = ['''(^|/)(node_modules|dist|\.angular|\.tmp|coverage|test-results|playwright-report)/''', '''(^|/)docs/audit/''', '''(^|/)package-lock\.json$''']

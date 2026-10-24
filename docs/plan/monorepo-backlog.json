@@ -105,7 +105,7 @@
         "%USERPROFILE%/Documents/Codex/2026-10-23/unificacion-auth-server-baseline/manifest.json"
       ],
       "blockers": [],
-      "next_action": "Continuar MONO-01 apilada sobre PR #55 hasta que la PR se integre."
+      "next_action": "MONO-01 se entregó en la PR #56, apilada sobre #55; revisar sus checks antes de actualizar la base."
     },
     {
       "id": "MONO-00.01",
@@ -316,29 +316,100 @@
       "depends_on": [
         "MONO-00"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/01-foundation",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/56",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "1a132de7d328f088412370735d220fc68e68d4ab",
+        "37e9929824237924376577bad4fcd59e300aeed2",
+        "ee4b850e6a9ebd594e83da09e741cf389f4fa1af",
+        "1051bfae4c3965f0b655eab068f341881766f5a6",
+        "a1985b68e9067a575d488c37db606aa3558b23ef",
+        "b028771534bb811f2c19ce2017f9a9108f897617",
+        "0d1f889430cdaa743909b32c4ca32561325cb1d6",
+        "ba8f5eed1b0b805c105bcd30789697be7c2cc81e",
+        "8e6eac35035cd882b05c9938869d2cc2ecb18a4b",
+        "878d8bff95c30d7fd9ee435c20b1aa2688b19c43",
+        "4563b4ceacd74de86b1583e36db7874ee5453056",
+        "03566639969124d80c18d03b49ba346a7d1d992b",
+        "fc7a497abda745b8dc3a57e5b03cc32f823e3b7a",
+        "88007d79d4a073fed326e65e7c2924d20d92425d",
+        "5f7d96a5109ffdd1d13b61c7fbd1dddb94f27dd1"
+      ],
       "acceptance_criteria": [
         "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables.",
         "Artefactos compilan desde el commit candidato y consumidor usa el JAR SDK construido en esa revisión."
       ],
       "validation_commands": [
-        "git merge-base --is-ancestor <source-sha> HEAD",
-        "./mvnw -B clean verify",
-        "npm ci; npm run build"
+        "python -m unittest discover -s scripts/tests",
+        "bash -n <scripts modificados>",
+        "Parsear scripts PowerShell",
+        "mvnw validate del reactor raíz con Java 21",
+        "Instalar/verificar SDK y empaquetar consumidor independiente con Java 21",
+        "git merge-base --is-ancestor <SHA de origen> HEAD",
+        "Revisar checks de PR #56"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "subtree-history-and-tags",
+          "result": "passed",
+          "details": "Los cuatro SHAs de origen son ancestros; se verificaron los dos tags históricos del SDK y no quedan archivos rastreados bajo imports/auth-e2e."
+        },
+        {
+          "check": "scripts-unit-tests",
+          "result": "passed",
+          "details": "python -m unittest discover -s scripts/tests: 41 pruebas correctas."
+        },
+        {
+          "check": "shell-and-powershell-syntax",
+          "result": "passed",
+          "details": "bash -n sobre scripts modificados y parseo AST de todos los scripts PowerShell."
+        },
+        {
+          "check": "maven-reactor-validate",
+          "result": "passed",
+          "details": "El reactor raíz valida los módulos del servidor, SDK y agregador con Java 21; no sustituye clean verify del servidor con JDK 25."
+        },
+        {
+          "check": "sdk-and-independent-consumer-jdk21",
+          "result": "passed",
+          "details": "SDK instalado/verificado desde este checkout: 48 pruebas; consumidor resource-server empaquetado con ese JAR candidato en repositorio Maven aislado. El consumidor no declara pruebas propias."
+        },
+        {
+          "check": "documentation-import-manifest-and-diff",
+          "result": "passed",
+          "details": "Enlaces Markdown locales, JSON del manifiesto y git diff --check correctos."
+        },
+        {
+          "check": "local-toolchain-limits",
+          "result": "documented",
+          "details": "El host no dispone de JDK 25, Node 24 ni daemon Docker; quedan pendientes las suites completas de servidor, portal, imágenes y E2E en CI."
+        },
+        {
+          "check": "github-pull-request-ci",
+          "result": "in_progress",
+          "run_ids": [
+            40040740350,
+            40040740846,
+            40040740362
+          ],
+          "details": "Checks official, interop, image, verify, sdk, consumer, portal, postgresql y security estaban en cola al registrar la PR #56; consultar sus resultados actuales antes de declarar validación."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-imports.json",
+        "docs/plan/monorepo-baseline.json",
+        "docs/plan/monorepo-test-inventory.json",
+        "PR #56 checks"
+      ],
       "blockers": [],
-      "next_action": "Crear la rama de fundación desde MONO-00 y realizar primero los movimientos mecánicos."
+      "next_action": "Esperar los checks de CI de la PR #56; resolver fallos nuevos y registrar resultados por suite. No fusionar."
     },
     {
       "id": "MONO-01.01",
@@ -346,29 +417,53 @@
       "depends_on": [
         "MONO-01"
       ],
-      "status": "pending",
+      "status": "validated",
       "branch": "mono/01-foundation",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/56",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "1a132de7d328f088412370735d220fc68e68d4ab",
+        "37e9929824237924376577bad4fcd59e300aeed2",
+        "ee4b850e6a9ebd594e83da09e741cf389f4fa1af",
+        "a1985b68e9067a575d488c37db606aa3558b23ef",
+        "4563b4ceacd74de86b1583e36db7874ee5453056"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Mover servidor e importar tres historiales con subtree sin squash.",
         "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
       ],
       "validation_commands": [
-        "git merge-base --is-ancestor <source-sha> HEAD",
-        "./mvnw -B clean verify",
-        "npm ci; npm run build"
+        "git merge-base --is-ancestor <cada SHA de origen> HEAD",
+        "git tag --list legacy/auth-rs-lib/*",
+        "Comprobar que imports/auth-e2e no contiene rutas rastreadas"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "imported-history",
+          "result": "passed",
+          "details": "Los commits fijados de auth-server, portal-admin, auth-e2e y auth-rs-lib son ancestros de la rama; imports por subtree sin squash."
+        },
+        {
+          "check": "sdk-legacy-tags",
+          "result": "passed",
+          "details": "legacy/auth-rs-lib/v0.1.0 y v0.2.0 apuntan a los objetos originales."
+        },
+        {
+          "check": "temporary-import-prefix",
+          "result": "passed",
+          "details": "Sin archivos rastreados bajo imports/auth-e2e después de reubicar pruebas, despliegue y consumidor."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-imports.json"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Mover servidor e importar tres historiales con subtree sin squash."
+      "next_action": "Mantener la evidencia de ascendencia en la PR #56; no reimportar los historiales."
     },
     {
       "id": "MONO-01.02",
@@ -376,29 +471,49 @@
       "depends_on": [
         "MONO-01"
       ],
-      "status": "pending",
+      "status": "implemented",
       "branch": "mono/01-foundation",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/56",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "0d1f889430cdaa743909b32c4ca32561325cb1d6",
+        "ba8f5eed1b0b805c105bcd30789697be7c2cc81e",
+        "8e6eac35035cd882b05c9938869d2cc2ecb18a4b",
+        "878d8bff95c30d7fd9ee435c20b1aa2688b19c43",
+        "4563b4ceacd74de86b1583e36db7874ee5453056"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Reubicar suites y preservar cambios locales en commits separados.",
         "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
       ],
       "validation_commands": [
-        "git merge-base --is-ancestor <source-sha> HEAD",
-        "./mvnw -B clean verify",
-        "npm ci; npm run build"
+        "Revisar el destino de cada cambio local en docs/plan/monorepo-imports.json",
+        "Comprobar enlaces locales en README y guías reubicadas",
+        "git diff --check"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "preserved-local-work",
+          "result": "passed",
+          "details": "Passkey/configuración portal, normalización wrapper, .gitattributes e informes históricos preservados en commits separados; hashes de informes comparados con el manifiesto de base."
+        },
+        {
+          "check": "test-and-deployment-relocation",
+          "result": "passed",
+          "details": "Pruebas, stack de test y consumidor están en tests/e2e, deploy/test y test-apps/resource-server."
+        }
+      ],
+      "evidence": [
+        "docs/plan/monorepo-imports.json",
+        "docs/plan/monorepo-baseline.json"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Reubicar suites y preservar cambios locales en commits separados."
+      "next_action": "Revisar resultados de CI para los artefactos reubicados; conservar los cambios locales como commits distinguibles."
     },
     {
       "id": "MONO-01.03",
@@ -406,29 +521,56 @@
       "depends_on": [
         "MONO-01"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "branch": "mono/01-foundation",
-      "pull_request": null,
+      "pull_request": "https://github.com/construk/auth-server/pull/56",
       "source_commits": [
         "construk/auth-server@3f6bcfecb98aa5df59d9939a573e42ce409f8dd5",
         "construk/portal-admin@b2c6f3955dc4a47db7cf06f8fa3de30f29c4ce95",
         "construk/auth-e2e@339563f469362d064ca172f3b10371339566db28",
         "construk/auth-rs-lib@b0c9e5269c9b96d24484bf4aff7892bcca6ebda8"
       ],
-      "implementation_commits": [],
+      "implementation_commits": [
+        "03566639969124d80c18d03b49ba346a7d1d992b",
+        "fc7a497abda745b8dc3a57e5b03cc32f823e3b7a",
+        "88007d79d4a073fed326e65e7c2924d20d92425d",
+        "5f7d96a5109ffdd1d13b61c7fbd1dddb94f27dd1"
+      ],
       "acceptance_criteria": [
         "Se completan los entregables descritos por: Adaptar build/CI y verificar ancestros, tags y clon limpio.",
         "Clon limpio contiene servidor, portal, SDK y pruebas con historiales Git recuperables."
       ],
       "validation_commands": [
-        "git merge-base --is-ancestor <source-sha> HEAD",
-        "./mvnw -B clean verify",
-        "npm ci; npm run build"
+        "CI de Verify: servidor, SDK, consumidor, portal, PostgreSQL y security",
+        "CI de Image: construir imágenes candidatas del mismo commit",
+        "CI de Conformance: interop y official",
+        "Revisar checks obligatorios de PR #56"
       ],
-      "validation_results": [],
-      "evidence": [],
+      "validation_results": [
+        {
+          "check": "workflow-and-path-adaptation",
+          "result": "passed",
+          "details": "Rutas de scripts y jobs adaptadas a módulos; se agregaron jobs SDK Java 21, consumidor con JAR candidato y portal Node 24; image construye ambas imágenes y no publica desde PR."
+        },
+        {
+          "check": "github-ci",
+          "result": "in_progress",
+          "run_ids": [
+            40040740350,
+            40040740846,
+            40040740362
+          ],
+          "details": "Las suites ejecutadas por GitHub todavía estaban en cola en la última lectura."
+        }
+      ],
+      "evidence": [
+        ".github/workflows/verify.yml",
+        ".github/workflows/image.yml",
+        ".github/workflows/conformance.yml",
+        "PR #56 checks"
+      ],
       "blockers": [],
-      "next_action": "Ejecutar y registrar evidencia de: Adaptar build/CI y verificar ancestros, tags y clon limpio."
+      "next_action": "Observar y corregir el resultado de cada workflow de PR #56; no marcar validado hasta que los gates aplicables terminen."
     },
     {
       "id": "MONO-02",

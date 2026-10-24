@@ -18,3 +18,10 @@ condition = "AND"
 paths = ['''(^|/)docs/plan/identity-action-backlog-2026-10-15\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{40}$''']
+
+[[allowlists]]
+description = "The legacy test image matrix pins public Git revisions as sha- plus a full commit ID"
+condition = "AND"
+paths = ['''(^|/)versions\.yml$''']
+regexTarget = "secret"
+regexes = ['''^sha-[0-9a-f]{40}$''']

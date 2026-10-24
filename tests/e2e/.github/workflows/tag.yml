@@ -1,0 +1,64 @@
+name: Tag deployable set
+
+# Re-validates versions.yml on main and, if it passes, tags that commit as the next
+# deployable set YYYY.MM.N (for example 2026.10.3) with a GitHub Release listing it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  e2e:
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: auth-e2e
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+
+  tag:
+    needs: e2e
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AUTH_SERVER: ${{ needs.e2e.outputs.auth-server }}
+      PORTAL_ADMIN: ${{ needs.e2e.outputs.portal-admin }}
+      AUTH_RS_LIB: ${{ needs.e2e.outputs.auth-rs-lib }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create the next YYYY.MM.N release
+        run: |
+          for value in "$AUTH_SERVER" "$PORTAL_ADMIN"; do
+            if [[ ! "$value" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "A deployable set needs released images (X.Y.Z); versions.yml has '$value'."
+              exit 1
+            fi
+          done
+          prefix=$(date -u +%Y.%m)
+          last=$(git tag --list "$prefix.*" | sed "s/^$prefix\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
+          tag="$prefix.$(( ${last:-0} + 1 ))"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          notes="| Componente | Versión |
+          | --- | --- |
+          | auth-server | \`$AUTH_SERVER\` |
+          | portal-admin | \`$PORTAL_ADMIN\` |
+          | auth-rs-lib | \`$AUTH_RS_LIB\` |
+
+          Validado por $run_url"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Conjunto $tag" --notes "$notes"
+          echo "Tagged $GITHUB_SHA as $tag." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,52 @@
+# End-to-end stack. scripts/stack.sh prepares .work/ (schema from the auth-server image and
+# the generated seed) and sets the image tags from versions.yml or the candidate under test.
+# The database service (db) comes from compose.mariadb.yml or compose.postgresql.yml,
+# chosen by stack.sh from the engine of that schema.
+name: auth-e2e
+
+services:
+  auth-server:
+    image: ghcr.io/construk/auth-server:${AUTH_SERVER_TAG:?set AUTH_SERVER_TAG}
+    env_file: .work/auth-server.env
+    # The nightly suite reached 588 MiB of the old 640 MiB cap. Leave headroom for heap growth
+    # and native memory during the full login/token flow while keeping the test stack bounded.
+    mem_limit: 1g
+    environment:
+      OIDC_ISSUER: http://localhost:8080/auth-server
+      OIDC_ALLOWED_ORIGINS: http://localhost:8080
+      OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
+      # Plain HTTP on loopback only: the browser reaches the stack as http://localhost:8080.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'
+      # No mail is delivered in e2e; the flows under test do not send any.
+      SMTP_HOST: smtp.invalid
+      SMTP_USERNAME: e2e
+      SMTP_PASSWORD: e2e
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Xss512k
+
+  portal-admin:
+    image: ghcr.io/construk/portal-admin:${PORTAL_ADMIN_TAG:?set PORTAL_ADMIN_TAG}
+    mem_limit: 32m
+
+  gateway:
+    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+    depends_on: [auth-server, portal-admin]
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - ${E2E_BIND:-127.0.0.1}:8080:8080
+    mem_limit: 32m
+
+  resource-server:
+    image: auth-e2e/demo-resource-server:local
+    build: ../../test-apps/resource-server
+    # Shares the gateway's network namespace so the issuer is the same loopback URL the
+    # browser uses (auth-rs-lib only allows plain HTTP on loopback).
+    network_mode: service:gateway
+    depends_on: [gateway]
+    env_file: .work/auth-server.env
+    environment:
+      AUTH_ISSUER: http://localhost:8080/auth-server
+      AUTH_CLIENT_ID: demo-api
+      AUTH_AUDIENCE: DEMO_API
+      PORT: '8081'
+    mem_limit: 320m

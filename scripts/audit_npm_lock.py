@@ -104,7 +104,7 @@ def audit(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lock", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("target/security/osv-npm.json"))
+    parser.add_argument("--output", type=Path, default=Path("apps/auth-server/target/security/osv-npm.json"))
     args = parser.parse_args()
     try:
         report = audit(args.lock)

@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SERVER_ROOT = ROOT / "apps/auth-server"
 
 
 def read_json(path):
@@ -206,42 +207,43 @@ def verification_passed(result):
 
 
 def collect(root, portal, library, portal_log=None, runner_checks=None):
-    security = root / "target/security"
+    server = root / "apps/auth-server"
+    security = server / "target/security"
     checks_path = runner_checks if runner_checks is not None else security / "checks.json"
     checks = read_json(checks_path)
     osv = {name: read_json(security / file) for name, file in
            (("server", "osv.json"), ("library", "osv-library.json"))}
     if any(check["check"] == "oidc-interop" for check in checks):
         osv["oidc-rp"] = read_json(security / "oidc-rp-osv.json")
-    bugs_root = ET.parse(root / "target/spotbugsXml.xml").getroot()
+    bugs_root = ET.parse(server / "target/spotbugsXml.xml").getroot()
     bugs = bugs_root.findall("BugInstance")
     analysis_errors = bugs_root.find("Errors")
     static_complete = (analysis_errors is None or
                        not int(analysis_errors.get("errors", "0")) and
                        not int(analysis_errors.get("missingClasses", "0")))
     coverage = {}
-    for counter in ET.parse(root / "target/site/jacoco/jacoco.xml").getroot().findall("counter"):
+    for counter in ET.parse(server / "target/site/jacoco/jacoco.xml").getroot().findall("counter"):
         covered, missed = int(counter.get("covered")), int(counter.get("missed"))
         coverage[counter.get("type")] = dict(covered=covered, missed=missed,
             percent=round(100 * covered / (covered + missed), 3) if covered + missed else None)
     result = dict(
         collected_at_utc=dt.datetime.now(dt.timezone.utc).isoformat(),
-        projects=[str(root), str(library), str(portal)],
+        projects=[str(server), str(library), str(portal)],
         runner_checks=checks,
         runner_checks_file=str(checks_path.resolve()),
         runner_passed=bool(checks) and all(check["exit_code"] == 0 for check in checks),
-        server=junit(sorted((root / "target/surefire-reports").glob("TEST-*.xml"))),
-        postgresql=junit(sorted((root / "target/postgresql-reports").glob("TEST-*.xml"))),
+        server=junit(sorted((server / "target/surefire-reports").glob("TEST-*.xml"))),
+        postgresql=junit(sorted((root / "apps/auth-server/target/postgresql-reports").glob("TEST-*.xml"))),
         library=junit(sorted((library / "target/surefire-reports").glob("TEST-*.xml"))),
-        server_browser=junit([root / "target/e2e/junit.xml"] if
-                             (root / "target/e2e/junit.xml").is_file() else []),
-        passkeys_browser=(passkey_browser(root / "target/e2e")
+        server_browser=junit([root / "apps/auth-server/target/e2e/junit.xml"] if
+                             (root / "apps/auth-server/target/e2e/junit.xml").is_file() else []),
+        passkeys_browser=(passkey_browser(root / "apps/auth-server/target/e2e")
                           if any(c["check"] == "passkeys-browser" for c in checks) else dict(status="not_requested")),
-        independent_consumer=(independent_consumer(root / "target/e2e/consumer-observations.json")
+        independent_consumer=(independent_consumer(root / "apps/auth-server/target/e2e/consumer-observations.json")
                               if any(c["check"] == "server-browser" for c in checks) else dict(status="not_requested")),
-        oidc_interop=(oidc_interop(root / "target/e2e/oidc-interop.json")
+        oidc_interop=(oidc_interop(root / "apps/auth-server/target/e2e/oidc-interop.json")
                       if any(c["check"] == "oidc-interop" for c in checks) else dict(status="not_requested")),
-        oidc_official=(oidc_official(root / "target/e2e/oidc-official.json")
+        oidc_official=(oidc_official(root / "apps/auth-server/target/e2e/oidc-official.json")
                       if any(c["check"] == "oidc-official" for c in checks) else dict(status="not_requested")),
         portal_unit=portal_unit_tests(portal_log),
         portal_mock=playwright(portal / "docs/audit/playwright-mock.json"),
@@ -257,7 +259,7 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
                  else dict(status="passed" if not read_json(security / f"secrets-{name}.json")
                            else "failed", findings=len(read_json(security / f"secrets-{name}.json")))
                  for name in ("auth-server", "auth-rs-lib", "portal-admin")},
-        source_files=source_inventory([root, library, portal]),
+        source_files=source_inventory([server, library, portal]),
         oidc_certified=False,
         deployed_system_verified=False,
         limitations=["Reports describe their own execution timestamps; source hashes identify collection time.",
@@ -270,9 +272,9 @@ def collect(root, portal, library, portal_log=None, runner_checks=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--portal-directory", type=Path, default=ROOT.parent / "portal-admin")
-    parser.add_argument("--library-directory", type=Path, default=ROOT.parent / "auth-rs-lib")
-    parser.add_argument("--output-directory", type=Path, default=ROOT / "target/security/evidence")
+    parser.add_argument("--portal-directory", type=Path, default=ROOT / "apps/portal-admin")
+    parser.add_argument("--library-directory", type=Path, default=ROOT / "libs/auth-rs-lib")
+    parser.add_argument("--output-directory", type=Path, default=SERVER_ROOT / "target/security/evidence")
     parser.add_argument("--portal-test-log", type=Path)
     parser.add_argument("--runner-checks", type=Path,
                         help="Explicit checks file for documented staged verification; never overwrites the original run.")

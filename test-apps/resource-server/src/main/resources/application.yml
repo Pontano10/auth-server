@@ -1,0 +1,19 @@
+server:
+  port: ${PORT:8081}
+  address: 127.0.0.1
+
+auth:
+  server:
+    issuer: ${AUTH_ISSUER}
+    client-id: ${AUTH_CLIENT_ID}
+    client-secret: ${AUTH_CLIENT_SECRET}
+    audience: ${AUTH_AUDIENCE:DEMO_API}
+    policy-cache-ttl: 5s
+    bearer:
+      mode: INTROSPECTION
+      application: DEMO
+
+logging:
+  level:
+    root: WARN
+    es.construk: INFO

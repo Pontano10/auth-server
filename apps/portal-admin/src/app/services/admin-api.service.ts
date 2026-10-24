@@ -1,0 +1,915 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type AccessTokenFormat = 'INHERIT' | 'OPAQUE' | 'JWT';
+export type SubjectType = 'public' | 'pairwise';
+
+export type AppResponse = {
+  id: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  accessTokenFormat?: AccessTokenFormat;
+};
+
+export type AppCreateRequest = {
+  code: string;
+  name: string;
+  description?: string;
+  accessTokenFormat?: AccessTokenFormat;
+};
+
+export type AppUpdateRequest = {
+  name: string;
+  description?: string;
+  accessTokenFormat?: AccessTokenFormat;
+};
+
+export type ClientResponse = {
+  clientId: string;
+  appCode: string;
+  confidential: boolean;
+  requirePkce: boolean;
+  accessTokenFormat?: AccessTokenFormat;
+  subjectType?: SubjectType;
+  sectorIdentifierUri?: string | null;
+  subjectIdentifierIssued?: boolean;
+  accessTokenTtl: number;
+  idTokenTtl: number;
+  refreshTokenTtl: number;
+  requireMfa: boolean;
+  mfaMethod?: string | null;
+  redirectUris: string[];
+  postLogoutRedirectUris: string[];
+  backchannelLogoutUri?: string | null;
+  backchannelLogoutSessionRequired?: boolean;
+  scopes: string[];
+  grantTypes: string[];
+  tokenEndpointAuthMethod:
+    'client_secret_basic' | 'client_secret_post' | 'private_key_jwt' | 'none';
+  tokenEndpointAuthSigningAlg: 'RS256' | 'PS256' | 'ES256';
+  clientJwks?: string | null;
+};
+
+export type ClientCreateRequest = {
+  clientId: string;
+  secret: string;
+  requirePkce: boolean;
+  accessTokenFormat?: AccessTokenFormat;
+  subjectType?: SubjectType;
+  sectorIdentifierUri?: string;
+  confidential: boolean;
+  accessTokenTtl: number;
+  idTokenTtl: number;
+  refreshTokenTtl: number;
+  requireMfa: boolean;
+  mfaMethod?: string;
+  redirectUris: string[];
+  postLogoutRedirectUris: string[];
+  backchannelLogoutUri?: string;
+  backchannelLogoutSessionRequired?: boolean;
+  scopes: string[];
+  grantTypes: string[];
+  tokenEndpointAuthMethod:
+    'client_secret_basic' | 'client_secret_post' | 'private_key_jwt' | 'none';
+  tokenEndpointAuthSigningAlg: 'RS256' | 'PS256' | 'ES256';
+  clientJwks: string;
+};
+
+export type ClientUpdateRequest = Partial<Omit<ClientCreateRequest, 'clientId'>> & {
+  secret?: string;
+};
+
+export type RoleResponse = {
+  id: number;
+  appCode: string;
+  name: string;
+};
+
+export type RoleCreateRequest = {
+  name: string;
+};
+
+export type AudienceResponse = {
+  id: number;
+  appCode: string;
+  aud: string;
+  description?: string | null;
+};
+
+export type AudienceCreateRequest = {
+  aud: string;
+  description?: string | null;
+};
+
+export type EndpointPolicyResponse = {
+  id: number;
+  audienceId: number;
+  httpMethod: string;
+  pathPattern: string;
+  description?: string | null;
+  enabled: boolean;
+  roles: string[];
+};
+
+export type EndpointPolicyUpsertRequest = {
+  httpMethod: string;
+  pathPattern: string;
+  description?: string | null;
+  enabled?: boolean;
+};
+
+export type EndpointPolicyRolesRequest = {
+  roles: string[];
+};
+
+export type ClientAudienceUpdateRequest = {
+  audienceId: number | null;
+};
+
+export type ClientAudiencesUpdateRequest = {
+  audienceIds: number[];
+};
+
+export type UserSummaryResponse = {
+  userId: string;
+  username: string;
+  email: string;
+  enabled: boolean;
+  roles: string[];
+};
+
+export type ProvisionUserResponse = {
+  userId: string;
+  username: string;
+  email: string;
+  roles: string[];
+};
+
+export type ProvisionUserDetailsResponse = {
+  userId: string;
+  username: string;
+  email: string;
+  requireMfa?: boolean;
+  mfaMethod?: string | null;
+  roles: string[];
+};
+
+export type ProvisionUserRequest = {
+  sub?: string;
+  username?: string;
+  email?: string;
+  requireMfa?: boolean;
+  mfaMethod?: string;
+  tempPassword?: string;
+  roles?: string[];
+};
+
+export type EmailVerificationStatus = {
+  email: string | null;
+  verified: boolean;
+  verifiedAt: string | null;
+  emailVersion: number;
+  challengeId: string | null;
+  expiresAt: string | null;
+};
+export type UserProfileResponse = {
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+  emailVersion?: number;
+  userId: string;
+  username: string;
+  email: string;
+  enabled: boolean;
+  requireMfa: boolean;
+  mfaMethod?: string | null;
+};
+
+export type UserAppStateResponse = {
+  appCode: string;
+  lastSuccessAt?: string | null;
+  pwdAttempts: number;
+  mfaAttempts: number;
+  lockPwdUntil?: string | null;
+  lockMfaUntil?: string | null;
+};
+
+export type AdminUserDetailsResponse = {
+  profile: UserProfileResponse;
+  rolesByApp: AppRolesResponse[];
+  appStates: UserAppStateResponse[];
+};
+
+export type AdminUserCreateRequest = {
+  userId?: string;
+  username: string;
+  email?: string;
+  requireMfa?: boolean;
+  mfaMethod?: string;
+  tempPassword?: string;
+};
+
+export type AdminUserUpdateRequest = {
+  username?: string;
+  email?: string;
+  requireMfa?: boolean;
+  mfaMethod?: string;
+  tempPassword?: string;
+};
+
+export type UserRolesUpdateRequest = {
+  roles: string[];
+};
+
+export type SessionResponse = {
+  id: string;
+  clientId: string;
+  appCode: string | null;
+  scopes: string[];
+  createdAt: string;
+  expiresAt: string;
+  revoked: boolean;
+  tokenType: string;
+  accessExpiresAt: string | null;
+  refreshExpiresAt: string | null;
+  renewable: boolean;
+  lastUsedAt: string;
+  state: 'ACCESS_AND_REFRESH' | 'REFRESH_ONLY' | 'ACCESS_ONLY';
+  opSessionId: string | null;
+  accessTokenFormat: 'OPAQUE' | 'JWT';
+  current: boolean;
+};
+
+export type OpSessionResponse = {
+  id: string;
+  deviceLabel: string;
+  createdAt: string;
+  authenticatedAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  absoluteExpiresAt: string;
+  state: 'ACTIVE' | 'EXPIRED' | 'REVOKED' | 'INVALIDATED';
+  revokedAt: string | null;
+  revocationReason: string | null;
+  current: boolean;
+};
+
+export type SessionRevocationResponse = { currentSessionRevoked: boolean };
+
+export type PagedResponse<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+};
+
+export type AdminMeResponse = {
+  userId: string;
+  authorities: string[];
+};
+
+export type AppAdminUsersUpdateRequest = {
+  userIds: string[];
+};
+
+export type SecurityPolicyConfigResponse = {
+  maxPwdAttempts: number;
+  maxMfaAttempts: number;
+  pwdHistorySize: number;
+  pwdMaxAgeDays: number;
+  lockPwdMinutes: number;
+  lockMfaMinutes: number;
+  contactEmail?: string | null;
+};
+
+export type AppSecurityPolicyViewResponse = {
+  globalDefaults: SecurityPolicyConfigResponse;
+  appOverride?: SecurityPolicyConfigResponse | null;
+  effective: SecurityPolicyConfigResponse;
+  hasOverride: boolean;
+};
+
+export type SecurityPolicyConfigRequest = SecurityPolicyConfigResponse;
+
+export type GlobalSecurityPolicyResponse = {
+  maxPwdAttempts: number;
+  maxMfaAttempts: number;
+  pwdHistorySize: number;
+  pwdMaxAgeDays: number;
+  lockPwdMinutes: number;
+  lockMfaMinutes: number;
+  contactEmail?: string | null;
+
+  pwdMinLength: number;
+  pwdMaxLength: number;
+  pwdRequireUpper: boolean;
+  pwdRequireLower: boolean;
+  pwdRequireDigit: boolean;
+  pwdRequireSymbol: boolean;
+  pwdAllowedSymbols: string;
+};
+
+export type GlobalSecurityPolicyUpdateRequest = GlobalSecurityPolicyResponse;
+
+export type KeyResponse = {
+  kid: string;
+  alg: string;
+  active: boolean;
+  published: boolean;
+  createdAt: string;
+};
+
+export type KeyCreateRequest = {
+  alg: string;
+  activate: boolean;
+  published: boolean;
+};
+
+export type CoordinateCardStatusResponse = {
+  exists: boolean;
+  activeVersion: number;
+  lastRotatedAt?: string | null;
+};
+
+export type CoordinateCardGenerateRequest = {
+  revokeSessions: boolean;
+};
+
+export type CoordinateCardGenerateResponse = {
+  userId: string;
+  version: number;
+  rows: number;
+  cols: number;
+  rowLabels: string;
+  colStart: number;
+  valueLength: number;
+  cells: Record<string, string>;
+  sessionsRevoked: boolean;
+  generatedAt: string;
+};
+
+export type CoordinateCardPolicyResponse = {
+  rowCount: number;
+  colCount: number;
+  rowLabels: string;
+  colStart: number;
+  valueLength: number;
+  alphabet: string;
+  updatedAt?: string | null;
+};
+
+export type CoordinateCardPolicyUpdateRequest = Omit<CoordinateCardPolicyResponse, 'updatedAt'>;
+
+export type ConsentResponse = {
+  id: string;
+  clientId: string;
+  scopes: string[];
+  createdAt: string;
+};
+
+export type AppRolesResponse = {
+  appCode: string;
+  roles: string[];
+};
+
+@Injectable({
+  providedIn: 'root',
+})
+export class AdminApiService {
+  private readonly http = inject(HttpClient);
+
+  me(): Observable<AdminMeResponse> {
+    return this.http.get<AdminMeResponse>('/me');
+  }
+
+  getGlobalSecurityPolicy(): Observable<GlobalSecurityPolicyResponse> {
+    return this.http.get<GlobalSecurityPolicyResponse>(`/superadmin/security-policy`);
+  }
+
+  updateGlobalSecurityPolicy(
+    payload: GlobalSecurityPolicyUpdateRequest,
+  ): Observable<GlobalSecurityPolicyResponse> {
+    return this.http.put<GlobalSecurityPolicyResponse>(`/superadmin/security-policy`, payload);
+  }
+
+  listKeys(): Observable<KeyResponse[]> {
+    return this.http.get<KeyResponse[]>(`/superadmin/keys`);
+  }
+
+  createKey(payload: KeyCreateRequest): Observable<KeyResponse> {
+    return this.http.post<KeyResponse>(`/superadmin/keys`, payload);
+  }
+
+  setKeyActive(kid: string): Observable<void> {
+    return this.http.put<void>(`/superadmin/keys/${encodeURIComponent(kid)}/active`, {});
+  }
+
+  setKeyPublished(kid: string, published: boolean): Observable<void> {
+    return this.http.put<void>(`/superadmin/keys/${encodeURIComponent(kid)}/published`, {
+      published,
+    });
+  }
+
+  coordinateCardStatus(userId: string): Observable<CoordinateCardStatusResponse> {
+    return this.http.get<CoordinateCardStatusResponse>(
+      `/superadmin/users/${encodeURIComponent(userId)}/coordinate-card/status`,
+    );
+  }
+
+  generateCoordinateCard(
+    userId: string,
+    revokeSessions: boolean,
+  ): Observable<CoordinateCardGenerateResponse> {
+    const payload: CoordinateCardGenerateRequest = { revokeSessions };
+    return this.http.post<CoordinateCardGenerateResponse>(
+      `/superadmin/users/${encodeURIComponent(userId)}/coordinate-card`,
+      payload,
+    );
+  }
+
+  coordinateCardPolicy(): Observable<CoordinateCardPolicyResponse> {
+    return this.http.get<CoordinateCardPolicyResponse>(`/superadmin/coordinate-card/policy`);
+  }
+
+  updateCoordinateCardPolicy(
+    payload: CoordinateCardPolicyUpdateRequest,
+  ): Observable<CoordinateCardPolicyResponse> {
+    return this.http.put<CoordinateCardPolicyResponse>(
+      `/superadmin/coordinate-card/policy`,
+      payload,
+    );
+  }
+
+  getAppSecurityPolicy(appCode: string): Observable<AppSecurityPolicyViewResponse> {
+    return this.http.get<AppSecurityPolicyViewResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/security-policy`,
+    );
+  }
+
+  upsertAppSecurityPolicy(
+    appCode: string,
+    payload: SecurityPolicyConfigRequest,
+  ): Observable<AppSecurityPolicyViewResponse> {
+    return this.http.put<AppSecurityPolicyViewResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/security-policy`,
+      payload,
+    );
+  }
+
+  deleteAppSecurityPolicy(appCode: string): Observable<void> {
+    return this.http.delete<void>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/security-policy`,
+    );
+  }
+
+  listAppAdminUsers(appCode: string): Observable<UserProfileResponse[]> {
+    return this.http.get<UserProfileResponse[]>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/admin-users`,
+    );
+  }
+
+  setAppAdminUsers(
+    appCode: string,
+    payload: AppAdminUsersUpdateRequest,
+  ): Observable<UserProfileResponse[]> {
+    return this.http.put<UserProfileResponse[]>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/admin-users`,
+      payload,
+    );
+  }
+
+  searchAdminUsers(q: string, size = 20): Observable<UserProfileResponse[]> {
+    const params = new HttpParams().set('q', q ?? '').set('size', String(size));
+    return this.http.get<UserProfileResponse[]>(`/superadmin/admin-users`, { params });
+  }
+
+  listApps(): Observable<AppResponse[]> {
+    return this.http.get<AppResponse[]>('/apps');
+  }
+
+  getApp(code: string): Observable<AppResponse> {
+    return this.http.get<AppResponse>(`/apps/${encodeURIComponent(code)}`);
+  }
+
+  createApp(payload: AppCreateRequest): Observable<AppResponse> {
+    return this.http.post<AppResponse>('/superadmin/apps', payload);
+  }
+
+  updateApp(code: string, payload: AppUpdateRequest): Observable<AppResponse> {
+    return this.http.put<AppResponse>(`/superadmin/apps/${encodeURIComponent(code)}`, payload);
+  }
+
+  deleteApp(code: string): Observable<void> {
+    return this.http.delete<void>(`/superadmin/apps/${encodeURIComponent(code)}`);
+  }
+
+  listClients(appCode: string): Observable<ClientResponse[]> {
+    return this.http.get<ClientResponse[]>(`/apps/${encodeURIComponent(appCode)}/clients`);
+  }
+
+  createClient(appCode: string, payload: ClientCreateRequest): Observable<ClientResponse> {
+    return this.http.post<ClientResponse>(`/apps/${encodeURIComponent(appCode)}/clients`, payload);
+  }
+
+  getClient(clientId: string): Observable<ClientResponse> {
+    return this.http.get<ClientResponse>(`/clients/${encodeURIComponent(clientId)}`);
+  }
+
+  updateClient(clientId: string, payload: ClientUpdateRequest): Observable<ClientResponse> {
+    return this.http.put<ClientResponse>(`/clients/${encodeURIComponent(clientId)}`, payload);
+  }
+
+  deleteClient(clientId: string): Observable<void> {
+    return this.http.delete<void>(`/superadmin/clients/${encodeURIComponent(clientId)}`);
+  }
+
+  listRoles(appCode: string): Observable<RoleResponse[]> {
+    return this.http.get<RoleResponse[]>(`/apps/${encodeURIComponent(appCode)}/roles`);
+  }
+
+  createRole(appCode: string, payload: RoleCreateRequest): Observable<RoleResponse> {
+    return this.http.post<RoleResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/roles`,
+      payload,
+    );
+  }
+
+  updateRole(
+    appCode: string,
+    roleName: string,
+    payload: RoleCreateRequest,
+  ): Observable<RoleResponse> {
+    return this.http.put<RoleResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/roles/${encodeURIComponent(roleName)}`,
+      payload,
+    );
+  }
+
+  deleteRole(appCode: string, roleName: string): Observable<void> {
+    return this.http.delete<void>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/roles/${encodeURIComponent(roleName)}`,
+    );
+  }
+
+  listAudiences(appCode: string): Observable<AudienceResponse[]> {
+    return this.http.get<AudienceResponse[]>(`/apps/${encodeURIComponent(appCode)}/audiences`);
+  }
+
+  createAudience(appCode: string, payload: AudienceCreateRequest): Observable<AudienceResponse> {
+    return this.http.post<AudienceResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences`,
+      payload,
+    );
+  }
+
+  updateAudience(
+    appCode: string,
+    audienceId: number,
+    payload: AudienceCreateRequest,
+  ): Observable<AudienceResponse> {
+    return this.http.put<AudienceResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}`,
+      payload,
+    );
+  }
+
+  deleteAudience(appCode: string, audienceId: number): Observable<void> {
+    return this.http.delete<void>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}`,
+    );
+  }
+
+  listEndpointPolicies(appCode: string, audienceId: number): Observable<EndpointPolicyResponse[]> {
+    return this.http.get<EndpointPolicyResponse[]>(
+      `/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}/endpoint-policies`,
+    );
+  }
+
+  createEndpointPolicy(
+    appCode: string,
+    audienceId: number,
+    payload: EndpointPolicyUpsertRequest,
+  ): Observable<EndpointPolicyResponse> {
+    return this.http.post<EndpointPolicyResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}/endpoint-policies`,
+      payload,
+    );
+  }
+
+  updateEndpointPolicy(
+    appCode: string,
+    audienceId: number,
+    endpointPolicyId: number,
+    payload: EndpointPolicyUpsertRequest,
+  ): Observable<EndpointPolicyResponse> {
+    return this.http.put<EndpointPolicyResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}/endpoint-policies/${endpointPolicyId}`,
+      payload,
+    );
+  }
+
+  deleteEndpointPolicy(
+    appCode: string,
+    audienceId: number,
+    endpointPolicyId: number,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/audiences/${audienceId}/endpoint-policies/${endpointPolicyId}`,
+    );
+  }
+
+  setEndpointPolicyRoles(
+    appCode: string,
+    endpointPolicyId: number,
+    payload: EndpointPolicyRolesRequest,
+  ): Observable<EndpointPolicyResponse> {
+    return this.http.put<EndpointPolicyResponse>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/endpoint-policies/${endpointPolicyId}/roles`,
+      payload,
+    );
+  }
+
+  clientAudience(appCode: string, clientId: string): Observable<AudienceResponse | null> {
+    return this.http.get<AudienceResponse | null>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/audience`,
+    );
+  }
+
+  setClientAudience(
+    appCode: string,
+    clientId: string,
+    payload: ClientAudienceUpdateRequest,
+  ): Observable<AudienceResponse | null> {
+    return this.http.put<AudienceResponse | null>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/audience`,
+      payload,
+    );
+  }
+
+  clientAudiences(appCode: string, clientId: string): Observable<AudienceResponse[]> {
+    return this.http.get<AudienceResponse[]>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/audiences`,
+    );
+  }
+
+  setClientAudiences(
+    appCode: string,
+    clientId: string,
+    payload: ClientAudiencesUpdateRequest,
+  ): Observable<AudienceResponse[]> {
+    return this.http.put<AudienceResponse[]>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/audiences`,
+      payload,
+    );
+  }
+
+  listUsers(appCode: string): Observable<UserSummaryResponse[]> {
+    return this.http.get<UserSummaryResponse[]>(`/apps/${encodeURIComponent(appCode)}/users`);
+  }
+
+  listUsersPageByApp(
+    appCode: string,
+    q: string,
+    role: string | null,
+    page: number,
+    size: number,
+  ): Observable<PagedResponse<UserSummaryResponse>> {
+    let params = new HttpParams()
+      .set('q', q ?? '')
+      .set('page', String(page))
+      .set('size', String(size));
+    if (role) {
+      params = params.set('role', role);
+    }
+    return this.http.get<PagedResponse<UserSummaryResponse>>(
+      `/apps/${encodeURIComponent(appCode)}/users/page`,
+      { params },
+    );
+  }
+
+  getUser(appCode: string, userId: string): Observable<ProvisionUserDetailsResponse> {
+    return this.http.get<ProvisionUserDetailsResponse>(
+      `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}`,
+    );
+  }
+
+  provisionUser(appCode: string, payload: ProvisionUserRequest): Observable<ProvisionUserResponse> {
+    return this.http.post<ProvisionUserResponse>(
+      `/apps/${encodeURIComponent(appCode)}/users`,
+      payload,
+    );
+  }
+
+  blockUser(appCode: string, userId: string): Observable<void> {
+    return this.http.post<void>(
+      `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}/block`,
+      {},
+    );
+  }
+
+  unblockUser(appCode: string, userId: string): Observable<void> {
+    return this.http.post<void>(
+      `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}/unblock`,
+      {},
+    );
+  }
+
+  changePassword(
+    appCode: string,
+    userId: string,
+    password: string,
+    temporary?: boolean,
+  ): Observable<void> {
+    return this.http.post<void>(
+      `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}/password`,
+      {
+        password,
+        temporary,
+      },
+    );
+  }
+
+  listAllUsers(): Observable<UserProfileResponse[]> {
+    return this.http.get<UserProfileResponse[]>(`/users`);
+  }
+
+  listUsersPage(
+    q: string,
+    page: number,
+    size: number,
+  ): Observable<PagedResponse<UserProfileResponse>> {
+    const params = new HttpParams()
+      .set('q', q ?? '')
+      .set('page', String(page))
+      .set('size', String(size));
+    return this.http.get<PagedResponse<UserProfileResponse>>(`/users/page`, { params });
+  }
+
+  getUserAdmin(userId: string): Observable<AdminUserDetailsResponse> {
+    return this.http.get<AdminUserDetailsResponse>(`/users/${encodeURIComponent(userId)}`);
+  }
+
+  createUser(payload: AdminUserCreateRequest): Observable<UserProfileResponse> {
+    return this.http.post<UserProfileResponse>(`/users`, payload);
+  }
+
+  updateUserAdmin(
+    userId: string,
+    payload: AdminUserUpdateRequest,
+  ): Observable<UserProfileResponse> {
+    return this.http.put<UserProfileResponse>(`/users/${encodeURIComponent(userId)}`, payload);
+  }
+
+  blockUserGlobal(userId: string): Observable<void> {
+    return this.http.post<void>(`/users/${encodeURIComponent(userId)}/block`, {});
+  }
+
+  unblockUserGlobal(userId: string): Observable<void> {
+    return this.http.post<void>(`/users/${encodeURIComponent(userId)}/unblock`, {});
+  }
+
+  setUserRoles(
+    appCode: string,
+    userId: string,
+    payload: UserRolesUpdateRequest,
+  ): Observable<AppRolesResponse> {
+    return this.http.put<AppRolesResponse>(
+      `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}/roles`,
+      payload,
+    );
+  }
+
+  emailVerification(userId: string): Observable<EmailVerificationStatus> {
+    return this.http.get<EmailVerificationStatus>(
+      `/user/${encodeURIComponent(userId)}/email-verification`,
+    );
+  }
+  requestEmailVerification(userId: string): Observable<EmailVerificationStatus> {
+    return this.http.post<EmailVerificationStatus>(
+      `/user/${encodeURIComponent(userId)}/email-verification/request`,
+      {},
+    );
+  }
+  confirmEmailVerification(userId: string, challengeId: string, code: string): Observable<void> {
+    return this.http.post<void>(`/user/${encodeURIComponent(userId)}/email-verification/confirm`, {
+      challengeId,
+      code,
+    });
+  }
+  changeEmail(userId: string, email: string): Observable<SessionRevocationResponse> {
+    return this.http.put<SessionRevocationResponse>(`/user/${encodeURIComponent(userId)}/email`, {
+      email,
+    });
+  }
+  recoveryStatus(userId: string): Observable<{ remaining: number; issuedAt: string | null }> {
+    return this.http.get<{ remaining: number; issuedAt: string | null }>(
+      `/user/${encodeURIComponent(userId)}/factor-recovery`,
+    );
+  }
+  generateRecoveryCodes(userId: string): Observable<{ codes: string[]; expiresAt: string }> {
+    return this.http.post<{ codes: string[]; expiresAt: string }>(
+      `/user/${encodeURIComponent(userId)}/factor-recovery/codes`,
+      {},
+    );
+  }
+  replaceOwnCard(userId: string): Observable<CoordinateCardGenerateResponse> {
+    return this.http.post<CoordinateCardGenerateResponse>(
+      `/user/${encodeURIComponent(userId)}/factor-recovery/coordinate-card`,
+      {},
+    );
+  }
+  pendingFactorRecovery(userId: string): Observable<{
+    requestId: string;
+    requesterId: string;
+    evidenceReference: string;
+    replacementEmail: string | null;
+    expiresAt: string;
+  }> {
+    return this.http.get<{
+      requestId: string;
+      requesterId: string;
+      evidenceReference: string;
+      replacementEmail: string | null;
+      expiresAt: string;
+    }>(`/superadmin/users/${encodeURIComponent(userId)}/factor-recovery/request`);
+  }
+  requestFactorRecovery(
+    userId: string,
+    evidenceReference: string,
+    replacementEmail: string | null = null,
+  ): Observable<{ requestId: string; expiresAt: string }> {
+    return this.http.post<{ requestId: string; expiresAt: string }>(
+      `/superadmin/users/${encodeURIComponent(userId)}/factor-recovery/request`,
+      { evidenceReference, replacementEmail },
+    );
+  }
+  approveFactorRecovery(
+    userId: string,
+    requestId: string,
+  ): Observable<{
+    card: CoordinateCardGenerateResponse | null;
+    emailChanged: boolean;
+    sessionsRevoked: boolean;
+  }> {
+    return this.http.post<{
+      card: CoordinateCardGenerateResponse | null;
+      emailChanged: boolean;
+      sessionsRevoked: boolean;
+    }>(`/superadmin/users/${encodeURIComponent(userId)}/factor-recovery/approve`, { requestId });
+  }
+
+  // Self-service
+  profile(userId: string): Observable<UserProfileResponse> {
+    return this.http.get<UserProfileResponse>(`/user/${encodeURIComponent(userId)}/profile`);
+  }
+
+  rolesByUser(userId: string): Observable<AppRolesResponse[]> {
+    return this.http.get<AppRolesResponse[]>(`/user/${encodeURIComponent(userId)}/roles`);
+  }
+
+  sessions(userId: string, page = 0, size = 20): Observable<PagedResponse<SessionResponse>> {
+    return this.http.get<PagedResponse<SessionResponse>>(
+      `/user/${encodeURIComponent(userId)}/sessions`,
+      { params: { page, size } },
+    );
+  }
+
+  opSessions(userId: string, page = 0, size = 20): Observable<PagedResponse<OpSessionResponse>> {
+    return this.http.get<PagedResponse<OpSessionResponse>>(
+      `/user/${encodeURIComponent(userId)}/op-sessions`,
+      { params: { page, size } },
+    );
+  }
+
+  revokeSession(userId: string, sessionId: string): Observable<SessionRevocationResponse> {
+    return this.http.post<SessionRevocationResponse>(
+      `/user/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}/revoke`,
+      {},
+    );
+  }
+
+  revokeOpSession(userId: string, sessionId: string): Observable<SessionRevocationResponse> {
+    return this.http.post<SessionRevocationResponse>(
+      `/user/${encodeURIComponent(userId)}/op-sessions/${encodeURIComponent(sessionId)}/revoke`,
+      {},
+    );
+  }
+
+  revokeAllSessions(userId: string): Observable<SessionRevocationResponse> {
+    return this.http.post<SessionRevocationResponse>(
+      `/user/${encodeURIComponent(userId)}/sessions/revoke-all`,
+      {},
+    );
+  }
+
+  consents(userId: string): Observable<ConsentResponse[]> {
+    return this.http.get<ConsentResponse[]>(`/user/${encodeURIComponent(userId)}/consents`);
+  }
+
+  revokeConsent(userId: string, clientId: string): Observable<void> {
+    return this.http.delete<void>(
+      `/user/${encodeURIComponent(userId)}/consents/${encodeURIComponent(clientId)}`,
+    );
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out-tsc/
+.angular/
+.tmp/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.log

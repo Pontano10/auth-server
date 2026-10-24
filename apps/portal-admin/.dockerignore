@@ -1,0 +1,3 @@
+*
+!dist/portal-admin/browser/
+!docker/nginx.conf

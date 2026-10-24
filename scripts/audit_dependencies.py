@@ -16,7 +16,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tree", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("target/osv-report.json"))
+    parser.add_argument("--output", type=Path, default=Path("apps/auth-server/target/security/osv.json"))
     parser.add_argument("--include-owned-public-group", action="append", default=[],
                         help="Explicitly include a verified public es.construk group")
     args = parser.parse_args()

@@ -2,6 +2,8 @@
 param([string]$NodeDirectory)
 $ErrorActionPreference = 'Stop'
 $officialRoot = Split-Path -Parent $PSScriptRoot
+$officialServer = Join-Path $officialRoot 'apps/auth-server'
+$officialTarget = Join-Path $officialServer 'target'
 $officialPath = $env:PATH
 $officialMongoPort = $env:OIDC_OFFICIAL_MONGO_PORT
 $officialContainer = 'auth-oidc-official-' + [guid]::NewGuid().ToString('N')
@@ -17,16 +19,16 @@ try {
     if (!(Test-Path -LiteralPath $source -PathType Container)) {
         throw 'Prepare the pinned official suite checkout as described in docs/OIDC_CONFORMANCE.md.'
     }
-    New-Item -ItemType Directory -Path target/e2e -Force | Out-Null
-    $aggregate = Join-Path $officialRoot 'target/e2e/oidc-official.json'
+    New-Item -ItemType Directory -Path (Join-Path $officialTarget 'e2e') -Force | Out-Null
+    $aggregate = Join-Path $officialTarget 'e2e/oidc-official.json'
     if (Test-Path -LiteralPath $aggregate) { Remove-Item -LiteralPath $aggregate }
     Invoke-OfficialNative 'python' @('scripts/prepare_oidc_conformance.py','check','--source-directory',$source)
     $dirty = & git -C $source status --porcelain --untracked-files=no
     if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'The pinned official suite checkout must have unmodified tracked files.' }
     # Build the upstream tester using its documented build-only command. Product gates stay enabled.
     Invoke-OfficialNative '.\mvnw.cmd' @('-B','-ntp','-f',(Join-Path $source 'pom.xml'),'-Dmaven.test.skip=true','-Dpmd.skip=true','-Dcheckstyle.skip=true','package')
-    Invoke-OfficialNative '.\mvnw.cmd' @('-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test','-Dmdep.outputFile=target/oidc-lab-classpath.txt')
-    Push-Location e2e
+    Invoke-OfficialNative '.\mvnw.cmd' @('-f',(Join-Path $officialServer 'pom.xml'),'-B','-ntp','test-compile','dependency:build-classpath','-Dmdep.includeScope=test',('-Dmdep.outputFile=' + (Join-Path $officialTarget 'oidc-lab-classpath.txt')))
+    Push-Location (Join-Path $officialServer 'e2e')
     try {
         Invoke-OfficialNative 'npm.cmd' @('ci','--no-audit','--no-fund')
         Invoke-OfficialNative 'npx.cmd' @('--no-install','playwright','install','chromium')
@@ -42,7 +44,7 @@ try {
         $listener.Start()
         try { $suitePort = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
         Invoke-OfficialNative 'python' @('scripts/prepare_oidc_conformance.py','prepare','--output-directory',$directory,'--suite-base-url',('https://localhost:' + $suitePort),'--access-token-format',$format)
-        Invoke-OfficialNative 'node' @('e2e/conformance/run.mjs',$directory)
+        Invoke-OfficialNative 'node' @((Join-Path $officialServer 'e2e/conformance/run.mjs'),$directory)
         $reports.Add((Join-Path $directory 'official-results.json'))
     }
     Invoke-OfficialNative 'python' (@('scripts/collect_oidc_official.py') + $reports.ToArray() + @('--output',$aggregate))

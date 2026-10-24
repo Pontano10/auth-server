@@ -5,6 +5,7 @@
 #   scripts/verify.sh [--database] [--browser] [--dependencies] [--secrets] [--library]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 database=false browser=false dependencies=false secrets=false library=false
 for arg in "$@"; do
   case "$arg" in
@@ -16,15 +17,15 @@ done
 gitleaks() {  # gitleaks <repository>
   docker run --rm -v "$1:/repo" -v "$PWD/.gitleaks.toml:/audit.toml:ro" zricethezav/gitleaks:v8.30.1 \
     dir /repo --config /audit.toml --redact=100 --no-banner --report-format json \
-    --report-path /repo/target/gitleaks-current.json
+    --report-path /repo/apps/auth-server/target/gitleaks-current.json
 }
-./mvnw -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs
-python3 scripts/check_static_analysis.py target/spotbugsXml.xml
+./mvnw -f "$AUTH_SERVER_ROOT/pom.xml" -B -ntp -Psecurity-audit clean verify spotbugs:spotbugs
+python3 scripts/check_static_analysis.py "$AUTH_SERVER_TARGET/spotbugsXml.xml"
 if $dependencies; then
-  ./mvnw -B -ntp dependency:tree -DoutputFile=target/audit-dependency-tree.txt
-  python3 scripts/audit_dependencies.py target/audit-dependency-tree.txt \
-    --include-owned-public-group es.construk.sendmail --output target/osv-report.json
-  python3 scripts/audit_npm_lock.py e2e/package-lock.json --output target/osv-npm-report.json
+  ./mvnw -f "$AUTH_SERVER_ROOT/pom.xml" -B -ntp dependency:tree "-DoutputFile=$AUTH_SERVER_TARGET/audit-dependency-tree.txt"
+  python3 scripts/audit_dependencies.py "$AUTH_SERVER_TARGET/audit-dependency-tree.txt" \
+    --include-owned-public-group es.construk.sendmail --output "$AUTH_SERVER_TARGET/osv-report.json"
+  python3 scripts/audit_npm_lock.py "$AUTH_SERVER_E2E/package-lock.json" --output "$AUTH_SERVER_TARGET/osv-npm-report.json"
 fi
 if $secrets; then gitleaks "$PWD"; fi
 if $database; then
@@ -34,7 +35,7 @@ if $database; then
 fi
 if $browser; then scripts/verify_browser.sh; fi
 if $library; then
-  lib=$(dirname "$PWD")/auth-rs-lib
+  lib=$AUTH_SDK_ROOT
   [ -f "$lib/pom.xml" ] || { echo "Missing library project: $lib" >&2; exit 1; }
   ./mvnw -B -ntp -f "$lib/pom.xml" verify
   if $dependencies; then

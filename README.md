@@ -1,4 +1,20 @@
-# Auth Server
+# Auth Server platform
+
+The repository is the shared source for the OAuth/OIDC server, Angular administration portal,
+resource-server SDK, consumers and end-to-end suites. Component ownership is visible in the
+repository map:
+
+| Component | Path |
+| --- | --- |
+| OAuth/OIDC server, BFF and authentication pages | `apps/auth-server/` |
+| Angular administration portal | `apps/portal-admin/` |
+| Java resource-server library | `libs/auth-rs-lib/` |
+| Browser tests | `tests/e2e/` |
+| Independent test consumers | `test-apps/` |
+| Test and deployment configurations | `deploy/` |
+
+Build the server and the SDK from the same checkout with `./mvnw verify`; the root Maven POM
+aggregates both without changing their parent POMs or published coordinates.
 
 El [avance MFA-02](docs/history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra [passkeys/WebAuthn](docs/WEBAUTHN.md): alta, MFA, gestión, evidencia SSO y recuperación limitada con UV, revocación y respaldos de un uso. Permanece desactivado por defecto y requiere RP ID/orígenes HTTPS explícitos. Conserva el perfil OIDC y los access tokens OPAQUE/JWT; el siguiente incremento es el step-up por acción de MFA-03.
 
@@ -38,7 +54,7 @@ El [programa de seguridad](docs/security/SECURITY_PROGRAM.md) y el [dossier de a
 
 - JDK 25 con un parche de seguridad vigente. El proyecto exige Java 25 o superior y compila para Java 25.
 - Maven Wrapper incluido: Maven 3.9.16, distribución verificada mediante checksum.
-- PostgreSQL. La integración se verifica con PostgreSQL 18.6, la versión desplegada junto a ConsBonela Gestión. `username` y `email` comparan sin distinguir mayúsculas ni acentos (collation ICU `ci` de `db/schema.sql`); el resto de columnas compara de forma exacta.
+- PostgreSQL. La integración se verifica con PostgreSQL 18.6, la versión desplegada junto a ConsBonela Gestión. `username` y `email` comparan sin distinguir mayúsculas ni acentos (collation ICU `ci` de `apps/auth-server/db/schema.sql`); el resto de columnas compara de forma exacta.
 - SMTP con STARTTLS obligatorio y verificación del certificado.
 - Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de PostgreSQL y Gitleaks.
 
@@ -46,21 +62,21 @@ Las dependencias de esta versión se resuelven desde Maven Central, incluido `se
 
 ## Configuración
 
-Los valores de `.env.example` deben exportarse al entorno del proceso. Spring Boot **no carga automáticamente archivos `.env`**. La aplicación exige credenciales de base de datos y correo, `AUTH_AUDIT_PEPPER` de al menos 32 caracteres y `AUTH_KEY_ENCRYPTION_KEY` con 32 bytes aleatorios codificados en Base64. Estos dos secretos deben ser diferentes y mantenerse fuera de la base de datos y del repositorio.
+Los valores de `.env.example` (en la raíz del repositorio) deben exportarse al entorno del proceso. Spring Boot **no carga automáticamente archivos `.env`**. La aplicación exige credenciales de base de datos y correo, `AUTH_AUDIT_PEPPER` de al menos 32 caracteres y `AUTH_KEY_ENCRYPTION_KEY` con 32 bytes aleatorios codificados en Base64. Estos dos secretos deben ser diferentes y mantenerse fuera de la base de datos y del repositorio.
 
 No hay perfil local activado por defecto. En producción se usan cookies `Secure`, `HttpOnly` y `SameSite=Lax`. El perfil `local` permite HTTP en loopback y mantiene `HttpOnly`.
 
 ```powershell
 # Después de exportar las variables indicadas en .env.example:
-.\mvnw.cmd -B -ntp verify
-.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
+.\mvnw.cmd -f apps/auth-server/pom.xml -B -ntp verify
+.\mvnw.cmd -f apps/auth-server/pom.xml spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
 
 La URL local es `http://localhost:8080/auth-server`. El issuer debe coincidir con la URL pública real, sin barra final. Los orígenes CORS son explícitos y no incluyen rutas. Las páginas de autenticación usan rutas relativas al contexto. Para cambiar el prefijo, ajustar `server.servlet.context-path`, el issuer público, las URIs registradas y el `base-href` del portal; no hace falta editar login/password/MFA/consentimiento.
 
 ## Base de datos
 
-Para una instalación nueva, [db/schema.sql](db/schema.sql) contiene el esquema, sin usuarios, tokens, contraseñas ni claves privadas. Incluye únicamente la fila técnica que serializa las operaciones sobre claves de firma. La configuración inicial de aplicaciones, roles, clientes y administrador debe realizarse como operación de bootstrap de confianza; no existe un alta pública de superadministradores.
+Para una instalación nueva, [apps/auth-server/db/schema.sql](apps/auth-server/db/schema.sql) contiene el esquema, sin usuarios, tokens, contraseñas ni claves privadas. Incluye únicamente la fila técnica que serializa las operaciones sobre claves de firma. La configuración inicial de aplicaciones, roles, clientes y administrador debe realizarse como operación de bootstrap de confianza; no existe un alta pública de superadministradores.
 
 El proyecto está en preproducción: usar el esquema final en una base vacía. No se soporta la lectura de credenciales antiguas en texto plano ni se requieren migraciones de datos. Los SQL de auditorías anteriores se conservan como evidencia histórica. Hibernate valida el esquema y no lo modifica.
 
@@ -70,7 +86,7 @@ El proyecto está en preproducción: usar el esquema final en una base vacía. N
 
 ```bash
 # Suite normal:
-./mvnw -B -ntp clean verify
+./mvnw -f apps/auth-server/pom.xml -B -ntp clean verify
 
 # Cobertura, análisis estático, PostgreSQL y E2E en Chromium:
 scripts/verify.sh --database --browser
@@ -81,8 +97,7 @@ scripts/verify_browser.sh
 # Suite completa, con PostgreSQL, navegador, dependencias, secretos y biblioteca asociada:
 scripts/verify.sh --database --browser --dependencies --secrets --library
 
-# Incluye portal, biblioteca y los navegadores del servidor y del portal real
-# (repositorios hermanos en ../portal-admin y ../auth-rs-lib, o --portal-directory):
+# Incluye portal, biblioteca y los navegadores del servidor y del portal real:
 scripts/verify_security.sh --database --secrets --frontend --browser
 
 # Recolector actual; el log permite extraer el número de tests Angular ejecutados:
@@ -94,24 +109,24 @@ En Windows, `scripts/*.ps1` ejecutan los mismos pasos (`verify.ps1 -PostgreSql -
 `verify_security.ps1 -PostgreSql -Secrets -Frontend -Browser -NodeDirectory ...`). CI ejecuta los
 scripts de Linux.
 
-`verify_postgresql.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `db/schema.sql` con una cuenta propietaria que no es superusuario, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `target/postgresql-reports/`. No conecta a la base de datos de la aplicación.
+`verify_postgresql.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `apps/auth-server/db/schema.sql` con una cuenta propietaria que no es superusuario, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `apps/auth-server/target/postgresql-reports/`. No conecta a la base de datos de la aplicación.
 
 
-`verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
+`verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `apps/auth-server/target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
 
 Los recursos administrativos `/admin/user/{userId}/sessions` y `/op-sessions` devuelven páginas `{items,total,page,size}` de accesos autorizados y navegadores OP. El acceso conserva su ID de familia al renovar y sigue visible mientras pueda usarse o renovarse. Se puede revocar la familia, cerrar un navegador con todos sus accesos asociados o cerrar todas las sesiones del usuario. El [contrato de sesiones y portal](docs/adr/0005-api-sesiones-y-portal.md) documenta campos, permisos y límites de estas APIs propias.
 
-JaCoCo mide todo el código Java de producción compilado, sin exclusiones adicionales: `verify` exige **90% de líneas y 90% de ramas**. El informe navegable queda en `target/site/jacoco/index.html` y el XML en `target/site/jacoco/jacoco.xml`. Usar `clean verify` evita acumular cobertura de ejecuciones anteriores. El porcentaje de ramas mide decisiones ejecutadas; las comprobaciones de comportamiento validan además sus resultados.
+JaCoCo mide todo el código Java de producción compilado, sin exclusiones adicionales: `verify` exige **90% de líneas y 90% de ramas**. El informe navegable queda en `apps/auth-server/target/site/jacoco/index.html` y el XML en `apps/auth-server/target/site/jacoco/jacoco.xml`. Usar `clean verify` evita acumular cobertura de ejecuciones anteriores. El porcentaje de ramas mide decisiones ejecutadas; las comprobaciones de comportamiento validan además sus resultados.
 
 La suite Java incluye pruebas unitarias, integración HTTP/persistencia con H2, aislamiento por usuario/aplicación, CSRF, credenciales, expiración, revocación, PKCE, MFA y rotación de claves. Las suites de seguridad, administración, cumplimiento OIDC y regresiones se verifican con PostgreSQL real mediante `-PostgreSql`. Las pruebas concurrentes verifican que un código de autorización y un reto MFA solo tengan un ganador, que la activación deje una sola clave activa y que los intentos de contraseña no se pierdan.
 
-Los E2E usan Playwright y Chromium con perfiles de navegador separados, el servidor real en un puerto aleatorio de loopback y una base H2 efímera. Cubren las páginas de autenticación, MFA con coordenadas, contraseña temporal, consentimiento, logout, CSRF, cookies, acceso con bearer real, aislamiento y canje simultáneo/rotación de tokens. `BrowserE2eServer` está en el classpath de test y no se distribuye en el JAR; solo el adaptador de correo se sustituye. No requieren el build de otro frontend. El script instala las dependencias fijadas en `e2e/package-lock.json` y el Chromium correspondiente. Los informes HTML/JUnit quedan en `target/e2e/`; los fallos conservan traza y captura de pantalla.
+Los E2E del servidor usan Playwright y Chromium con perfiles de navegador separados, el servidor real en un puerto aleatorio de loopback y una base H2 efímera. Cubren las páginas de autenticación, MFA con coordenadas, contraseña temporal, consentimiento, logout, CSRF, cookies, acceso con bearer real, aislamiento y canje simultáneo/rotación de tokens. `BrowserE2eServer` está en el classpath de test y no se distribuye en el JAR; solo el adaptador de correo se sustituye. El script instala las dependencias fijadas en `apps/auth-server/e2e/package-lock.json` y el Chromium correspondiente. Los informes HTML/JUnit quedan en `apps/auth-server/target/e2e/`; los fallos conservan traza y captura de pantalla. La suite de integración del conjunto está en `tests/e2e/`.
 
-El perfil `security-audit` genera el SBOM CycloneDX en `target/sbom/bom.json` y `bom.xml`. SpotBugs + FindSecBugs escriben `target/spotbugsXml.xml`; `check_static_analysis.py` rechaza avisos de prioridad alta no revisados y análisis incompletos. Las excepciones CSRF están acotadas y justificadas en `config/spotbugs-exclude.xml`.
+El perfil `security-audit` genera el SBOM CycloneDX en `apps/auth-server/target/sbom/bom.json` y `bom.xml`. SpotBugs + FindSecBugs escriben `apps/auth-server/target/spotbugsXml.xml`; `check_static_analysis.py` rechaza avisos de prioridad alta no revisados y análisis incompletos. Las excepciones CSRF están acotadas y justificadas en `apps/auth-server/config/spotbugs-exclude.xml`.
 
 El análisis OSV consulta coordenadas públicas resueltas, incluidos los componentes públicos de SendMail. Los grupos privados se excluyen salvo autorización explícita mediante `--include-owned-public-group`. Un fallo de red o una respuesta incompleta produce un error de verificación. Un resultado sin coincidencias describe la consulta de ese momento; no certifica ausencia de vulnerabilidades.
 
-La biblioteca de resource servers se encuentra en `../auth-rs-lib` y dispone de su propio Wrapper, pruebas y README. Para políticas que deban actualizarse en ejecución se debe usar su nuevo overload de `DynamicAuthConfigurer.applyRules(authz, endpointPolicyClient)`.
+La biblioteca de resource servers se encuentra en `libs/auth-rs-lib/` y conserva sus coordenadas Maven, pruebas y README. Para políticas que deban actualizarse en ejecución se debe usar su nuevo overload de `DynamicAuthConfigurer.applyRules(authz, endpointPolicyClient)`.
 
 ## API principal
 

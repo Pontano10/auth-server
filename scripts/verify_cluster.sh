@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
 require_node 20.0.0
-[[ -f target/e2e-classpath.txt && -d e2e/node_modules ]] || {
+[[ -f "$AUTH_SERVER_TARGET/e2e-classpath.txt" && -d "$AUTH_SERVER_E2E/node_modules" ]] || {
   echo 'Run scripts/verify_browser.sh first to prepare the test classpath and Playwright.' >&2
   exit 2
 }
@@ -81,9 +81,9 @@ openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
   -addext 'extendedKeyUsage=serverAuth' \
   -addext "subjectAltName=$certificate_sans" >/dev/null 2>&1
 chmod 0644 "$tls_dir/tls.key" "$tls_dir/tls.crt"
-./mvnw --batch-mode --no-transfer-progress dependency:copy-dependencies \
-  -DincludeScope=test -DoutputDirectory=target/cluster-e2e-deps
-docker build --pull --file e2e/cluster/Dockerfile --tag "$cluster_image" .
+./mvnw -f "$AUTH_SERVER_ROOT/pom.xml" --batch-mode --no-transfer-progress dependency:copy-dependencies \
+  -DincludeScope=test "-DoutputDirectory=$AUTH_SERVER_TARGET/cluster-e2e-deps"
+docker build --pull --file "$AUTH_SERVER_E2E/cluster/Dockerfile" --tag "$cluster_image" "$AUTH_SERVER_ROOT"
 docker network create "$network" >/dev/null
 docker run -d --name "$database" --network "$network" --network-alias auth-cluster-db \
   --memory=512m --memory-swap=512m --cpus=1 --pids-limit=128 \
@@ -101,7 +101,7 @@ $ready || { echo 'The cluster PostgreSQL container did not become ready.' >&2; e
 docker exec "$database" psql -U postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE ROLE authserver LOGIN PASSWORD '$db_password'" \
   -c 'CREATE DATABASE auth OWNER authserver'
-docker cp db/schema.sql "$database:/tmp/schema.sql" >/dev/null
+docker cp "$AUTH_SERVER_ROOT/db/schema.sql" "$database:/tmp/schema.sql" >/dev/null
 docker exec -e "PGPASSWORD=$db_password" "$database" \
   psql -h localhost -U authserver -d auth -v ON_ERROR_STOP=1 -q -f /tmp/schema.sql
 
@@ -109,7 +109,7 @@ start_node() {
   local name="$1" alias="$2" key="$3" key_id="$4" previous="$5" skip_seed="$6"
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker run -d --name "$name" --network "$network" --network-alias "$alias" \
-    --memory=2560m --memory-swap=2560m --cpus=1.5 --pids-limit=256 \
+    --memory=4096m --memory-swap=4096m --cpus=1.5 --pids-limit=256 \
     --health-cmd="bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q \" 200\"'" \
     --health-interval=5s --health-timeout=3s --health-retries=30 \
     -e AUTH_E2E_BIND_ADDRESS=0.0.0.0 -e AUTH_E2E_MANAGEMENT_PORT=8081 \
@@ -181,7 +181,7 @@ start_gateway() {
       --cpus=0.5 --pids-limit=64 -p "$gateway_publish" "$nginx_image" >/dev/null
     docker cp "$tls_dir/tls.crt" "$gateway:/etc/nginx/tls.crt" >/dev/null
     docker cp "$tls_dir/tls.key" "$gateway:/etc/nginx/tls.key" >/dev/null
-    docker cp e2e/cluster/nginx.conf "$gateway:/etc/nginx/nginx.conf" >/dev/null
+    docker cp "$AUTH_SERVER_E2E/cluster/nginx.conf" "$gateway:/etc/nginx/nginx.conf" >/dev/null
     docker start "$gateway" >/dev/null
     if [[ "$(docker inspect --format '{{.State.Running}}' "$gateway")" != true ]]; then
       docker logs --tail 80 "$gateway" >&2 || true
@@ -209,7 +209,7 @@ start_gateway() {
     echo 'The cluster gateway exited during restart.' >&2
     return 1
   fi
-  docker cp e2e/cluster/nginx.conf "$gateway:/etc/nginx/nginx.conf" >/dev/null
+  docker cp "$AUTH_SERVER_E2E/cluster/nginx.conf" "$gateway:/etc/nginx/nginx.conf" >/dev/null
   docker exec "$gateway" nginx -t >/dev/null
   docker exec "$gateway" nginx -s reload >/dev/null
   for _ in $(seq 90); do
@@ -226,13 +226,13 @@ start_gateway() {
 run_cluster_spec() {
   local spec="$1" state_file="${2:-}" expected_upstream="${3:-}" cluster_route="${4:-}"
   if [[ -n "$state_file" ]]; then
-    (cd e2e && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
+    (cd "$AUTH_SERVER_E2E" && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
       AUTH_E2E_ORIGIN="$origin" AUTH_E2E_STORAGE_STATE="$state_file" \
       AUTH_E2E_EXPECT_UPSTREAM="$expected_upstream" \
       AUTH_E2E_CLUSTER_ROUTE="$cluster_route" \
       npx --no-install playwright test "tests/$spec")
   else
-    (cd e2e && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
+    (cd "$AUTH_SERVER_E2E" && AUTH_E2E_CLUSTER=true AUTH_E2E_PORT="$gateway_port" \
       AUTH_E2E_ORIGIN="$origin" AUTH_E2E_EXPECT_UPSTREAM="$expected_upstream" \
       AUTH_E2E_CLUSTER_ROUTE="$cluster_route" \
       npx --no-install playwright test "tests/$spec")
@@ -248,7 +248,7 @@ if [[ ! "$gateway_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 trusted_proxy_regex="^$(printf '%s' "$gateway_ip" | sed 's/\./\\./g')$"
 start_node "$node_a" auth-node-a "$key_v1" v1 '' false
-docker cp "$node_a:/tmp/e2e/fixture.json" target/e2e/fixture.json >/dev/null
+docker cp "$node_a:/tmp/e2e/fixture.json" "$AUTH_SERVER_TARGET/e2e/fixture.json" >/dev/null
 start_node "$node_b" auth-node-b "$key_v1" v1 '' true
 node_a_ip="$(node_ip "$node_a")"
 node_b_ip="$(node_ip "$node_b")"
@@ -262,7 +262,7 @@ start_gateway
 echo 'Checking cross-node login, single-use code, revocation, logout and rate limits.'
 run_cluster_spec cluster.spec.cjs
 state_file=../target/e2e/cluster-session.json
-[[ -f target/e2e/cluster-session.json ]] || { echo 'The browser did not preserve its test session.' >&2; exit 1; }
+[[ -f "$AUTH_SERVER_TARGET/e2e/cluster-session.json" ]] || { echo 'The browser did not preserve its test session.' >&2; exit 1; }
 echo 'Checking the persisted session directly on both nodes before partition.'
 run_cluster_spec cluster-recovery.spec.cjs "$state_file" "$node_a_ip:8080" node-a
 run_cluster_spec cluster-recovery.spec.cjs "$state_file" "$node_b_ip:8080" node-b

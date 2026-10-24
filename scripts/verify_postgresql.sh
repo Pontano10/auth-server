@@ -29,15 +29,15 @@ $ready || { echo 'The isolated PostgreSQL did not become ready' >&2; exit 1; }
 # Same layout as the deployment: the application account owns its database but is not superuser.
 docker exec "$container" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE ROLE authserver LOGIN PASSWORD '$password'" -c 'CREATE DATABASE auth OWNER authserver'
-docker cp db/schema.sql "$container:/tmp/schema.sql"
+docker cp apps/auth-server/db/schema.sql "$container:/tmp/schema.sql"
 docker exec -e "PGPASSWORD=$password" "$container" \
   psql -h localhost -U authserver -d auth -v ON_ERROR_STOP=1 -q -f /tmp/schema.sql
 port="$(docker port "$container" 5432/tcp | grep -m1 -oE ':[0-9]+$' | tr -d :)"
 [[ "$port" =~ ^[0-9]+$ ]] || { echo 'Unexpected database port binding' >&2; exit 1; }
 # Preserve the coverage and reports from clean verify; this is an additional database run.
-./mvnw -B -ntp \
+./mvnw -f apps/auth-server/pom.xml -B -ntp \
   -Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest,ClientAssertionReplayIntegrationTest \
-  -Djacoco.skip=true -Dtest.reports.directory=target/postgresql-reports \
+  -Djacoco.skip=true "-Dtest.reports.directory=$PWD/apps/auth-server/target/postgresql-reports" \
   "-Daudit.jdbc.url=jdbc:postgresql://$host:$port/auth" -Daudit.jdbc.driver=org.postgresql.Driver \
   -Daudit.jdbc.username=authserver "-Daudit.jdbc.password=$password" -Daudit.jdbc.ddl=validate \
   "$@" test

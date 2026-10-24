@@ -44,7 +44,8 @@ __pycache__/
 *.pyc
 
 # Browser test dependencies (reports remain under target/).
-e2e/node_modules/
+/apps/auth-server/e2e/node_modules/
+/deploy/test/.work/
 
 # Staging secrets and extracted schema (OPS-01)
 deploy/staging/staging.env
