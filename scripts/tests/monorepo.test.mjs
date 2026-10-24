@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   EXPECTED_NODE,
@@ -25,6 +26,25 @@ test('runtime contract is pinned', () => {
   assert.equal(supportsNode('24.20.9'), false);
   assert.equal(supportsNode('25.0.0'), false);
   assert.equal(supportsNode('not-a-version'), false);
+});
+
+test('workspace lock retains native optional packages for Windows and Linux x64', () => {
+  const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
+  const esbuild = lock.packages['node_modules/esbuild'];
+  const linuxEsbuild = lock.packages['node_modules/@esbuild/linux-x64'];
+  assert.equal(linuxEsbuild.version, esbuild.optionalDependencies['@esbuild/linux-x64']);
+  assert.deepEqual(linuxEsbuild.os, ['linux']);
+  assert.deepEqual(linuxEsbuild.cpu, ['x64']);
+  assert.equal(linuxEsbuild.optional, true);
+  const watcher = lock.packages['node_modules/@parcel/watcher'];
+  const linuxWatcher = lock.packages['node_modules/@parcel/watcher-linux-x64-glibc'];
+  assert.equal(linuxWatcher.version, watcher.optionalDependencies['@parcel/watcher-linux-x64-glibc']);
+  assert.deepEqual(linuxWatcher.os, ['linux']);
+  assert.deepEqual(linuxWatcher.cpu, ['x64']);
+  assert.deepEqual(linuxWatcher.libc, ['glibc']);
+  assert.equal(linuxWatcher.optional, true);
+  assert.ok(lock.packages['node_modules/@esbuild/win32-x64']);
+  assert.ok(lock.packages['node_modules/@parcel/watcher-win32-x64']);
 });
 
 test('java output parser accepts common vendor formats', () => {

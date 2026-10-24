@@ -200,6 +200,12 @@ async function versionCheck(quiet = false) {
   check(!await exists(join(ROOT, 'tests', 'e2e', 'package-lock.json')), 'El lockfile E2E debe estar centralizado en la raíz.');
   check(versions.lock.packages?.['apps/portal-admin']?.version === versions.portal, 'package-lock raíz no registra la versión del workspace portal.');
   check(versions.lock.packages?.['tests/e2e']?.devDependencies?.['@playwright/test'] === PLAYWRIGHT_VERSION, 'package-lock raíz no registra Playwright de E2E fijado.');
+  const linuxEsbuild = versions.lock.packages?.['node_modules/@esbuild/linux-x64'];
+  const esbuildVersion = versions.lock.packages?.['node_modules/esbuild']?.optionalDependencies?.['@esbuild/linux-x64'];
+  check(linuxEsbuild?.version === esbuildVersion && linuxEsbuild?.optional === true && linuxEsbuild?.os?.includes('linux') && linuxEsbuild?.cpu?.includes('x64'), 'package-lock raíz debe conservar el binario opcional de esbuild para Linux x64.');
+  const linuxWatcher = versions.lock.packages?.['node_modules/@parcel/watcher-linux-x64-glibc'];
+  const watcherVersion = versions.lock.packages?.['node_modules/@parcel/watcher']?.optionalDependencies?.['@parcel/watcher-linux-x64-glibc'];
+  check(linuxWatcher?.version === watcherVersion && linuxWatcher?.optional === true && linuxWatcher?.os?.includes('linux') && linuxWatcher?.cpu?.includes('x64') && linuxWatcher?.libc?.includes('glibc'), 'package-lock raíz debe conservar el watcher opcional para Linux x64 glibc.');
   if (!quiet) {
     console.log(`Plataforma: ${versions.platform}; portal: ${versions.portal}; SDK: ${versions.sdk}; Playwright: ${versions.portalPlaywright}/${versions.e2ePlaywright}.`);
     for (const failure of failures) console.error(`ERROR: ${failure}`);
