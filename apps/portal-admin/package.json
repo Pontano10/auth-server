@@ -1,6 +1,6 @@
 {
   "name": "@construk/portal-admin",
-  "version": "1.0.0",
+  "version": "0.1.0-SNAPSHOT",
   "private": true,
   "description": "Portal de administración de identidad de construk.es",
   "engines": {
@@ -46,13 +46,5 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.2",
     "vitest": "5.0.4"
-  },
-  "overrides": {
-    "@angular/build": {
-      "vite": "8.3.4"
-    },
-    "@angular/cli": {
-      "zod": "4.6.7"
-    }
   }
 }

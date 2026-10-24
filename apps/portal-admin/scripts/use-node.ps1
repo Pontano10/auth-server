@@ -1,10 +1,11 @@
 # Dot-source this file to use the pinned runtime in the current PowerShell session.
 $ErrorActionPreference = 'Stop'
 $portalRoot = Split-Path -Parent $PSScriptRoot
-$portalNodeVersion = (Get-Content -LiteralPath (Join-Path $portalRoot '.node-version') -Raw).Trim()
+$repositoryRoot = Split-Path -Parent (Split-Path -Parent $portalRoot)
+$portalNodeVersion = (Get-Content -LiteralPath (Join-Path $repositoryRoot '.node-version') -Raw).Trim()
 if ($portalNodeVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Versión Node inválida en .node-version' }
 $portalArchiveName = "node-v$portalNodeVersion-win-x64.zip"
-$portalRuntimeCache = Join-Path $portalRoot '.tmp/node-runtime'
+$portalRuntimeCache = Join-Path $repositoryRoot '.tmp/node-runtime'
 $portalRuntime = Join-Path $portalRuntimeCache "node-v$portalNodeVersion-win-x64"
 if (!(Test-Path -LiteralPath (Join-Path $portalRuntime 'node.exe'))) {
     New-Item -ItemType Directory -Path $portalRuntimeCache -Force | Out-Null
