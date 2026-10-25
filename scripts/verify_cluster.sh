@@ -23,6 +23,8 @@ mkdir -p "$tls_dir"
 postgres_image='postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336'
 nginx_image='nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6'
 java_image='eclipse-temurin:25-jre-noble@sha256:3f2223fe04b750aa5a8179e29b5c9a1ddf7665fc9bb08bfe11ad01d143bc13a5'
+# Both application nodes were OOM-killed at 6 GiB on the CI Docker host.
+cluster_node_memory='8g'
 db_password="$(random_hex 32)"
 pepper="$(random_hex 32)"
 key_v1="$(openssl rand -base64 32 | tr -d '\n')"
@@ -55,6 +57,21 @@ cleanup() {
     done
     free -h 2>/dev/null || true
     docker info --format 'Docker host: cpus={{.NCPU}} memory_bytes={{.MemTotal}}' 2>/dev/null || true
+    for file in \
+      /sys/fs/cgroup/memory.max \
+      /sys/fs/cgroup/memory.current \
+      /sys/fs/cgroup/memory.peak \
+      /sys/fs/cgroup/memory.events \
+      /sys/fs/cgroup/memory/memory.limit_in_bytes \
+      /sys/fs/cgroup/memory/memory.usage_in_bytes \
+      /sys/fs/cgroup/memory/memory.max_usage_in_bytes \
+      /sys/fs/cgroup/memory/memory.failcnt; do
+      if [[ -r "$file" ]]; then
+        printf 'Runner cgroup %s=' "${file#/sys/fs/cgroup/}"
+        tr '\n' ' ' < "$file" 2>/dev/null || true
+        printf '\n'
+      fi
+    done
   fi
   for container in "${containers[@]}"; do docker rm -f "$container" >/dev/null 2>&1 || true; done
   docker network rm "$network" >/dev/null 2>&1 || true
@@ -109,7 +126,7 @@ start_node() {
   local name="$1" alias="$2" key="$3" key_id="$4" previous="$5" skip_seed="$6"
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker run -d --name "$name" --network "$network" --network-alias "$alias" \
-    --memory=4096m --memory-swap=4096m --cpus=1.5 --pids-limit=256 \
+    --memory="$cluster_node_memory" --memory-swap="$cluster_node_memory" --cpus=1.5 --pids-limit=256 \
     --health-cmd="bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q \" 200\"'" \
     --health-interval=5s --health-timeout=3s --health-retries=30 \
     -e AUTH_E2E_BIND_ADDRESS=0.0.0.0 -e AUTH_E2E_MANAGEMENT_PORT=8081 \
@@ -135,7 +152,13 @@ start_node() {
   done
   if [[ "$ready" != true ]]; then
     docker logs --tail 100 "$name" >&2 || true
-    echo "Cluster node $alias failed to start." >&2
+    local oom
+    oom="$(docker inspect --format '{{.State.OOMKilled}}' "$name" 2>/dev/null || true)"
+    if [[ "$oom" == true ]]; then
+      echo "Cluster node $alias was OOM-killed during startup (container limit: $cluster_node_memory)." >&2
+    else
+      echo "Cluster node $alias failed to start." >&2
+    fi
     return 1
   fi
   local healthy=false
@@ -148,7 +171,13 @@ start_node() {
   done
   if [[ "$healthy" != true ]]; then
     docker inspect --format '{{json .State.Health}}' "$name" >&2 || true
-    echo "Cluster node $alias did not become ready." >&2
+    local oom
+    oom="$(docker inspect --format '{{.State.OOMKilled}}' "$name" 2>/dev/null || true)"
+    if [[ "$oom" == true ]]; then
+      echo "Cluster node $alias was OOM-killed before readiness (container limit: $cluster_node_memory)." >&2
+    else
+      echo "Cluster node $alias did not become ready." >&2
+    fi
     return 1
   fi
 }
@@ -168,7 +197,18 @@ wait_node_healthy() {
 }
 
 node_ip() {
-  docker inspect --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" "$1"
+  local name="$1" status oom
+  status="$(docker inspect --format '{{.State.Status}}' "$name")"
+  oom="$(docker inspect --format '{{.State.OOMKilled}}' "$name")"
+  if [[ "$oom" == true ]]; then
+    echo "Cluster node $name was OOM-killed (configured memory limit: $cluster_node_memory)." >&2
+    return 1
+  fi
+  if [[ "$status" != running ]]; then
+    echo "Cluster node $name is not running (status: $status)." >&2
+    return 1
+  fi
+  docker inspect --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" "$name"
 }
 
 now_millis() {

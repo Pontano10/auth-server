@@ -2,3 +2,4 @@ self-hosted-runner:
   labels:
     - docker
     - srv1643448
+    - auth-server-cluster
