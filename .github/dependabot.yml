@@ -1,10 +1,33 @@
 version: 2
 updates:
+  # npm workspaces (portal, e2e suite) share the root lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ['@angular/*', 'angular-eslint']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'typescript-eslint']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  # Reactor pom covers apps/auth-server and libs/auth-rs-lib.
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
   - package-ecosystem: docker
-    directory: /
+    directories: [/apps/auth-server, /apps/portal-admin, /test-apps/resource-server]
     schedule:
       interval: monthly
