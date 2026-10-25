@@ -23,11 +23,8 @@ y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/A
 3. Publicar el borrador es la aprobación. GitHub crea el tag y `image.yml`:
    - rechaza el release si el tag no coincide con la versión del pom;
    - publica `ghcr.io/construk/auth-server:X.Y.Z` y `ghcr.io/construk/portal-admin:X.Y.Z` con las etiquetas OCI `version` y `revision`;
-    - envía el aviso heredado a `auth-e2e` para validar las imágenes y actualizar su `versions.yml`.
-4. En la transición actual, `auth-e2e` mantiene esa matriz y sus etiquetas de combinación `AAAA.MM.N`.
-   MONO-05 sustituirá este paso por la verificación del conjunto desde este repositorio; hasta entonces,
-   no se debe tratar la matriz heredada como una entrega del monorepo.
-5. Volver a `X.Y.(Z+1)-SNAPSHOT` (o la siguiente menor) en `apps/auth-server/pom.xml` y abrir una sección
+   El conjunto se valida con los tests e2e de este monorepo (`tests/e2e`) en cada pull request.
+4. Volver a `X.Y.(Z+1)-SNAPSHOT` (o la siguiente menor) en `apps/auth-server/pom.xml` y abrir una sección
    `## ... — sin publicar` en `CHANGELOG.md`.
 
 Cada imagen desplegable queda identificada por versión (`X.Y.Z`) y revisión (el commit del tag).

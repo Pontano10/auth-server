@@ -128,28 +128,3 @@ jobs:
     needs: image
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/e2e.yml
-
-  notify-e2e:
-    needs: image
-    # Releases and every image built from main (sha-<commit>): auth-e2e keeps versions.yml
-    # at most one pending pull request behind main.
-    if: >-
-      needs.image.outputs.pushed == 'true' && (github.event_name == 'release' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main'))
-    runs-on: [self-hosted, linux, x64, docker]
-    timeout-minutes: 5
-    steps:
-      - name: Ask auth-e2e to validate this image and open its versions.yml pull request
-        env:
-          # Fine-grained PAT limited to construk/auth-e2e with Contents: read and write.
-          DISPATCH_TOKEN: ${{ secrets.AUTH_E2E_DISPATCH_TOKEN }}
-          VERSION: ${{ needs.image.outputs.tag }}
-        run: |
-          if [ -z "$DISPATCH_TOKEN" ]; then
-            echo "::warning::AUTH_E2E_DISPATCH_TOKEN is not set; run Bump component in auth-e2e by hand."
-            exit 0
-          fi
-          GH_TOKEN="$DISPATCH_TOKEN" gh api --method POST repos/construk/auth-e2e/dispatches \
-            -f event_type=component-released \
-            -f "client_payload[component]=auth-server" -f "client_payload[version]=$VERSION" > /dev/null
-          echo "auth-e2e notified of auth-server $VERSION." >> "$GITHUB_STEP_SUMMARY"

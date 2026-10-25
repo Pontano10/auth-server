@@ -3,7 +3,7 @@ name: Prepare release
 # After Verify passes on a main commit whose pom version is a release version (X.Y.Z, not
 # -SNAPSHOT), leave a draft GitHub Release vX.Y.Z on that commit with its CHANGELOG section.
 # Publishing the draft is the approval: GitHub creates the tag, image.yml publishes
-# ghcr.io/construk/auth-server:X.Y.Z and auth-e2e validates it (REL-01, docs/RELEASES.md).
+# ghcr.io/construk/auth-server:X.Y.Z validated by the monorepo e2e suite (REL-01, docs/RELEASES.md).
 
 on:
   workflow_run:
