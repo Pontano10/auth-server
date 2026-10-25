@@ -67,7 +67,7 @@ function renderChallenge(data) {
   if (!email && (data.method !== "COORDINATE_CARD" || !data.cell)) {
     throw new Error("Reto no disponible");
   }
-  if (!Number.isFinite(data.expEpoch)) throw new Error("Caducidad no valida");
+  if (!Number.isFinite(data.expEpoch)) throw new Error("Caducidad no válida");
   document.getElementById("msg-email").style.display = email ? "" : "none";
   document.getElementById("msg-card").style.display = email ? "none" : "";
   document.getElementById("mask").textContent =
@@ -100,7 +100,7 @@ async function loadChallenge(resend = false) {
   const button = document.getElementById("resend");
   button.disabled = true;
   try {
-    if (!transactionId) throw new Error("Solicitud no valida");
+    if (!transactionId) throw new Error("Solicitud no válida");
     const response = await fetch(
       authBase + (resend ? "/mfa/resend" : "/mfa/status") + transactionQuery,
       {
@@ -128,7 +128,7 @@ async function loadChallenge(resend = false) {
     }
   } catch (_) {
     showError(
-      "No se pudo obtener el reto. Reintenta o inicia el acceso desde tu aplicacion.",
+      "No se pudo obtener el reto. Reintenta o inicia el acceso desde tu aplicación.",
     );
   } finally {
     button.disabled = !transactionId || mfaParameters.has("locked");

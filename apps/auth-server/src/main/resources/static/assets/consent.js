@@ -86,7 +86,7 @@ document.querySelectorAll('form').forEach(form => {
                 }
             })
             .catch(err => {
-                scopesDiv.innerHTML = '<div class="alert error">No se pudo cargar la informacion de consentimiento.</div>';
+                scopesDiv.innerHTML = '<div class="alert error">No se pudo cargar la información de consentimiento.</div>';
                 console.error(err);
             });
     })();
