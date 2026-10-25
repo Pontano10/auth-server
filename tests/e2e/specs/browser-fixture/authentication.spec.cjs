@@ -83,10 +83,10 @@ test("contraseña temporal exige cambio y la credencial anterior deja de funcion
   await page.locator("#oldPwd").fill(password);
   await page.locator("#newPwd").fill("NewBrowser!2026");
   await page.locator("#confirmPwd").fill("Different!2026");
-  await page.getByRole("button", { name: "Actualizar contrasena" }).click();
+  await page.getByRole("button", { name: "Actualizar contraseña" }).click();
   await expect(page.locator("#errorMsg")).toBeVisible();
   await page.locator("#confirmPwd").fill("NewBrowser!2026");
-  await page.getByRole("button", { name: "Actualizar contrasena" }).click();
+  await page.getByRole("button", { name: "Actualizar contraseña" }).click();
   await expect(page).toHaveURL(/login\.html\?transaction_id=.*&changed/);
   await login(page, "temporary");
   await expect(page).toHaveURL(/login\.html\?transaction_id=.*&error=/);

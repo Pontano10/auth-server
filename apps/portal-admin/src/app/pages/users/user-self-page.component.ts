@@ -190,7 +190,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
     `
       :host {
         display: block;
-        color: #e6edf7;
+        color: var(--text);
       }
       .wrapper {
         max-width: 1100px;
@@ -202,7 +202,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin: 0 0 8px 0;
@@ -211,16 +211,16 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         margin: 0 0 10px 0;
       }
       .muted {
-        color: #aeb6c5;
+        color: var(--muted);
         margin: 0;
       }
       select,
       input {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 8px;
         padding: 8px 10px;
-        color: #e6edf7;
+        color: var(--text);
       }
       .row {
         display: flex;
@@ -230,10 +230,10 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         gap: 12px;
       }
       code {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--surface-2);
         padding: 2px 6px;
         border-radius: 6px;
-        color: #90d0ff;
+        color: var(--accent);
       }
       .pill-bar {
         display: grid;
@@ -242,26 +242,26 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         margin: 20px 0;
       }
       .pill {
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 12px;
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--surface-2);
       }
       .pill.danger {
-        border-color: rgba(255, 117, 117, 0.2);
-        background: rgba(255, 117, 117, 0.06);
+        border-color: var(--danger);
+        background: var(--danger-soft);
       }
       .pill .label {
         display: block;
-        color: #8aa3c4;
+        color: var(--muted);
         font-size: 0.85rem;
       }
       .card {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 18px;
-        background: rgba(255, 255, 255, 0.02);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+        background: var(--surface);
+        box-shadow: var(--shadow);
         margin-bottom: 14px;
       }
       .endpoint-list {
@@ -285,25 +285,25 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         font-weight: 700;
         font-size: 0.85rem;
         padding: 6px 10px;
-        border-radius: 10px;
-        color: #0b1020;
-        background: #cbd5e1;
+        border-radius: var(--radius);
+        color: var(--bg);
+        background: var(--muted);
       }
       .method.get {
-        background: #bbf7d0;
-        color: #14532d;
+        background: var(--ok);
+        color: var(--ok);
       }
       .method.post {
-        background: #bfdbfe;
-        color: #1e3a8a;
+        background: var(--accent);
+        color: var(--accent);
       }
       .method.delete {
-        background: #fecdd3;
-        color: #7f1d1d;
+        background: var(--danger);
+        color: var(--danger);
       }
       .note {
         margin: 4px 0 0 0;
-        color: #9fb1c6;
+        color: var(--muted);
         font-size: 0.95rem;
       }
       .role-list {
@@ -316,9 +316,9 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
       .role-list li {
         display: flex;
         justify-content: space-between;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--border);
         padding: 10px;
-        border-radius: 10px;
+        border-radius: var(--radius);
       }
       .session-list {
         display: grid;
@@ -326,18 +326,18 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         gap: 12px;
       }
       .session {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 12px;
-        background: rgba(255, 255, 255, 0.02);
+        background: var(--surface);
       }
       .eyebrow.small {
         font-size: 0.8rem;
       }
       .danger {
-        background: rgba(255, 117, 117, 0.12);
-        color: #fca5a5;
-        border: 1px solid rgba(255, 117, 117, 0.4);
+        background: var(--danger-soft);
+        color: var(--danger);
+        border: 1px solid var(--danger);
         padding: 8px 10px;
         border-radius: 8px;
         cursor: pointer;

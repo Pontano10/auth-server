@@ -451,7 +451,7 @@ import {
     `
       :host {
         display: block;
-        color: #e6edf7;
+        color: var(--text);
       }
       .wrapper {
         max-width: 1120px;
@@ -468,7 +468,7 @@ import {
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin: 0 0 8px 0;
@@ -477,7 +477,7 @@ import {
         font-size: 0.75rem;
       }
       .muted {
-        color: #aeb6c5;
+        color: var(--muted);
         margin: 0;
       }
       .grid {
@@ -507,7 +507,7 @@ import {
       }
       .section-box {
         padding: 16px;
-        border-radius: 14px;
+        border-radius: var(--radius);
       }
       .user-list {
         display: flex;
@@ -516,15 +516,15 @@ import {
         margin-top: 12px;
       }
       .user {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 12px;
-        background: rgba(255, 255, 255, 0.02);
+        background: var(--surface);
         cursor: pointer;
       }
       .user.selected {
-        border-color: rgba(63, 180, 255, 0.5);
-        box-shadow: 0 0 0 2px rgba(63, 180, 255, 0.2);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
       }
       .grid-two {
         display: grid;
@@ -549,15 +549,15 @@ import {
         display: flex;
         flex-direction: column;
         gap: 6px;
-        border: 1px dashed rgba(255, 255, 255, 0.12);
-        border-radius: 10px;
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
         padding: 10px;
       }
       .inner-card {
         margin-top: 12px;
         padding: 12px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--radius);
+        background: var(--surface);
       }
       .kv-list {
         list-style: none;
@@ -584,10 +584,10 @@ import {
         margin-top: 10px;
       }
       .token-group {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 10px;
-        background: rgba(255, 255, 255, 0.02);
+        background: var(--surface);
       }
       .token-list {
         display: flex;

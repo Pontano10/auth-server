@@ -10,18 +10,18 @@ function getQueryParams() {
 
         if (params["expired"] !== undefined) {
             infoMsg.className = "alert";
-            infoMsg.textContent = "Tu contrasena ha expirado. Debes establecer una nueva para continuar.";
+            infoMsg.textContent = "Tu contraseña ha expirado. Debes establecer una nueva para continuar.";
         }
 
         if (params["error"] === "bad_old_pwd") {
             errorMsg.style.display = "";
-            errorMsg.textContent = "La contrasena actual no es correcta.";
+            errorMsg.textContent = "La contraseña actual no es correcta.";
         } else if (params["error"] === "policy") {
             errorMsg.style.display = "";
-            errorMsg.textContent = "La nueva contrasena no cumple la politica (posible reutilizacion o complejidad insuficiente).";
+            errorMsg.textContent = "La nueva contraseña no cumple la política (posible reutilización o complejidad insuficiente).";
         } else if (params["error"] === "session") {
             errorMsg.style.display = "";
-            errorMsg.textContent = "Sesion no valida. Vuelve a iniciar sesion.";
+            errorMsg.textContent = "Sesión no válida. Vuelve a iniciar sesión.";
         }
     }
 
@@ -35,27 +35,27 @@ function getQueryParams() {
         errorMsg.style.display = "none";
 
         if (newPwd.length < (pol.minLength || 8)) {
-            errorMsg.textContent = "La nueva contrasena debe tener al menos " + (pol.minLength || 8) + " caracteres.";
+            errorMsg.textContent = "La nueva contraseña debe tener al menos " + (pol.minLength || 8) + " caracteres.";
             errorMsg.style.display = "";
             return false;
         }
         if (pol.maxLength && newPwd.length > pol.maxLength) {
-            errorMsg.textContent = "La nueva contrasena no puede exceder " + pol.maxLength + " caracteres.";
+            errorMsg.textContent = "La nueva contraseña no puede exceder " + pol.maxLength + " caracteres.";
             errorMsg.style.display = "";
             return false;
         }
         if (pol.requireUpper && !/[A-Z]/.test(newPwd)) {
-            errorMsg.textContent = "La nueva contrasena debe incluir al menos una mayuscula.";
+            errorMsg.textContent = "La nueva contraseña debe incluir al menos una mayúscula.";
             errorMsg.style.display = "";
             return false;
         }
         if (pol.requireLower && !/[a-z]/.test(newPwd)) {
-            errorMsg.textContent = "La nueva contrasena debe incluir al menos una minuscula.";
+            errorMsg.textContent = "La nueva contraseña debe incluir al menos una minúscula.";
             errorMsg.style.display = "";
             return false;
         }
         if (pol.requireDigit && !/[0-9]/.test(newPwd)) {
-            errorMsg.textContent = "La nueva contrasena debe incluir al menos un numero.";
+            errorMsg.textContent = "La nueva contraseña debe incluir al menos un número.";
             errorMsg.style.display = "";
             return false;
         }
@@ -63,14 +63,14 @@ function getQueryParams() {
             const allowed = pol.allowedSymbols || "";
             const hasSymbol = [...newPwd].some(ch => allowed.includes(ch));
             if (!hasSymbol) {
-                errorMsg.textContent = "La nueva contrasena debe incluir al menos un simbolo.";
+                errorMsg.textContent = "La nueva contraseña debe incluir al menos un símbolo.";
                 errorMsg.style.display = "";
                 return false;
             }
         }
 
         if (newPwd !== confirmPwd) {
-            errorMsg.textContent = "Las contrasenas nuevas no coinciden.";
+            errorMsg.textContent = "Las contraseñas nuevas no coinciden.";
             errorMsg.style.display = "";
             return false;
         }
@@ -131,10 +131,10 @@ function getQueryParams() {
             const policyMsg = document.getElementById("policyMsg");
             const parts = [];
             parts.push("Min " + pol.minLength + " caracteres");
-            if (pol.requireUpper) parts.push("1 mayuscula");
-            if (pol.requireLower) parts.push("1 minuscula");
-            if (pol.requireDigit) parts.push("1 numero");
-            if (pol.requireSymbol) parts.push("1 simbolo");
+            if (pol.requireUpper) parts.push("1 mayúscula");
+            if (pol.requireLower) parts.push("1 minúscula");
+            if (pol.requireDigit) parts.push("1 número");
+            if (pol.requireSymbol) parts.push("1 símbolo");
 
             policyMsg.style.display = "";
             policyMsg.className = "alert";
