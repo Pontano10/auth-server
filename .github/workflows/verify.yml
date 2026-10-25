@@ -172,7 +172,8 @@ jobs:
       group: auth-server-browser-cluster
       cancel-in-progress: false
     needs: [verify, postgresql, security]
-    runs-on: [self-hosted, linux, x64, docker]
+    # This runner has a 6 GiB Docker-in-Docker budget for the two-node cluster.
+    runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
