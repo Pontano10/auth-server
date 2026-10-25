@@ -160,7 +160,7 @@ test('logout cierra la sesión del BFF, limpia otras pestañas y conserva la con
   const other = await context.newPage();
   await other.goto(root + 'app/apps');
   await expect(other.getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Cerrar sesion', exact: true }).click();
+  await page.getByRole('button', { name: /^Cerrar sesi[oó]n$/ }).click();
   await expect(page.getByRole('heading', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(other.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();
   await page.locator('button[type=submit], form button').click();

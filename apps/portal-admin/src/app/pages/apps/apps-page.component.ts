@@ -21,8 +21,8 @@ import { humanizeError } from '../../utils/humanize-error';
     <section class="wrapper">
       <header>
         <p class="eyebrow">Apps</p>
-        <h1>Gestion de aplicaciones</h1>
-        <p class="muted">Gestiona las aplicaciones registradas y accede a su configuracion.</p>
+        <h1>Gestión de aplicaciones</h1>
+        <p class="muted">Gestiona las aplicaciones registradas y accede a su configuración.</p>
       </header>
 
       <div class="actions">
@@ -42,7 +42,7 @@ import { humanizeError } from '../../utils/humanize-error';
               </div>
               <div class="grid-two">
                 <label>
-                  <span>Codigo</span>
+                  <span>Código</span>
                   <input
                     class="input"
                     name="code"
@@ -64,7 +64,7 @@ import { humanizeError } from '../../utils/humanize-error';
                 </label>
               </div>
               <label>
-                <span>Descripcion</span>
+                <span>Descripción</span>
                 <textarea
                   class="textarea"
                   name="description"
@@ -122,7 +122,7 @@ import { humanizeError } from '../../utils/humanize-error';
               <div>
                 <p class="eyebrow small">{{ app.code }}</p>
                 <strong>{{ app.name }}</strong>
-                <p class="muted">{{ app.description || 'Sin descripcion' }}</p>
+                <p class="muted">{{ app.description || 'Sin descripción' }}</p>
               </div>
               @if (canManageApps()) {
                 <div class="row gap">

@@ -1,0 +1,158 @@
+name: Publish SDK to Maven Central
+
+# Publishes libs/auth-rs-lib (es.construk.security:auth-rs-lib) from a verified main commit.
+# Migrated from the standalone construk/auth-rs-lib repository (docs/RELEASES.md, "Versiones del SDK").
+# Run it by hand once main declares the release <revision> X.Y.Z and its CHANGELOG section.
+# The maven-central environment holds the signing and Central secrets; its protection rules are
+# the approval. The run tags the commit sdk-vX.Y.Z and attaches the signed artifacts to a release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'SDK version to publish, without v (for example 0.2.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sdk-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SDK_POM: libs/auth-rs-lib/pom.xml
+  MAVEN_OPTS: -Djava.awt.headless=true
+
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the requested version against main
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Use X.Y.Z; got '$version'."
+            exit 1
+          fi
+          tag="sdk-v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "$tag already exists."
+            exit 1
+          fi
+          revision=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("'"$SDK_POM"'").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}revision"))')
+          if [ "$revision" != "$version" ]; then
+            echo "$SDK_POM on main declares '$revision', expected '$version'."
+            exit 1
+          fi
+          if ! grep -q "^## $version" libs/auth-rs-lib/CHANGELOG.md; then
+            echo "libs/auth-rs-lib/CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+          url="https://repo.maven.apache.org/maven2/es/construk/security/auth-rs-lib"
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            "$url/$version/auth-rs-lib-$version.pom")
+          if [ "$status" != 404 ]; then
+            echo "auth-rs-lib $version already exists in Maven Central (HTTP $status)."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Require successful Verify for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs" \
+            -f head_sha="$RELEASE_SHA" -f branch=main -f per_page=100 > "$RUNNER_TEMP/verify-runs.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          runs = json.loads((Path(os.environ["RUNNER_TEMP"]) / "verify-runs.json").read_text())["workflow_runs"]
+          if not any(run["head_sha"] == os.environ["RELEASE_SHA"] and run["status"] == "completed"
+                     and run["conclusion"] == "success" for run in runs):
+              raise SystemExit("Verify has not passed on this exact main commit.")
+          PY
+
+  publish:
+    needs: prepare
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 50
+    environment: maven-central
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          server-id: central
+          server-username-env-var: CENTRAL_USERNAME
+          server-password-env-var: CENTRAL_PASSWORD
+      - name: Sign and publish the library
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          for variable in CENTRAL_USERNAME CENTRAL_PASSWORD MAVEN_GPG_KEY MAVEN_GPG_PASSPHRASE; do
+            if [ -z "${!variable}" ]; then
+              echo "Missing release secret: $variable (maven-central environment)"
+              exit 1
+            fi
+          done
+          ./mvnw -f "$SDK_POM" --batch-mode --no-transfer-progress -Prelease "-Drevision=$RELEASE_VERSION" clean verify
+          ./mvnw -f "$SDK_POM" --batch-mode --no-transfer-progress -Prelease "-Drevision=$RELEASE_VERSION" \
+            -DskipTests -Dcentral.autoPublish=true -Dcentral.waitUntil=published deploy
+          echo "Maven Central confirmed publication of auth-rs-lib $RELEASE_VERSION at $RELEASE_SHA." \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Tag the commit and attach the signed distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target=libs/auth-rs-lib/target
+          awk -v v="$RELEASE_VERSION" '$0 ~ "^## " v "( |$)" {on=1; next} /^## / {on=0} on' \
+            libs/auth-rs-lib/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\nPublicado en Maven Central: https://central.sonatype.com/artifact/es.construk.security/auth-rs-lib\n' \
+            >> "$RUNNER_TEMP/notes.md"
+          mkdir -p "$RUNNER_TEMP/dist"
+          for suffix in '' -sources -javadoc; do
+            cp "$target/auth-rs-lib-$RELEASE_VERSION$suffix.jar" "$target/auth-rs-lib-$RELEASE_VERSION$suffix.jar.asc" "$RUNNER_TEMP/dist/"
+          done
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
+            --title "auth-rs-lib $RELEASE_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false \
+            "$RUNNER_TEMP"/dist/*

@@ -23,11 +23,8 @@ y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/A
 3. Publicar el borrador es la aprobación. GitHub crea el tag y `image.yml`:
    - rechaza el release si el tag no coincide con la versión del pom;
    - publica `ghcr.io/construk/auth-server:X.Y.Z` y `ghcr.io/construk/portal-admin:X.Y.Z` con las etiquetas OCI `version` y `revision`;
-    - envía el aviso heredado a `auth-e2e` para validar las imágenes y actualizar su `versions.yml`.
-4. En la transición actual, `auth-e2e` mantiene esa matriz y sus etiquetas de combinación `AAAA.MM.N`.
-   MONO-05 sustituirá este paso por la verificación del conjunto desde este repositorio; hasta entonces,
-   no se debe tratar la matriz heredada como una entrega del monorepo.
-5. Volver a `X.Y.(Z+1)-SNAPSHOT` (o la siguiente menor) en `apps/auth-server/pom.xml` y abrir una sección
+   El conjunto se valida con los tests e2e de este monorepo (`tests/e2e`) en cada pull request.
+4. Volver a `X.Y.(Z+1)-SNAPSHOT` (o la siguiente menor) en `apps/auth-server/pom.xml` y abrir una sección
    `## ... — sin publicar` en `CHANGELOG.md`.
 
 Cada imagen desplegable queda identificada por versión (`X.Y.Z`) y revisión (el commit del tag).
@@ -35,7 +32,16 @@ Preparar o publicar una entrega de plataforma no publica el SDK.
 
 ## Versiones del SDK
 
-El SDK conserva `es.construk.security:auth-rs-lib` y su propiedad `revision`. Sus futuras
-publicaciones usan etiquetas `sdk-vX.Y.Z`; no alteran la versión de plataforma. Las coordenadas,
-artefactos y workflows del SDK deben validarse desde `libs/auth-rs-lib/` antes de preparar esa
-entrega.
+El SDK conserva `es.construk.security:auth-rs-lib` y su propiedad `revision`, y se publica desde
+`libs/auth-rs-lib/` con etiquetas `sdk-vX.Y.Z`, sin alterar la versión de plataforma:
+
+1. En un pull request, poner `<revision>X.Y.Z</revision>` en `libs/auth-rs-lib/pom.xml` y la sección
+   `## X.Y.Z — AAAA-MM-DD` en `libs/auth-rs-lib/CHANGELOG.md`.
+2. Tras fusionarlo y pasar Verify en `main`, lanzar a mano **Publish SDK to Maven Central**
+   (`sdk-release.yml`) con la versión. Comprueba la versión, que no exista en Central y que Verify pasó
+   en ese commit; después firma, publica, crea `sdk-vX.Y.Z` y adjunta los artefactos firmados.
+3. El entorno `maven-central` de este repositorio guarda `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`,
+   `GPG_PRIVATE_KEY` y `GPG_PASSPHRASE`; sus revisores obligatorios son la aprobación.
+4. Volver a `X.Y.(Z+1)-SNAPSHOT` y abrir `## ... — sin publicar` en el CHANGELOG del SDK.
+
+El repositorio independiente `construk/auth-rs-lib` queda en desuso.
