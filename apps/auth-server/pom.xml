@@ -16,7 +16,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<maven.compiler.release>25</maven.compiler.release>
-		<lombok.version>1.18.44</lombok.version>
+		<lombok.version>1.18.48</lombok.version>
 		<nimbusjosejwt.version>10.10</nimbusjosejwt.version>
 		<sendmail.version>0.1.0</sendmail.version>
 		<jacoco.version>0.8.14</jacoco.version>
