@@ -36,7 +36,7 @@ import { PermissionsService } from './permissions.service';
             <p class="user-sub">{{ auth.userId() }}</p>
           }
         </div>
-        <button class="logout" type="button" (click)="logout()">Cerrar sesion</button>
+        <button class="logout" type="button" (click)="logout()">Cerrar sesión</button>
       </aside>
       <main class="content">
         <router-outlet></router-outlet>

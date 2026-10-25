@@ -63,7 +63,7 @@ import {
             >
               <div>
                 <strong>{{ a.aud }}</strong>
-                <p class="muted">{{ a.description || 'Sin descripcion' }}</p>
+                <p class="muted">{{ a.description || 'Sin descripción' }}</p>
               </div>
               <div class="row gap">
                 @if (isSuperadmin()) {
@@ -104,7 +104,7 @@ import {
               <input class="input" name="aud" [(ngModel)]="audienceModel.aud" required />
             </label>
             <label class="field">
-              <span>Descripcion</span>
+              <span>Descripción</span>
               <input class="input" name="audDescription" [(ngModel)]="audienceModel.description" />
             </label>
             <div class="row gap">
@@ -280,7 +280,7 @@ import {
                 />
               </label>
               <label class="field">
-                <span>Descripcion</span>
+                <span>Descripción</span>
                 <input
                   class="input"
                   name="policyDescription"

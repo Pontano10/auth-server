@@ -30,7 +30,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
       <div class="card">
         <div class="row gap">
           <div>
-            <p class="muted">Sesion iniciada como</p>
+            <p class="muted">Sesión iniciada como</p>
             <p>
               <strong>{{ auth.username() || auth.userId() || 'Usuario' }}</strong>
             </p>
@@ -422,7 +422,7 @@ export class UserSelfPageComponent {
   loadAll(): void {
     const userId = this.auth.userId();
     if (!userId) {
-      this.error.set('No se ha podido obtener el userId del token de sesion.');
+      this.error.set('No se ha podido obtener el userId del token de sesión.');
       return;
     }
     this.busy.set(true);

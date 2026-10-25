@@ -64,7 +64,7 @@ test('una ruta protegida del portal sin sesión vuelve al login', async ({ page 
 
 test('logout cierra la sesión del portal en el servidor', async ({ page }) => {
   await portalLogin(page);
-  await page.getByRole('button', { name: 'Cerrar sesion', exact: true }).click();
+  await page.getByRole('button', { name: /^Cerrar sesi[oó]n$/ }).click();
   await expect(page.getByRole('heading', { name: 'Cerrar sesión' })).toBeVisible();
   await page.locator('button[type=submit], form button').click();
   await expect(page.getByRole('button', { name: 'Entrar con SSO' })).toBeVisible();

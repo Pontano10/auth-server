@@ -38,7 +38,7 @@ import {
       <header class="header">
         <div>
           <p class="eyebrow">Usuarios</p>
-          <h1>Gestion global</h1>
+          <h1>Gestión global</h1>
           <p class="muted">
             Administra usuarios de identidad, roles por app y estado de bloqueos por aplicación.
           </p>
@@ -87,7 +87,7 @@ import {
               >
                 Anterior
               </button>
-              <p class="muted page-meta">Pagina {{ page() + 1 }} / {{ totalPages() }}</p>
+              <p class="muted page-meta">Página {{ page() + 1 }} / {{ totalPages() }}</p>
               <button
                 class="btn secondary"
                 type="button"
@@ -206,7 +206,7 @@ import {
                       <option value="">Ninguno</option>
                       <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
                       <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                      <option value="EMAIL_CODE">Codigo por email</option>
+                      <option value="EMAIL_CODE">Código por email</option>
                     </select>
                   </label>
                 </div>
@@ -301,7 +301,7 @@ import {
                       >
                         <option value="">Ninguno</option>
                         <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                        <option value="EMAIL_CODE">Codigo por email</option>
+                        <option value="EMAIL_CODE">Código por email</option>
                         <option value="WEBAUTHN">Passkey (WebAuthn)</option>
                       </select>
                     </label>

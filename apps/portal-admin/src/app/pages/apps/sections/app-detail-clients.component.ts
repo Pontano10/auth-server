@@ -114,7 +114,7 @@ import {
                     <option value="">Ninguno</option>
                     <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
                     <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                    <option value="EMAIL_CODE">Codigo por email</option>
+                    <option value="EMAIL_CODE">Código por email</option>
                   </select>
                 </label>
               </div>

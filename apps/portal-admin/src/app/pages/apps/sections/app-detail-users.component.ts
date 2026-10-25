@@ -176,7 +176,7 @@ import {
           >
             Anterior
           </button>
-          <p class="muted">Pagina {{ page() + 1 }} / {{ totalPages() }}</p>
+          <p class="muted">Página {{ page() + 1 }} / {{ totalPages() }}</p>
           <button
             class="btn secondary"
             type="button"
@@ -286,7 +286,7 @@ import {
                   <option value="">Ninguno</option>
                   <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
                   <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                  <option value="EMAIL_CODE">Codigo por email</option>
+                  <option value="EMAIL_CODE">Código por email</option>
                 </select>
               </label>
             </div>

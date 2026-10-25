@@ -48,7 +48,7 @@ import {
               <span> | version {{ st.activeVersion }}</span>
             }
             @if (st.lastRotatedAt) {
-              <span> | ultima: {{ st.lastRotatedAt }}</span>
+              <span> | última: {{ st.lastRotatedAt }}</span>
             }
           </p>
         </div>
