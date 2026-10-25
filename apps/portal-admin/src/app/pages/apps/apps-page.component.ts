@@ -156,7 +156,7 @@ import { humanizeError } from '../../utils/humanize-error';
     `
       :host {
         display: block;
-        color: #e6edf7;
+        color: var(--text);
       }
       .wrapper {
         max-width: 1100px;
@@ -168,7 +168,7 @@ import { humanizeError } from '../../utils/humanize-error';
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin: 0 0 8px 0;
@@ -177,7 +177,7 @@ import { humanizeError } from '../../utils/humanize-error';
         margin: 0 0 10px 0;
       }
       .muted {
-        color: #aeb6c5;
+        color: var(--muted);
         margin: 0;
       }
       .row {
@@ -201,26 +201,26 @@ import { humanizeError } from '../../utils/humanize-error';
         flex-direction: column;
         gap: 6px;
         margin-bottom: 10px;
-        color: #cbd5e1;
+        color: var(--muted);
       }
       .form input,
       .form textarea {
         box-sizing: border-box;
         width: 100%;
         max-width: 100%;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 8px;
         padding: 8px 10px;
-        color: #e6edf7;
+        color: var(--text);
       }
       .form button {
         margin-top: 4px;
         padding: 8px 12px;
         border: none;
-        border-radius: 10px;
-        background: linear-gradient(90deg, #3fb4ff, #7b7bff);
-        color: #0b1020;
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: var(--bg);
         font-weight: 700;
         cursor: pointer;
       }
@@ -231,10 +231,10 @@ import { humanizeError } from '../../utils/humanize-error';
         gap: 12px;
       }
       code {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--surface-2);
         padding: 2px 6px;
         border-radius: 6px;
-        color: #90d0ff;
+        color: var(--accent);
       }
       .pill-bar {
         display: grid;
@@ -243,26 +243,26 @@ import { humanizeError } from '../../utils/humanize-error';
         margin: 20px 0;
       }
       .pill {
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 12px;
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--surface-2);
       }
       .pill.danger {
-        border-color: rgba(255, 117, 117, 0.2);
-        background: rgba(255, 117, 117, 0.06);
+        border-color: var(--danger);
+        background: var(--danger-soft);
       }
       .pill .label {
         display: block;
-        color: #8aa3c4;
+        color: var(--muted);
         font-size: 0.85rem;
       }
       .card {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 18px;
-        background: rgba(255, 255, 255, 0.02);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+        background: var(--surface);
+        box-shadow: var(--shadow);
       }
       .endpoint-list {
         display: flex;
@@ -271,8 +271,8 @@ import { humanizeError } from '../../utils/humanize-error';
         margin-top: 14px;
       }
       .app-row {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 12px;
         display: flex;
         justify-content: space-between;
@@ -283,8 +283,8 @@ import { humanizeError } from '../../utils/humanize-error';
           box-shadow 120ms ease;
       }
       .app-row:hover {
-        border-color: rgba(63, 180, 255, 0.5);
-        box-shadow: 0 0 0 2px rgba(63, 180, 255, 0.2);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
       }
       .method {
         display: inline-flex;
@@ -293,29 +293,29 @@ import { humanizeError } from '../../utils/humanize-error';
         font-weight: 700;
         font-size: 0.85rem;
         padding: 6px 10px;
-        border-radius: 10px;
-        color: #0b1020;
-        background: #cbd5e1;
+        border-radius: var(--radius);
+        color: var(--bg);
+        background: var(--muted);
       }
       .method.get {
-        background: #bbf7d0;
-        color: #14532d;
+        background: var(--ok);
+        color: var(--ok);
       }
       .method.post {
-        background: #bfdbfe;
-        color: #1e3a8a;
+        background: var(--accent);
+        color: var(--accent);
       }
       .method.put {
-        background: #fde68a;
-        color: #854d0e;
+        background: var(--warn);
+        color: var(--warn);
       }
       .method.delete {
-        background: #fecdd3;
-        color: #7f1d1d;
+        background: var(--danger);
+        color: var(--danger);
       }
       .note {
         margin: 4px 0 0 0;
-        color: #9fb1c6;
+        color: var(--muted);
         font-size: 0.95rem;
       }
       @media (max-width: 640px) {
@@ -338,9 +338,9 @@ import { humanizeError } from '../../utils/humanize-error';
         margin: 0 0 6px 0;
       }
       .danger {
-        background: rgba(255, 117, 117, 0.12);
-        color: #fca5a5;
-        border: 1px solid rgba(255, 117, 117, 0.4);
+        background: var(--danger-soft);
+        color: var(--danger);
+        border: 1px solid var(--danger);
       }
     `,
   ],

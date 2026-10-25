@@ -2,14 +2,9 @@
   display: block;
   height: 100%;
   overflow: hidden;
-  background: #050914;
-  color: #e6edf7;
-  font-family:
-    'Inter',
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
 }
 
 .reauth-banner {
@@ -18,8 +13,8 @@
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem 1rem;
-  background: #3a2a05;
-  color: #ffe9b0;
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .app-container {
@@ -28,5 +23,5 @@
 }
 
 a {
-  color: #7dc0ff;
+  color: var(--accent);
 }

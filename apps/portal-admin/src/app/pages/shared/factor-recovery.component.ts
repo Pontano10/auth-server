@@ -124,7 +124,7 @@ import { recoveryError } from '../../utils/humanize-error';
     `
       .recovery {
         padding: 1rem;
-        border: 1px solid #7793ac;
+        border: 1px solid var(--muted);
         border-radius: 8px;
         margin-top: 1rem;
       }

@@ -49,14 +49,9 @@ import { PermissionsService } from './permissions.service';
         display: block;
         height: 100%;
         overflow: hidden;
-        background: #0b1020;
-        color: #e6edf7;
-        font-family:
-          'Inter',
-          'Segoe UI',
-          system-ui,
-          -apple-system,
-          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
       }
       .shell {
         display: grid;
@@ -67,8 +62,14 @@ import { PermissionsService } from './permissions.service';
       }
       .sidebar {
         box-sizing: border-box;
-        background: linear-gradient(180deg, #0f1b2e, #0a1321);
-        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--side);
+        /* The sidebar stays dark in both themes; rebind the text tokens it uses. */
+        --text: #e4e9ef;
+        --muted: #9aa6b3;
+        --border: rgba(255, 255, 255, 0.1);
+        --surface-2: var(--side-active);
+        color: var(--text);
+        border-right: 1px solid var(--surface-2);
         padding: 24px;
         display: flex;
         flex-direction: column;
@@ -86,18 +87,17 @@ import { PermissionsService } from './permissions.service';
         gap: 12px;
       }
       .dot {
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: linear-gradient(120deg, #3fb4ff, #7b7bff);
-        box-shadow: 0 0 0 6px rgba(63, 180, 255, 0.16);
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: var(--accent);
       }
       .eyebrow {
         margin: 0;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        font-size: 0.8rem;
-        color: #7dc0ff;
+        font-size: 0.75rem;
+        color: var(--muted);
       }
       nav {
         display: flex;
@@ -109,25 +109,28 @@ import { PermissionsService } from './permissions.service';
         padding-right: 4px;
       }
       nav a {
-        color: #d5dded;
+        color: var(--text);
         text-decoration: none;
         padding: 10px 12px;
-        border-radius: 10px;
+        border-radius: var(--radius);
         transition:
           background 120ms ease,
           color 120ms ease;
       }
+      nav a.active {
+        box-shadow: inset 2px 0 0 var(--accent);
+      }
       nav a.active,
       nav a:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--surface-2);
         color: #ffffff;
       }
       .logout {
         margin-top: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        border: 1px solid var(--border);
         background: transparent;
-        color: #d5dded;
-        border-radius: 10px;
+        color: var(--text);
+        border-radius: var(--radius);
         padding: 10px 12px;
         cursor: pointer;
         transition:
@@ -136,12 +139,12 @@ import { PermissionsService } from './permissions.service';
       }
       .userbox {
         padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid var(--border);
       }
       .user-name {
         margin: 0;
         font-weight: 700;
-        color: #e6edf7;
+        color: var(--text);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -149,20 +152,19 @@ import { PermissionsService } from './permissions.service';
       .user-sub {
         margin: 4px 0 0 0;
         font-size: 0.75rem;
-        color: #9aa6ba;
+        color: var(--muted);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .logout:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(255, 255, 255, 0.3);
+        background: var(--surface-2);
+        border-color: var(--border);
       }
       .content {
         box-sizing: border-box;
         padding: 24px;
-        background:
-          radial-gradient(circle at 20% 20%, rgba(63, 180, 255, 0.08), transparent 35%), #0b1020;
+        background: var(--bg);
         overflow: auto;
         min-height: 0;
       }

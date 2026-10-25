@@ -36,15 +36,10 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
         height: 100%;
         overflow: auto;
         background:
-          radial-gradient(circle at 20% 20%, #0b1f35, #030712 50%),
-          radial-gradient(circle at 80% 0%, #113a5c, transparent 40%), #030712;
-        color: #e6edf7;
-        font-family:
-          'Inter',
-          'Segoe UI',
-          system-ui,
-          -apple-system,
-          sans-serif;
+          radial-gradient(circle at 20% 20%, var(--surface), var(--bg) 50%),
+          radial-gradient(circle at 80% 0%, var(--surface), transparent 40%), var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
       }
       .page {
         max-width: 960px;
@@ -57,7 +52,7 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin-bottom: 12px;
@@ -67,15 +62,15 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
         margin: 0 0 12px 0;
       }
       .subtitle {
-        color: #c0c7d4;
+        color: var(--muted);
         max-width: 640px;
         margin: 0 0 20px 0;
         line-height: 1.6;
       }
       .cta {
-        background: linear-gradient(90deg, #3fb4ff, #7b7bff);
+        background: var(--accent);
         border: none;
-        color: #0c111d;
+        color: var(--bg);
         padding: 14px 22px;
         border-radius: 999px;
         font-weight: 700;
@@ -83,34 +78,34 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
         transition:
           transform 150ms ease,
           box-shadow 150ms ease;
-        box-shadow: 0 10px 40px rgba(63, 180, 255, 0.35);
+        box-shadow: 0 10px 40px var(--accent);
       }
       .cta:hover {
         transform: translateY(-1px);
-        box-shadow: 0 14px 48px rgba(63, 180, 255, 0.45);
+        box-shadow: 0 14px 48px var(--accent);
       }
       .panel {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 20px 24px;
       }
       h2 {
         margin: 0 0 12px 0;
         font-size: 1.1rem;
-        color: #e6edf7;
+        color: var(--text);
       }
       ul {
         margin: 0;
         padding-left: 18px;
-        color: #c0c7d4;
+        color: var(--muted);
         line-height: 1.6;
       }
       code {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--surface-2);
         padding: 2px 6px;
         border-radius: 6px;
-        color: #90d0ff;
+        color: var(--accent);
       }
     `,
   ],

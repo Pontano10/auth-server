@@ -116,7 +116,7 @@ import { humanizeError } from '../../utils/humanize-error';
         overflow-wrap: anywhere;
       }
       article {
-        border: 1px solid #536079;
+        border: 1px solid var(--muted);
         border-radius: 8px;
         padding: 12px;
         margin: 12px 0;
@@ -138,8 +138,8 @@ import { humanizeError } from '../../utils/humanize-error';
         opacity: 0.5;
       }
       .danger {
-        color: #791818;
-        background: #ffdddd;
+        color: var(--danger);
+        background: var(--danger);
       }
     `,
   ],

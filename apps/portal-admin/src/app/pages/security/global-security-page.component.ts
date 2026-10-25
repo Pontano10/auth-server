@@ -404,13 +404,8 @@ import {
       :host {
         display: block;
         padding: 32px 24px 48px;
-        color: #e6edf7;
-        font-family:
-          'Inter',
-          'Segoe UI',
-          system-ui,
-          -apple-system,
-          sans-serif;
+        color: var(--text);
+        font-family: var(--sans);
       }
       .wrapper {
         max-width: 1100px;
@@ -426,7 +421,7 @@ import {
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin: 0 0 8px 0;
@@ -435,7 +430,7 @@ import {
         margin: 0 0 8px 0;
       }
       .muted {
-        color: #aeb6c5;
+        color: var(--muted);
         margin: 0;
       }
       .muted.small {
@@ -452,11 +447,11 @@ import {
         justify-content: space-between;
       }
       .card-surface {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--surface-2);
+        border-radius: var(--radius);
         padding: 18px;
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+        box-shadow: var(--shadow);
       }
       .section-box {
         margin-top: 14px;
@@ -478,25 +473,25 @@ import {
       .input {
         width: 100%;
         box-sizing: border-box;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(0, 0, 0, 0.18);
-        color: #e6edf7;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
         padding: 10px 12px;
         outline: none;
       }
       .btn {
-        border-radius: 10px;
+        border-radius: var(--radius);
         padding: 10px 14px;
         cursor: pointer;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(255, 255, 255, 0.06);
-        color: #e6edf7;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
       }
       .btn.primary {
-        background: linear-gradient(120deg, #3fb4ff, #7b7bff);
+        background: var(--accent);
         border-color: transparent;
-        color: #0b1020;
+        color: var(--bg);
         font-weight: 700;
       }
       .btn.secondary {
@@ -509,10 +504,10 @@ import {
       .select {
         width: 100%;
         box-sizing: border-box;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(0, 0, 0, 0.18);
-        color: #e6edf7;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
         padding: 10px 12px;
         outline: none;
       }
@@ -523,8 +518,8 @@ import {
         height: 26px;
         border-radius: 999px;
         overflow: hidden;
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: var(--border);
+        border: 1px solid var(--border);
         display: inline-flex;
         align-items: center;
         padding: 2px;
@@ -550,7 +545,7 @@ import {
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.7);
+        background: var(--muted);
         transform: translate3d(0, 0, 0);
         transition:
           transform 120ms ease,
@@ -563,12 +558,12 @@ import {
       .toggle.on .toggle-slider {
         /* 44px track (border-box) => inner 38px (44 - 2*border - 2*padding) => travel 16px (38 - 22) */
         transform: translate3d(16px, 0, 0);
-        background: #7dc0ff;
+        background: var(--accent);
       }
       .toggle input:checked + .toggle-slider {
         /* 44px track (border-box) => inner 38px (44 - 2*border - 2*padding) => travel 16px (38 - 22) */
         transform: translate3d(16px, 0, 0);
-        background: #7dc0ff;
+        background: var(--accent);
       }
       .toggle:disabled {
         opacity: 0.6;
@@ -577,24 +572,24 @@ import {
 
       /* Keys table: estilo más "switch" (track azul, knob blanco) */
       .key-toggle .toggle-slider {
-        background: rgba(255, 255, 255, 0.7);
+        background: var(--muted);
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
       }
       .key-toggle.on {
-        background: rgba(125, 192, 255, 0.28);
-        border-color: rgba(125, 192, 255, 0.55);
+        background: var(--accent-soft);
+        border-color: var(--accent);
       }
       .key-toggle.on .toggle-slider {
-        background: #7dc0ff;
+        background: var(--accent);
       }
       .toggle:focus-visible {
-        outline: 2px solid rgba(125, 192, 255, 0.65);
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
       .keys-table {
         margin-top: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         overflow: hidden;
       }
       .keys-head,
@@ -606,12 +601,12 @@ import {
         padding: 10px 12px;
       }
       .keys-head {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--surface);
         font-weight: 700;
         font-size: 0.9rem;
       }
       .keys-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-top: 1px solid var(--surface-2);
       }
       .mono {
         font-family:

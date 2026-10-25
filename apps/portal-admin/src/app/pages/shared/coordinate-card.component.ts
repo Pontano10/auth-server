@@ -181,7 +181,7 @@ import {
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #7dc0ff;
+        color: var(--accent);
         font-weight: 700;
         font-size: 0.85rem;
         margin: 0 0 8px 0;
@@ -190,7 +190,7 @@ import {
         font-size: 0.75rem;
       }
       .muted {
-        color: #aeb6c5;
+        color: var(--muted);
         margin: 0;
       }
       .muted.small {
@@ -234,15 +234,15 @@ import {
       }
       .modal {
         width: min(980px, 100%);
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(14, 20, 36, 0.98);
-        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
         padding: 16px;
       }
       .coord-table {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         overflow: auto;
       }
       .coord-head,
@@ -252,26 +252,26 @@ import {
       }
       .coord-cell {
         padding: 10px 8px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid var(--surface-2);
+        border-right: 1px solid var(--surface-2);
         text-align: center;
         font-weight: 700;
       }
       .coord-corner {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--surface);
       }
       .coord-head .coord-cell,
       .coord-row .coord-head {
-        background: rgba(255, 255, 255, 0.04);
-        color: #7dc0ff;
+        background: var(--surface);
+        color: var(--accent);
         font-weight: 800;
       }
       .spinner {
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, 0.28);
-        border-top-color: #7dc0ff;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
         animation: spin 900ms linear infinite;
         flex: 0 0 auto;
       }
