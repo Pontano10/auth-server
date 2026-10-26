@@ -2412,5 +2412,6 @@
       "blockers": [],
       "next_action": "Ejecutar y registrar evidencia de: Preparar integración, reversión, manifiesto y pasos del propietario."
     }
-  ]
+  ],
+  "superseded_note": "2026-10-26: la migración al monorepo está hecha. Lo vigente (MONO-06..09) pasa a R1 en docs/HOJA_DE_RUTA.md; MONO-05, 10 y 11 están cubiertos por el CI actual y la documentación de monorepo."
 }
