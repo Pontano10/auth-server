@@ -165,13 +165,14 @@ jobs:
           retention-days: 14
 
   browser:
-    # Cluster E2E needs headroom for two JVMs. Avoid colliding with the heavier
-    # build and PostgreSQL jobs when self-hosted runners share one Docker host.
-    # Serialize this job across refs because all five runners share that host.
+    # Cluster E2E needs headroom for two JVMs. Serialize this job across refs because
+    # all five runners share one Docker host. It starts after the quick security gate
+    # instead of waiting for verify and postgresql: those still gate the merge as
+    # required checks, and running in parallel cuts about 18 minutes from every run.
     concurrency:
       group: auth-server-browser-cluster
       cancel-in-progress: false
-    needs: [verify, postgresql, security]
+    needs: [security]
     # This runner has a 6 GiB Docker-in-Docker budget for the two-node cluster.
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
