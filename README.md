@@ -159,7 +159,7 @@ Todo el CI vive en `.github/workflows` y corre en runners propios (`self-hosted`
 | Workflow | Cuándo | Qué hace |
 | --- | --- | --- |
 | `verify.yml` (Verify) | Cada PR y push a `main` | Jobs en paralelo: `verify` (tests, cobertura 90 %, SpotBugs), `sdk`, `consumer`, `portal`, `postgresql`, `browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`, `security` (gitleaks sobre código e historial, OSV, SBOM). El job `browser` agrupa los cuatro `browser-*` y es el check obligatorio. En `main`, `release-draft` deja un borrador de release si el pom tiene versión `X.Y.Z`. |
-| `image.yml` (Image) | PR que toca imágenes y releases publicadas | Construye las imágenes para comprobar que compilan; en una release exige que el tag coincida con el pom. No publica nada. |
+| `image.yml` (Image) | Cada PR y al publicar una release | Construye las imágenes para comprobar que compilan; en una release exige que el tag coincida con el pom. No publica nada. |
 | `conformance.yml` (Conformance) | Semanal (lunes) y cambios en OIDC | Suite oficial OpenID e interoperabilidad. |
 | `sdk-release.yml` (Publish SDK) | Manual | Firma y publica `auth-rs-lib` en Maven Central. |
 | `dependabot-auto-merge.yml` | PR de Dependabot | Fusiona solos los parches y menores cuando pasa el CI; los mayores se revisan a mano. |
