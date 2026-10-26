@@ -3,7 +3,7 @@
 Pila mínima y reproducible para un staging con issuer público:
 
 - `proxy`: Caddy, con HTTPS automático para `STAGING_DOMAIN`, cuerpo máximo de 64 KB y HSTS.
-- `auth-server` y `portal-admin`: imágenes de GHCR fijadas por digest.
+- `auth-server` y `portal-admin`: imágenes construidas en el propio host desde un tag o commit (no se publica nada en ningún registro).
 - `db`: PostgreSQL 18.6 en una red interna sin salida; TLS obligatorio entre auth-server y PostgreSQL.
 
 El origen público es único, como en producción: `https://<dominio>/auth-server/`. auth-server solo confía
@@ -21,9 +21,14 @@ La variante de túnel usa `!override` y requiere Docker Compose v2.24.4 o poster
    ```bash
    cp deploy/staging/staging.env.example deploy/staging/staging.env
    ```
-2. Elegir las versiones por digest. El job `image` publica el digest de cada imagen en el resumen del run;
-   también se obtiene con `docker buildx imagetools inspect ghcr.io/construk/auth-server:<versión>`. Comprobar
-   que la etiqueta `org.opencontainers.image.revision` de la imagen es el commit esperado.
+2. Construir las imágenes desde el tag de la release (o un commit conocido) y poner sus nombres en `staging.env`:
+   ```bash
+   git checkout vX.Y.Z && sha=$(git rev-parse --short=7 HEAD)
+   docker build --build-arg VERSION=X.Y.Z --build-arg REVISION=$(git rev-parse HEAD) \
+     -t auth-staging/auth-server:$sha apps/auth-server
+   docker build --build-arg VERSION=X.Y.Z --build-arg REVISION=$(git rev-parse HEAD) \
+     -t auth-staging/portal-admin:$sha apps/portal-admin
+   ```
 3. Crear la CA local y el certificado del nombre DNS interno `db`:
    ```bash
    bash deploy/staging/generate-db-tls.sh
@@ -32,7 +37,7 @@ La variante de túnel usa `!override` y requiere Docker Compose v2.24.4 o poster
    ficheros privados en `deploy/staging/postgres-tls/`. `ca.key` y `server.key` están excluidos de Git;
    PostgreSQL lee `server.key` como `root:999`, modo `0640`. Mantener también la CA y sus claves en la
    copia protegida de configuración.
-4. Validar la configuración. Falla con valores vacíos, de ejemplo o débiles, con imágenes sin digest o con
+4. Validar la configuración. Falla con valores vacíos, de ejemplo o débiles, con imágenes que no sean `auth-staging/<servicio>:<commit>` o con
    un issuer que no sea `https://<dominio>/auth-server`:
    ```bash
    python3 scripts/check_staging_env.py deploy/staging/staging.env
@@ -74,9 +79,7 @@ Caddy escucha solo en `127.0.0.1:${STAGING_TUNNEL_PORT:-18084}` por HTTP y acept
 Cloudflare Zero Trust se añade un *public hostname* `STAGING_DOMAIN` → `http://localhost:18084`.
 Portal y servidor comparten ese único origen, así que basta un hostname.
 
-Sin acceso al registro, las imágenes pueden construirse en el propio host desde un commit conocido
-(`auth-staging/auth-server:<sha>`, `auth-staging/portal-admin:<sha>`) y validarse con
-`python3 scripts/check_staging_env.py --local-images staging.env`. La red `edge` usa
+La red `edge` usa
 `10.231.0.0/24` para no chocar con las redes `172.17-31.x` de los runners autoalojados.
 
 ## Límites conocidos

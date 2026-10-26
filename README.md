@@ -81,7 +81,7 @@ El [programa de seguridad](docs/security/SECURITY_PROGRAM.md) y el [dossier de a
 - SMTP con STARTTLS obligatorio y verificación del certificado.
 - Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de PostgreSQL y Gitleaks.
 
-Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter:0.1.0`. No se requiere CodeArtifact para compilarla.
+Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter` (versión en `sendmail.version` de `apps/auth-server/pom.xml`). No se requiere CodeArtifact para compilarla.
 
 ## Configuración
 
@@ -114,7 +114,8 @@ El proyecto está en preproducción: usar el esquema final en una base vacía. N
 # Cobertura, análisis estático, PostgreSQL y E2E en Chromium:
 scripts/verify.sh --database --browser
 
-# Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys añade la batería WebAuthn:
+# Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys ejecuta la batería WebAuthn
+# y --prepare solo compila el classpath de test y Playwright (lo necesita verify_cluster.sh):
 scripts/verify_browser.sh
 
 # Suite completa, con PostgreSQL, navegador, dependencias, secretos y biblioteca asociada:
@@ -151,6 +152,20 @@ El análisis OSV consulta coordenadas públicas resueltas, incluidos los compone
 
 La biblioteca de resource servers se encuentra en `libs/auth-rs-lib/` y conserva sus coordenadas Maven, pruebas y README. Para políticas que deban actualizarse en ejecución se debe usar su nuevo overload de `DynamicAuthConfigurer.applyRules(authz, endpointPolicyClient)`.
 
+## Integración continua
+
+Todo el CI vive en `.github/workflows` y corre en runners propios (`self-hosted`); no se usan runners de GitHub ni se publica ninguna imagen en registros.
+
+| Workflow | Cuándo | Qué hace |
+| --- | --- | --- |
+| `verify.yml` (Verify) | Cada PR y push a `main` | Jobs en paralelo: `verify` (tests, cobertura 90 %, SpotBugs), `sdk`, `consumer`, `portal`, `postgresql`, `browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`, `security` (gitleaks sobre código e historial, OSV, SBOM). El job `browser` agrupa los cuatro `browser-*` y es el check obligatorio. En `main`, `release-draft` deja un borrador de release si el pom tiene versión `X.Y.Z`. |
+| `image.yml` (Image) | Cada PR y al publicar una release | Construye las imágenes para comprobar que compilan; en una release exige que el tag coincida con el pom. No publica nada. |
+| `conformance.yml` (Conformance) | Semanal (lunes) y cambios en OIDC | Suite oficial OpenID e interoperabilidad. |
+| `sdk-release.yml` (Publish SDK) | Manual | Firma y publica `auth-rs-lib` en Maven Central. |
+| `dependabot-auto-merge.yml` | PR de Dependabot | Fusiona solos los parches y menores cuando pasa el CI; los mayores se revisan a mano. |
+
+Etiquetas de runner: `auth-server-standard` para todos los jobs y `auth-server-cluster` (más memoria) solo para `browser-cluster`; hay que declararlas en `.github/actionlint.yaml`. Los checks obligatorios de `main` son `verify`, `browser`, `security`, `postgresql` e `image`. Dependabot agrupa Maven, Docker, GitHub Actions, Angular y lint en un PR mensual por grupo.
+
 ## API principal
 
 Todos los endpoints usan el prefijo `/auth-server`.
@@ -177,6 +192,6 @@ Cada cliente puede tener varias audiencias permitidas. La autorización seleccio
 
 ## Operación
 
-Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server:X.Y.Z`; `main` publica `sha-<commit>`. El procedimiento está en [RELEASES.md](docs/RELEASES.md) y los cambios en [CHANGELOG.md](CHANGELOG.md). Los scripts de comprobación no despliegan ni publican.
+Cada versión publicada queda marcada con el tag `vX.Y.Z`; no se publican imágenes en ningún registro y las de una versión se construyen desde su tag. El procedimiento está en [RELEASES.md](docs/RELEASES.md) y los cambios en [CHANGELOG.md](CHANGELOG.md). Los scripts de comprobación no despliegan ni publican.
 
 El límite de intentos por IP protege cada instancia. Un despliegue con varias instancias necesita límites compartidos en el proxy y una estrategia de sesiones. Los headers reenviados se ignoran por defecto; su confianza debe configurarse en la capa de proxy del entorno. Ver [OPERATIONS.md](docs/OPERATIONS.md) para secretos, cifrado de claves existentes, rollback y comprobaciones posteriores al despliegue.

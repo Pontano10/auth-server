@@ -69,8 +69,8 @@ producción. Los puertos 8187 y 8097 deben estar libres.
 
 `npm run --workspace @construk/portal-admin verify` ejecuta las comprobaciones de este workspace.
 Los recorridos con el conjunto real se ejecutan mediante `npm run e2e`; el stack usa artefactos
-construidos desde el mismo checkout. Los workflows de `.github/workflows` fijan las acciones por
-commit. El workflow de imagen construye los artefactos de PR sin publicarlos ni desplegarlos.
+construidos desde el mismo checkout. Los workflows de la raíz del monorepo (`.github/workflows`) fijan las acciones
+por commit. El workflow de imagen construye los artefactos sin publicarlos ni desplegarlos.
 
 ## Estado de seguridad
 

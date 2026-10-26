@@ -32,7 +32,7 @@ env:
 
 jobs:
   prepare:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -100,7 +100,7 @@ jobs:
 
   publish:
     needs: prepare
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 50
     environment: maven-central
     permissions:

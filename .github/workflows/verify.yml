@@ -4,9 +4,12 @@ name: Verify
 # (BAS-05). image.yml builds the platform images; it does not replace these source checks.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
-#   browser -> Playwright flows, passkeys and two-node recovery (BAS-06, CLU-03)
+#   browser -> gate over browser-flows, browser-passkeys, browser-cluster and browser-mail:
+#               parallel Playwright flows, passkeys, two-node recovery (BAS-06, CLU-03)
+#               and real SMTP mail flows
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
+#   release-draft -> on main only: leaves a draft GitHub release when the pom has an X.Y.Z version
 
 on:
   push:
@@ -30,7 +33,7 @@ env:
 
 jobs:
   verify:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,7 +74,7 @@ jobs:
           retention-days: 14
 
   sdk:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,7 +129,7 @@ jobs:
           retention-days: 14
 
   consumer:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,7 +150,7 @@ jobs:
             "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
 
   portal:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -175,7 +178,7 @@ jobs:
           retention-days: 14
 
   postgresql:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -197,17 +200,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  browser:
-    # Cluster E2E needs headroom for two JVMs. Avoid colliding with the heavier
-    # build and PostgreSQL jobs when self-hosted runners share one Docker host.
-    # Serialize this job across refs because all five runners share that host.
-    concurrency:
-      group: auth-server-browser-cluster
-      cancel-in-progress: false
-    needs: [verify, postgresql, security]
-    # This runner has a 6 GiB Docker-in-Docker budget for the two-node cluster.
-    runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
-    timeout-minutes: 60
+  # The browser suites start after the quick security gate (verify and postgresql still
+  # gate the merge as required checks) and run as parallel jobs. Only the two-node cluster
+  # needs a runner with the 6 GiB Docker-in-Docker budget (label auth-server-cluster).
+  browser-flows:
+    needs: [security]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -230,24 +229,6 @@ jobs:
         run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
       - name: Browser flows
         run: scripts/verify_browser.sh
-      - name: Passkey flows with both token formats
-        run: scripts/verify_browser.sh --passkeys
-      - name: Two-node shared state, node loss and database recovery
-        run: scripts/verify_cluster.sh
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        if: always() && !cancelled()
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - name: Select the consumer JDK for the candidate stack
-        if: always() && !cancelled()
-        run: |
-          echo "AUTH_MONO_JAVA21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-          echo "JAVA_HOME=$AUTH_MONO_JAVA25_HOME" >> "$GITHUB_ENV"
-      - name: Real SMTP and identity mail flows against candidate images
-        if: always() && !cancelled()
-        run: npm run e2e -- --project=email-smtp
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -256,12 +237,152 @@ jobs:
           path: |
             .tmp/e2e/reports/
             .tmp/e2e/results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser-passkeys:
+    needs: [security]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Keep the server JDK available for the candidate stack
+        run: echo "AUTH_MONO_JAVA25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Install the shared E2E workspace
+        run: npm ci --ignore-scripts
+      - name: Install shared Playwright browser
+        run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
+      - name: Passkey flows with both token formats
+        run: scripts/verify_browser.sh --passkeys
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passkeys-reports
+          path: |
+            .tmp/e2e/reports/
+            .tmp/e2e/results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser-cluster:
+    needs: [security]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Keep the server JDK available for the candidate stack
+        run: echo "AUTH_MONO_JAVA25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Install the shared E2E workspace
+        run: npm ci --ignore-scripts
+      - name: Install shared Playwright browser
+        run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
+      - name: Prepare the test classpath
+        run: scripts/verify_browser.sh --prepare
+      - name: Two-node shared state, node loss and database recovery
+        run: scripts/verify_cluster.sh
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cluster-reports
+          path: |
+            .tmp/e2e/reports/
+            .tmp/e2e/results/
             .tmp/monorepo/runs/*/logs/compose.log
           if-no-files-found: ignore
           retention-days: 14
 
+  browser-mail:
+    needs: [security]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Keep the server JDK available for the candidate stack
+        run: echo "AUTH_MONO_JAVA25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Select the pinned npm version
+        run: npm install --global npm@11.19.0
+      - name: Install the shared E2E workspace
+        run: npm ci --ignore-scripts
+      - name: Install shared Playwright browser
+        run: npm exec --workspace @construk/auth-e2e -- playwright install chromium
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Select the consumer JDK for the candidate stack
+        run: |
+          echo "AUTH_MONO_JAVA21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$AUTH_MONO_JAVA25_HOME" >> "$GITHUB_ENV"
+      - name: Real SMTP and identity mail flows against candidate images
+        run: npm run e2e -- --project=email-smtp
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: email-smtp-reports
+          path: |
+            .tmp/e2e/reports/
+            .tmp/e2e/results/
+            .tmp/monorepo/runs/*/logs/compose.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser:
+    # Gate that keeps the `browser` required check: green only if all four browser jobs
+    # passed, so branch protection needs no new check names.
+    if: always()
+    needs: [browser-flows, browser-passkeys, browser-cluster, browser-mail]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Browser job results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
+
   security:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -296,3 +417,68 @@ jobs:
           path: apps/auth-server/target/security/
           if-no-files-found: ignore
           retention-days: 14
+
+  release-draft:
+    # On main, once every check above passed: if the pom carries a release version (X.Y.Z, not
+    # -SNAPSHOT), leave a draft GitHub Release vX.Y.Z on this commit with its CHANGELOG section.
+    # Publishing the draft is the approval: GitHub creates the tag and image.yml checks that it
+    # matches the pom version and that the images build (REL-01, docs/RELEASES.md).
+    if: github.event_name == 'push'
+    needs: [verify, sdk, consumer, portal, postgresql, browser, security]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether this commit is a release
+        id: version
+        run: |
+          version=$(scripts/project_version.sh)
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "Development version $version: no release to prepare." >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Unexpected version '$version'; use X.Y.Z or X.Y.Z-SNAPSHOT."
+            exit 1
+          fi
+          tag="v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "$tag already exists: version $version was released." >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "release=true"
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+      - name: Leave the draft release
+        if: steps.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          notes=$(scripts/changelog_section.sh "$VERSION")
+          if [ -z "$notes" ]; then
+            echo "CHANGELOG.md has no section for $VERSION."
+            exit 1
+          fi
+          existing=$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$TAG\" and .isDraft) | .tagName")
+          if [ -n "$existing" ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --notes "$notes"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$RELEASE_SHA" \
+              --title "auth-server $VERSION" --notes "$notes"
+          fi
+          echo "Draft release $TAG on \`$RELEASE_SHA\`: publish it to create the tag." >> "$GITHUB_STEP_SUMMARY"

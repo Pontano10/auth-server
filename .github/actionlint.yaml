@@ -3,3 +3,4 @@ self-hosted-runner:
     - docker
     - srv1643448
     - auth-server-cluster
+    - auth-server-standard

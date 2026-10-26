@@ -59,8 +59,10 @@ El cliente HTTP de políticas no sigue redirecciones. Un 3xx sin una política v
 
 Coordenadas en Maven Central: `es.construk.security:auth-rs-lib`. La versión está en `<revision>` de `pom.xml` (`X.Y.Z-SNAPSHOT` mientras se desarrolla).
 
-1. Un PR fija `<revision>X.Y.Z</revision>` y añade la sección `## X.Y.Z — sin publicar` en `CHANGELOG.md`.
-2. Cuando Verify pasa en `main`, *Prepare release* deja un borrador de GitHub Release `vX.Y.Z` con los artefactos.
-3. Publicar ese borrador es la aprobación: *Publish to Maven Central* firma y publica exactamente ese commit, abre el PR a la siguiente `-SNAPSHOT` y avisa a `construk/auth-e2e` para validar la versión.
+Se publica desde el monorepo `construk/auth-server` con etiquetas `sdk-vX.Y.Z`:
 
-Requiere en el repositorio el environment `maven-central` con los secretos `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY` y `GPG_PASSPHRASE`, y `AUTH_E2E_DISPATCH_TOKEN` para el aviso a auth-e2e.
+1. Un PR fija `<revision>X.Y.Z</revision>` y añade la sección `## X.Y.Z — AAAA-MM-DD` en `CHANGELOG.md`.
+2. Tras fusionarlo y pasar Verify en `main`, se lanza a mano *Publish SDK to Maven Central* (`.github/workflows/sdk-release.yml`) con la versión; firma, publica, crea `sdk-vX.Y.Z` y adjunta los artefactos.
+3. Después se vuelve a `X.Y.(Z+1)-SNAPSHOT`.
+
+Requiere el environment `maven-central` con los secretos `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY` y `GPG_PASSPHRASE`. Detalle en [docs/RELEASES.md](../../docs/RELEASES.md).

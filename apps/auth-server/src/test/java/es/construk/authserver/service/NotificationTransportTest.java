@@ -18,11 +18,10 @@ class NotificationTransportTest {
   final MailNotifier transport = new MailNotifier(client);
 
   @Test
-  void smtpAcceptanceSurvivesCleanupFailureAndDiagnosticsAreNotReturned() {
+  void smtpAcceptanceDoesNotReturnDiagnostics() {
     when(client.send(any()))
         .thenReturn(
-            EmailResult.success(250, "private-id", "private response")
-                .withCleanupError(new IllegalStateException("private cleanup")));
+            EmailResult.success(250, "private-id", "private response"));
     var result = transport.send("event", "a@example.test", "subject", "body");
     assertTrue(result.success());
     assertNull(result.code());

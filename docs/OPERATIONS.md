@@ -109,7 +109,7 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
 - Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). Solo entonces se usan `X-Forwarded-For`/`X-Forwarded-Proto` para la IP de cliente del limitador y de la auditoría. Sin la variable no se confía en ningún proxy y un `X-Forwarded-For` enviado por el cliente se ignora (SEC-01).
 - El limitador compartido aplica buckets por IP, cuenta, cliente y origen permitido; `/login` y `/password/recovery/request` mantienen 10/minuto por cuenta. El techo de claves y su respuesta al llenarse están documentados en «Estado compartido».
-- Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el check `browser`; que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La aplicación no configura una caché local/distribuida que requiera una prueba de caída adicional; revisar este punto si se incorpora una.
+- Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el job `browser-cluster` (parte del check `browser`); que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La aplicación no configura una caché local/distribuida que requiera una prueba de caída adicional; revisar este punto si se incorpora una.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
 
 ### Restauración de la base de autenticación
@@ -211,7 +211,7 @@ rechaza como reutilización. Métricas: `auth_retention_deleted_total{table}` y
 
 ## Comprobaciones de staging
 
-La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la
+La pila de referencia (proxy HTTPS, imágenes construidas desde el tag, PostgreSQL y validación de la
 configuración antes de arrancar) está en [deploy/staging](../deploy/staging/README.md).
 
 En el staging del propietario se verificaron el flujo público OIDC/BFF, SMTP con

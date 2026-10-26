@@ -20,6 +20,9 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    groups:
+      maven:
+        patterns: ['*']
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
@@ -27,7 +30,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
   - package-ecosystem: docker
     directories: [/apps/auth-server, /apps/portal-admin, /test-apps/resource-server]
     schedule:
       interval: monthly
+    groups:
+      docker:
+        patterns: ['*']
