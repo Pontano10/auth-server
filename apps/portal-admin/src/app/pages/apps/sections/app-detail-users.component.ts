@@ -13,6 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { PermissionsService } from '../../../core/permissions.service';
 import {
   AdminApiService,
@@ -31,7 +32,7 @@ import {
 @Component({
   standalone: true,
   selector: 'app-detail-users',
-  imports: [FormsModule, CoordinateCardComponent, PasswordChangeComponent],
+  imports: [FormsModule, RouterLink, CoordinateCardComponent, PasswordChangeComponent],
   template: `
     <section class="stack">
       @if (isSuperadmin()) {
@@ -229,6 +230,14 @@ import {
                   {{ selectedUserEnabled() ? 'Bloquear' : 'Desbloquear' }}
                 </button>
                 <button class="btn secondary" type="button" (click)="resetUserForm()">Nuevo</button>
+                @if (isSuperadmin() && selectedUser(); as user) {
+                  <a
+                    class="btn secondary"
+                    [routerLink]="['/app/users']"
+                    [queryParams]="{ user: user.userId }"
+                    >Ficha global</a
+                  >
+                }
               </div>
             </div>
             <div class="grid-two">

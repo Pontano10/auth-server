@@ -373,6 +373,18 @@ export type AppRolesResponse = {
   roles: string[];
 };
 
+export interface AuditEntry {
+  id: string;
+  createdAt: string;
+  actor: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  appCode: string | null;
+  requestId: string | null;
+  details: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -381,6 +393,12 @@ export class AdminApiService {
 
   me(): Observable<AdminMeResponse> {
     return this.http.get<AdminMeResponse>('/me');
+  }
+
+  /** Newest first in [from, to); the server audits every export too. */
+  audit(from: string, to: string, limit = 200): Observable<AuditEntry[]> {
+    const params = new HttpParams().set('from', from).set('to', to).set('limit', String(limit));
+    return this.http.get<AuditEntry[]>(`/superadmin/audit`, { params });
   }
 
   getGlobalSecurityPolicy(): Observable<GlobalSecurityPolicyResponse> {
