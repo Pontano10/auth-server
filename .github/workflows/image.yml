@@ -32,7 +32,7 @@ env:
 
 jobs:
   image:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     permissions:
       contents: read

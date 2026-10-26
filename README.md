@@ -114,7 +114,8 @@ El proyecto está en preproducción: usar el esquema final en una base vacía. N
 # Cobertura, análisis estático, PostgreSQL y E2E en Chromium:
 scripts/verify.sh --database --browser
 
-# Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys añade la batería WebAuthn:
+# Solo navegador (requiere JDK 25 y Node.js >=20); --passkeys ejecuta la batería WebAuthn
+# y --prepare solo compila el classpath de test y Playwright (lo necesita verify_cluster.sh):
 scripts/verify_browser.sh
 
 # Suite completa, con PostgreSQL, navegador, dependencias, secretos y biblioteca asociada:
