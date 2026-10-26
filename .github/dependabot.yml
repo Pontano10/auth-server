@@ -14,9 +14,9 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-  # Reactor pom covers apps/auth-server and libs/auth-rs-lib.
+  # Reactor pom covers apps/auth-server and libs/auth-rs-lib; the Java 8 SDK is a separate pom.
   - package-ecosystem: maven
-    directory: /
+    directories: [/, /libs/auth-rs-lib-java8]
     schedule:
       interval: monthly
     open-pull-requests-limit: 5

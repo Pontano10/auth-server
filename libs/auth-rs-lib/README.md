@@ -2,6 +2,8 @@
 
 Biblioteca Java 21 / Spring Security 7 para obtener y aplicar políticas de rutas desde Auth Server. Las dependencias se gestionan con Spring Boot 4.1.1 y Jackson 3.1.7.
 
+Para aplicaciones Java 8 (Spring 5, `javax.servlet`) existe un [artefacto alternativo](../auth-rs-lib-java8/README.md). Elegir un solo artefacto por consumidor.
+
 ## Compilación
 
 ```powershell

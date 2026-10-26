@@ -15,5 +15,6 @@
     <modules>
         <module>apps/auth-server</module>
         <module>libs/auth-rs-lib</module>
+        <module>libs/auth-rs-lib-java8</module>
     </modules>
 </project>
