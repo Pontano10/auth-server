@@ -18,7 +18,7 @@
 		<maven.compiler.release>25</maven.compiler.release>
 		<lombok.version>1.18.48</lombok.version>
 		<nimbusjosejwt.version>10.10</nimbusjosejwt.version>
-		<sendmail.version>0.1.0</sendmail.version>
+		<sendmail.version>0.2.1</sendmail.version>
 		<jacoco.version>0.8.15</jacoco.version>
 		<!-- Keep late argLine evaluation valid when an additional run skips coverage. -->
 		<argLine></argLine>
