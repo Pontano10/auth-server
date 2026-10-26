@@ -2,6 +2,8 @@
 
 Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El backlog detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); cada cierre tiene su informe fechado en docs/history/.
 
+> **26-10-2026:** el punto de reanudación vigente es la [hoja de ruta](HOJA_DE_RUTA.md). Este documento conserva la evidencia técnica por tarea. Desde el 25-10 es un monorepo: `auth-e2e`, `portal-admin` y `auth-rs-lib` están obsoletos, ya no se publica en GHCR y los checks obligatorios de `main` son los de `verify.yml` (el workflow E2E se eliminó).
+
 ## Situación (23 de octubre de 2026)
 
 - **51 tareas completadas, 2 en curso y 3 pendientes** (56 en total).
@@ -65,4 +67,4 @@ Límites conocidos: los tiempos corresponden a datos de staging pequeños, no ga
 
 Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
 
-Siguiente tarea de implementación: **EXT-07**, evaluar DPoP para un consumidor definido. Se trabajará en una rama nueva desde `origin/main`, un PR por tarea y todos los checks requeridos en verde antes de fusionar. GOV-01 sigue pendiente de la comprobación del propietario en la configuración de la organización. REL-01 se mantiene aparcada: no se publicará una release mientras el propietario quiera seguir iterando. Staging conserva una sola instancia; no se ha desplegado el clúster de CI.
+Siguiente trabajo: **fase R0 de la [hoja de ruta](HOJA_DE_RUTA.md)**. EXT-07/08/09 quedan aparcadas hasta que exista un consumidor. GOV-01 sigue pendiente de la comprobación de Cons en la organización. REL-01 se mantiene aparcada: no se publicará una release mientras Cons quiera seguir iterando. Staging conserva una sola instancia; no se ha desplegado el clúster de CI.
