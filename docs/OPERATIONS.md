@@ -12,6 +12,20 @@ Estado actualizado el 22 de octubre de 2026. OPS-05 validó el entorno de stagin
 
 El proyecto no está en producción y no mantiene compatibilidad de lectura con datos antiguos. Los SQL de las revisiones previas se conservan exclusivamente como evidencia. El usuario habitual del servicio no necesita permisos para modificar el esquema.
 
+## Despliegue en el VPS de pruebas
+
+`deploy/vps/desplegar-auth.sh` despliega auth-server y su portal desde este monorepo sin tocar ConsBonela Gestión ni su base. Se ejecuta en el VPS, como el usuario que lleva el despliegue:
+
+```bash
+~/auth-server/deploy/vps/desplegar-auth.sh            # main, portal, copia de la base auth, esquema y recreado
+~/auth-server/deploy/vps/desplegar-auth.sh --sin-copia
+~/auth-server/deploy/vps/desplegar-auth.sh volver     # vuelve a la imagen auth-server:anterior
+```
+
+Qué hace: avanza `main` (solo fast-forward), compila el portal desde `apps/portal-admin` en un contenedor Node, copia solo la base `auth` en `despliegue/copias/`, aplica `apps/auth-server/db/schema.sql`, etiqueta la imagen vigente como `auth-server:anterior`, reconstruye y recrea únicamente `auth-server` (`--no-deps`) y comprueba el discovery OIDC y el portal. Exporta `PORTAL_ADMIN_DIST` hacia este monorepo, de modo que el contenedor no vuelve a montar el clon antiguo `~/portal-admin`.
+
+El compose, el `.env` y el Dockerfile del despliegue siguen viviendo en el repositorio de Gestión (`GESTION_DIR`, por defecto `~/consbonela-gestion`); el script solo los lee. `actualizar.sh` y `portal.sh` de ese repositorio no deben usarse para auth-server: compilan el portal antiguo y recrean también Gestión.
+
 ## Secretos y cifrado
 
 `AUTH_KEY_ENCRYPTION_KEY` debe contener exactamente 32 bytes aleatorios en Base64. `AUTH_AUDIT_PEPPER` debe ser un secreto aleatorio independiente, de al menos 32 caracteres. Un ejemplo de generación en PowerShell, sin imprimir los valores:
