@@ -13,6 +13,10 @@ import { AppDetailSecurityComponent } from './sections/app-detail-security.compo
 import { AppDetailUsersComponent } from './sections/app-detail-users.component';
 
 type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
+const TABS: readonly Tab[] = ['clients', 'roles', 'audiences', 'security', 'users'];
+function toTab(value: string | null): Tab {
+  return TABS.includes(value as Tab) ? (value as Tab) : 'clients';
+}
 
 @Component({
   standalone: true,
@@ -40,26 +44,28 @@ type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
             <h1>{{ current.name }}</h1>
             <p class="muted">{{ current.description || 'Sin descripción' }}</p>
           </div>
-          <button class="btn secondary ghost" type="button" (click)="goBack()">⟵ Volver</button>
           <nav class="tabs" aria-label="Secciones de la aplicación">
             <button
               class="btn secondary tab-btn"
               [class.active]="tab() === 'clients'"
-              (click)="tab.set('clients')"
+              (click)="selectTab('clients')"
+              [attr.aria-current]="tab() === 'clients' ? 'page' : null"
             >
               Clientes
             </button>
             <button
               class="btn secondary tab-btn"
               [class.active]="tab() === 'roles'"
-              (click)="tab.set('roles')"
+              (click)="selectTab('roles')"
+              [attr.aria-current]="tab() === 'roles' ? 'page' : null"
             >
               Roles
             </button>
             <button
               class="btn secondary tab-btn"
               [class.active]="tab() === 'audiences'"
-              (click)="tab.set('audiences')"
+              (click)="selectTab('audiences')"
+              [attr.aria-current]="tab() === 'audiences' ? 'page' : null"
             >
               Audiencias
             </button>
@@ -67,7 +73,8 @@ type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
               <button
                 class="btn secondary tab-btn"
                 [class.active]="tab() === 'security'"
-                (click)="tab.set('security')"
+                (click)="selectTab('security')"
+                [attr.aria-current]="tab() === 'security' ? 'page' : null"
               >
                 Seguridad
               </button>
@@ -75,7 +82,8 @@ type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
             <button
               class="btn secondary tab-btn"
               [class.active]="tab() === 'users'"
-              (click)="tab.set('users')"
+              (click)="selectTab('users')"
+              [attr.aria-current]="tab() === 'users' ? 'page' : null"
             >
               Usuarios
             </button>
@@ -115,7 +123,10 @@ export class AppDetailPageComponent {
   private readonly reload = signal(0);
   readonly app = signal<AppResponse | null>(null);
   readonly error = signal<string | null>(null);
-  readonly tab = signal<Tab>('clients');
+  readonly tab = toSignal(
+    this.route.queryParamMap.pipe(map((params) => toTab(params.get('tab')))),
+    { initialValue: 'clients' as Tab },
+  );
   readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
   readonly appCode = toSignal(this.route.paramMap.pipe(map((params) => params.get('code') ?? '')), {
     initialValue: '',
@@ -127,7 +138,6 @@ export class AppDetailPageComponent {
       this.reload();
       this.app.set(null);
       this.error.set(null);
-      this.tab.set('clients');
       if (!code) {
         void this.router.navigateByUrl('/app/apps');
         return;
@@ -141,6 +151,14 @@ export class AppDetailPageComponent {
   }
   loadApp(): void {
     this.reload.update((value) => value + 1);
+  }
+  /** Each tab has its own address so it can be shared, bookmarked and reached with "back". */
+  selectTab(tab: Tab): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'clients' ? null : tab },
+      queryParamsHandling: 'merge',
+    });
   }
   goBack(): void {
     void this.router.navigateByUrl('/app/apps');
