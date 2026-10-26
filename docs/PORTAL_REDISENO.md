@@ -1,0 +1,74 @@
+# Portal de administración: rediseño y vistas con datos reales
+
+Propuesta del 26 de octubre de 2026 para la fase R1 de la [hoja de ruta](HOJA_DE_RUTA.md). Pide Cons: vistas de calidad que usen toda la información real del servidor, nuevas vistas útiles para quien gestiona el portal y un rediseño inspirado en ConsBonela Gestión. Este documento fija el qué y el orden; cada punto se entrega en su propio PR.
+
+## 1. Punto de partida
+
+- Portal Angular 22 con CSS propio (sin Angular Material), servido en `/auth-server/portal-admin/`. Pantallas: Panel, Aplicaciones, Usuarios, Seguridad global, Auditoría, Resumen y Notificaciones, y autoservicio.
+- Tres pantallas usan datos simulados: Resumen, historial de logins por usuario y Notificaciones.
+- Gestión (referencia visual): lateral azul marino con grupos de navegación, barra superior con selector de contexto y paleta de comandos, página «Inicio» con tarjetas de indicadores que enlazan al detalle, estados con color de significado constante (ok, aviso, peligro, info, neutro), tipografía Inter, esquinas de 6 px y sombras suaves.
+
+## 2. Qué datos reales hay ya en el servidor
+
+| Dato | Tabla | Útil para |
+| --- | --- | --- |
+| Intentos de contraseña, MFA, reenvío y desbloqueo con resultado y motivo (180 días) | `oidc_auth_login_event` | Resumen, historial por usuario, detección de abuso |
+| Logins correctos por usuario y aplicación (`device_id`, versión de app) | `oidc_auth_success_login` | Actividad, último acceso, dispositivos |
+| Sesiones del OP, bindings por cliente, concesiones y familias de refresh | `oidc_op_session`, `oidc_op_client_binding`, `oidc_authorization_grant`, `oidc_token_family` | Sesiones abiertas, tokens vivos, cierres |
+| Auditoría append-only (1 año) | `audit_log` | Cambios, quién hizo qué |
+| Cola de eventos, Back-Channel Logout y notificaciones | `identity_outbox`, `identity_notification` | Entregas, errores, reintentos |
+| Claves de firma con fechas de rotación | `oidc_key` | Estado de claves y próxima retirada |
+| Límites de uso | `auth_rate_limit_bucket` | Bloqueos por abuso |
+| Passkeys, tarjetas de coordenadas, consentimientos | `oidc_passkey`, `oidc_coordinate_card`, `oidc_consent` | Cobertura de MFA |
+
+**Lo que no existe y hay que decidir:** los eventos guardan solo `ip_hash` y `ua_hash`, nunca la IP ni el navegador. La maqueta actual enseña «IP y navegador», pero eso no se puede mostrar con datos reales. Propuesta (compatible con ASVS L2): guardar al crear el evento la **familia de navegador y sistema** (por ejemplo «Firefox · Windows»), sin IP en claro, y usar el hash de IP solo para decir «red ya conocida / nueva». Es un cambio pequeño de esquema; se hace en el PR del historial de logins.
+
+## 3. Vistas
+
+Cada vista indica su fuente y su permiso. Un administrador de aplicación solo ve datos de su aplicación; el superadmin ve todo.
+
+### 3.1. Sustituyen a las simuladas
+
+1. **Resumen (inicio).** Indicadores del día con comparación con el periodo anterior: logins correctos y fallidos, cuentas bloqueadas, usuarios activos, sesiones abiertas, tokens emitidos, reutilización de refresh, limitaciones por abuso. Gráfico de actividad por hora/día y lista «requiere atención» (claves por retirar, entregas fallidas, picos de fallos). Cada indicador enlaza a su detalle.
+2. **Historial de accesos del usuario** (en la ficha de usuario). Últimos accesos y fallos con fecha, resultado, motivo, factor, aplicación, navegador/sistema y si la red era conocida. Filtros por resultado y rango.
+3. **Entregas de logout (Notificaciones).** Estado por aplicación y destino (entregada, pendiente, fallida), intentos, último error y botón de reintento para superadmin.
+
+### 3.2. Nuevas
+
+4. **Sesiones y dispositivos (global).** Quién tiene sesión abierta, desde cuándo, en qué aplicaciones, con cierre individual y masivo (ya existe la operación; falta la vista global).
+5. **Salud de la seguridad.** Cobertura de MFA y passkeys por aplicación, cuentas sin factor, cuentas inactivas, contraseñas que cumplen la política, claves de firma y cifrado con su calendario de rotación y la cola de eventos. Es la vista que alimenta la evidencia de ASVS L2.
+6. **Clientes y consumidores.** Por cliente: último uso, tokens emitidos, scopes y audiencias, errores de autenticación del cliente, caducidad de secretos y claves. Aquí se ve la actividad de gestión como consumidor.
+7. **Alertas y cola de eventos.** Eventos pendientes, fallidos y antiguos, con el motivo del error, y el estado de las alertas de Prometheus ya definidas.
+8. **Auditoría mejorada.** La actual, con filtros guardados, exportación y vínculo desde cada elemento a su historial.
+
+## 4. Ingeniería de datos
+
+- **Un único módulo de lectura** (`/admin/insights/...`) que agrega con SQL sobre las tablas anteriores: series por hora y por día con `date_trunc`, conteos con `FILTER` y ventanas comparables (hoy frente a ayer, 7 frente a 7 días anteriores).
+- **Sin tablas nuevas de agregados al principio.** Con los índices existentes y los volúmenes de pruebas basta; si una consulta supera su presupuesto (p95 < 300 ms), se añade un índice o una tabla de resumen horaria mantenida por el job de retención.
+- **Permisos y alcance** resueltos en el servicio, no en el portal: administrador de aplicación limitado a su aplicación, superadmin global; pruebas negativas por endpoint.
+- **Sin datos personales de más:** identificadores y hashes, nunca IP en claro, correos ni secretos; los textos de error se limitan a códigos.
+- **Contrato estable:** DTO versionados, paginación por cursor en listas largas y ventana máxima de consulta (180 días, igual que la retención).
+- **Pruebas:** integración con PostgreSQL para cada agregación, y e2e del portal sin datos simulados.
+
+## 5. Rediseño visual
+
+Objetivo: parecerse a Gestión sin perder la identidad del portal.
+
+- **Sistema de diseño:** pasar los colores y espaciados a tokens (`--cg-*`) con los mismos estados semánticos que Gestión, tema claro con soporte de tema oscuro, contraste AA y foco visible.
+- **Estructura:** lateral oscuro con grupos (Inicio, Identidad, Seguridad, Operación, Auditoría), barra superior con buscador y paleta de comandos (ya existe, Ctrl+K), migas de pan y selector de aplicación.
+- **Componentes comunes:** tarjeta de indicador, tabla con filtros y estado vacío, gráfico de barras/línea accesible (SVG propio, sin dependencias), insignias de estado, diálogo de confirmación, pestañas enlazables.
+- **Tipografía:** Inter empaquetada, como en Gestión (hoy IBM Plex).
+- **Accesibilidad:** navegación por teclado completa, etiquetas y roles, resumen textual de cada gráfico.
+- **Entrega incremental:** primero tokens y shell, luego cada pantalla al migrarla. La app sigue usable en cada PR.
+
+## 6. Orden de entrega
+
+1. Tokens y shell nuevo (sin cambiar datos).
+2. Resumen real: `insights` de actividad + indicadores + gráfico.
+3. Historial de accesos del usuario real (incluye el campo de navegador/sistema).
+4. Entregas de logout reales.
+5. Sesiones y dispositivos, y salud de la seguridad.
+6. Clientes y consumidores, y alertas.
+7. Pulido: Auditoría mejorada, vacíos, errores, rendimiento y accesibilidad; retirada del código simulado y de los avisos «Datos simulados».
+
+Cada paso termina con CI en verde, despliegue en auth.construk.es y revisión de Cons sobre la pantalla real.

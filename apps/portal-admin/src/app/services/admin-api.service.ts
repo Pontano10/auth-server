@@ -385,6 +385,42 @@ export interface AuditEntry {
   details: string | null;
 }
 
+export type ActivityRange = '24h' | '7d' | '30d';
+
+export interface ActivityTotals {
+  loginsOk: number;
+  activeUsers: number;
+  passwordFailures: number;
+  mfaFailures: number;
+  lockouts: number;
+  tokensIssued: number;
+  refreshReuse: number;
+}
+
+export interface ActivityBucket {
+  start: string;
+  loginsOk: number;
+  failures: number;
+}
+
+export interface ActivityAttention {
+  code: 'OUTBOX_DEAD' | 'ACCOUNTS_LOCKED' | 'KEYS_RETIRABLE';
+  severity: string;
+  count: number;
+  link: string;
+}
+
+export interface ActivityResponse {
+  from: string;
+  to: string;
+  bucket: 'hour' | 'day';
+  current: ActivityTotals;
+  previous: ActivityTotals;
+  openSessions: number;
+  series: ActivityBucket[];
+  attention: ActivityAttention[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -393,6 +429,12 @@ export class AdminApiService {
 
   me(): Observable<AdminMeResponse> {
     return this.http.get<AdminMeResponse>('/me');
+  }
+
+  /** Real activity totals, previous-period comparison and series (superadmin only). */
+  activity(range: ActivityRange): Observable<ActivityResponse> {
+    const params = new HttpParams().set('range', range);
+    return this.http.get<ActivityResponse>(`/superadmin/insights/activity`, { params });
   }
 
   /** Newest first in [from, to); the server audits every export too. */

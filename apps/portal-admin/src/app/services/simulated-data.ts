@@ -15,37 +15,6 @@ function seeded(seed: string): () => number {
   };
 }
 
-export interface ActivitySummary {
-  loginsOk: number;
-  loginsFailed: number;
-  loginsBlocked: number;
-  tokensIssued: number;
-  refreshReuse: number;
-  rateLimited: number;
-  /** Successful logins per hour, oldest first, last 24 h. */
-  hourly: number[];
-}
-
-/** Pending: a JSON summary endpoint over the OPS-02 metrics (today only Prometheus exposes them). */
-export function simulatedActivity(now = new Date()): ActivitySummary {
-  const rnd = seeded(now.toISOString().slice(0, 13));
-  const hourly = Array.from({ length: 24 }, (_, i) => {
-    const hour = (now.getHours() - 23 + i + 24) % 24;
-    const base = hour >= 8 && hour <= 19 ? 40 : 6;
-    return Math.round(base + rnd() * base * 0.6);
-  });
-  const loginsOk = hourly.reduce((a, b) => a + b, 0);
-  return {
-    loginsOk,
-    loginsFailed: Math.round(loginsOk * (0.04 + rnd() * 0.03)),
-    loginsBlocked: Math.round(rnd() * 4),
-    tokensIssued: Math.round(loginsOk * (2.5 + rnd())),
-    refreshReuse: Math.round(rnd() * 2),
-    rateLimited: Math.round(rnd() * 12),
-    hourly,
-  };
-}
-
 export type LoginOutcome = 'OK' | 'BAD_PASSWORD' | 'MFA_FAILED' | 'BLOCKED' | 'RATE_LIMITED';
 
 export interface LoginEvent {

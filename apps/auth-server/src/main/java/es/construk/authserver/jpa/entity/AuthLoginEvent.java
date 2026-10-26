@@ -9,7 +9,8 @@ import java.time.Instant;
 @Entity
 @Table(name = "oidc_auth_login_event",
         indexes = {
-                @Index(name = "idx_event_user_client_time", columnList = "user_id, client_id, created_at")
+                @Index(name = "idx_event_user_client_time", columnList = "user_id, client_id, created_at"),
+                @Index(name = "idx_event_created", columnList = "created_at")
         })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class AuthLoginEvent {

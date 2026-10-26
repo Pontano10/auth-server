@@ -408,6 +408,65 @@ class AdminApiIntegrationTest {
 
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+  @Autowired es.construk.authserver.service.AuthLoginEventService loginEvents;
+
+  @Test
+  void activityInsightsCountRealEventsAndAreSuperadminOnly() throws Exception {
+    long before =
+        json.readTree(call("GET", "/admin/superadmin/insights/activity?range=24h", null))
+            .at("/current/passwordFailures")
+            .asLong();
+    loginEvents.logEvent(id, identityClientId, "PASSWORD", false, "BAD_PASSWORD", null, null);
+    loginEvents.logEvent(id, identityClientId, "PASSWORD", false, "LOCKED", null, null);
+    loginEvents.logEvent(id, identityClientId, "MFA", false, "MFA_CODE_MISMATCH", null, null);
+    loginEvents.logSuccessLogin(id, identityClientId, null, null, null, null, "1.0");
+
+    var activity = json.readTree(call("GET", "/admin/superadmin/insights/activity?range=24h", null));
+    assertEquals(before + 2, activity.at("/current/passwordFailures").asLong());
+    assertTrue(activity.at("/current/mfaFailures").asLong() >= 1);
+    assertTrue(activity.at("/current/lockouts").asLong() >= 1);
+    assertTrue(activity.at("/current/loginsOk").asLong() >= 1);
+    assertTrue(activity.at("/current/activeUsers").asLong() >= 1);
+    assertEquals("hour", activity.get("bucket").asText());
+    assertTrue(activity.get("series").size() >= 24 && activity.get("series").size() <= 25);
+    long seriesOk = 0;
+    for (var bucket : activity.get("series")) seriesOk += bucket.get("loginsOk").asLong();
+    assertEquals(activity.at("/current/loginsOk").asLong(), seriesOk);
+    assertEquals("day", json.readTree(call("GET", "/admin/superadmin/insights/activity?range=7d", null)).get("bucket").asText());
+    for (int i = 0; i < 20; i++) accountSecurity.onPwdFailure(code, identityClientId, "127.0.0.1", "insights-test");
+    boolean lockedListed = false;
+    for (var item : json.readTree(call("GET", "/admin/superadmin/insights/activity", null)).get("attention"))
+      if ("ACCOUNTS_LOCKED".equals(item.get("code").asText())) lockedListed = true;
+    assertTrue(lockedListed, "locked accounts are flagged for attention");
+
+    assertEquals("day", json.readTree(call("GET", "/admin/superadmin/insights/activity?range=30d", null)).get("bucket").asText());
+    var now = java.sql.Timestamp.from(java.time.Instant.now());
+    String deadId = java.util.UUID.randomUUID().toString();
+    jdbc.update(
+        "insert into identity_outbox (id, event_key, event_type, payload, erase_on_completion, status,"
+            + " attempts, created_at, available_at) values (?, ?, 'TEST', '{}', false, 'DEAD', 5, ?, ?)",
+        deadId, "insights-" + deadId, now, now);
+    var neverSigned = signingKeyService.create(new es.construk.authserver.data.request.KeyCreateRequest("ES256", false, true));
+    var retired = signingKeyService.create(new es.construk.authserver.data.request.KeyCreateRequest("ES256", false, true));
+    retired.setDeactivatedAt(java.time.Instant.now().minusSeconds(86400L * 365));
+    signingKeys.save(retired);
+    try {
+      var codes = new java.util.HashSet<String>();
+      for (var item : json.readTree(call("GET", "/admin/superadmin/insights/activity", null)).get("attention"))
+        codes.add(item.get("code").asText());
+      assertTrue(codes.containsAll(java.util.Set.of("OUTBOX_DEAD", "ACCOUNTS_LOCKED", "KEYS_RETIRABLE")), codes.toString());
+    } finally {
+      jdbc.update("delete from identity_outbox where id = ?", deadId);
+      signingKeys.delete(neverSigned);
+      signingKeys.delete(retired);
+    }
+
+    mvc.perform(get("/admin/superadmin/insights/activity?range=1y").with(identity(id, "superadmin")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/admin/superadmin/insights/activity").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+  }
+
   @Test
   void auditRowsCarryTheRequestIdAndCanBeExported() throws Exception {
     String app = code + "C";
