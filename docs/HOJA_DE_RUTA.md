@@ -46,6 +46,7 @@ El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en 
 | R0-4 | Registrar que los requisitos de G1, G2 y G4 están completos y que G3 solo espera a REL-01 y GOV-01 | Claude (este PR) |
 | R0-5 | Consolidar `docs/`: índice único, mover informes de avance a `docs/history/` con un índice, simplificar el README (hoy mezcla 20 párrafos de «avance») | Claude |
 | R0-6 | Marcar `monorepo-backlog.json` como histórico y pasar lo vigente (MONO-06…09) a R1 | Claude (este PR, nota en el JSON) |
+| R0-8 | Actualizar los scripts de despliegue del servidor (`actualizar.sh`, `portal.sh`) para el monorepo: compilar el portal desde `apps/portal-admin`, fijar `PORTAL_ADMIN_DIST` en `despliegue/.env` y separar el despliegue de auth-server del de gestión | Claude propone, Cons decide (repo consgest) |
 | R0-7 | Estabilizar el test e2e intermitente del portal (causa, no reintento) | Claude |
 
 ### R1. Producto completo y usable
