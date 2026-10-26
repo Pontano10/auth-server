@@ -1,7 +1,7 @@
 name: Dependabot auto-merge
 
 # Patch and minor Dependabot updates merge on their own once the required
-# `verified` check passes; majors stay open for review.
+# required checks passes; majors stay open for review.
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   auto-merge:
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 5
     permissions:
       contents: write
@@ -29,7 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+        run: gh pr merge --auto --merge "$PR_URL"
       - name: Leave major updates for review
         if: steps.metadata.outputs.update-type == 'version-update:semver-major'
         env:

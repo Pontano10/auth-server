@@ -43,7 +43,7 @@ services:
     restart: unless-stopped
 
   auth-server:
-    image: ${AUTH_SERVER_IMAGE:?set AUTH_SERVER_IMAGE (ghcr.io/construk/auth-server@sha256:...)}
+    image: ${AUTH_SERVER_IMAGE:?set AUTH_SERVER_IMAGE (auth-staging/auth-server:<commit>, see README)}
     depends_on:
       db:
         condition: service_healthy
@@ -77,7 +77,7 @@ services:
     restart: unless-stopped
 
   portal-admin:
-    image: ${PORTAL_ADMIN_IMAGE:?set PORTAL_ADMIN_IMAGE (ghcr.io/construk/portal-admin@sha256:...)}
+    image: ${PORTAL_ADMIN_IMAGE:?set PORTAL_ADMIN_IMAGE (auth-staging/portal-admin:<commit>, see README)}
     networks:
       edge:
         ipv4_address: 10.231.0.30

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validates a staging environment file before the stack starts (OPS-01).
 
-Fails on missing or placeholder values, images not pinned by digest, an issuer that is not
+Fails on missing or placeholder values, images not built from a commit, an issuer that is not
 HTTPS on the staging domain, and secrets weaker than OPERATIONS.md requires. Prints only
 variable names, never values.
 """
@@ -19,7 +19,7 @@ REQUIRED = (
     "OIDC_ALLOWED_ORIGINS", "BFF_PORTAL_ADMIN_CLIENT_SECRET", "BFF_PORTAL_ADMIN_ORIGIN",
     "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM",
 )
-IMAGES = {"AUTH_SERVER_IMAGE": "ghcr.io/construk/auth-server", "PORTAL_ADMIN_IMAGE": "ghcr.io/construk/portal-admin"}
+IMAGES = {"AUTH_SERVER_IMAGE": "auth-staging/auth-server", "PORTAL_ADMIN_IMAGE": "auth-staging/portal-admin"}
 PLACEHOLDER = re.compile(r"<[^>]*>|example\.(org|com)|changeme", re.IGNORECASE)
 
 
@@ -36,7 +36,7 @@ def parse(text):
     return values
 
 
-def problems(values, local_images=False):
+def problems(values):
     found = []
     for name in REQUIRED:
         value = values.get(name, "")
@@ -47,12 +47,9 @@ def problems(values, local_images=False):
     if found:
         return found
     for name, repository in IMAGES.items():
-        # --local-images: built on the host from a known commit (no registry access).
-        local = "auth-staging/" + repository.rsplit("/", 1)[1]
-        if local_images and re.fullmatch(re.escape(local) + r":[0-9a-f]{7,40}", values[name]):
-            continue
-        if not re.fullmatch(re.escape(repository) + r"@sha256:[0-9a-f]{64}", values[name]):
-            found.append(f"{name} must be {repository}@sha256:<digest>")
+        # Images are built on the host from a known commit or tag; nothing is pulled from a registry.
+        if not re.fullmatch(re.escape(repository) + r":[0-9a-f]{7,40}", values[name]):
+            found.append(f"{name} must be {repository}:<commit>")
     domain = values["STAGING_DOMAIN"]
     origin = f"https://{domain}"
     issuer = urlsplit(values["OIDC_ISSUER"])
@@ -85,11 +82,10 @@ def problems(values, local_images=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("env_file", type=Path)
-    parser.add_argument("--local-images", action="store_true", help="accept auth-staging/<name>:<commit> built on the host")
     args = parser.parse_args(argv)
     path = args.env_file
     try:
-        found = problems(parse(path.read_text(encoding="utf-8")), args.local_images)
+        found = problems(parse(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
         found = [f"{path}: {error}"]
     for problem in found:

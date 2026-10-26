@@ -17,8 +17,8 @@ Solo recibe correcciones la rama `main` y la última release publicada.
 ## Alcance
 
 auth-server es el servidor de autorización OpenID Connect del conjunto: sesiones, tokens,
-factores de autenticación, recuperación de cuenta y administración. Las vulnerabilidades de
-portal-admin, auth-rs-lib o auth-e2e se notifican en su propio repositorio.
+factores de autenticación, recuperación de cuenta y administración. El portal (`apps/portal-admin`), el SDK (`libs/auth-rs-lib`) y la suite e2e viven en este mismo
+repositorio, así que sus vulnerabilidades se notifican aquí.
 
 El programa de seguridad y los controles verificados están en
 [docs/security/SECURITY_PROGRAM.md](docs/security/SECURITY_PROGRAM.md).
