@@ -67,6 +67,26 @@ export const appRoutes: Route[] = [
           import('./pages/users/users-page.component').then((m) => m.UsersPageComponent),
       },
       {
+        path: 'overview',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/overview/overview-page.component').then((m) => m.OverviewPageComponent),
+      },
+      {
+        path: 'audit',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/audit/audit-page.component').then((m) => m.AuditPageComponent),
+      },
+      {
+        path: 'notifications',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/notifications/notifications-page.component').then(
+            (m) => m.NotificationsPageComponent,
+          ),
+      },
+      {
         path: 'self',
         loadComponent: () =>
           import('./pages/users/user-self-page.component').then((m) => m.UserSelfPageComponent),
