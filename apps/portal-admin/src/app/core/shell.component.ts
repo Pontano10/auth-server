@@ -1,13 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { PORTAL_CONFIG } from '../auth/portal-config';
+import { breadcrumbsFor } from './breadcrumbs';
+import { CommandPaletteComponent } from './command-palette.component';
 import { PermissionsService } from './permissions.service';
 
 @Component({
   standalone: true,
   selector: 'app-shell',
-  imports: [RouterModule],
+  imports: [RouterModule, CommandPaletteComponent],
   template: `
     <div class="shell">
       <aside class="sidebar">
@@ -19,11 +23,20 @@ import { PermissionsService } from './permissions.service';
           </div>
         </div>
         <nav>
+          @if (showUsers()) {
+            <a routerLink="/app/overview" routerLinkActive="active">Panel</a>
+          }
           @if (showApps()) {
             <a routerLink="/app/apps" routerLinkActive="active">Apps</a>
           }
           @if (showUsers()) {
             <a routerLink="/app/users" routerLinkActive="active">Usuarios</a>
+          }
+          @if (showUsers()) {
+            <a routerLink="/app/audit" routerLinkActive="active">Auditoría</a>
+            <a routerLink="/app/notifications" routerLinkActive="active"
+              >Notificaciones <span class="sim-tag" title="Datos simulados">sim</span></a
+            >
           }
           @if (showSecurity()) {
             <a routerLink="/app/security" routerLinkActive="active">Seguridad</a>
@@ -39,6 +52,19 @@ import { PermissionsService } from './permissions.service';
         <button class="logout" type="button" (click)="logout()">Cerrar sesión</button>
       </aside>
       <main class="content">
+        <div class="topbar">
+          <nav class="crumbs" aria-label="Ruta de navegación">
+            @for (crumb of crumbs(); track $index; let last = $last) {
+              @if (crumb.link && !last) {
+                <a [routerLink]="crumb.link" [queryParams]="crumb.query ?? {}">{{ crumb.label }}</a>
+                <span class="sep" aria-hidden="true">/</span>
+              } @else {
+                <span aria-current="page">{{ crumb.label }}</span>
+              }
+            }
+          </nav>
+          <app-command-palette />
+        </div>
         <router-outlet></router-outlet>
       </main>
     </div>
@@ -117,6 +143,17 @@ import { PermissionsService } from './permissions.service';
           background 120ms ease,
           color 120ms ease;
       }
+      .sim-tag {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--warn);
+        border: 1px solid currentColor;
+        border-radius: 3px;
+        padding: 0 4px;
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
       nav a.active {
         box-shadow: inset 2px 0 0 var(--accent);
       }
@@ -160,6 +197,38 @@ import { PermissionsService } from './permissions.service';
       .logout:hover {
         background: var(--surface-2);
         border-color: var(--border);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+        min-height: 36px;
+      }
+      .topbar app-command-palette {
+        width: 220px;
+        flex: 0 0 auto;
+      }
+      .crumbs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.875rem;
+        color: var(--muted);
+        min-width: 0;
+      }
+      .crumbs a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .crumbs a:hover {
+        text-decoration: underline;
+      }
+      .crumbs [aria-current='page'] {
+        color: var(--text);
+        font-weight: 600;
       }
       .content {
         box-sizing: border-box;
@@ -207,6 +276,17 @@ export class ShellComponent {
   readonly config = inject(PORTAL_CONFIG);
   readonly auth = inject(AuthService);
   private readonly perms = inject(PermissionsService);
+
+  private readonly router = inject(Router);
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  readonly crumbs = computed(() => breadcrumbsFor(this.url()));
 
   readonly showApps = computed(() => this.perms.isAdmin() || this.perms.isSuperadmin());
   readonly showUsers = computed(() => this.perms.isSuperadmin());

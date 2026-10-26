@@ -6,7 +6,9 @@ import { humanizeError } from '../../utils/humanize-error';
 
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
+import { LoginHistoryComponent } from '../shared/login-history.component';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
 import { CoordinateCardComponent } from '../shared/coordinate-card.component';
 import {
@@ -32,6 +34,8 @@ import {
     PasswordChangeComponent,
     UserSessionsComponent,
     FactorRecoveryComponent,
+    RouterLink,
+    LoginHistoryComponent,
   ],
   template: `
     <section class="wrapper">
@@ -357,7 +361,12 @@ import {
                 <ul class="kv-list">
                   @for (r of d.rolesByApp; track r.appCode) {
                     <li>
-                      <span class="muted">{{ r.appCode }}</span>
+                      <a
+                        class="entity-link"
+                        [routerLink]="['/app/apps', r.appCode]"
+                        [queryParams]="{ tab: 'users' }"
+                        >{{ r.appCode }}</a
+                      >
                       <span>{{ r.roles.join(', ') || 'N/A' }}</span>
                     </li>
                   }
@@ -413,7 +422,9 @@ import {
                 <ul class="kv-list">
                   @for (st of d.appStates; track st.appCode) {
                     <li>
-                      <span class="muted">{{ st.appCode }}</span>
+                      <a class="entity-link" [routerLink]="['/app/apps', st.appCode]">{{
+                        st.appCode
+                      }}</a>
                       <span>
                         pwd={{ st.pwdAttempts }} mfa={{ st.mfaAttempts }}
                         @if (st.lockPwdUntil) {
@@ -432,7 +443,10 @@ import {
               </div>
 
               <div class="card-surface inner-card">
-                <app-user-sessions [userId]="d.profile.userId" />
+                <app-user-sessions [userId]="d.profile.userId" [linkApps]="true" />
+              </div>
+              <div class="card-surface inner-card">
+                <app-login-history [userId]="d.profile.userId" />
               </div>
             </section>
           }
@@ -573,6 +587,15 @@ import {
         gap: 12px;
         align-items: start;
       }
+      .entity-link {
+        color: var(--accent);
+        text-decoration: none;
+        font-family: var(--mono);
+        font-size: 0.85rem;
+      }
+      .entity-link:hover {
+        text-decoration: underline;
+      }
       .page-meta {
         margin: 0 6px;
         white-space: nowrap;
@@ -624,6 +647,8 @@ export class UsersPageComponent {
   private usersRequest?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(AdminApiService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
 
   readonly users = signal<UserProfileResponse[]>([]);
@@ -666,6 +691,15 @@ export class UsersPageComponent {
 
   constructor() {
     this.reload();
+    // The selected user lives in the address (?user=) so it can be linked to and survives "back".
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const userId = params.get('user');
+      if (userId && userId !== this.selectedUserId) {
+        this.selectUser({ userId } as UserProfileResponse);
+      } else if (!userId && this.selectedUserId) {
+        this.clearSelection();
+      }
+    });
   }
 
   reload(): void {
@@ -731,7 +765,20 @@ export class UsersPageComponent {
       });
   }
 
+  private selectedUserId: string | null = null;
+
+  private syncUrl(userId: string | null): void {
+    this.selectedUserId = userId;
+    if (this.route.snapshot?.queryParamMap.get('user') === userId) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { user: userId },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   selectUser(u: UserProfileResponse): void {
+    this.syncUrl(u.userId);
     this.selected.set(null);
     this.selectionRequest?.unsubscribe();
     this.rolesRequest?.unsubscribe();
@@ -771,6 +818,7 @@ export class UsersPageComponent {
   }
 
   clearSelection(): void {
+    this.syncUrl(null);
     this.selectionRequest?.unsubscribe();
     this.rolesRequest?.unsubscribe();
     this.selected.set(null);
