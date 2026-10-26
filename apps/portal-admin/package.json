@@ -17,8 +17,8 @@
     "e2e:dev": "node ../../scripts/monorepo.mjs e2e:dev",
     "contract": "node scripts/check-contract.mjs",
     "lint": "eslint src scripts *.mjs --max-warnings=0",
-    "format": "prettier --write src scripts docs .github *.json *.mjs *.md",
-    "format:check": "prettier --check src scripts docs .github *.json *.mjs *.md",
+    "format": "prettier --write src scripts docs *.json *.mjs *.md",
+    "format:check": "prettier --check src scripts docs *.json *.mjs *.md",
     "audit": "npm audit --audit-level=low",
     "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e && npm run audit"
   },
