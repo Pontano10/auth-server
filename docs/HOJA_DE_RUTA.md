@@ -1,0 +1,102 @@
+# Hoja de ruta vigente
+
+Fecha: **26 de octubre de 2026**. Sustituye a [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) como guía de «qué toca ahora». El [plan de acción del 15-10](PLAN_ACCION_IDENTIDAD_2026-10-15.md) y su [backlog](plan/identity-action-backlog-2026-10-15.json) pasan a ser el registro de lo ya entregado; el estado vivo conserva la evidencia técnica detallada.
+
+## 1. Retrospectiva: qué se logró
+
+El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en claro:
+
+- **El núcleo de identidad está construido**: sesiones y revocación coherentes, Back-Channel Logout, verificación de correo, recuperación de contraseña y de factores, passkeys, reautenticación para acciones privilegiadas, portal con BFF, SDK para APIs, `client_credentials`, `private_key_jwt`, PAR, pairwise, Resource Indicators, algoritmo y claims por cliente.
+- **Calidad automatizada**: verificación en cada PR (tests, cobertura ≥90 % de líneas y ramas, SpotBugs, PostgreSQL, navegador, escaneo de secretos y vulnerabilidades, SBOM) y la suite oficial de OpenID en verde (lunes y cambios del área; última pasada del 26-10 correcta).
+- **Operación probada en un entorno de pruebas**: métricas, alertas, rotación de claves, retención, copia externa y restauración (22 s en datos pequeños), carga válida, dos nodos en CI.
+- **Un solo repositorio**: servidor, portal, SDK y pruebas e2e viven en el monorepo; `auth-e2e`, `portal-admin` y `auth-rs-lib` están obsoletos; ya no se publica en GHCR; el CI se divide en jobs paralelos.
+
+### Qué se desvió o quedó sin cerrar
+
+| Observación | Por qué importa |
+| --- | --- |
+| El plan se midió por **tareas hechas**, no por **producto utilizable**. 51/56 suena a casi terminado, pero las 5 restantes son dos acciones tuyas (GOV-01, REL-01) y tres ampliaciones sin consumidor (EXT-07/08/09). | El plan dejó de decir qué falta para que el proyecto esté listo. |
+| El plan y el estado hablan de **cuatro repositorios**, `auth-e2e`, GHCR, runners Windows y MariaDB. | Documentación desfasada que despista a quien la lea (incluidas futuras sesiones de Claude). |
+| Hay **dos backlogs paralelos**: el del plan de identidad y `monorepo-backlog.json` (MONO-00…11). Este último marca como «pendiente» trabajo que ya se hizo (CI unificado, docs) y otro que sigue siendo válido (catálogo de capacidades, portal completo, autoservicio). | Nadie sabe cuál es la fuente de verdad. |
+| Las pantallas del portal sin API de lectura en el servidor (métricas de actividad, historial de logins por usuario, entregas de back-channel) están **simuladas** y etiquetadas como tales ([#74](https://github.com/construk/auth-server/pull/74)). | Es producto a medias: hay interfaz, falta backend. |
+| Aceptación de seguridad: ASVS con 333 controles «por determinar», 176 observaciones SAST con revisión diferida, revisión de código independiente aplazada, sin pentest, sin certificación OIDC. El margen de cobertura de ramas es de 0,07 puntos. | Es lo que separa «funciona» de «se puede confiar en producción». |
+| Una sola instancia en staging; el RTO nunca se cronometró de principio a fin. | La promesa de RTO ≤ 30 min no está medida de forma completa. |
+| Ningún consumidor real usa todavía el servidor como proveedor en serio. Las ampliaciones F9 se hicieron por estándar, no por necesidad. | Construir sin un usuario real arriesga acabar con funciones que nadie necesita. |
+| El test e2e de login del portal falla de forma intermitente. | Erosiona la confianza en el CI. |
+
+**Conclusión**: la dirección era buena y el alcance técnico del plan está esencialmente entregado. Lo que falta no es «más funciones de identidad», sino **completar el producto visible, ganar confianza (seguridad y pruebas) y ponerlo a prueba con un consumidor real**. Las ampliaciones F9 restantes se aparcan.
+
+## 2. Principios para lo que viene
+
+1. **Un único backlog** (el de este documento) y una única fuente de estado. Los backlogs anteriores quedan como histórico.
+2. **Producto antes que ampliaciones**: nada de DPoP, federación o SCIM sin un consumidor concreto que lo pida.
+3. **Un consumidor real primero**: consgest (`gestion.construk.es`, en el entorno de pruebas `auth.construk.es`) es el candidato natural y guía las prioridades.
+4. **Confianza medible**: cada fase termina con evidencia (CI, mediciones), no con «tarea marcada».
+5. **Decisiones tuyas, no de Claude**: publicar 0.1.0, cambios en la configuración de GitHub, acciones en el servidor, objetivo ASVS.
+
+## 3. Fases
+
+### R0. Ordenar la casa (corto, sin riesgo)
+
+| Id | Trabajo | Quién |
+| --- | --- | --- |
+| R0-1 | Esta revisión: documentar la hoja de ruta, corregir el estado y marcar obsoleto lo que ya no aplica | Claude (este PR) |
+| R0-2 | Decidir sobre el [PR #76](https://github.com/construk/auth-server/pull/76) (SDK Java 8): revisar su CI y fusionarlo o descartarlo | Cons decide, Claude fusiona si está en verde |
+| R0-3 | Cerrar GOV-01: confirmar si «private vulnerability reporting» está disponible y activarlo | Cons (ajuste en GitHub) |
+| R0-4 | Registrar que los requisitos de G1, G2 y G4 están completos y que G3 solo espera a REL-01 y GOV-01 | Claude (este PR) |
+| R0-5 | Consolidar `docs/`: índice único, mover informes de avance a `docs/history/` con un índice, simplificar el README (hoy mezcla 20 párrafos de «avance») | Claude |
+| R0-6 | Marcar `monorepo-backlog.json` como histórico y pasar lo vigente (MONO-06…09) a R1 | Claude (este PR, nota en el JSON) |
+| R0-7 | Estabilizar el test e2e intermitente del portal (causa, no reintento) | Claude |
+
+### R1. Producto completo y usable
+
+Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final puedan hacer **todo** lo que el servidor permite desde el portal, sin pantallas simuladas.
+
+| Id | Trabajo |
+| --- | --- |
+| R1-1 | Catálogo de capacidades: inventario de endpoints frente a pantallas del portal, para ver qué falta (MONO-06) |
+| R1-2 | APIs de lectura que faltan y retirada de las pantallas simuladas: actividad, historial de logins por usuario, entregas de back-channel (MONO-07) |
+| R1-3 | Rewrap de claves y visor de auditoría completos, con permisos y errores probados (MONO-07) |
+| R1-4 | Autoservicio de punta a punta: perfil, correo, factores, passkeys, sesiones y consentimientos, con SMTP y autenticador virtual en las pruebas (MONO-08) |
+| R1-5 | SDK: consumidores independientes con versión candidata y publicada; decidir el destino del SDK Java 8 (MONO-09) |
+
+Cierra con: ninguna pantalla simulada, y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
+
+### R2. Confianza y seguridad
+
+| Id | Trabajo |
+| --- | --- |
+| R2-1 | **Fijar el objetivo de seguridad** (decisión de Cons): ASVS L2 como meta realista y L3 a futuro, o L3 desde ya. Hoy el plan dice L3 sin haber clasificado 333 controles |
+| R2-2 | Clasificar la matriz ASVS (aplica / no aplica / cumplido con evidencia) para el nivel elegido |
+| R2-3 | Revisión de código de las zonas sensibles (tokens, sesiones, recuperación, BFF) y triage de las 176 observaciones SAST diferidas |
+| R2-4 | Subir el margen de cobertura de ramas (hoy 0,07 puntos sobre el umbral) para que un cambio pequeño no rompa el gate |
+| R2-5 | Opcional y decisión de Cons: pentest independiente o certificación OIDC oficial |
+
+### R3. Primer consumidor real y candidata a release
+
+| Id | Trabajo |
+| --- | --- |
+| R3-1 | Conectar consgest como RP real en `auth.construk.es`, usando el SDK y el portal; registrar lo que falle o falte |
+| R3-2 | Cronometrar la recuperación completa hasta `healthy` y comprobar el objetivo RTO ≤ 30 min |
+| R3-3 | Ensayo de actualización: pasar de una versión a otra con datos, sin perder sesiones válidas ni resucitar revocadas |
+| R3-4 | Si R1–R3 salen bien, proponer a Cons la fecha de **0.1.0** (REL-01). Claude no publica releases |
+
+### R4. Bajo demanda (aparcado)
+
+EXT-07 (DPoP), EXT-08 (federación) y EXT-09 (SCIM) solo se activan cuando exista un consumidor que los necesite. La puesta en marcha de varias instancias (G4) se retoma si consgest o un segundo consumidor exige alta disponibilidad; el ensayo de CI ya existe.
+
+## 4. Orden recomendado
+
+`R0` ahora → `R1` y `R2-1/R2-2` en paralelo (la decisión del objetivo de seguridad es barata y desbloquea trabajo) → `R2-3/R2-4` → `R3` → release 0.1.0 si Cons lo decide. R4 no tiene fecha.
+
+## 5. Decisiones que necesitan a Cons
+
+1. **#76 (SDK Java 8)**: ¿se mantiene como segundo artefacto o se descarta? Hoy duplica el mantenimiento del SDK.
+2. **Objetivo ASVS**: L2 primero (recomendado) o L3 ya.
+3. **Consumidor real**: confirmar que consgest es el primero y qué esperas de él.
+4. **GOV-01**: activar «private vulnerability reporting».
+5. **0.1.0**: sigue aplazada; se revisa al terminar R3.
+
+## 6. Reglas de trabajo (sin cambios)
+
+Una tarea por PR, rama nueva desde `origin/main`, checks obligatorios en verde antes de fusionar, nada de releases publicadas por Claude, imágenes construidas en el host desde el tag (sin GHCR).

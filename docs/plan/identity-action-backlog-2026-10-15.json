@@ -126,7 +126,8 @@
         "SEC-01"
       ],
       "status": "open",
-      "evaluated_on": "2026-10-15"
+      "evaluated_on": "2026-10-15",
+      "requirements_met_on": "2026-10-26"
     },
     {
       "id": "G2",
@@ -140,7 +141,8 @@
         "SDK-04"
       ],
       "status": "open",
-      "evaluated_on": "2026-10-15"
+      "evaluated_on": "2026-10-15",
+      "requirements_met_on": "2026-10-26"
     },
     {
       "id": "G3",
@@ -153,7 +155,11 @@
         "GOV-01"
       ],
       "status": "open",
-      "evaluated_on": "2026-10-15"
+      "evaluated_on": "2026-10-15",
+      "pending": [
+        "REL-01",
+        "GOV-01"
+      ]
     },
     {
       "id": "G4",
@@ -163,7 +169,8 @@
         "CLU-03"
       ],
       "status": "open",
-      "evaluated_on": "2026-10-15"
+      "evaluated_on": "2026-10-15",
+      "requirements_met_on": "2026-10-26"
     }
   ],
   "tasks": [
@@ -1891,12 +1898,31 @@
           "auth-e2e": "b819a3eb54d7eb47a05c7f31adcbc4258b64431e"
         },
         "required_checks": {
-          "auth-server": ["verify", "browser", "security", "postgresql", "image", "e2e / e2e"],
-          "portal-admin": ["verified", "verify", "repository", "image", "e2e"],
-          "auth-e2e": ["repository", "e2e / e2e", "verified"]
+          "auth-server": [
+            "verify",
+            "browser",
+            "security",
+            "postgresql",
+            "image",
+            "e2e / e2e"
+          ],
+          "portal-admin": [
+            "verified",
+            "verify",
+            "repository",
+            "image",
+            "e2e"
+          ],
+          "auth-e2e": [
+            "repository",
+            "e2e / e2e",
+            "verified"
+          ]
         },
         "remaining": [],
-        "limitations": ["No se desplegó ni publicó una release."]
+        "limitations": [
+          "No se desplegó ni publicó una release."
+        ]
       }
     },
     {
@@ -2808,5 +2834,6 @@
       "G1": "open",
       "forge_acceptance": "EXT-06 validado localmente con JDK 25: 936 tests, 0 fallos/errores, 5 omitidos, 95,17 % de líneas y 90,03 % de ramas. PR #54 espera todos los checks requeridos antes de fusionar. Sin despliegue ni release."
     }
-  ]
+  ],
+  "superseded_by": "docs/HOJA_DE_RUTA.md"
 }

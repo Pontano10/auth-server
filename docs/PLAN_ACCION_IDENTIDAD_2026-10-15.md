@@ -1,5 +1,7 @@
 # Plan de acción de identidad y autorización
-Fecha: **15 de octubre de 2026**, Europe/Madrid. Estado: **en ejecución**.
+Fecha: **15 de octubre de 2026**, Europe/Madrid. Estado: **alcance técnico entregado (51 de 56 tareas); la hoja de ruta vigente es [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md)**.
+
+> **Revisión del 26-10-2026.** Este documento queda como registro de diseño y de lo entregado. Desde el 25-10 el proyecto es un monorepo: las menciones a `auth-e2e`, `portal-admin` y `auth-rs-lib` como repositorios, a GHCR, a MariaDB y a runners Windows describen el contexto de entonces. Lo que falta por hacer, y el motivo de reorientar el trabajo hacia producto, confianza y un consumidor real, está en la [hoja de ruta](HOJA_DE_RUTA.md). EXT-07/08/09 quedan aparcadas hasta que exista un consumidor.
 
 El objetivo es completar auth-server como proveedor de identidad, portal administrativo y plataforma de integración de APIs. El plan cubre sesiones/revocación, conformidad independiente, recuperación, passkeys, BFF, biblioteca consumidora, operación, varias instancias y ampliaciones empresariales. Cada incremento debe producir un cambio utilizable y verificable.
 
@@ -514,3 +516,7 @@ Revisión del plan contra el código de los cuatro repositorios (auth-server en 
 - auth-rs-lib son cinco clases (políticas por endpoint con caché de 5 minutos). F6 es, en la práctica, una reescritura, y SDK-01 debería decidir si la biblioteca se apoya en `spring-boot-starter-oauth2-resource-server` en lugar de validar por su cuenta.
 - El portal guarda el estado OIDC en `sessionStorage`. Es aceptable hasta BFF-03, pero refuerza que F5 no debe posponerse tras F6.
 
+
+## 13. Revisión del 26 de octubre de 2026
+
+Resumen: el alcance técnico del plan está entregado y las puertas G1, G2 y G4 tienen todos sus requisitos completos; G3 solo espera a REL-01 (decisión de Cons) y GOV-01 (ajuste en GitHub). El plan midió tareas, no producto: quedan pantallas del portal simuladas, la matriz ASVS sin clasificar, 176 observaciones SAST diferidas y ningún consumidor real. Los siguientes pasos (R0 a R4) están en la [hoja de ruta](HOJA_DE_RUTA.md), que sustituye a «Siguiente tarea: EXT-07».
