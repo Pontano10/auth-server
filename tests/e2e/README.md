@@ -1,7 +1,7 @@
 # Pruebas de navegador de la plataforma
 
-Las pruebas de navegador de `auth-server`, `portal-admin` y `auth-e2e` se ejecutan
-desde este workspace Playwright. El lockfile y la versión de Chromium son compartidos;
+Las pruebas de navegador de `auth-server` y `portal-admin` (y la suite de plataforma antes
+llamada auth-e2e, hoy integrada aquí) se ejecutan desde este workspace Playwright. El lockfile y la versión de Chromium son compartidos;
 los resultados actuales quedan bajo `.tmp/e2e/` y no modifican los informes históricos.
 
 ## Proyectos Playwright
@@ -60,6 +60,10 @@ servicios, por ejemplo:
 ```powershell
 npm run --workspace @construk/auth-e2e test -- --list --project=browser-fixture
 ```
+
+En CI, Verify reparte estos proyectos en jobs paralelos: `browser-flows` (fixture y plataforma),
+`browser-passkeys`, `browser-cluster` (`platform-tls`, runner `auth-server-cluster`) y `browser-mail`
+(`email-smtp`); el job `browser` los agrupa.
 
 Cada ejecución usa su proyecto Playwright, sus datos y sus informes. Los reportes JSON,
 JUnit, HTML, trazas y capturas van a `.tmp/e2e/`; los artefactos específicos del fixture
