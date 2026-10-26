@@ -290,6 +290,7 @@ if [[ ! "$gateway_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 trusted_proxy_regex="^$(printf '%s' "$gateway_ip" | sed 's/\./\\./g')$"
 start_node "$node_a" auth-node-a "$key_v1" v1 '' false
+mkdir -p "$AUTH_SERVER_TARGET/e2e"
 docker cp "$node_a:/tmp/e2e/fixture.json" "$AUTH_SERVER_TARGET/e2e/fixture.json" >/dev/null
 start_node "$node_b" auth-node-b "$key_v1" v1 '' true
 node_a_ip="$(node_ip "$node_a")"
