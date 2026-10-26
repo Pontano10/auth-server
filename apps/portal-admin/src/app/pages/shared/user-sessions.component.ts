@@ -1,5 +1,6 @@
 import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription, forkJoin } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
@@ -15,7 +16,7 @@ import { humanizeError } from '../../utils/humanize-error';
 @Component({
   standalone: true,
   selector: 'app-user-sessions',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   template: `
     <section aria-label="Sesiones y accesos">
       <h3>Sesiones y accesos</h3>
@@ -73,7 +74,12 @@ import { humanizeError } from '../../utils/humanize-error';
         <article [attr.data-session-id]="s.id">
           <strong>{{ s.clientId }} {{ s.current ? '(acceso actual)' : '' }}</strong>
           <p>
-            {{ s.appCode || 'Sin aplicación' }} · {{ s.accessTokenFormat }} ·
+            @if (s.appCode && linkApps) {
+              <a [routerLink]="['/app/apps', s.appCode]">{{ s.appCode }}</a>
+            } @else {
+              {{ s.appCode || 'Sin aplicación' }}
+            }
+            · {{ s.accessTokenFormat }} ·
             {{ grantState(s.state) }}
           </p>
           <p>{{ s.renewable ? 'Permite renovar el acceso' : 'Sin renovación disponible' }}</p>
@@ -146,6 +152,8 @@ import { humanizeError } from '../../utils/humanize-error';
 })
 export class UserSessionsComponent implements OnChanges {
   @Input({ required: true }) userId = '';
+  /** Superadmin views link each grant to its application. */
+  @Input() linkApps = false;
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
