@@ -13,7 +13,10 @@ describe('Navegación entre aplicaciones', () => {
     const api = { getApp: vi.fn((code: string) => (code === 'FIRST' ? first : second)) };
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: params, queryParamMap: new BehaviorSubject(convertToParamMap({})) },
+        },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
         { provide: AdminApiService, useValue: api },
         { provide: PermissionsService, useValue: { isSuperadmin: () => false } },
