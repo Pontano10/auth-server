@@ -4,8 +4,9 @@ name: Verify
 # (BAS-05). image.yml builds the platform images; it does not replace these source checks.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
-#   browser, passkeys, cluster, email-smtp -> parallel Playwright flows, passkeys,
-#               two-node recovery (BAS-06, CLU-03) and real SMTP mail flows
+#   browser -> gate over browser-flows, browser-passkeys, browser-cluster and browser-mail:
+#               parallel Playwright flows, passkeys, two-node recovery (BAS-06, CLU-03)
+#               and real SMTP mail flows
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
 
@@ -168,7 +169,7 @@ jobs:
   # The browser suites start after the quick security gate (verify and postgresql still
   # gate the merge as required checks) and run as parallel jobs. Only the two-node cluster
   # needs a runner with the 6 GiB Docker-in-Docker budget (label auth-server-cluster).
-  browser:
+  browser-flows:
     needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
@@ -205,7 +206,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  passkeys:
+  browser-passkeys:
     needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
@@ -242,7 +243,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  cluster:
+  browser-cluster:
     needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
@@ -282,7 +283,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  email-smtp:
+  browser-mail:
     needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
@@ -328,6 +329,23 @@ jobs:
             .tmp/monorepo/runs/*/logs/compose.log
           if-no-files-found: ignore
           retention-days: 14
+
+  browser:
+    # Gate that keeps the `browser` required check: green only if all four browser jobs
+    # passed, so branch protection needs no new check names.
+    if: always()
+    needs: [browser-flows, browser-passkeys, browser-cluster, browser-mail]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Browser job results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
 
   security:
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]

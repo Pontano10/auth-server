@@ -14,4 +14,4 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Notificaciones de identidad, verificación de correo y recuperación de contraseña y de factores.
 - Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
-- CI: las pruebas de navegador se dividen en jobs paralelos (`browser`, `passkeys`, `cluster`, `email-smtp`); solo `cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
+- CI: las pruebas de navegador se dividen en jobs paralelos (`browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`) tras un job `browser` que mantiene el check obligatorio; solo `browser-cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
