@@ -23,7 +23,7 @@ La primera ejecución de CI pasó `security`, `verify` y `postgresql`, pero fall
 
 El fixture E2E codificaba con Argon2 la misma contraseña desechable para 14 cuentas. Ahora calcula esa huella una sola vez y la reutiliza, reduciendo trabajo de inicialización sin alterar las cuentas ni el comportamiento de la aplicación. Es una mitigación de presión de recursos, no una causa raíz confirmada. También se eliminaron SAN duplicados al generar el certificado local del clúster.
 
-En el host Windows, la verificación completa del clúster aún no se ha reproducido: los intentos locales arrancaron los nodos sin OOM, pero quedaron bloqueados por interoperabilidad de shell, rutas y versiones de Node/Docker antes de ejecutar Playwright. No se contabilizan como una prueba E2E satisfactoria; la validación pendiente es la nueva ejecución requerida de CI.
+La nueva ejecución requerida de CI pasó el clúster completo: visibilidad de revocación cruzada en 68 ms, failover ante pérdida de nodo en 4.025 s y recuperación tras reiniciar PostgreSQL en 3.040 s. Los tres resultados cumplen los objetivos de staging (≤1 s, ≤30 s y ≤30 s). Playwright también completó los escenarios de caída de PostgreSQL, rotación gradual de claves y recuperación de sesión. La suite local de clúster en Windows no llegó a Playwright por incompatibilidades de shell, rutas y Node/Docker; esos intentos no se contabilizan como pruebas satisfactorias.
 
 ## Límites y siguiente paso
 
