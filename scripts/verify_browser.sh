@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Linux equivalent of verify_browser.ps1; use -Passkeys for the virtual WebAuthn project:
+# Linux equivalent of verify_browser.ps1; use --passkeys for the virtual WebAuthn project
+# (--prepare only builds the test classpath and Playwright, as verify_cluster.sh needs):
 # the central Playwright suite against an in-process auth-server on a free loopback port.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
 passkeys=false
-case "${1:-}" in --passkeys) passkeys=true ;; '') ;; *) echo "Usage: $0 [--passkeys]" >&2; exit 2 ;; esac
+prepare=false
+case "${1:-}" in --passkeys) passkeys=true ;; --prepare) prepare=true ;; '') ;; *) echo "Usage: $0 [--passkeys|--prepare]" >&2; exit 2 ;; esac
 require_node 24.21.0
 e2e_prepare e2e-classpath.txt
+$prepare && exit 0
 if ! $passkeys; then
   (cd "$REPO_ROOT" && AUTH_MONO_E2E_PROFILE=browser-fixture AUTH_E2E_PORT=$(free_port) \
     npm run --workspace @construk/auth-e2e test -- --project=browser-fixture)

@@ -39,7 +39,7 @@ env:
 
 jobs:
   official:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,7 +80,7 @@ jobs:
           retention-days: 90
 
   interop:
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

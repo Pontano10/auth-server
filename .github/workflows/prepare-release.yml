@@ -25,7 +25,7 @@ defaults:
 jobs:
   draft:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    runs-on: [self-hosted, linux, x64, docker]
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 5
     permissions:
       contents: write
