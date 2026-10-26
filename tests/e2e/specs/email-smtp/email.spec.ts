@@ -88,11 +88,22 @@ test('MFA por email entrega el código por SMTP y rechaza el código incorrecto'
   const code = extractMfaCode(email);
   const incorrect = code === '000000' ? '000001' : '000000';
   await page.locator('#code').fill(incorrect);
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  // Wait for the error document to finish loading: its pageshow handler clears secrets.
+  // Seeing #err alone can precede pageshow and lose the next code before submission.
+  await Promise.all([
+    page.waitForURL(
+      (url) =>
+        /\/mfa(?:\.html)?$/.test(url.pathname) &&
+        url.searchParams.get('error') === 'invalid_code',
+    ),
+    page.getByRole('button', { name: 'Confirmar', exact: true }).click(),
+  ]);
   await expect(page.locator('#err')).toBeVisible();
   await page.locator('#code').fill(code);
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
-  await page.waitForURL((url) => /\/consent(?:\.html)?$/.test(url.pathname));
+  await Promise.all([
+    page.waitForURL((url) => /\/consent(?:\.html)?$/.test(url.pathname)),
+    page.getByRole('button', { name: 'Confirmar', exact: true }).click(),
+  ]);
   await page.getByRole('button', { name: 'Aceptar', exact: true }).click();
   await page.waitForURL((url) => url.href.startsWith(e2eCallback));
   const callback = new URL(page.url());
