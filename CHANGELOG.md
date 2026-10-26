@@ -15,3 +15,4 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
 - CI: las pruebas de navegador se dividen en jobs paralelos (`browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`) tras un job `browser` que mantiene el check obligatorio; solo `browser-cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
+- CI: se elimina el workflow reutilizable `e2e.yml` que Image lanzaba en cada PR; repetía `verify_browser.sh`, que ya cubre el job `browser` de Verify.

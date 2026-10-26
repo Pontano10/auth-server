@@ -3,7 +3,7 @@ name: Image
 # Builds the auth-server and portal container images and publishes them to GHCR
 # ghcr.io/construk/auth-server:
 #   push to main      -> :sha-<commit> and :main
-#   pull request      -> build-only local candidate :pr-<number>
+#   pull request      -> build-only local candidate :pr-<number> (browser flows run in verify.yml)
 #   release published -> :X.Y.Z         (tag vX.Y.Z, shared with portal-admin)
 
 on:
@@ -123,8 +123,3 @@ jobs:
           server_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
           portal_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$PORTAL_IMAGE:$TAG")
           echo "Published \`$IMAGE:$TAG\` (\`$server_digest\`) and \`$PORTAL_IMAGE:$TAG\` (\`$portal_digest\`)." >> "$GITHUB_STEP_SUMMARY"
-
-  e2e:
-    needs: image
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/e2e.yml
