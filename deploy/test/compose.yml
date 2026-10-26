@@ -1,6 +1,6 @@
 # End-to-end stack. The monorepo CLI creates a unique AUTH_MONO_WORK_DIR and Compose project
 # for each run, extracts the schema from the candidate image and writes synthetic seed data.
-# The database service (db) comes from compose.mariadb.yml or compose.postgresql.yml,
+# The database service (db) comes from compose.postgresql.yml,
 # selected by the monorepo CLI for the schema bundled with the candidate image.
 services:
   mailpit:

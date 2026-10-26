@@ -15,5 +15,7 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
 - CI: las pruebas de navegador se dividen en jobs paralelos (`browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`) tras un job `browser` que mantiene el check obligatorio; solo `browser-cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
 - Monorepo: se eliminan las carpetas `.github` y `.node-version` heredadas de los repositorios independientes (`apps/portal-admin`, `libs/auth-rs-lib`, `tests/e2e`); GitHub solo ejecuta los workflows de la raíz.
+- CI: el borrador de release se prepara en el job `release-draft` de Verify (se elimina `prepare-release.yml`); Dependabot agrupa Maven, Docker y GitHub Actions y los parches y menores se fusionan solos (`dependabot-auto-merge.yml`).
+- Staging de referencia: las imágenes se construyen en el host desde el tag (`auth-staging/<servicio>:<commit>`); se eliminan `deploy/test/versions.yml`, `compose.mariadb.yml` y `versions.sh`, restos de auth-e2e y MariaDB.
 - CI: Image solo comprueba que las imágenes se construyen (PR y release) y deja de publicar en GHCR.
 - CI: se elimina el workflow reutilizable `e2e.yml` que Image lanzaba en cada PR; repetía `verify_browser.sh`, que ya cubre el job `browser` de Verify.

@@ -7,14 +7,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_staging_env as checker  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-DIGEST = "a" * 64
+COMMIT = "74b3089"
 
 
 def valid():
     return {
         "STAGING_DOMAIN": "staging.construk.es",
-        "AUTH_SERVER_IMAGE": "ghcr.io/construk/auth-server@sha256:" + DIGEST,
-        "PORTAL_ADMIN_IMAGE": "ghcr.io/construk/portal-admin@sha256:" + DIGEST,
+        "AUTH_SERVER_IMAGE": "auth-staging/auth-server:" + COMMIT,
+        "PORTAL_ADMIN_IMAGE": "auth-staging/portal-admin:" + COMMIT,
         "AUTH_DB_USERNAME": "auth_server",
         "AUTH_DB_PASSWORD": "p" * 32,
         "AUTH_KEY_ENCRYPTION_KEY": base64.b64encode(bytes(range(32))).decode(),
@@ -43,16 +43,11 @@ class CheckStagingEnvTest(unittest.TestCase):
         del values["AUTH_DB_PASSWORD"]
         self.assertEqual(["AUTH_DB_PASSWORD is missing or empty"], checker.problems(values))
 
-    def test_images_must_be_pinned_by_digest(self):
-        values = valid() | {"AUTH_SERVER_IMAGE": "ghcr.io/construk/auth-server:latest"}
-        self.assertIn("AUTH_SERVER_IMAGE must be ghcr.io/construk/auth-server@sha256:<digest>", checker.problems(values))
-
-    def test_local_images_need_the_flag_and_a_commit_tag(self):
-        local = valid() | {"AUTH_SERVER_IMAGE": "auth-staging/auth-server:74b3089"}
-        self.assertTrue(checker.problems(local))
-        self.assertEqual([], checker.problems(local, local_images=True))
-        untagged = valid() | {"AUTH_SERVER_IMAGE": "auth-staging/auth-server:latest"}
-        self.assertTrue(checker.problems(untagged, local_images=True))
+    def test_images_must_be_built_from_a_commit(self):
+        for image in ("auth-staging/auth-server:latest", "ghcr.io/construk/auth-server:" + COMMIT):
+            with self.subTest(image=image):
+                values = valid() | {"AUTH_SERVER_IMAGE": image}
+                self.assertIn("AUTH_SERVER_IMAGE must be auth-staging/auth-server:<commit>", checker.problems(values))
 
     def test_issuer_must_be_https_on_the_staging_domain(self):
         for issuer in ("http://staging.construk.es/auth-server", "https://other.construk.es/auth-server",

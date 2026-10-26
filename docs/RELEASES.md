@@ -18,7 +18,7 @@ y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/A
 
 1. En un pull request, cambiar `apps/auth-server/pom.xml` a `X.Y.Z` (sin `-SNAPSHOT`) y cerrar en `CHANGELOG.md` la
    sección `## X.Y.Z — AAAA-MM-DD`. `scripts/tests/test_release_scripts.py` comprueba que la sección existe.
-2. Al fusionarlo y pasar Verify en `main`, `prepare-release.yml` deja un borrador de release `vX.Y.Z`
+2. Al fusionarlo y pasar Verify en `main`, el job `release-draft` de `verify.yml` deja un borrador de release `vX.Y.Z`
    sobre ese commit, con la sección del CHANGELOG como notas. Si el tag ya existe no hace nada.
 3. Publicar el borrador es la aprobación. GitHub crea el tag `vX.Y.Z` y `image.yml` rechaza el
    release si el tag no coincide con la versión del pom y comprueba que las imágenes se construyen.

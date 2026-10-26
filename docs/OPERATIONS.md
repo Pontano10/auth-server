@@ -211,7 +211,7 @@ rechaza como reutilización. Métricas: `auth_retention_deleted_total{table}` y
 
 ## Comprobaciones de staging
 
-La pila de referencia (proxy HTTPS, imágenes por digest, PostgreSQL y validación de la
+La pila de referencia (proxy HTTPS, imágenes construidas desde el tag, PostgreSQL y validación de la
 configuración antes de arrancar) está en [deploy/staging](../deploy/staging/README.md).
 
 En el staging del propietario se verificaron el flujo público OIDC/BFF, SMTP con
