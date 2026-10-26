@@ -55,7 +55,7 @@ Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final pu
 | Id | Trabajo |
 | --- | --- |
 | R1-1 | Catálogo de capacidades: inventario de endpoints frente a pantallas del portal, para ver qué falta (MONO-06) |
-| R1-2 | APIs de lectura que faltan para sustituir los datos simulados (y quitar el aviso «Datos simulados»): actividad, historial de logins por usuario, entregas de back-channel (MONO-07) |
+| R1-2 | **Decidido el 26-10: crear vistas y backend para mostrar información real del servidor.** Pantallas hoy simuladas: Resumen (`/auth-server/portal-admin/app/overview`), Notificaciones (`.../app/notifications`) e historial de logins en la ficha de usuario (`.../app/users`). APIs de lectura que faltan para sustituir los datos simulados (y quitar el aviso «Datos simulados»): actividad, historial de logins por usuario, entregas de back-channel (MONO-07) |
 | R1-3 | Rewrap de claves y visor de auditoría completos, con permisos y errores probados (MONO-07) |
 | R1-4 | Autoservicio de punta a punta: perfil, correo, factores, passkeys, sesiones y consentimientos, con SMTP y autenticador virtual en las pruebas (MONO-08) |
 | R1-5 | SDK: consumidores independientes con versión candidata y publicada; decidir el destino del SDK Java 8 (MONO-09) |
@@ -66,7 +66,7 @@ Cierra con: las tres pantallas simuladas alimentadas por datos reales, y cada ca
 
 | Id | Trabajo |
 | --- | --- |
-| R2-1 | **Fijar el objetivo de seguridad** (decisión de Cons): ASVS L2 como meta realista y L3 a futuro, o L3 desde ya. Hoy el plan dice L3 sin haber clasificado 333 controles |
+| R2-1 | **Objetivo de seguridad decidido el 26-10: ASVS L2 primero**; L3 solo cuando L2 esté comprobado e implementado |
 | R2-2 | Clasificar la matriz ASVS (aplica / no aplica / cumplido con evidencia) para el nivel elegido |
 | R2-3 | Revisión de código de las zonas sensibles (tokens, sesiones, recuperación, BFF) y triage de las 176 observaciones SAST diferidas |
 | R2-4 | Subir el margen de cobertura de ramas (hoy 0,07 puntos sobre el umbral) para que un cambio pequeño no rompa el gate |
@@ -92,8 +92,8 @@ EXT-07 (DPoP), EXT-08 (federación) y EXT-09 (SCIM) solo se activan cuando exist
 ## 5. Decisiones que necesitan a Cons
 
 1. ~~#76 (SDK Java 8)~~: **decidido el 26-10**: se mantiene para clientes antiguos.
-2. **Objetivo ASVS**: L2 primero (recomendado) o L3 ya.
-3. **GOV-01**: activar «private vulnerability reporting».
+2. ~~Objetivo ASVS~~: **decidido el 26-10**: L2 primero, L3 después.
+3. **GOV-01**: el repo es privado y debe seguir siéndolo. El aviso privado de fallos se activa en GitHub si está disponible para repos privados; `SECURITY.md` ya lo indica.
 4. **0.1.0**: sigue aplazada; se revisa al terminar R3.
 
 ## 6. Reglas de trabajo (sin cambios)
