@@ -9,6 +9,7 @@ repository map:
 | OAuth/OIDC server, BFF and authentication pages | `apps/auth-server/` |
 | Angular administration portal | `apps/portal-admin/` |
 | Java resource-server library | `libs/auth-rs-lib/` |
+| Java 8 resource-server library (Spring 5, `javax.servlet`) | `libs/auth-rs-lib-java8/` |
 | Browser tests | `tests/e2e/` |
 | Independent test consumers | `test-apps/` |
 | Test and deployment configurations | `deploy/` |
@@ -158,7 +159,7 @@ Todo el CI vive en `.github/workflows` y corre en runners propios (`self-hosted`
 
 | Workflow | Cuándo | Qué hace |
 | --- | --- | --- |
-| `verify.yml` (Verify) | Cada PR y push a `main` | Jobs en paralelo: `verify` (tests, cobertura 90 %, SpotBugs), `sdk`, `consumer`, `portal`, `postgresql`, `browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`, `security` (gitleaks sobre código e historial, OSV, SBOM). El job `browser` agrupa los cuatro `browser-*` y es el check obligatorio. En `main`, `release-draft` deja un borrador de release si el pom tiene versión `X.Y.Z`. |
+| `verify.yml` (Verify) | Cada PR y push a `main` | Jobs en paralelo: `verify` (tests, cobertura 90 %, SpotBugs), `sdk`, `sdk-java8` (JDK 8 y 25 más auditoría OSV), `consumer`, `portal`, `postgresql`, `browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`, `security` (gitleaks sobre código e historial, OSV, SBOM). El job `browser` agrupa los cuatro `browser-*` y es el check obligatorio. En `main`, `release-draft` deja un borrador de release si el pom tiene versión `X.Y.Z`. |
 | `image.yml` (Image) | Cada PR y al publicar una release | Construye las imágenes para comprobar que compilan; en una release exige que el tag coincida con el pom. No publica nada. |
 | `conformance.yml` (Conformance) | Semanal (lunes) y cambios en OIDC | Suite oficial OpenID e interoperabilidad. |
 | `sdk-release.yml` (Publish SDK) | Manual | Firma y publica `auth-rs-lib` en Maven Central. |

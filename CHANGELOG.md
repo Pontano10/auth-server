@@ -13,6 +13,7 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Notificaciones de identidad, verificación de correo y recuperación de contraseña y de factores.
 - Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
+- SDK para Java 8 (`libs/auth-rs-lib-java8`, Spring 5 / `javax.servlet`) como alternativa al SDK moderno; Spring queda como dependencia `provided` y Verify audita con OSV las dependencias que realmente distribuye (job `sdk-java8`, JDK 8 y 25).
 - CI: las pruebas de navegador se dividen en jobs paralelos (`browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`) tras un job `browser` que mantiene el check obligatorio; solo `browser-cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
 - Monorepo: se eliminan las carpetas `.github` y `.node-version` heredadas de los repositorios independientes (`apps/portal-admin`, `libs/auth-rs-lib`, `tests/e2e`); GitHub solo ejecuta los workflows de la raíz.
 - CI: el borrador de release se prepara en el job `release-draft` de Verify (se elimina `prepare-release.yml`); Dependabot agrupa Maven, Docker y GitHub Actions y los parches y menores se fusionan solos (`dependabot-auto-merge.yml`).
