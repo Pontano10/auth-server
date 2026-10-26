@@ -81,7 +81,7 @@ El [programa de seguridad](docs/security/SECURITY_PROGRAM.md) y el [dossier de a
 - SMTP con STARTTLS obligatorio y verificación del certificado.
 - Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de PostgreSQL y Gitleaks.
 
-Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter:0.1.0`. No se requiere CodeArtifact para compilarla.
+Las dependencias de esta versión se resuelven desde Maven Central, incluido `sendmail-spring-boot4-starter` (versión en `sendmail.version` de `apps/auth-server/pom.xml`). No se requiere CodeArtifact para compilarla.
 
 ## Configuración
 
@@ -151,6 +151,20 @@ El perfil `security-audit` genera el SBOM CycloneDX en `apps/auth-server/target/
 El análisis OSV consulta coordenadas públicas resueltas, incluidos los componentes públicos de SendMail. Los grupos privados se excluyen salvo autorización explícita mediante `--include-owned-public-group`. Un fallo de red o una respuesta incompleta produce un error de verificación. Un resultado sin coincidencias describe la consulta de ese momento; no certifica ausencia de vulnerabilidades.
 
 La biblioteca de resource servers se encuentra en `libs/auth-rs-lib/` y conserva sus coordenadas Maven, pruebas y README. Para políticas que deban actualizarse en ejecución se debe usar su nuevo overload de `DynamicAuthConfigurer.applyRules(authz, endpointPolicyClient)`.
+
+## Integración continua
+
+Todo el CI vive en `.github/workflows` y corre en runners propios (`self-hosted`); no se usan runners de GitHub ni se publica ninguna imagen en registros.
+
+| Workflow | Cuándo | Qué hace |
+| --- | --- | --- |
+| `verify.yml` (Verify) | Cada PR y push a `main` | Jobs en paralelo: `verify` (tests, cobertura 90 %, SpotBugs), `sdk`, `consumer`, `portal`, `postgresql`, `browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`, `security` (gitleaks sobre código e historial, OSV, SBOM). El job `browser` agrupa los cuatro `browser-*` y es el check obligatorio. En `main`, `release-draft` deja un borrador de release si el pom tiene versión `X.Y.Z`. |
+| `image.yml` (Image) | Cada PR y al publicar una release | Construye las imágenes para comprobar que compilan; en una release exige que el tag coincida con el pom. No publica nada. |
+| `conformance.yml` (Conformance) | Semanal (lunes) y cambios en OIDC | Suite oficial OpenID e interoperabilidad. |
+| `sdk-release.yml` (Publish SDK) | Manual | Firma y publica `auth-rs-lib` en Maven Central. |
+| `dependabot-auto-merge.yml` | PR de Dependabot | Fusiona solos los parches y menores cuando pasa el CI; los mayores se revisan a mano. |
+
+Etiquetas de runner: `auth-server-standard` para todos los jobs y `auth-server-cluster` (más memoria) solo para `browser-cluster`; hay que declararlas en `.github/actionlint.yaml`. Los checks obligatorios de `main` son `verify`, `browser`, `security`, `postgresql` e `image`. Dependabot agrupa Maven, Docker, GitHub Actions, Angular y lint en un PR mensual por grupo.
 
 ## API principal
 
