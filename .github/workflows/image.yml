@@ -1,14 +1,12 @@
 name: Image
 
-# Builds the auth-server and portal container images and publishes them to GHCR
-# ghcr.io/construk/auth-server:
-#   push to main      -> :sha-<commit> and :main
-#   pull request      -> build-only local candidate :pr-<number> (browser flows run in verify.yml)
-#   release published -> :X.Y.Z         (tag vX.Y.Z, shared with portal-admin)
+# Checks that the auth-server and portal container images build. Nothing is published:
+# deployments build from source, and the image of any release can be rebuilt from its
+# vX.Y.Z tag (docs/RELEASES.md).
+#   pull request      -> :pr-<number> (browser flows run in verify.yml)
+#   release published -> :X.Y.Z, after checking that the tag matches the pom version
 
 on:
-  push:
-    branches: [main]
   pull_request:
   release:
     types: [published]
@@ -26,20 +24,14 @@ defaults:
     shell: bash
 
 env:
-  IMAGE: ghcr.io/construk/auth-server
-  PORTAL_IMAGE: ghcr.io/construk/portal-admin
+  IMAGE: auth-server
+  PORTAL_IMAGE: portal-admin
   MAVEN_OPTS: -Djava.awt.headless=true
 
 jobs:
   image:
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-      pushed: ${{ steps.tag.outputs.push }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,7 +42,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          extra=
           case "$GITHUB_EVENT_NAME" in
             pull_request) tag="pr-$PR_NUMBER" ;;
             release)
@@ -65,18 +56,9 @@ jobs:
                 exit 1
               fi
               tag="$version" ;;
-            *)
-              tag="sha-$GITHUB_SHA"
-              if [ "$GITHUB_REF" = refs/heads/main ]; then extra=main; fi ;;
+            *) tag="sha-$GITHUB_SHA" ;;
           esac
-          # Pull requests build the candidate locally; only main and release runs publish.
-          push=true
-          if [ "$GITHUB_EVENT_NAME" = 'pull_request' ] || [ "$GITHUB_ACTOR" = 'dependabot[bot]' ]; then push=false; fi
-          {
-            echo "tag=$tag"
-            echo "extra=$extra"
-            echo "push=$push"
-          } >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
@@ -103,23 +85,3 @@ jobs:
           docker build --pull --file apps/portal-admin/Dockerfile \
             --build-arg "VERSION=$TAG" --build-arg "REVISION=$GITHUB_SHA" \
             --tag "$PORTAL_IMAGE:$TAG" apps/portal-admin
-      - name: Push to GHCR
-        if: steps.tag.outputs.push == 'true'
-        env:
-          TAG: ${{ steps.tag.outputs.tag }}
-          EXTRA: ${{ steps.tag.outputs.extra }}
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          trap 'docker logout ghcr.io' EXIT
-          docker push "$IMAGE:$TAG"
-          docker push "$PORTAL_IMAGE:$TAG"
-          if [ -n "$EXTRA" ]; then
-            docker tag "$IMAGE:$TAG" "$IMAGE:$EXTRA"
-            docker push "$IMAGE:$EXTRA"
-            docker tag "$PORTAL_IMAGE:$TAG" "$PORTAL_IMAGE:$EXTRA"
-            docker push "$PORTAL_IMAGE:$EXTRA"
-          fi
-          server_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
-          portal_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$PORTAL_IMAGE:$TAG")
-          echo "Published \`$IMAGE:$TAG\` (\`$server_digest\`) and \`$PORTAL_IMAGE:$TAG\` (\`$portal_digest\`)." >> "$GITHUB_STEP_SUMMARY"

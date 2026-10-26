@@ -2,8 +2,8 @@ name: Prepare release
 
 # After Verify passes on a main commit whose pom version is a release version (X.Y.Z, not
 # -SNAPSHOT), leave a draft GitHub Release vX.Y.Z on that commit with its CHANGELOG section.
-# Publishing the draft is the approval: GitHub creates the tag, image.yml publishes
-# ghcr.io/construk/auth-server:X.Y.Z validated by the monorepo e2e suite (REL-01, docs/RELEASES.md).
+# Publishing the draft is the approval: GitHub creates the tag and image.yml checks that it
+# matches the pom version and that the images build (REL-01, docs/RELEASES.md).
 
 on:
   workflow_run:
@@ -81,4 +81,4 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$RELEASE_SHA" \
               --title "auth-server $VERSION" --notes "$notes"
           fi
-          echo "Draft release $TAG on \`$RELEASE_SHA\`: publish it to release the image." >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft release $TAG on \`$RELEASE_SHA\`: publish it to create the tag." >> "$GITHUB_STEP_SUMMARY"

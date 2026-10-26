@@ -1,7 +1,6 @@
 # Changelog
 
-Cada versión publicada `vX.Y.Z` produce la imagen `ghcr.io/construk/auth-server:X.Y.Z`
-y abre en auth-e2e el pull request que la valida contra el resto de componentes.
+Cada versión publicada queda marcada con el tag `vX.Y.Z`; sus imágenes se construyen desde ese tag.
 El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 ## 0.1.0 — sin publicar
@@ -15,4 +14,6 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
 - CI: las pruebas de navegador se dividen en jobs paralelos (`browser-flows`, `browser-passkeys`, `browser-cluster`, `browser-mail`) tras un job `browser` que mantiene el check obligatorio; solo `browser-cluster` usa los runners `auth-server-cluster` y el resto de jobs pide `auth-server-standard`.
+- Monorepo: se eliminan las carpetas `.github` y `.node-version` heredadas de los repositorios independientes (`apps/portal-admin`, `libs/auth-rs-lib`, `tests/e2e`); GitHub solo ejecuta los workflows de la raíz.
+- CI: Image solo comprueba que las imágenes se construyen (PR y release) y deja de publicar en GHCR.
 - CI: se elimina el workflow reutilizable `e2e.yml` que Image lanzaba en cada PR; repetía `verify_browser.sh`, que ya cubre el job `browser` de Verify.

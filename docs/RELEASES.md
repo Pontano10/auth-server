@@ -20,14 +20,25 @@ y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/A
    sección `## X.Y.Z — AAAA-MM-DD`. `scripts/tests/test_release_scripts.py` comprueba que la sección existe.
 2. Al fusionarlo y pasar Verify en `main`, `prepare-release.yml` deja un borrador de release `vX.Y.Z`
    sobre ese commit, con la sección del CHANGELOG como notas. Si el tag ya existe no hace nada.
-3. Publicar el borrador es la aprobación. GitHub crea el tag y `image.yml`:
-   - rechaza el release si el tag no coincide con la versión del pom;
-   - publica `ghcr.io/construk/auth-server:X.Y.Z` y `ghcr.io/construk/portal-admin:X.Y.Z` con las etiquetas OCI `version` y `revision`;
-   El conjunto se valida con los tests e2e de este monorepo (`tests/e2e`) en cada pull request.
+3. Publicar el borrador es la aprobación. GitHub crea el tag `vX.Y.Z` y `image.yml` rechaza el
+   release si el tag no coincide con la versión del pom y comprueba que las imágenes se construyen.
+   No se publican imágenes en ningún registro. El conjunto se valida con los tests e2e de este
+   monorepo (`tests/e2e`) en cada pull request.
 4. Volver a `X.Y.(Z+1)-SNAPSHOT` (o la siguiente menor) en `apps/auth-server/pom.xml` y abrir una sección
    `## ... — sin publicar` en `CHANGELOG.md`.
 
-Cada imagen desplegable queda identificada por versión (`X.Y.Z`) y revisión (el commit del tag).
+Cada versión queda identificada por su tag `vX.Y.Z`. Para obtener sus imágenes, construirlas desde
+ese tag (llevan las etiquetas OCI `version` y `revision`):
+
+```bash
+git checkout vX.Y.Z
+./mvnw -f apps/auth-server/pom.xml -B -ntp -DskipTests clean package
+npm ci --ignore-scripts && npm run --workspace @construk/portal-admin build
+docker build --build-arg VERSION=X.Y.Z --build-arg REVISION="$(git rev-parse HEAD)" -t auth-server:X.Y.Z apps/auth-server
+docker build --build-arg VERSION=X.Y.Z --build-arg REVISION="$(git rev-parse HEAD)" -t portal-admin:X.Y.Z apps/portal-admin
+```
+
+Las imágenes publicadas en GHCR antes de la unificación en monorepo quedan descartadas.
 Preparar o publicar una entrega de plataforma no publica el SDK.
 
 ## Versiones del SDK
