@@ -92,6 +92,39 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  sdk-java8:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['8', '25']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - name: Verify Java 8 integration on the selected JDK
+        run: ./mvnw -f libs/auth-rs-lib-java8/pom.xml --batch-mode --no-transfer-progress clean verify
+      - name: Resolve and audit legacy dependencies
+        if: matrix.java == '25'
+        run: |
+          ./mvnw -f libs/auth-rs-lib-java8/pom.xml --batch-mode --no-transfer-progress dependency:tree -DoutputFile=target/dependencies.txt
+          python3 scripts/audit_dependencies.py libs/auth-rs-lib-java8/target/dependencies.txt --output libs/auth-rs-lib-java8/target/osv.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sdk-java8-reports-${{ matrix.java }}
+          path: |
+            libs/auth-rs-lib-java8/target/surefire-reports/
+            libs/auth-rs-lib-java8/target/osv.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   consumer:
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 30
