@@ -1,5 +1,6 @@
 /mvnw text eol=lf
 *.sh text eol=lf
 *.cmd text eol=crlf
+/mvnw.cmd -text
 /libs/auth-rs-lib/mvnw.cmd -text
 /test-apps/resource-server/mvnw.cmd -text
