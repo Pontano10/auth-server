@@ -11,6 +11,13 @@ name: Verify
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
 #   release-draft -> on main only: leaves a draft GitHub release when the pom has an X.Y.Z version
 
+# Job order (self-hosted pool of 3 standard runners; GitHub has no job priorities, so order is
+# set with `needs`): the slow jobs start immediately (verify and browser-mail ~15 min each,
+# postgresql ~7 min; browser-cluster has its own pool) and the short ones (sdk, sdk-java8,
+# consumer, portal, 1-2 min each) and the other browser jobs wait for postgresql so they fill the
+# runners that free up instead of queueing in front of the slow ones. `!cancelled()` keeps them
+# running when an earlier job fails, so one run still shows every failure.
+
 on:
   push:
     branches: [main]
@@ -74,6 +81,8 @@ jobs:
           retention-days: 14
 
   sdk:
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     steps:
@@ -96,6 +105,8 @@ jobs:
           retention-days: 14
 
   sdk-java8:
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 15
     strategy:
@@ -129,6 +140,8 @@ jobs:
           retention-days: 14
 
   consumer:
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -150,6 +163,8 @@ jobs:
             "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
 
   portal:
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 35
     steps:
@@ -204,7 +219,8 @@ jobs:
   # gate the merge as required checks) and run as parallel jobs. Only the two-node cluster
   # needs a runner with the 6 GiB Docker-in-Docker budget (label auth-server-cluster).
   browser-flows:
-    needs: [security]
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -241,7 +257,8 @@ jobs:
           retention-days: 14
 
   browser-passkeys:
-    needs: [security]
+    needs: [postgresql]
+    if: ${{ !cancelled() }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -278,7 +295,6 @@ jobs:
           retention-days: 14
 
   browser-cluster:
-    needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
     steps:
@@ -318,7 +334,6 @@ jobs:
           retention-days: 14
 
   browser-mail:
-    needs: [security]
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
