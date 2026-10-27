@@ -311,3 +311,18 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
 }
+
+.remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.remember input[type="checkbox"] {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+}

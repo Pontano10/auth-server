@@ -15,8 +15,28 @@
             toggle.setAttribute('aria-pressed', String(isPwd));
         });
 
+        // «Recordar usuario»: solo se guarda el nombre en este navegador, nunca la contraseña ni la sesión.
+        const REMEMBER_KEY = 'auth.rememberedUser';
+        const userField = document.getElementById('username');
+        const remember = document.getElementById('rememberUser');
+        try {
+            const saved = localStorage.getItem(REMEMBER_KEY);
+            if (saved && userField && remember) {
+                userField.value = saved;
+                remember.checked = true;
+                pwd?.focus();
+            }
+        } catch (_) { /* almacenamiento no disponible */ }
+
         const form = document.querySelector('form');
         form?.addEventListener('submit', () => {
+            try {
+                if (remember?.checked && userField?.value.trim()) {
+                    localStorage.setItem(REMEMBER_KEY, userField.value.trim());
+                } else {
+                    localStorage.removeItem(REMEMBER_KEY);
+                }
+            } catch (_) { /* no-op */ }
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
             btn.style.filter = 'saturate(.6) brightness(.9)';

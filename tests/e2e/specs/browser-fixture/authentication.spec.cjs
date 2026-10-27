@@ -44,6 +44,33 @@ test("login, consentimiento, PKCE, claims y logout confirmado en navegador", asy
   expect(errors).toEqual([]);
 });
 
+test("«Recordar mi usuario» guarda solo el nombre y nunca la contraseña", async ({
+  page,
+}) => {
+  const currentFlow = flow();
+  await page.goto(currentFlow.url);
+  await expect(page.locator("#username")).toHaveValue("");
+  await page.locator("#username").fill("alice");
+  await page.locator("#rememberUser").check();
+  await page.locator("#password").fill("incorrecta");
+  await page.locator("#submitBtn").click();
+  await page.waitForURL(/error/);
+  await page.goto(currentFlow.url);
+  await expect(page.locator("#username")).toHaveValue("alice");
+  await expect(page.locator("#rememberUser")).toBeChecked();
+  await expect(page.locator("#password")).toHaveValue("");
+  const stored = await page.evaluate(() =>
+    JSON.stringify(Object.entries(localStorage)),
+  );
+  expect(stored).not.toContain("incorrecta");
+  await page.locator("#rememberUser").uncheck();
+  await page.locator("#password").fill("x");
+  await page.locator("#submitBtn").click();
+  await page.waitForURL(/error/);
+  await page.goto(currentFlow.url);
+  await expect(page.locator("#username")).toHaveValue("");
+});
+
 test("MFA rechaza un valor incorrecto y acepta la coordenada del usuario", async ({
   page,
 }) => {
