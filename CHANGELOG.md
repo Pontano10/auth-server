@@ -12,6 +12,7 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Perfil OpenID Connect probado con la suite oficial y con RPs y resource servers independientes.
 - Notificaciones de identidad, verificación de correo y recuperación de contraseña y de factores.
 - Ajustes de sesión (duración máxima e inactividad) en tres niveles, con precedencia cliente, aplicación y global, y un nivel orientativo L1 a L3 con los cambios para subirlo. De momento solo se configuran y se muestran; aplicarlos en `/authorize` llega en el siguiente cambio.
+- CI más corto: Verify ya no se repite al fusionar en `main` (corre en cada PR y cada noche), los PR que solo cambian documentación se saltan los jobs de prueba, Image solo construye si cambia algo que entra en la imagen (Dockerfile, pom, package, deploy), y el borrador de release pasa a su propio workflow `release-draft.yml`.
 - Passkeys (WebAuthn) como factor y autenticación reciente para operaciones privilegiadas, ligada al usuario, al cliente y a la sesión.
 - Verificación en cada pull request: tests, cobertura, SpotBugs, base de datos, navegador y la suite e2e de auth-e2e.
 - SDK para Java 8 (`libs/auth-rs-lib-java8`, Spring 5 / `javax.servlet`) como alternativa al SDK moderno; Spring queda como dependencia `provided` y Verify audita con OSV las dependencias que realmente distribuye (job `sdk-java8`, JDK 8 y 25).

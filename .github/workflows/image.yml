@@ -29,7 +29,35 @@ env:
   MAVEN_OPTS: -Djava.awt.headless=true
 
 jobs:
+  changes:
+    # Pull requests only build the images when something that goes into them changed. If anything
+    # fails here, the image is built.
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      image: ${{ steps.scope.outputs.image }}
+    steps:
+      - name: Look for changes that affect the images
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "image=true" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_EVENT_NAME" = pull_request ] || exit 0
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename') || exit 0
+          [ "$(wc -l <<<"$files")" -lt 100 ] || exit 0
+          if ! grep -qE '(Dockerfile|pom\.xml|package(-lock)?\.json|\.node-version|^deploy/|^\.github/workflows/image\.yml$|^apps/portal-admin/angular\.json$)' <<<"$files"; then
+            echo "Nothing that goes into the images changed: the build is skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "image=false" > "$GITHUB_OUTPUT"
+          fi
+
   image:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.image == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     steps:

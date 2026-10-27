@@ -18,7 +18,7 @@ y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/A
 
 1. En un pull request, cambiar `apps/auth-server/pom.xml` a `X.Y.Z` (sin `-SNAPSHOT`) y cerrar en `CHANGELOG.md` la
    sección `## X.Y.Z — AAAA-MM-DD`. `scripts/tests/test_release_scripts.py` comprueba que la sección existe.
-2. Al fusionarlo y pasar Verify en `main`, el job `release-draft` de `verify.yml` deja un borrador de release `vX.Y.Z`
+2. Al fusionarlo en `main` (el PR ya pasó Verify), el workflow `release-draft.yml` deja un borrador de release `vX.Y.Z`
    sobre ese commit, con la sección del CHANGELOG como notas. Si el tag ya existe no hace nada.
 3. Publicar el borrador es la aprobación. GitHub crea el tag `vX.Y.Z` y `image.yml` rechaza el
    release si el tag no coincide con la versión del pom y comprueba que las imágenes se construyen.
@@ -48,7 +48,7 @@ El SDK conserva `es.construk.security:auth-rs-lib` y su propiedad `revision`, y 
 
 1. En un pull request, poner `<revision>X.Y.Z</revision>` en `libs/auth-rs-lib/pom.xml` y la sección
    `## X.Y.Z — AAAA-MM-DD` en `libs/auth-rs-lib/CHANGELOG.md`.
-2. Tras fusionarlo y pasar Verify en `main`, lanzar a mano **Publish SDK to Maven Central**
+2. Tras fusionarlo en `main` (el PR ya pasó Verify), lanzar a mano **Publish SDK to Maven Central**
    (`sdk-release.yml`) con la versión. Comprueba la versión, que no exista en Central y que Verify pasó
    en ese commit; después firma, publica, crea `sdk-vX.Y.Z` y adjunta los artefactos firmados.
 3. El entorno `maven-central` de este repositorio guarda `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`,

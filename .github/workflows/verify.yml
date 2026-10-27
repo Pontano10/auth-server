@@ -1,7 +1,8 @@
 name: Verify
 
-# Runs the auth-server test suite and quality gates on every pull request and push to main
-# (BAS-05). image.yml builds the platform images; it does not replace these source checks.
+# Runs the auth-server test suite and quality gates on every pull request and nightly on main
+# (BAS-05). Pull requests are verified before they merge, so there is no second run on the merge
+# commit; the nightly run catches anything that only breaks once two merged changes meet. image.yml builds the platform images; it does not replace these source checks.
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> gate over browser-flows, browser-passkeys, browser-cluster and browser-mail:
@@ -9,7 +10,9 @@ name: Verify
 #               and real SMTP mail flows
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
-#   release-draft -> on main only: leaves a draft GitHub release when the pom has an X.Y.Z version
+#   changes -> pull requests that only touch documentation skip the test jobs (they show as
+#              skipped, so the required checks still pass)
+#   The draft GitHub release is left by release-draft.yml.
 
 # Job order (self-hosted pool of 3 standard runners; GitHub has no job priorities, so order is
 # set with `needs`): the slow jobs start immediately (verify and browser-mail ~15 min each,
@@ -19,8 +22,8 @@ name: Verify
 # running when an earlier job fails, so one run still shows every failure.
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '30 2 * * *'
   pull_request:
   workflow_dispatch:
 
@@ -39,7 +42,34 @@ env:
   MAVEN_OPTS: -Djava.awt.headless=true
 
 jobs:
+  changes:
+    # Decides whether the test jobs are needed. If anything fails here, everything runs.
+    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - name: Look for changes outside documentation
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "code=true" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_EVENT_NAME" = pull_request ] || exit 0
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename') || exit 0
+          [ "$(wc -l <<<"$files")" -lt 100 ] || exit 0
+          if ! grep -qvE '^(docs/.*|[^/]*\.md)$' <<<"$files"; then
+            echo "Only documentation changed: the test jobs are skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "code=false" > "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -81,8 +111,8 @@ jobs:
           retention-days: 14
 
   sdk:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     steps:
@@ -105,8 +135,8 @@ jobs:
           retention-days: 14
 
   sdk-java8:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 15
     strategy:
@@ -140,8 +170,8 @@ jobs:
           retention-days: 14
 
   consumer:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -163,8 +193,8 @@ jobs:
             "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
 
   portal:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 35
     steps:
@@ -193,6 +223,8 @@ jobs:
           retention-days: 14
 
   postgresql:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -219,8 +251,8 @@ jobs:
   # gate the merge as required checks) and run as parallel jobs. Only the two-node cluster
   # needs a runner with the 6 GiB Docker-in-Docker budget (label auth-server-cluster).
   browser-flows:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -257,8 +289,8 @@ jobs:
           retention-days: 14
 
   browser-passkeys:
-    needs: [postgresql]
-    if: ${{ !cancelled() }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -295,6 +327,8 @@ jobs:
           retention-days: 14
 
   browser-cluster:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
     steps:
@@ -334,6 +368,8 @@ jobs:
           retention-days: 14
 
   browser-mail:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -381,22 +417,24 @@ jobs:
 
   browser:
     # Gate that keeps the `browser` required check: green only if all four browser jobs
-    # passed, so branch protection needs no new check names.
+    # passed (or were skipped because only documentation changed), so branch protection needs no new check names.
     if: always()
-    needs: [browser-flows, browser-passkeys, browser-cluster, browser-mail]
+    needs: [changes, browser-flows, browser-passkeys, browser-cluster, browser-mail]
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 5
     steps:
-      - name: Require every browser job to succeed
+      - name: Require every browser job to succeed or be skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Browser job results: $RESULTS"
           for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+            [ "$result" = success ] || [ "$result" = skipped ] || exit 1
           done
 
   security:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 20
     steps:
@@ -432,68 +470,3 @@ jobs:
           path: apps/auth-server/target/security/
           if-no-files-found: ignore
           retention-days: 14
-
-  release-draft:
-    # On main, once every check above passed: if the pom carries a release version (X.Y.Z, not
-    # -SNAPSHOT), leave a draft GitHub Release vX.Y.Z on this commit with its CHANGELOG section.
-    # Publishing the draft is the approval: GitHub creates the tag and image.yml checks that it
-    # matches the pom version and that the images build (REL-01, docs/RELEASES.md).
-    if: github.event_name == 'push'
-    needs: [verify, sdk, sdk-java8, consumer, portal, postgresql, browser, security]
-    runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      RELEASE_SHA: ${{ github.sha }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Decide whether this commit is a release
-        id: version
-        run: |
-          version=$(scripts/project_version.sh)
-          if [[ "$version" == *-SNAPSHOT ]]; then
-            echo "Development version $version: no release to prepare." >> "$GITHUB_STEP_SUMMARY"
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Unexpected version '$version'; use X.Y.Z or X.Y.Z-SNAPSHOT."
-            exit 1
-          fi
-          tag="v$version"
-          if git show-ref --verify --quiet "refs/tags/$tag"; then
-            echo "$tag already exists: version $version was released." >> "$GITHUB_STEP_SUMMARY"
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          {
-            echo "release=true"
-            echo "version=$version"
-            echo "tag=$tag"
-          } >> "$GITHUB_OUTPUT"
-      - name: Leave the draft release
-        if: steps.version.outputs.release == 'true'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          notes=$(scripts/changelog_section.sh "$VERSION")
-          if [ -z "$notes" ]; then
-            echo "CHANGELOG.md has no section for $VERSION."
-            exit 1
-          fi
-          existing=$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
-            --jq ".[] | select(.tagName == \"$TAG\" and .isDraft) | .tagName")
-          if [ -n "$existing" ]; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --notes "$notes"
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$RELEASE_SHA" \
-              --title "auth-server $VERSION" --notes "$notes"
-          fi
-          echo "Draft release $TAG on \`$RELEASE_SHA\`: publish it to create the tag." >> "$GITHUB_STEP_SUMMARY"
