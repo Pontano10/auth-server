@@ -44,7 +44,7 @@ El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en 
 | R0-2 | [PR #76](https://github.com/construk/auth-server/pull/76) (SDK Java 8, se mantiene para clientes antiguos): llevarlo a verde y fusionarlo | Claude fusiona si está en verde |
 | R0-3 | Cerrar GOV-01: confirmar si «private vulnerability reporting» está disponible y activarlo | Cons (ajuste en GitHub) |
 | R0-4 | Registrar que los requisitos de G1, G2 y G4 están completos y que G3 solo espera a REL-01 y GOV-01 | Claude (este PR) |
-| R0-5 | Consolidar `docs/`: índice único, mover informes de avance a `docs/history/` con un índice, simplificar el README (hoy mezcla 20 párrafos de «avance») | Claude |
+| R0-5 | Consolidar `docs/`: índice único ([docs/README.md](README.md)), índice del histórico ([history/README.md](history/README.md)) y README sin párrafos de «avance» (hecho) | Claude |
 | R0-6 | Marcar `monorepo-backlog.json` como histórico y pasar lo vigente (MONO-06…09) a R1 | Claude (este PR, nota en el JSON) |
 | R0-8 | Script de despliegue de auth-server y portal desde el monorepo, separado del de gestión: `deploy/vps/desplegar-auth.sh` (hecho en el PR de despliegue) | Claude |
 | R0-7 | Estabilizar el test e2e intermitente del portal (causa, no reintento) | Claude |

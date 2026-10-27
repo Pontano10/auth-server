@@ -20,3 +20,4 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Staging de referencia: las imágenes se construyen en el host desde el tag (`auth-staging/<servicio>:<commit>`); se eliminan `deploy/test/versions.yml`, `compose.mariadb.yml` y `versions.sh`, restos de auth-e2e y MariaDB.
 - CI: Image solo comprueba que las imágenes se construyen (PR y release) y deja de publicar en GHCR.
 - CI: se elimina el workflow reutilizable `e2e.yml` que Image lanzaba en cada PR; repetía `verify_browser.sh`, que ya cubre el job `browser` de Verify.
+- Documentación: índice único en `docs/README.md` y del histórico en `docs/history/README.md`; el README deja de acumular párrafos de avance y enlaza a la hoja de ruta.

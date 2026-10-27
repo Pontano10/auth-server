@@ -37,42 +37,24 @@ npm run e2e
 `npm run dev` crea un stack con datos sintéticos y devuelve su ID; `npm run dev:down -- --run-id <id>`
 detiene solo ese entorno. Los envoltorios `scripts/monorepo.ps1` y `scripts/monorepo.sh` permiten
 invocar los comandos desde cualquier directorio. `npm run verify` coordina las suites completas;
-consulta `npm run doctor` para dependencias y `docs/plan/monorepo-backlog.json` para el alcance
-actual de cada fase.
+consulta `npm run doctor` para dependencias.
 
-El [avance MFA-02](docs/history/PLAN_ACCION_AVANCE_MFA02_2026-10-18.md) integra [passkeys/WebAuthn](docs/WEBAUTHN.md): alta, MFA, gestión, evidencia SSO y recuperación limitada con UV, revocación y respaldos de un uso. Permanece desactivado por defecto y requiere RP ID/orígenes HTTPS explícitos. Conserva el perfil OIDC y los access tokens OPAQUE/JWT; el siguiente incremento es el step-up por acción de MFA-03.
+## Qué incluye
 
-El [avance REC-05](docs/history/PLAN_ACCION_AVANCE_REC05_2026-10-16.md) completa la [UX y aceptación de recuperación](docs/RECOVERY_UX.md): errores accesibles, recencia explícita, tratamiento de respuestas perdidas, limpieza de secretos y pruebas con contexto/marca personalizados.
+Servidor OAuth 2.0 / OpenID Connect con Authorization Code + PKCE, MFA, consentimiento, access tokens opacos o JWT y administración de aplicaciones, usuarios y políticas:
 
-Servidor OAuth 2.0 / OpenID Connect con Authorization Code + PKCE, MFA, consentimiento, access tokens opacos o JWT y administración de aplicaciones, usuarios y políticas.
+- Sesiones OP y concesiones persistidas, revocación unificada y [Back-Channel Logout](docs/BACKCHANNEL_LOGOUT.md).
+- [Verificación de correo](docs/EMAIL_VERIFICATION.md), [recuperación de contraseña](docs/PASSWORD_RECOVERY.md) y [de factores](docs/FACTOR_RECOVERY.md), con [notificaciones seguras](docs/IDENTITY_NOTIFICATIONS.md).
+- [Passkeys (WebAuthn)](docs/WEBAUTHN.md) y reautenticación para operaciones privilegiadas.
+- Portal de administración con BFF, `client_credentials`, `private_key_jwt`, PAR, subjects pairwise, Resource Indicators y algoritmo/claims por cliente ([configuración OIDC](docs/OIDC_CONFIGURATION.md)).
+- Perfil probado con la [suite oficial de OpenID](docs/OIDC_CONFORMANCE.md) (sin certificación oficial) y SDK para resource servers.
 
-El [avance REC-04](docs/history/PLAN_ACCION_AVANCE_REC04_2026-10-16.md) incorpora [recuperación de factores](docs/FACTOR_RECOVERY.md): respaldos de un uso, reposición con MFA reciente y doble aprobación administrativa para tarjeta o correo. Las rutas antiguas de edición y alta no sustituyen ese procedimiento.
+## Documentación
 
-El [avance REC-03](docs/history/PLAN_ACCION_AVANCE_REC03_2026-10-16.md) incorpora [recuperación segura de contraseña](docs/PASSWORD_RECOVERY.md): respuesta pública genérica, intención y correo cifrados, prueba de un uso, límites configurables y revocación global con MFA conservado. Corrige además la lectura de retos concurrentes y el historial deshabilitado.
-
-El [avance REC-02](docs/history/PLAN_ACCION_AVANCE_REC02_2026-10-16.md) incorpora [verificación del correo actual](docs/EMAIL_VERIFICATION.md), límites persistentes, reautenticación y cambio de dirección con revocación común desde portal-admin. `email_verified` refleja una prueba consumida para la versión vigente, con OPAQUE y JWT.
-
-La [configuración OIDC](docs/OIDC_CONFIGURATION.md) describe las correcciones de interoperabilidad, el formato de access token por cliente/aplicación y el flujo de autenticación mediante transacciones explícitas.
-
-La [revisión final y correcciones del 8 de octubre](docs/history/OIDC_HARDENING_2026-10-08.md) compara el perfil implementado con el estándar y conserva la validación de esa fecha con `portal-admin`. La [revisión ampliada anterior](docs/history/OIDC_DEEP_REVIEW_2026-10-08.md) conserva la reproducción inicial de los seis hallazgos ya corregidos. La [revisión tras las correcciones anteriores](docs/history/OIDC_REVIEW_2026-10-08_UPDATED.md) conserva la evidencia de esa ejecución.
-
-La [hoja de ruta vigente](docs/HOJA_DE_RUTA.md) (26-10-2026) dice qué falta y en qué orden. El [plan de acción del 15 de octubre](docs/PLAN_ACCION_IDENTIDAD_2026-10-15.md) organiza la implementación de sesiones, recuperación, conformidad, passkeys, BFF, integración de APIs y operación. Su [primer avance](docs/history/PLAN_ACCION_AVANCE_2026-10-15.md) corrige el listado y la revocación de concesiones renovables. El [backlog estructurado](docs/plan/identity-action-backlog-2026-10-15.json) distingue tareas completadas, parciales y pendientes.
-
-El [avance OID-01](docs/history/PLAN_ACCION_AVANCE_OID01_2026-10-15.md) prepara los perfiles oficiales Basic OP y Config OP con un catálogo versionado, fuentes fijadas y laboratorio HTTPS aislado. La [guía de conformidad](docs/OIDC_CONFORMANCE.md) permite reproducir su preparación y la posterior ejecución local de la suite oficial.
-
-El [avance OID-02](docs/history/PLAN_ACCION_AVANCE_OID02_2026-10-15.md) valida login, renovación, UserInfo, rotación JWKS y logout con un RP servidor Authlib y una API oauth4webapi, en procesos separados del OP. Sus 62 escenarios OPAQUE/JWT se integran en `verify_security.sh --browser` (o `verify_security.ps1 -Browser`); no equivalen a certificación oficial.
-
-El [avance OID-03](docs/history/PLAN_ACCION_AVANCE_OID03_2026-10-16.md) corrige la revocación de tokens derivados de un código reutilizado y ejecuta la suite oficial local con OPAQUE y JWT: 72 módulos, sin fallos, conservando avisos, omisiones y revisiones visuales. El [análisis OIDC actualizado](docs/history/OIDC_ANALISIS_2026-10-16.md) compara coincidencias, diferencias y ampliaciones; esta evidencia no constituye certificación OpenID.
-
-El [segundo avance, SES-02](docs/history/PLAN_ACCION_AVANCE_SES02_2026-10-15.md) separa la sesión OP, el binding de cliente, la concesión y la familia de credenciales. El [ADR 0002](docs/adr/0002-persistencia-sesiones-concesiones.md) documenta el esquema nuevo, los bloqueos y los límites. `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS` configura la vida absoluta de la sesión OP; por defecto son 12 horas, acotadas además por la inactividad de HttpSession.
-
-El [avance BAS-04](docs/history/PLAN_ACCION_AVANCE_BAS04_2026-10-15.md) fija el [perfil OIDC y sus políticas](docs/adr/0003-perfil-oidc-politicas-y-limites.md). El JWT de acceso dura como máximo 300 segundos por defecto (`OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS`, rango 60–3.600); conserva un TTL de cliente más corto. Las extensiones de claims no pueden sobrescribirse entre sí ni fabricar evidencia de autenticación. La revocación inmediata exige validación online en la API consumidora.
-
-El [avance SES-03](docs/history/PLAN_ACCION_AVANCE_SES03_2026-10-15.md) añade épocas de seguridad y recibos de consentimiento, e implementa el núcleo de cierre por OP y global. El [ADR 0004](docs/adr/0004-barreras-revocacion-y-aislamiento.md) define la barrera persistida y el requisito READ_COMMITTED, configurado explícitamente en Hikari. Las nuevas acciones de API y portal se entregan en SES-04.
-
-La revisión del 7 de octubre de 2026 está documentada en [el informe de seguridad y calidad](docs/history/SECURITY_REVIEW_2026-10-07.md). Los cambios de configuración y el procedimiento de actualización están en [la guía de operación](docs/OPERATIONS.md).
-
-El [programa de seguridad](docs/security/SECURITY_PROGRAM.md) y el [dossier de aceptación del 22 de octubre](docs/security/ACCEPTANCE_DOSSIER_2026-10-22.md) cubren `auth-rs-lib` y `portal-admin`, con 345 controles ASVS 5.0.0 y 148 escenarios. El runner `scripts/verify_security.sh` (o `.ps1` en Windows) mantiene visibles los fallos de cobertura y del inventario completo de dependencias; el objetivo ASVS L3 sigue pendiente de verificación.
+- **[Hoja de ruta](docs/HOJA_DE_RUTA.md)**: qué falta y en qué orden; es el punto de reanudación vigente.
+- **[Índice de documentación](docs/README.md)**: guías de funcionalidad, operación, seguridad y ADR.
+- **[Histórico](docs/history/README.md)**: informes de avance, revisiones y análisis fechados.
+- [Seguridad](docs/security/SECURITY_PROGRAM.md): programa ASVS 5.0.0 y [dossier de aceptación](docs/security/ACCEPTANCE_DOSSIER_2026-10-22.md); el objetivo vigente es ASVS L2.
 
 ## Requisitos
 
@@ -135,7 +117,6 @@ En Windows, `scripts/*.ps1` ejecutan los mismos pasos (`verify.ps1 -PostgreSql -
 scripts de Linux.
 
 `verify_postgresql.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `apps/auth-server/db/schema.sql` con una cuenta propietaria que no es superusuario, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `apps/auth-server/target/postgresql-reports/`. No conecta a la base de datos de la aplicación.
-
 
 `verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `apps/auth-server/target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
 
