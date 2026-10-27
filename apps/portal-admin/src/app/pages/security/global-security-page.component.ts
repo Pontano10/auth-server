@@ -3,6 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { humanizeError } from '../../utils/humanize-error';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import {
   AdminApiService,
@@ -30,22 +33,38 @@ import {
           <button class="btn secondary" type="button" (click)="load()" [disabled]="busy()">
             Recargar
           </button>
-          <button
-            class="btn primary"
-            type="button"
-            (click)="save()"
-            [disabled]="busy() || !model()"
-          >
-            Guardar
-          </button>
+          @if (tab() === 'access' || tab() === 'password') {
+            <button
+              class="btn primary"
+              type="button"
+              (click)="save()"
+              [disabled]="busy() || !model()"
+            >
+              Guardar
+            </button>
+          }
         </div>
       </header>
+
+      <nav class="subtabs" aria-label="Secciones de seguridad">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            class="subtab"
+            [class.active]="tab() === t.id"
+            [attr.aria-current]="tab() === t.id ? 'page' : null"
+            (click)="selectTab(t.id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </nav>
 
       @if (error()) {
         <p class="muted">{{ error() }}</p>
       }
 
-      @if (model(); as m) {
+      @if (tab() === 'access' && model(); as m) {
         <div class="card-surface section-box">
           <h3>Bloqueos y caducidad</h3>
           <div class="grid-two">
@@ -122,7 +141,7 @@ import {
         </div>
       }
 
-      @if (model(); as m) {
+      @if (tab() === 'password' && model(); as m) {
         <div class="card-surface section-box">
           <div class="row space">
             <h3>Fortaleza de contraseña</h3>
@@ -203,200 +222,209 @@ import {
         </div>
       }
 
-      <div class="card-surface section-box">
-        <div class="row space">
-          <div>
-            <h3>Claves de firma (JWKS)</h3>
-            <p class="muted small">
-              <code>active</code> firma <code>id_token</code>. <code>published</code> se publica en
-              <code>/jwks</code> para validar tokens emitidos.
-            </p>
-          </div>
-          <div class="row gap">
-            <button class="btn secondary" type="button" (click)="loadKeys()" [disabled]="busy()">
-              Recargar
-            </button>
-            <button class="btn primary" type="button" (click)="createNewKey()" [disabled]="busy()">
-              Crear clave
-            </button>
-          </div>
-        </div>
-
-        @if (keysError()) {
-          <p class="muted">{{ keysError() }}</p>
-        }
-
-        <div class="row gap" style="margin: 10px 0; flex-wrap: wrap">
-          <label class="field" style="min-width: 200px">
-            <span>Algoritmo</span>
-            <select class="select" [(ngModel)]="newKeyAlg" name="newKeyAlg">
-              <option value="RS256">RS256</option>
-              <option value="ES256">ES256</option>
-              <option value="ES384">ES384</option>
-              <option value="ES512">ES512</option>
-            </select>
-          </label>
-          <label class="row gap small toggle-label">
-            <span>Publicada</span>
-            <span class="toggle">
-              <input type="checkbox" [(ngModel)]="newKeyPublished" name="newKeyPublished" />
-              <span class="toggle-slider"></span>
-            </span>
-          </label>
-          <label class="row gap small toggle-label">
-            <span>Activar al crear</span>
-            <span class="toggle">
-              <input type="checkbox" [(ngModel)]="newKeyActivate" name="newKeyActivate" />
-              <span class="toggle-slider"></span>
-            </span>
-          </label>
-        </div>
-
-        @if (keys().length) {
-          <div class="keys-table">
-            <div class="keys-head">
-              <div>KID</div>
-              <div>Alg</div>
-              <div>Creada</div>
-              <div>Publicada</div>
-              <div>Activa</div>
-            </div>
-            @for (k of keys(); track k.kid) {
-              <div class="keys-row">
-                <div class="mono" title="{{ k.kid }}">{{ k.kid }}</div>
-                <div>{{ k.alg }}</div>
-                <div class="muted small">{{ k.createdAt | date: 'yyyy-MM-dd HH:mm' }}</div>
-                <div>
-                  <button
-                    class="toggle key-toggle"
-                    type="button"
-                    [class.on]="k.published"
-                    [disabled]="busy()"
-                    (click)="togglePublished(k)"
-                  >
-                    <span class="toggle-slider"></span>
-                  </button>
-                </div>
-                <div>
-                  <input
-                    type="radio"
-                    name="activeKey"
-                    [checked]="k.active"
-                    [disabled]="busy()"
-                    (change)="setActive(k)"
-                  />
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="muted small">No hay claves registradas.</p>
-        }
-      </div>
-
-      <div class="card-surface section-box">
-        <div class="row space">
-          <div>
-            <h3>Tarjeta de coordenadas (política global)</h3>
-            <p class="muted small">
-              Afecta a tarjetas nuevas/regeneradas. Las tarjetas ya generadas mantienen su layout
-              por versión.
-            </p>
-          </div>
-          <div class="row gap">
-            <button
-              class="btn secondary"
-              type="button"
-              (click)="loadCoordinatePolicy()"
-              [disabled]="busy() || coordPolicyBusy()"
-            >
-              Recargar
-            </button>
-            <button
-              class="btn primary"
-              type="button"
-              (click)="saveCoordinatePolicy()"
-              [disabled]="busy() || coordPolicyBusy() || !coordPolicy()"
-            >
-              Guardar
-            </button>
-          </div>
-        </div>
-
-        @if (coordPolicyError()) {
-          <p class="muted">{{ coordPolicyError() }}</p>
-        }
-
-        @if (coordPolicy(); as p) {
-          <div class="grid-two">
-            <label class="field">
-              <span>Filas</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [(ngModel)]="p.rowCount"
-                name="coordRowCount"
-              />
-            </label>
-            <label class="field">
-              <span>Columnas</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [(ngModel)]="p.colCount"
-                name="coordColCount"
-              />
-            </label>
-            <label class="field">
-              <span>Etiquetas de fila</span>
-              <input
-                class="input"
-                [(ngModel)]="p.rowLabels"
-                name="coordRowLabels"
-                placeholder="ABCDE"
-              />
-            </label>
-            <label class="field">
-              <span>Inicio de columna</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [(ngModel)]="p.colStart"
-                name="coordColStart"
-              />
-            </label>
-            <label class="field">
-              <span>Longitud del código</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [(ngModel)]="p.valueLength"
-                name="coordValueLength"
-              />
-            </label>
-            <label class="field span-two">
-              <span>Alfabeto</span>
-              <input
-                class="input"
-                [(ngModel)]="p.alphabet"
-                name="coordAlphabet"
-                placeholder="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-              />
-            </label>
-            @if (p.updatedAt) {
-              <p class="muted small span-two">
-                Última actualización: {{ p.updatedAt | date: 'yyyy-MM-dd HH:mm' }}
+      @if (tab() === 'keys') {
+        <div class="card-surface section-box">
+          <div class="row space">
+            <div>
+              <h3>Claves de firma (JWKS)</h3>
+              <p class="muted small">
+                <code>active</code> firma <code>id_token</code>. <code>published</code> se publica
+                en <code>/jwks</code> para validar tokens emitidos.
               </p>
-            }
+            </div>
+            <div class="row gap">
+              <button class="btn secondary" type="button" (click)="loadKeys()" [disabled]="busy()">
+                Recargar
+              </button>
+              <button
+                class="btn primary"
+                type="button"
+                (click)="createNewKey()"
+                [disabled]="busy()"
+              >
+                Crear clave
+              </button>
+            </div>
           </div>
-        } @else {
-          <p class="muted small">Cargando política...</p>
-        }
-      </div>
+
+          @if (keysError()) {
+            <p class="muted">{{ keysError() }}</p>
+          }
+
+          <div class="row gap" style="margin: 10px 0; flex-wrap: wrap">
+            <label class="field" style="min-width: 200px">
+              <span>Algoritmo</span>
+              <select class="select" [(ngModel)]="newKeyAlg" name="newKeyAlg">
+                <option value="RS256">RS256</option>
+                <option value="ES256">ES256</option>
+                <option value="ES384">ES384</option>
+                <option value="ES512">ES512</option>
+              </select>
+            </label>
+            <label class="row gap small toggle-label">
+              <span>Publicada</span>
+              <span class="toggle">
+                <input type="checkbox" [(ngModel)]="newKeyPublished" name="newKeyPublished" />
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+            <label class="row gap small toggle-label">
+              <span>Activar al crear</span>
+              <span class="toggle">
+                <input type="checkbox" [(ngModel)]="newKeyActivate" name="newKeyActivate" />
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          @if (keys().length) {
+            <div class="keys-table">
+              <div class="keys-head">
+                <div>KID</div>
+                <div>Alg</div>
+                <div>Creada</div>
+                <div>Publicada</div>
+                <div>Activa</div>
+              </div>
+              @for (k of keys(); track k.kid) {
+                <div class="keys-row">
+                  <div class="mono" title="{{ k.kid }}">{{ k.kid }}</div>
+                  <div>{{ k.alg }}</div>
+                  <div class="muted small">{{ k.createdAt | date: 'yyyy-MM-dd HH:mm' }}</div>
+                  <div>
+                    <button
+                      class="toggle key-toggle"
+                      type="button"
+                      [class.on]="k.published"
+                      [disabled]="busy()"
+                      (click)="togglePublished(k)"
+                    >
+                      <span class="toggle-slider"></span>
+                    </button>
+                  </div>
+                  <div>
+                    <input
+                      type="radio"
+                      name="activeKey"
+                      [checked]="k.active"
+                      [disabled]="busy()"
+                      (change)="setActive(k)"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted small">No hay claves registradas.</p>
+          }
+        </div>
+      }
+
+      @if (tab() === 'coord') {
+        <div class="card-surface section-box">
+          <div class="row space">
+            <div>
+              <h3>Tarjeta de coordenadas (política global)</h3>
+              <p class="muted small">
+                Afecta a tarjetas nuevas/regeneradas. Las tarjetas ya generadas mantienen su layout
+                por versión.
+              </p>
+            </div>
+            <div class="row gap">
+              <button
+                class="btn secondary"
+                type="button"
+                (click)="loadCoordinatePolicy()"
+                [disabled]="busy() || coordPolicyBusy()"
+              >
+                Recargar
+              </button>
+              <button
+                class="btn primary"
+                type="button"
+                (click)="saveCoordinatePolicy()"
+                [disabled]="busy() || coordPolicyBusy() || !coordPolicy()"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+
+          @if (coordPolicyError()) {
+            <p class="muted">{{ coordPolicyError() }}</p>
+          }
+
+          @if (coordPolicy(); as p) {
+            <div class="grid-two">
+              <label class="field">
+                <span>Filas</span>
+                <input
+                  class="input"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="p.rowCount"
+                  name="coordRowCount"
+                />
+              </label>
+              <label class="field">
+                <span>Columnas</span>
+                <input
+                  class="input"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="p.colCount"
+                  name="coordColCount"
+                />
+              </label>
+              <label class="field">
+                <span>Etiquetas de fila</span>
+                <input
+                  class="input"
+                  [(ngModel)]="p.rowLabels"
+                  name="coordRowLabels"
+                  placeholder="ABCDE"
+                />
+              </label>
+              <label class="field">
+                <span>Inicio de columna</span>
+                <input
+                  class="input"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="p.colStart"
+                  name="coordColStart"
+                />
+              </label>
+              <label class="field">
+                <span>Longitud del código</span>
+                <input
+                  class="input"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="p.valueLength"
+                  name="coordValueLength"
+                />
+              </label>
+              <label class="field span-two">
+                <span>Alfabeto</span>
+                <input
+                  class="input"
+                  [(ngModel)]="p.alphabet"
+                  name="coordAlphabet"
+                  placeholder="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                />
+              </label>
+              @if (p.updatedAt) {
+                <p class="muted small span-two">
+                  Última actualización: {{ p.updatedAt | date: 'yyyy-MM-dd HH:mm' }}
+                </p>
+              }
+            </div>
+          } @else {
+            <p class="muted small">Cargando política...</p>
+          }
+        </div>
+      }
     </section>
   `,
   styles: [
@@ -635,6 +663,20 @@ import {
 export class GlobalSecurityPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(AdminApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly tabs = [
+    { id: 'access', label: 'Bloqueos y caducidad' },
+    { id: 'password', label: 'Contraseñas' },
+    { id: 'keys', label: 'Claves de firma' },
+    { id: 'coord', label: 'Tarjeta de coordenadas' },
+  ] as const;
+  readonly tab = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => this.tabs.find((t) => t.id === params.get('tab'))?.id ?? 'access'),
+    ),
+    { initialValue: 'access' as 'access' | 'password' | 'keys' | 'coord' },
+  );
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -651,6 +693,15 @@ export class GlobalSecurityPageComponent {
   newKeyActivate = false;
 
   readonly canGenerate = computed(() => !!this.model());
+
+  /** Each section has its own address so it can be shared and reached with "back". */
+  selectTab(tab: 'access' | 'password' | 'keys' | 'coord'): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'access' ? null : tab },
+      queryParamsHandling: 'merge',
+    });
+  }
 
   constructor() {
     this.load();

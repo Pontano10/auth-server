@@ -445,3 +445,40 @@
     width: 100%;
   }
 }
+
+.client-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.client-table th {
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.client-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+tr.client {
+  cursor: pointer;
+}
+tr.client:hover,
+tr.client.selected {
+  background: var(--accent-soft);
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pane[hidden] {
+  display: none;
+}
+tr.client {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+}

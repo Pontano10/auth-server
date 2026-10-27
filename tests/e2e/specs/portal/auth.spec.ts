@@ -19,6 +19,7 @@ test.describe("UX de recuperación de factores", () => {
     );
     await login(page);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Seguridad");
     await page
       .getByLabel("Entiendo que sustituiré mis respaldos o mi tarjeta")
       .check();
@@ -57,6 +58,7 @@ test.describe("UX de recuperación de factores", () => {
     });
     await login(page);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Seguridad");
     for (const text of ["Vuelve a autenticarte", "Comprueba el estado"]) {
       await page
         .getByLabel("Entiendo que sustituiré mis respaldos o mi tarjeta")
@@ -109,6 +111,14 @@ async function login(page: Page, username = "superadmin-e2e"): Promise<void> {
   await expect(
     page.getByRole("link", { name: "Mi perfil", exact: true }),
   ).toBeVisible();
+}
+
+/** Opens a section of "Mi perfil"; each one has its own tab. */
+async function profileTab(page: Page, name: string) {
+  await page
+    .getByRole("navigation", { name: "Secciones del perfil" })
+    .getByRole("button", { name, exact: true })
+    .click();
 }
 
 test("una ruta protegida no acepta una sesión inexistente", async ({
@@ -332,6 +342,7 @@ test("muestra un acceso renovable aunque su token actual haya caducado", async (
   });
   await login(page);
   await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+  await profileTab(page, "Sesiones");
   const row = page.locator(`[data-session-id="${sessionId}"]`);
   await expect(row).toContainText("Permite renovar el acceso");
   await expect(row).toContainText("Renovación disponible hasta:");
@@ -357,8 +368,9 @@ test.describe("Administración contra el servidor real", () => {
       /\/api\/user\/[^/]+\/sessions$/.test(new URL(response.url()).pathname) &&
       response.ok();
     await login(page);
-    const listed = page.waitForResponse(sessionResponse);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    const listed = page.waitForResponse(sessionResponse);
+    await profileTab(page, "Sesiones");
     const current = (
       (await (await listed).json()) as {
         items: { id: string; current: boolean }[];
@@ -370,6 +382,7 @@ test.describe("Administración contra el servidor real", () => {
       const other = await otherContext.newPage();
       await login(other);
       await other.getByRole("link", { name: "Mi perfil", exact: true }).click();
+      await profileTab(other, "Sesiones");
       const revoked = other.waitForResponse(
         (response) =>
           response.url().endsWith(`/sessions/${current.id}/revoke`) &&
@@ -469,11 +482,18 @@ test.describe("Administración contra el servidor real", () => {
       page.locator(".policy-item").filter({ hasText: "/reports/**" }),
     ).toContainText("writer-e2e");
     await page.getByRole("button", { name: "Clientes", exact: true }).click();
+    const clientTab = (name: string) =>
+      page
+        .getByRole("navigation", { name: "Secciones del cliente" })
+        .getByRole("button", { name, exact: true })
+        .click();
     await page.locator("input[name=clientId]").fill("ui-e2e-public");
-    await page.locator("select[name=clientTokenFormat]").selectOption("JWT");
     await page
       .locator("textarea[name=redirectUris]")
       .fill("https://construk.es/callback");
+    await clientTab("Tokens");
+    await page.locator("select[name=clientTokenFormat]").selectOption("JWT");
+    await clientTab("Permisos");
     await page.getByRole("checkbox", { name: "UI_E2E", exact: true }).check();
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(
@@ -485,9 +505,11 @@ test.describe("Administración contra el servidor real", () => {
     await page.getByRole("button", { name: "Roles", exact: true }).click();
     await page.getByRole("button", { name: "Clientes", exact: true }).click();
     await page.locator(".client").filter({ hasText: "ui-e2e-public" }).click();
+    await clientTab("Permisos");
     await expect(
       page.getByRole("checkbox", { name: "UI_E2E", exact: true }),
     ).toBeChecked();
+    await clientTab("Tokens");
     await expect(page.locator("select[name=clientTokenFormat]")).toHaveValue(
       "JWT",
     );
@@ -615,6 +637,7 @@ test.describe("Contrato con el BFF", () => {
         !["GET", "HEAD"].includes(r.method()),
     );
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Correo");
     await page
       .getByRole("button", { name: "Solicitar código", exact: true })
       .click();
@@ -707,6 +730,7 @@ test("pagina accesos y exige confirmar antes de revocar por cualquier ámbito", 
   });
   await login(page);
   await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+  await profileTab(page, "Sesiones");
   const nav = page.getByRole("navigation", { name: "Páginas de accesos" });
   await expect(page.locator('[data-session-id="grant-0"]')).toBeVisible();
   await nav.getByRole("button", { name: "Siguiente" }).click();
@@ -742,6 +766,7 @@ test.describe("Cierre de navegadores y global contra el servidor real", () => {
     await login(page);
     const devices = page.waitForResponse(deviceResponse);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Sesiones");
     const firstDevice = (
       (await (await devices).json()) as {
         items: { id: string; current: boolean }[];
@@ -753,6 +778,7 @@ test.describe("Cierre de navegadores y global contra el servidor real", () => {
       const other = await context.newPage();
       await login(other);
       await other.getByRole("link", { name: "Mi perfil", exact: true }).click();
+      await profileTab(other, "Sesiones");
       const closed = other.waitForResponse(
         (response) =>
           response.url().endsWith(`/op-sessions/${firstDevice.id}/revoke`) &&
@@ -803,6 +829,7 @@ test.describe("Cierre de navegadores y global contra el servidor real", () => {
   }, testInfo) => {
     await login(page);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Sesiones");
     const row = page
       .locator("[data-op-session-id]")
       .filter({ hasText: "(sesión actual)" });
@@ -855,6 +882,7 @@ test("el perfil solicita verificación por POST y permite reautenticación expl�
   }
   await login(page);
   await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+  await profileTab(page, "Correo");
   await expect(
     page.getByText("Correo sin verificar", { exact: true }),
   ).toBeVisible();
@@ -929,6 +957,7 @@ test("la confirmación actualiza el estado del correo sin persistir el código",
   });
   await login(page);
   await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+  await profileTab(page, "Correo");
   await page
     .getByRole("button", { name: "Solicitar código", exact: true })
     .click();

@@ -139,3 +139,142 @@ describe('Autenticación registrada de clientes', () => {
     fixture.destroy();
   });
 });
+
+describe('Pestañas del formulario de cliente', () => {
+  it('empieza en General y ofrece general, autenticación, tokens y permisos', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AdminApiService, useValue: {} },
+        { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(AppDetailClientsComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(AppDetailClientsComponent).componentInstance;
+    expect(component.formTab()).toBe('general');
+    expect(component.formTabs.map((t) => t.id)).toEqual(['general', 'auth', 'tokens', 'perms']);
+    component.formTab.set('tokens');
+    expect(component.formTab()).toBe('tokens');
+  });
+});
+
+describe('Formulario de cliente por pestañas (plantilla real)', () => {
+  function render() {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AdminApiService,
+          useValue: {
+            listClients: () => of([]),
+            listAudiences: () => of([]),
+          },
+        },
+        { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AppDetailClientsComponent);
+    fixture.componentInstance.appCode = 'APP';
+    fixture.componentInstance.ngOnChanges({
+      appCode: {
+        previousValue: '',
+        currentValue: 'APP',
+        firstChange: true,
+        isFirstChange: () => true,
+      },
+    });
+    fixture.detectChanges();
+    return fixture;
+  }
+  const paneOf = (root: HTMLElement, selector: string) =>
+    root.querySelector(selector)?.closest('.pane') as HTMLElement | null;
+
+  it('muestra cada campo solo en su pestaña', () => {
+    const fixture = render();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(paneOf(root, 'input[name=clientId]')?.hidden).toBe(false);
+    expect(paneOf(root, 'textarea[name=redirectUris]')?.hidden).toBe(false);
+    expect(paneOf(root, 'select[name=clientTokenFormat]')?.hidden).toBe(true);
+    expect(paneOf(root, 'input[name=requireMfa]')?.hidden).toBe(true);
+
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('nav.subtabs button'));
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'General',
+      'Autenticación',
+      'Tokens',
+      'Permisos',
+    ]);
+    tabs[2].click();
+    fixture.detectChanges();
+    expect(paneOf(root, 'select[name=clientTokenFormat]')?.hidden).toBe(false);
+    expect(paneOf(root, 'input[name=clientId]')?.hidden).toBe(true);
+    expect(tabs[2].getAttribute('aria-current')).toBe('page');
+    tabs[1].click();
+    fixture.detectChanges();
+    expect(paneOf(root, 'input[name=requireMfa]')?.hidden).toBe(false);
+    fixture.destroy();
+  });
+
+  it('un campo obligatorio de otra pestaña sigue bloqueando el guardado', async () => {
+    const fixture = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const save = root.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    expect(save.disabled).toBe(true);
+    const type = async (selector: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await type('input[name=clientId]', 'cliente-nuevo');
+    expect(save.disabled).toBe(false);
+    await type('input[name=accessTtl]', '');
+    expect(save.disabled).toBe(true);
+    fixture.destroy();
+  });
+
+  const listedClient: ClientResponse = {
+    clientId: 'service-client',
+    appCode: 'APP',
+    confidential: true,
+    requirePkce: false,
+    accessTokenTtl: 900,
+    idTokenTtl: 900,
+    refreshTokenTtl: 2592000,
+    requireMfa: false,
+    redirectUris: [],
+    postLogoutRedirectUris: [],
+    scopes: ['openid'],
+    grantTypes: ['authorization_code'],
+    tokenEndpointAuthMethod: 'client_secret_basic',
+    tokenEndpointAuthSigningAlg: 'RS256',
+  };
+
+  it('lista los clientes en una tabla y selecciona el pulsado', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AdminApiService,
+          useValue: {
+            listClients: () => of([listedClient]),
+            listAudiences: () => of([]),
+            clientAudiences: () => of([]),
+            getClientAudiences: () => of([]),
+          },
+        },
+        { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AppDetailClientsComponent);
+    fixture.componentInstance.appCode = 'APP';
+    fixture.componentInstance.loadClients();
+    fixture.detectChanges();
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tr.client');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('service-client');
+    expect(rows[0].textContent).toContain('Confidencial');
+    fixture.destroy();
+  });
+});

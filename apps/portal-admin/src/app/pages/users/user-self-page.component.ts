@@ -1,8 +1,10 @@
 import { FactorRecoveryComponent } from '../shared/factor-recovery.component';
 import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
@@ -52,7 +54,21 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         }
       </div>
 
-      @if (profile()) {
+      <nav class="subtabs" aria-label="Secciones del perfil">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            class="subtab"
+            [class.active]="tab() === t.id"
+            [attr.aria-current]="tab() === t.id ? 'page' : null"
+            (click)="selectTab(t.id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </nav>
+
+      @if (tab() === 'summary' && profile()) {
         <div class="card">
           <h3>Perfil</h3>
           <a class="btn" [href]="auth.passkeyManagementUrl()" target="_blank" rel="noopener"
@@ -69,7 +85,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         </div>
       }
 
-      @if (profile()) {
+      @if (tab() === 'email' && profile()) {
         <div class="card">
           <h3>Verificación del correo</h3>
           <p aria-live="polite">
@@ -140,11 +156,11 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         </div>
       }
 
-      @if (auth.userId(); as id) {
+      @if (tab() === 'security' && auth.userId(); as id) {
         <app-factor-recovery [userId]="id" />
       }
 
-      @if (roles().length) {
+      @if (tab() === 'summary' && roles().length) {
         <div class="card">
           <h3>Roles por app</h3>
           <ul class="role-list">
@@ -158,13 +174,16 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         </div>
       }
 
-      @if (auth.userId(); as userId) {
+      @if (tab() === 'sessions' && auth.userId(); as userId) {
         <div class="card"><app-user-sessions [userId]="userId" /></div>
       }
 
-      @if (consents().length) {
+      @if (tab() === 'consents') {
         <div class="card">
           <h3>Consentimientos</h3>
+          @if (!consents().length) {
+            <p class="muted">No has dado consentimiento a ninguna aplicación.</p>
+          }
           <div class="session-list">
             @for (c of consents(); track c) {
               <article class="session">
@@ -350,6 +369,21 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
 export class UserSelfPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(AdminApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly tabs = [
+    { id: 'summary', label: 'Resumen' },
+    { id: 'email', label: 'Correo' },
+    { id: 'security', label: 'Seguridad' },
+    { id: 'sessions', label: 'Sesiones' },
+    { id: 'consents', label: 'Consentimientos' },
+  ] as const;
+  readonly tab = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => this.tabs.find((t) => t.id === params.get('tab'))?.id ?? 'summary'),
+    ),
+    { initialValue: 'summary' as 'summary' | 'email' | 'security' | 'sessions' | 'consents' },
+  );
   readonly auth = inject(AuthService);
 
   readonly verification = signal<EmailVerificationStatus | null>(null);
@@ -411,6 +445,15 @@ export class UserSelfPageComponent {
   readonly consents = signal<ConsentResponse[]>([]);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+
+  /** Each section has its own address so it can be shared and reached with "back". */
+  selectTab(tab: 'summary' | 'email' | 'security' | 'sessions' | 'consents'): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'summary' ? null : tab },
+      queryParamsHandling: 'merge',
+    });
+  }
 
   constructor() {
     this.loadAll();

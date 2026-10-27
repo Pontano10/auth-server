@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { AdminApiService } from '../../services/admin-api.service';
@@ -37,6 +38,7 @@ function setup() {
     providers: [
       { provide: AdminApiService, useValue: api },
       { provide: AuthService, useValue: auth },
+      provideRouter([]),
     ],
   });
   TestBed.overrideComponent(UserSelfPageComponent, { set: { template: '', imports: [] } });
@@ -90,4 +92,31 @@ it('un rechazo de autenticación reciente conserva el perfil y muestra el error'
   expect(component.busy()).toBe(false);
   expect(auth.sessionRevoked).not.toHaveBeenCalled();
   fixture.destroy();
+});
+
+describe('Pestañas de Mi perfil', () => {
+  it('abre el resumen por defecto y cada pestaña tiene su dirección', () => {
+    const { fixture, component } = setup();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    expect(component.tab()).toBe('summary');
+    component.selectTab('sessions');
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { tab: 'sessions' } }),
+    );
+    component.selectTab('summary');
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { tab: null } }),
+    );
+    expect(component.tabs.map((t) => t.id)).toEqual([
+      'summary',
+      'email',
+      'security',
+      'sessions',
+      'consents',
+    ]);
+    fixture.destroy();
+  });
 });
