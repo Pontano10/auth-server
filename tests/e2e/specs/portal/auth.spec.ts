@@ -535,6 +535,7 @@ test.describe("Administración contra el servidor real", () => {
     await expect(page.locator("input[name=editUsername]")).toHaveValue(
       "card-e2e",
     );
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
     await page
       .getByRole("button", { name: "Generar tarjeta", exact: true })
       .click();

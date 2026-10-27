@@ -1,9 +1,9 @@
 import { AuthService } from '../../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { AdminApiService, AdminUserDetailsResponse } from '../../services/admin-api.service';
-import { UsersPageComponent } from './users-page.component';
+import { UsersPageComponent, toUserTab } from './users-page.component';
 
 it('no restaura la ficha de una identidad después de cerrar su selección', () => {
   const detail = new Subject<AdminUserDetailsResponse>();
@@ -42,4 +42,87 @@ it('no restaura la ficha de una identidad después de cerrar su selección', () 
   detail.complete();
   expect(fixture.componentInstance.selected()).toBeNull();
   fixture.destroy();
+});
+
+describe('Vista de usuarios', () => {
+  const profile = {
+    userId: 'u-1',
+    username: 'ana',
+    email: 'ana@example.test',
+    enabled: true,
+    requireMfa: true,
+    mfaMethod: 'WEBAUTHN',
+    emailVerified: true,
+    emailVerifiedAt: '2026-10-20T10:00:00Z',
+  };
+
+  function create(queryParams: Record<string, string> = {}) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: routeWith(queryParams) },
+        { provide: AuthService, useValue: { userId: () => 'actor', login: vi.fn() } },
+        {
+          provide: AdminApiService,
+          useValue: {
+            listUsersPage: () => of({ items: [profile], total: 41, page: 1, size: 20 }),
+            listApps: () => of([{ code: 'APP' }]),
+            getUserAdmin: () =>
+              of({
+                profile,
+                rolesByApp: [{ appCode: 'APP', roles: ['admin'] }],
+                appStates: [
+                  {
+                    appCode: 'APP',
+                    pwdAttempts: 1,
+                    mfaAttempts: 0,
+                    lockPwdUntil: '2026-10-27T10:00:00Z',
+                  },
+                ],
+              }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(UsersPageComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function routeWith(params: Record<string, string>) {
+    const map = convertToParamMap(params);
+    return { queryParamMap: new BehaviorSubject(map), snapshot: { queryParamMap: map } };
+  }
+
+  it('lista los usuarios en una tabla con rango y estado', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('table.users-table tbody tr')).toHaveLength(1);
+    expect(el.textContent).toContain('Activo');
+    expect(el.textContent).toContain('Passkey');
+    expect(fixture.componentInstance.rangeText()).toBe('Mostrando 21–21 de 41');
+    fixture.destroy();
+  });
+
+  it('abre la ficha con pestañas separadas y muestra solo la de la URL', () => {
+    const fixture = create({ user: 'u-1', tab: 'roles' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('nav.tabs button')).toHaveLength(5);
+    expect(el.textContent).toContain('Roles por aplicación');
+    expect(el.textContent).toContain('Bloqueado hasta');
+    expect(el.querySelector('input[name=editUsername]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('ayudas de presentación', () => {
+    const c = create().componentInstance;
+    expect(toUserTab('seguridad')).toBe('seguridad');
+    expect(toUserTab('x')).toBe('perfil');
+    expect(toUserTab(null)).toBe('perfil');
+    expect(c.initials(' ana')).toBe('AN');
+    expect(c.initials('')).toBe('?');
+    expect(c.mfaLabel(null)).toBe('MFA');
+    expect(c.mfaLabel('EMAIL_CODE')).toBe('Código por correo');
+  });
 });

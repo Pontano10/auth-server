@@ -1,15 +1,16 @@
 import { FactorRecoveryComponent } from '../shared/factor-recovery.component';
 import { AuthService } from '../../auth/auth.service';
 import { DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { humanizeError } from '../../utils/humanize-error';
 
+import { DatePipe } from '@angular/common';
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
 import { LoginHistoryComponent } from '../shared/login-history.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, map, Subscription } from 'rxjs';
 import { CoordinateCardComponent } from '../shared/coordinate-card.component';
 import {
   PasswordChangeComponent,
@@ -25,10 +26,31 @@ import {
   UserProfileResponse,
 } from '../../services/admin-api.service';
 
+export type UserTab = 'perfil' | 'roles' | 'seguridad' | 'sesiones' | 'historial';
+
+const USER_TABS: { id: UserTab; label: string }[] = [
+  { id: 'perfil', label: 'Perfil' },
+  { id: 'roles', label: 'Roles y accesos' },
+  { id: 'seguridad', label: 'Seguridad' },
+  { id: 'sesiones', label: 'Sesiones' },
+  { id: 'historial', label: 'Historial de accesos' },
+];
+
+const MFA_LABELS: Record<string, string> = {
+  COORDINATE_CARD: 'Tarjeta de coordenadas',
+  WEBAUTHN: 'Passkey',
+  EMAIL_CODE: 'Código por correo',
+};
+
+export function toUserTab(value: string | null): UserTab {
+  return USER_TABS.find((t) => t.id === value)?.id ?? 'perfil';
+}
+
 @Component({
   standalone: true,
   selector: 'app-users-page',
   imports: [
+    DatePipe,
     FormsModule,
     CoordinateCardComponent,
     PasswordChangeComponent,
@@ -39,20 +61,401 @@ import {
   ],
   template: `
     <section class="wrapper">
-      <header class="header">
-        <div>
-          <p class="eyebrow">Usuarios</p>
-          <h1>Gestión global</h1>
+      @if (editingCreate()) {
+        <header class="head">
+          <button class="back" type="button" (click)="cancelCreate()" [disabled]="busy()">
+            ← Todos los usuarios
+          </button>
+          <h1>Nuevo usuario</h1>
           <p class="muted">
-            Administra usuarios de identidad, roles por app y estado de bloqueos por aplicación.
+            Crea la identidad. Los roles, factores y contraseña se gestionan desde su ficha.
           </p>
-        </div>
-        <div class="row gap">
+        </header>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        <form class="card-surface panel" (ngSubmit)="createUser()" #createForm="ngForm">
+          <fieldset class="form-fields" [disabled]="busy()">
+            <div class="grid-two">
+              <label class="field">
+                <span>Username</span>
+                <input
+                  class="input"
+                  name="createUsername"
+                  [(ngModel)]="createModel.username"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span>Correo</span>
+                <input
+                  class="input"
+                  name="createEmail"
+                  [(ngModel)]="createModel.email"
+                  type="email"
+                  autocomplete="email"
+                />
+              </label>
+              <label class="field">
+                <span>Contraseña temporal</span>
+                <input
+                  class="input"
+                  name="createTempPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  [(ngModel)]="createModel.tempPassword"
+                  minlength="8"
+                />
+              </label>
+              <label class="field">
+                <span>Identificador (opcional)</span>
+                <input class="input" name="createUserId" [(ngModel)]="createModel.userId" />
+              </label>
+            </div>
+            <div class="toggle-row">
+              <label class="row gap small toggle-label">
+                <span>Requiere MFA</span>
+                <span class="toggle">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="createModel.requireMfa"
+                    name="createRequireMfa"
+                    (change)="handleCreateMfaToggle()"
+                  />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="inline-select no-label">
+                <select
+                  class="select"
+                  name="createMfaMethod"
+                  [(ngModel)]="createModel.mfaMethod"
+                  [disabled]="!createModel.requireMfa"
+                  aria-label="Método MFA del nuevo usuario"
+                >
+                  <option value="">Ninguno</option>
+                  <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
+                  <option value="WEBAUTHN">Passkey (WebAuthn)</option>
+                  <option value="EMAIL_CODE">Código por email</option>
+                </select>
+              </label>
+            </div>
+            <div class="row gap">
+              <button class="btn primary" type="submit" [disabled]="createForm.invalid || busy()">
+                Crear
+              </button>
+              <button class="btn secondary" type="button" (click)="cancelCreate()">Cancelar</button>
+            </div>
+          </fieldset>
+        </form>
+      } @else if (selectedUserId) {
+        <button class="back" type="button" (click)="clearSelection()" [disabled]="busy()">
+          ← Todos los usuarios
+        </button>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        @if (selected(); as d) {
+          <header class="card-surface identity">
+            <span class="avatar" aria-hidden="true">{{ initials(d.profile.username) }}</span>
+            <div class="identity-main">
+              <h1>{{ d.profile.username }}</h1>
+              <p class="muted">{{ d.profile.email || 'Sin correo' }}</p>
+              <p class="badges">
+                <span
+                  class="badge"
+                  [class.ok]="d.profile.enabled"
+                  [class.danger]="!d.profile.enabled"
+                  >{{ d.profile.enabled ? 'Activo' : 'Bloqueado' }}</span
+                >
+                <span class="badge" [class.ok]="d.profile.requireMfa">{{
+                  d.profile.requireMfa ? 'MFA requerido' : 'Sin MFA'
+                }}</span>
+                <span
+                  class="badge"
+                  [class.ok]="d.profile.emailVerified"
+                  [class.warn]="!d.profile.emailVerified"
+                  >{{
+                    d.profile.emailVerified ? 'Correo verificado' : 'Correo sin verificar'
+                  }}</span
+                >
+                <code class="mono id">{{ d.profile.userId }}</code>
+              </p>
+            </div>
+            <div class="identity-actions">
+              <button
+                class="btn"
+                [class.danger]="d.profile.enabled"
+                [class.secondary]="!d.profile.enabled"
+                type="button"
+                (click)="toggleBlockSelected()"
+                [disabled]="busy()"
+              >
+                {{ d.profile.enabled ? 'Bloquear usuario' : 'Desbloquear usuario' }}
+              </button>
+            </div>
+          </header>
+
+          <nav class="tabs" aria-label="Secciones del usuario">
+            @for (t of tabs; track t.id) {
+              <button
+                type="button"
+                class="tab"
+                [class.active]="tab() === t.id"
+                [attr.aria-current]="tab() === t.id ? 'page' : null"
+                (click)="selectTab(t.id)"
+              >
+                {{ t.label }}
+              </button>
+            }
+          </nav>
+
+          @switch (tab()) {
+            @case ('perfil') {
+              <form class="card-surface panel" (ngSubmit)="saveSelected()" #editForm="ngForm">
+                <h2>Datos de la cuenta</h2>
+                <fieldset class="form-fields" [disabled]="busy()">
+                  <div class="grid-two">
+                    <label class="field">
+                      <span>Username</span>
+                      <input
+                        class="input"
+                        name="editUsername"
+                        [(ngModel)]="editModel.username"
+                        required
+                      />
+                    </label>
+                    <label class="field">
+                      <span>Correo</span>
+                      <input
+                        class="input"
+                        name="editEmail"
+                        [(ngModel)]="editModel.email"
+                        type="email"
+                        autocomplete="email"
+                      />
+                    </label>
+                  </div>
+                  <p class="muted">
+                    Cambiar el correo elimina su verificación y cierra todas las sesiones del
+                    usuario.
+                    @if (d.profile.emailVerified && d.profile.emailVerifiedAt) {
+                      Verificado el {{ d.profile.emailVerifiedAt | date: 'dd/MM/yyyy HH:mm' }}.
+                    }
+                  </p>
+                  <div class="row gap">
+                    <button
+                      class="btn primary"
+                      type="submit"
+                      [disabled]="editForm.invalid || busy()"
+                    >
+                      Guardar
+                    </button>
+                    <button
+                      class="btn secondary"
+                      type="button"
+                      (click)="auth.login(true)"
+                      [disabled]="busy()"
+                    >
+                      Volver a autenticarme para cambiar correo
+                    </button>
+                  </div>
+                </fieldset>
+              </form>
+              <div class="card-surface panel">
+                <h2>Autenticación en dos pasos</h2>
+                <p class="muted">
+                  {{
+                    d.profile.requireMfa
+                      ? 'Método: ' + mfaLabel(d.profile.mfaMethod)
+                      : 'Este usuario no tiene MFA obligatorio.'
+                  }}
+                  Los factores se reponen y generan desde la pestaña Seguridad.
+                </p>
+              </div>
+            }
+            @case ('roles') {
+              <div class="card-surface panel">
+                <div class="row space">
+                  <h2>Roles por aplicación</h2>
+                  <button
+                    class="btn secondary"
+                    type="button"
+                    (click)="refreshSelected()"
+                    [disabled]="busy()"
+                  >
+                    Refrescar
+                  </button>
+                </div>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Aplicación</th>
+                        <th>Roles</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of d.rolesByApp; track r.appCode) {
+                        <tr>
+                          <td>
+                            <a
+                              class="entity mono"
+                              [routerLink]="['/app/apps', r.appCode]"
+                              [queryParams]="{ tab: 'users' }"
+                              >{{ r.appCode }}</a
+                            >
+                          </td>
+                          <td>{{ r.roles.join(', ') || 'Sin roles' }}</td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="2" class="muted">Sin roles en ninguna aplicación.</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <h3>Editar roles</h3>
+                <div class="row gap">
+                  <label class="inline-select no-label">
+                    <select
+                      class="select"
+                      [(ngModel)]="rolesAppCode"
+                      name="rolesApp"
+                      (change)="loadRolesForApp()"
+                      aria-label="Aplicación cuyos roles editar"
+                    >
+                      <option value="">-- Elige una aplicación --</option>
+                      @for (app of apps(); track app.code) {
+                        <option [value]="app.code">{{ app.code }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button
+                    class="btn primary"
+                    type="button"
+                    (click)="saveRolesForApp()"
+                    [disabled]="busy() || !rolesAppCode"
+                  >
+                    Guardar roles
+                  </button>
+                </div>
+                @if (rolesAppCode) {
+                  <div class="pill-box">
+                    @for (role of rolesForApp(); track role.name) {
+                      <label class="row gap small">
+                        <input
+                          type="checkbox"
+                          [checked]="selectedRolesForApp.includes(role.name)"
+                          (change)="toggleRoleForApp(role.name, $event)"
+                        />
+                        <span>{{ role.name }}</span>
+                      </label>
+                    } @empty {
+                      <p class="muted">Sin roles definidos para esta aplicación.</p>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="card-surface panel">
+                <h2>Bloqueos por aplicación</h2>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Aplicación</th>
+                        <th>Fallos de contraseña</th>
+                        <th>Fallos de MFA</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (st of d.appStates; track st.appCode) {
+                        <tr>
+                          <td>
+                            <a class="entity mono" [routerLink]="['/app/apps', st.appCode]">{{
+                              st.appCode
+                            }}</a>
+                          </td>
+                          <td>{{ st.pwdAttempts }}</td>
+                          <td>{{ st.mfaAttempts }}</td>
+                          <td>
+                            @if (st.lockPwdUntil || st.lockMfaUntil) {
+                              <span class="badge danger"
+                                >Bloqueado hasta
+                                {{ st.lockPwdUntil || st.lockMfaUntil | date: 'dd/MM HH:mm' }}</span
+                              >
+                            } @else {
+                              <span class="badge ok">Sin bloqueo</span>
+                            }
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="4" class="muted">Sin estado por aplicación.</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+            @case ('seguridad') {
+              <div class="card-surface panel">
+                <app-password-change
+                  [busy]="busy()"
+                  [disabled]="!selected()"
+                  [showPolicySelect]="true"
+                  [policyOptions]="apps()"
+                  (submitChange)="changePasswordSelected($event)"
+                />
+              </div>
+              <div class="card-surface panel">
+                <app-factor-recovery [userId]="d.profile.userId" [admin]="true" />
+              </div>
+              <div class="card-surface panel">
+                <app-coordinate-card
+                  [userId]="d.profile.userId"
+                  [userLabel]="d.profile.username"
+                  [busy]="busy()"
+                  (busyChange)="busy.set($event)"
+                />
+              </div>
+            }
+            @case ('sesiones') {
+              <div class="card-surface panel">
+                <app-user-sessions [userId]="d.profile.userId" [linkApps]="true" />
+              </div>
+            }
+            @case ('historial') {
+              <div class="card-surface panel">
+                <app-login-history [userId]="d.profile.userId" />
+              </div>
+            }
+          }
+        } @else if (!error()) {
+          <p class="muted" aria-busy="true">Cargando usuario…</p>
+        }
+      } @else {
+        <header class="head">
+          <div>
+            <p class="eyebrow">Identidad</p>
+            <h1>Usuarios</h1>
+            <p class="muted">
+              Busca una cuenta y ábrela para gestionar su perfil, roles, seguridad y sesiones.
+            </p>
+          </div>
+          <button class="btn primary" type="button" (click)="startCreate()" [disabled]="busy()">
+            Nuevo
+          </button>
+        </header>
+        <div class="toolbar">
           <input
-            class="input"
+            class="input search"
             [(ngModel)]="filter"
             name="filter"
-            placeholder="Buscar por username o email"
+            placeholder="Buscar por username o correo"
             (keyup.enter)="applyFilter()"
             aria-label="Buscar usuarios"
           />
@@ -63,12 +466,57 @@ import {
             Recargar
           </button>
         </div>
-      </header>
-
-      <div class="grid">
-        <div class="card-surface section-box">
-          <div class="row space">
-            <h3>Usuarios</h3>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        <div class="card-surface table-card">
+          <div class="table-scroll">
+            <table class="data-table users-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Estado</th>
+                  <th>MFA</th>
+                  <th>Identificador</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of users(); track u.userId) {
+                  <tr class="row-link" (click)="!busy() && selectUser(u)">
+                    <td>
+                      <a
+                        class="entity strong"
+                        [routerLink]="[]"
+                        [queryParams]="{ user: u.userId, tab: null }"
+                        queryParamsHandling="merge"
+                        (click)="$event.stopPropagation()"
+                        >{{ u.username }}</a
+                      >
+                    </td>
+                    <td>{{ u.email || '—' }}</td>
+                    <td>
+                      <span class="badge" [class.ok]="u.enabled" [class.danger]="!u.enabled">{{
+                        u.enabled ? 'Activo' : 'Bloqueado'
+                      }}</span>
+                    </td>
+                    <td>{{ u.requireMfa ? mfaLabel(u.mfaMethod) : 'No' }}</td>
+                    <td>
+                      <code class="mono id">{{ u.userId }}</code>
+                    </td>
+                  </tr>
+                } @empty {
+                  @if (!busy()) {
+                    <tr>
+                      <td colspan="5" class="muted">No hay usuarios que coincidan.</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <p class="muted">{{ rangeText() }}</p>
             <div class="row gap">
               <label class="inline-select no-label">
                 <select
@@ -100,365 +548,10 @@ import {
               >
                 Siguiente
               </button>
-              <button class="btn primary" type="button" (click)="startCreate()" [disabled]="busy()">
-                Nuevo
-              </button>
             </div>
           </div>
-          @if (error()) {
-            <p class="muted">{{ error() }}</p>
-          }
-          <div class="user-list">
-            @for (u of users(); track u.userId) {
-              <article
-                class="user"
-                tabindex="0"
-                (click)="!busy() && selectUser(u)"
-                (keydown.enter)="!busy() && selectUser(u)"
-                (keydown.space)="$event.preventDefault(); !busy() && selectUser(u)"
-                [class.selected]="selected()?.profile?.userId === u.userId"
-              >
-                <p class="eyebrow small">{{ u.userId }}</p>
-                <p>
-                  <strong>{{ u.username }}</strong>
-                </p>
-                <p class="muted">{{ u.email || 'Sin email' }}</p>
-                <p class="muted">
-                  Estado: {{ u.enabled ? 'Activo' : 'Bloqueado' }} · MFA:
-                  {{ u.requireMfa ? 'Si' : 'No' }}
-                </p>
-              </article>
-            }
-            @if (!users().length && !busy()) {
-              <p>No hay usuarios.</p>
-            }
-          </div>
         </div>
-
-        <section class="stack">
-          @if (editingCreate()) {
-            <form class="card-surface form" (ngSubmit)="createUser()" #createForm="ngForm">
-              <fieldset class="form-fields" [disabled]="busy()">
-                <div class="row space">
-                  <h3>Crear usuario</h3>
-                  <button
-                    class="btn secondary"
-                    type="button"
-                    (click)="cancelCreate()"
-                    [disabled]="busy()"
-                  >
-                    Cerrar
-                  </button>
-                </div>
-                <div class="grid-two">
-                  <label class="field">
-                    <span>UserId (opcional)</span>
-                    <input class="input" name="createUserId" [(ngModel)]="createModel.userId" />
-                  </label>
-                  <label class="field">
-                    <span>Username</span>
-                    <input
-                      class="input"
-                      name="createUsername"
-                      [(ngModel)]="createModel.username"
-                      required
-                    />
-                  </label>
-                  <label class="field">
-                    <span>Email</span>
-                    <input
-                      class="input"
-                      name="createEmail"
-                      [(ngModel)]="createModel.email"
-                      type="email"
-                      autocomplete="email"
-                    />
-                  </label>
-                  <label class="field">
-                    <span>Temp password</span>
-                    <input
-                      class="input"
-                      name="createTempPassword"
-                      type="password"
-                      autocomplete="new-password"
-                      [(ngModel)]="createModel.tempPassword"
-                      minlength="8"
-                    />
-                  </label>
-                </div>
-                <div class="toggle-row wrap">
-                  <label class="row gap small toggle-label">
-                    <span>Requiere MFA</span>
-                    <span class="toggle">
-                      <input
-                        type="checkbox"
-                        [(ngModel)]="createModel.requireMfa"
-                        name="createRequireMfa"
-                        (change)="handleCreateMfaToggle()"
-                      />
-                      <span class="toggle-slider"></span>
-                    </span>
-                  </label>
-                  <label class="inline-select no-label">
-                    <select
-                      class="select"
-                      name="createMfaMethod"
-                      [(ngModel)]="createModel.mfaMethod"
-                      [disabled]="!createModel.requireMfa"
-                      aria-label="Método MFA del nuevo usuario"
-                    >
-                      <option value="">Ninguno</option>
-                      <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                      <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                      <option value="EMAIL_CODE">Código por email</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="row gap">
-                  <button
-                    class="btn primary"
-                    type="submit"
-                    [disabled]="createForm.invalid || busy()"
-                  >
-                    Crear
-                  </button>
-                </div>
-              </fieldset>
-            </form>
-          }
-
-          @if (selected(); as d) {
-            <section class="card-surface section-box">
-              <div class="row space">
-                <h3>Usuario</h3>
-                <button
-                  class="btn secondary"
-                  type="button"
-                  (click)="clearSelection()"
-                  [disabled]="busy()"
-                >
-                  Cerrar
-                </button>
-              </div>
-              <p class="eyebrow small">{{ d.profile.userId }}</p>
-              <p>
-                {{ d.profile.emailVerified ? 'Correo verificado' : 'Correo sin verificar' }}
-                {{ d.profile.emailVerifiedAt || '' }}
-              </p>
-              <p>
-                Cambiar el correo elimina su verificación y cierra todas las sesiones del usuario.
-              </p>
-              <button
-                class="btn secondary"
-                type="button"
-                (click)="auth.login(true)"
-                [disabled]="busy()"
-              >
-                Volver a autenticarme para cambiar correo
-              </button>
-
-              <form class="form" (ngSubmit)="saveSelected()" #editForm="ngForm">
-                <fieldset class="form-fields" [disabled]="busy()">
-                  <div class="grid-two">
-                    <label class="field">
-                      <span>Username</span>
-                      <input
-                        class="input"
-                        name="editUsername"
-                        [(ngModel)]="editModel.username"
-                        required
-                      />
-                    </label>
-                    <label class="field">
-                      <span>Email</span>
-                      <input
-                        class="input"
-                        name="editEmail"
-                        [(ngModel)]="editModel.email"
-                        type="email"
-                        autocomplete="email"
-                      />
-                    </label>
-                  </div>
-                  <p>Los factores existentes se reponen desde Recuperación de factores.</p>
-                  <div class="toggle-row wrap">
-                    <label class="row gap small toggle-label">
-                      <span>Requiere MFA</span>
-                      <span class="toggle">
-                        <input
-                          type="checkbox"
-                          [(ngModel)]="editModel.requireMfa"
-                          name="editRequireMfa"
-                          [disabled]="true"
-                          (change)="handleEditMfaToggle()"
-                        />
-                        <span class="toggle-slider"></span>
-                      </span>
-                    </label>
-                    <label class="inline-select no-label">
-                      <select
-                        class="select"
-                        name="editMfaMethod"
-                        [(ngModel)]="editModel.mfaMethod"
-                        [disabled]="true"
-                        aria-label="Método MFA del usuario"
-                      >
-                        <option value="">Ninguno</option>
-                        <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                        <option value="EMAIL_CODE">Código por email</option>
-                        <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div class="row gap">
-                    <button
-                      class="btn primary"
-                      type="submit"
-                      [disabled]="editForm.invalid || busy()"
-                    >
-                      Guardar
-                    </button>
-                    <button
-                      class="btn danger"
-                      type="button"
-                      (click)="toggleBlockSelected()"
-                      [disabled]="busy()"
-                    >
-                      {{ d.profile.enabled ? 'Bloquear' : 'Desbloquear' }}
-                    </button>
-                  </div>
-                </fieldset>
-              </form>
-
-              <app-password-change
-                [busy]="busy()"
-                [disabled]="!selected()"
-                [showPolicySelect]="true"
-                [policyOptions]="apps()"
-                (submitChange)="changePasswordSelected($event)"
-              />
-
-              <app-factor-recovery [userId]="d.profile.userId" [admin]="true" />
-              <app-coordinate-card
-                [userId]="d.profile.userId"
-                [userLabel]="d.profile.username"
-                [busy]="busy()"
-                (busyChange)="busy.set($event)"
-              />
-
-              <div class="card-surface inner-card">
-                <div class="row space">
-                  <h4>Roles por app</h4>
-                  <button
-                    class="btn secondary"
-                    type="button"
-                    (click)="refreshSelected()"
-                    [disabled]="busy()"
-                  >
-                    Refrescar
-                  </button>
-                </div>
-                <ul class="kv-list">
-                  @for (r of d.rolesByApp; track r.appCode) {
-                    <li>
-                      <a
-                        class="entity-link"
-                        [routerLink]="['/app/apps', r.appCode]"
-                        [queryParams]="{ tab: 'users' }"
-                        >{{ r.appCode }}</a
-                      >
-                      <span>{{ r.roles.join(', ') || 'N/A' }}</span>
-                    </li>
-                  }
-                  @if (!d.rolesByApp.length) {
-                    <p class="muted">Sin roles.</p>
-                  }
-                </ul>
-
-                <div class="row gap top-gap">
-                  <label class="inline-select no-label">
-                    <select
-                      class="select"
-                      [(ngModel)]="rolesAppCode"
-                      name="rolesApp"
-                      (change)="loadRolesForApp()"
-                    >
-                      <option value="">-- Editar roles en app --</option>
-                      @for (app of apps(); track app.code) {
-                        <option [value]="app.code">{{ app.code }}</option>
-                      }
-                    </select>
-                  </label>
-                  <button
-                    class="btn secondary"
-                    type="button"
-                    (click)="saveRolesForApp()"
-                    [disabled]="busy() || !rolesAppCode"
-                  >
-                    Guardar roles
-                  </button>
-                </div>
-                @if (rolesAppCode) {
-                  <div class="pill-box top-gap">
-                    @for (role of rolesForApp(); track role.name) {
-                      <label class="row gap small">
-                        <input
-                          type="checkbox"
-                          [checked]="selectedRolesForApp.includes(role.name)"
-                          (change)="toggleRoleForApp(role.name, $event)"
-                        />
-                        <span>{{ role.name }}</span>
-                      </label>
-                    }
-                    @if (!rolesForApp().length) {
-                      <p class="muted">Sin roles definidos para esta app.</p>
-                    }
-                  </div>
-                }
-              </div>
-
-              <div class="card-surface inner-card">
-                <h4>Estado por app (bloqueos por aplicación)</h4>
-                <ul class="kv-list">
-                  @for (st of d.appStates; track st.appCode) {
-                    <li>
-                      <a class="entity-link" [routerLink]="['/app/apps', st.appCode]">{{
-                        st.appCode
-                      }}</a>
-                      <span>
-                        pwd={{ st.pwdAttempts }} mfa={{ st.mfaAttempts }}
-                        @if (st.lockPwdUntil) {
-                          <span>· lockPwdUntil={{ st.lockPwdUntil }}</span>
-                        }
-                        @if (st.lockMfaUntil) {
-                          <span>· lockMfaUntil={{ st.lockMfaUntil }}</span>
-                        }
-                      </span>
-                    </li>
-                  }
-                  @if (!d.appStates.length) {
-                    <p class="muted">Sin estado por app.</p>
-                  }
-                </ul>
-              </div>
-
-              <div class="card-surface inner-card">
-                <app-user-sessions [userId]="d.profile.userId" [linkApps]="true" />
-              </div>
-              <div class="card-surface inner-card">
-                <app-login-history [userId]="d.profile.userId" />
-              </div>
-            </section>
-          }
-
-          @if (!selected() && !editingCreate()) {
-            <section class="card-surface section-box">
-              <h3>Detalle</h3>
-              <p class="muted">Selecciona un usuario para ver y editar.</p>
-            </section>
-          }
-        </section>
-      </div>
+      }
     </section>
   `,
   styles: [
@@ -468,42 +561,70 @@ import {
         color: var(--text);
       }
       .wrapper {
-        max-width: 1120px;
+        max-width: 1200px;
         margin: 0 auto;
         padding: 12px 0 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
       }
-      .header {
+      .head {
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
         gap: 12px;
-        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 1.05rem;
+      }
+      h3 {
+        margin: 18px 0 8px;
+        font-size: 0.95rem;
       }
       .eyebrow {
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--accent);
         font-weight: 700;
-        font-size: 0.85rem;
-        margin: 0 0 8px 0;
-      }
-      .eyebrow.small {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
+        margin: 0 0 6px;
       }
       .muted {
         color: var(--muted);
         margin: 0;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-        align-items: start;
+      .alert {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: var(--radius);
+        background: var(--danger-soft);
+        color: var(--danger);
       }
-      .stack {
+      .back {
+        align-self: flex-start;
+        background: none;
+        border: 0;
+        padding: 4px 0;
+        color: var(--accent);
+        cursor: pointer;
+        font: inherit;
+      }
+      .back:hover {
+        text-decoration: underline;
+      }
+      .toolbar {
         display: flex;
-        flex-direction: column;
-        gap: 14px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .search {
+        flex: 1 1 280px;
+        max-width: 420px;
       }
       .row {
         display: flex;
@@ -511,53 +632,129 @@ import {
       }
       .row.gap {
         gap: 10px;
+        flex-wrap: wrap;
       }
       .row.space {
         justify-content: space-between;
         gap: 10px;
       }
-      .top-gap {
-        margin-top: 10px;
+      .table-card {
+        padding: 0;
+        overflow: hidden;
       }
-      .section-box {
-        padding: 16px;
-        border-radius: var(--radius);
+      .users-table th,
+      .users-table td {
+        padding: 10px 14px;
+        vertical-align: middle;
       }
-      .user-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin-top: 12px;
-      }
-      .user {
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 12px;
-        background: var(--surface);
+      .row-link {
         cursor: pointer;
       }
-      .user.selected {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 2px var(--accent-soft);
+      .row-link:hover {
+        background: var(--accent-soft);
+      }
+      a.strong {
+        font-weight: 600;
+      }
+      .id {
+        color: var(--muted);
+        font-size: 0.78rem;
+        word-break: break-all;
+      }
+      .pager {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .page-meta {
+        white-space: nowrap;
+      }
+      .identity {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 20px;
+        flex-wrap: wrap;
+      }
+      .identity-main {
+        flex: 1 1 320px;
+        min-width: 0;
+      }
+      .avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-fg);
+        display: grid;
+        place-items: center;
+        font-size: 1.3rem;
+        font-weight: 600;
+        flex: none;
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 0;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+      }
+      .tab {
+        background: none;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        padding: 10px 16px;
+        color: var(--muted);
+        cursor: pointer;
+        font: inherit;
+        white-space: nowrap;
+      }
+      .tab:hover {
+        color: var(--text);
+      }
+      .tab.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        font-weight: 600;
+      }
+      .panel {
+        padding: 20px;
+        border-radius: var(--radius);
       }
       .grid-two {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .form-fields {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
       }
       .toggle-row {
         display: flex;
         gap: 14px;
         flex-wrap: wrap;
-        align-items: flex-start;
-        margin: 6px 0 10px 0;
+        align-items: center;
       }
       .toggle-label span:first-child {
         min-width: 120px;
       }
       .inline-select {
         min-width: 220px;
-        margin-top: -2px;
       }
       .pill-box {
         display: flex;
@@ -565,75 +762,11 @@ import {
         gap: 6px;
         border: 1px dashed var(--border);
         border-radius: var(--radius);
-        padding: 10px;
-      }
-      .inner-card {
-        margin-top: 12px;
         padding: 12px;
-        border-radius: var(--radius);
-        background: var(--surface);
+        margin-top: 12px;
       }
-      .kv-list {
-        list-style: none;
-        padding: 0;
-        margin: 10px 0 0 0;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .kv-list li {
-        display: grid;
-        grid-template-columns: 160px 1fr;
-        gap: 12px;
-        align-items: start;
-      }
-      .entity-link {
-        color: var(--accent);
-        text-decoration: none;
-        font-family: var(--mono);
-        font-size: 0.85rem;
-      }
-      .entity-link:hover {
-        text-decoration: underline;
-      }
-      .page-meta {
-        margin: 0 6px;
-        white-space: nowrap;
-      }
-      .token-groups {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        margin-top: 10px;
-      }
-      .token-group {
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 10px;
-        background: var(--surface);
-      }
-      .token-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 8px;
-      }
-      .token-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr auto;
-        gap: 10px;
-        align-items: center;
-      }
-      .token-row code {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      @media (max-width: 980px) {
-        .grid {
-          grid-template-columns: 1fr;
-        }
-        .header {
+      @media (max-width: 720px) {
+        .head {
           flex-direction: column;
           align-items: stretch;
         }
@@ -664,6 +797,17 @@ export class UsersPageComponent {
   readonly total = signal(0);
 
   readonly editingCreate = signal(false);
+
+  readonly tabs = USER_TABS;
+  readonly tab = toSignal(
+    this.route.queryParamMap.pipe(map((params) => toUserTab(params.get('tab')))),
+    { initialValue: 'perfil' as UserTab },
+  );
+  readonly rangeText = computed(() => {
+    if (!this.total()) return 'Sin resultados';
+    const from = this.page() * this.size() + 1;
+    return `Mostrando ${from}–${Math.min(this.total(), from + this.users().length - 1)} de ${this.total()}`;
+  });
 
   filter = '';
   pageSize = 20;
@@ -765,14 +909,18 @@ export class UsersPageComponent {
       });
   }
 
-  private selectedUserId: string | null = null;
+  private readonly selectedId = signal<string | null>(null);
+
+  get selectedUserId(): string | null {
+    return this.selectedId();
+  }
 
   private syncUrl(userId: string | null): void {
-    this.selectedUserId = userId;
+    this.selectedId.set(userId);
     if (this.route.snapshot?.queryParamMap.get('user') === userId) return;
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { user: userId },
+      queryParams: userId ? { user: userId } : { user: null, tab: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -879,10 +1027,21 @@ export class UsersPageComponent {
       });
   }
 
-  handleEditMfaToggle(): void {
-    if (!this.editModel.requireMfa) {
-      this.editModel.mfaMethod = '';
-    }
+  /** Each section has its own address (?tab=) so it can be shared and reached with "back". */
+  selectTab(tab: UserTab): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'perfil' ? null : tab },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  initials(username: string): string {
+    return (username.trim().slice(0, 2) || '?').toUpperCase();
+  }
+
+  mfaLabel(method?: string | null): string {
+    return (method && MFA_LABELS[method]) || 'MFA';
   }
 
   saveSelected(): void {
