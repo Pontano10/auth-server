@@ -24,7 +24,7 @@ El proyecto no está en producción y no mantiene compatibilidad de lectura con 
 
 Qué hace: avanza `main` (solo fast-forward), compila el portal desde `apps/portal-admin` en un contenedor Node, copia solo la base `auth` en `despliegue/copias/`, aplica `apps/auth-server/db/schema.sql`, etiqueta la imagen vigente como `auth-server:anterior`, reconstruye y recrea únicamente `auth-server` (`--no-deps`) y comprueba el discovery OIDC y el portal. Exporta `PORTAL_ADMIN_DIST` hacia este monorepo, de modo que el contenedor no vuelve a montar el clon antiguo `~/portal-admin`.
 
-El compose, el `.env` y el Dockerfile del despliegue siguen viviendo en el repositorio de Gestión (`GESTION_DIR`, por defecto `~/consbonela-gestion`); el script solo los lee. `actualizar.sh` y `portal.sh` de ese repositorio no deben usarse para auth-server: compilan el portal antiguo y recrean también Gestión.
+El compose y el `.env` del despliegue siguen viviendo en el repositorio de Gestión; la imagen de auth-server se construye con `deploy/vps/auth-server.Dockerfile` (override `deploy/vps/compose.auth.yaml`), de modo que añadir un módulo Maven no exige tocar Gestión. El repositorio de Gestión es `GESTION_DIR` (por defecto `~/consbonela-gestion`); el script solo lo lee. `actualizar.sh` y `portal.sh` de ese repositorio no deben usarse para auth-server: compilan el portal antiguo y recrean también Gestión.
 
 ## Secretos y cifrado
 

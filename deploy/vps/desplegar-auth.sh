@@ -8,8 +8,9 @@
 #   deploy/vps/desplegar-auth.sh --sin-traer   usa el árbol tal como está (no hace git fetch/merge)
 #   deploy/vps/desplegar-auth.sh volver        vuelve a la imagen anterior de auth-server
 #
-# El compose, el .env y el Dockerfile del despliegue viven en el repositorio de Gestión
-# (GESTION_DIR, por defecto ~/consbonela-gestion). Este script solo los lee y usa
+# El compose y el .env del despliegue viven en el repositorio de Gestión (GESTION_DIR, por
+# defecto ~/consbonela-gestion); la imagen se construye con deploy/vps/auth-server.Dockerfile.
+# Este script solo los lee y usa
 # `--no-deps auth-server`, de modo que ni `aplicacion` ni `postgres` se recrean.
 set -euo pipefail
 
@@ -35,9 +36,11 @@ done
 
 # El compose usa ${PWD} para localizar el Dockerfile: hay que ejecutarlo desde el repositorio de Gestión.
 cd "$gestion"
-compose() { docker compose -f despliegue/compose.yaml --env-file despliegue/.env "$@"; }
+compose() { docker compose -f despliegue/compose.yaml -f "$repo/deploy/vps/compose.auth.yaml" --env-file despliegue/.env "$@"; }
 
 # El portal que sirve el contenedor sale de este monorepo, nunca del clon antiguo ~/portal-admin.
+# El Dockerfile de auth-server sale de este monorepo (el de Gestión no conoce los módulos nuevos).
+export AUTH_DOCKERFILE="$repo/deploy/vps/auth-server.Dockerfile"
 export PORTAL_ADMIN_DIST="$repo/apps/portal-admin/dist/portal-admin/browser"
 
 valor() { grep -E "^$1=" "$entorno" | head -n1 | cut -d= -f2-; }

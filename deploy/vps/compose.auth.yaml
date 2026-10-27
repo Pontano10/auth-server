@@ -1,0 +1,6 @@
+# Override del compose de Gestión: construye auth-server con el Dockerfile de este monorepo.
+# desplegar-auth.sh exporta AUTH_DOCKERFILE con la ruta absoluta.
+services:
+  auth-server:
+    build:
+      dockerfile: ${AUTH_DOCKERFILE:?Falta AUTH_DOCKERFILE}
