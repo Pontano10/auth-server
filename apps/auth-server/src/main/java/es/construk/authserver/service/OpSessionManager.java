@@ -76,6 +76,14 @@ public class OpSessionManager {
     return op.getId();
   }
 
+  /** Last activity of the browser's OP session, or null; read before {@link #current} refreshes it. */
+  @Transactional(readOnly = true)
+  public Instant lastSeen(HttpSession browser) {
+    Reference reference = (Reference) browser.getAttribute(ATTRIBUTE);
+    if (reference == null) return null;
+    return sessions.findById(reference.id()).map(OpSession::getLastSeenAt).orElse(null);
+  }
+
   @Transactional
   public OpClientBinding bind(String sessionId, String userId, Client client) {
     OpSession op = requireActive(sessionId, userId);

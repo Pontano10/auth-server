@@ -201,6 +201,7 @@ class InteractiveFlowCoverageTest {
     var tokens = mock(TokenService.class);
     var opSessions = mock(OpSessionManager.class);
     var passkeys = mock(PasskeyService.class);
+    var sessionSecurity = mock(es.construk.authserver.service.SessionSecurityService.class);
     var pushedRequests = ordinaryPushedRequests();
     when(passkeys.satisfies(any(), any(), any(), notNull())).thenReturn(true);
     when(opSessions.current(any(), any(), any())).thenReturn("op-session");
@@ -215,7 +216,8 @@ class InteractiveFlowCoverageTest {
             events,
             security,
             opSessions,
-            passkeys);
+            passkeys,
+            sessionSecurity);
     when(authorization.getLoggedUserIdOrThrow()).thenReturn("user");
     when(authorization.issueAuthorizationCode(any(), eq("user"), any(), eq("op-session"), any()))
         .thenReturn("issued-code");
@@ -265,6 +267,15 @@ class InteractiveFlowCoverageTest {
     when(consent.isConsentSatisfied("user", "client", scope)).thenReturn(false);
     assertTrue(
         authorize(c, r, null).getHeaders().getLocation().toString().contains("code=issued-code"));
+    when(sessionSecurity.exceeded(eq("client"), any(), any(), any())).thenReturn(true);
+    assertTrue(
+        authorize(c, new MockHttpServletRequest(), null)
+            .getHeaders()
+            .getLocation()
+            .toString()
+            .contains("login.html?transaction_id="));
+    assertThrows(
+        OAuthRedirectException.class, () -> authorize(c, new MockHttpServletRequest(), "none"));
     assertThrows(OAuthJsonException.class, () -> c.unsupportedGrant("unknown"));
   }
 
@@ -365,7 +376,8 @@ class InteractiveFlowCoverageTest {
             events,
             security,
             mock(OpSessionManager.class),
-            mock(PasskeyService.class));
+            mock(PasskeyService.class),
+            mock(es.construk.authserver.service.SessionSecurityService.class));
     assertEquals(
         "login_required",
         assertThrows(OAuthRedirectException.class, () -> authorize(auth, request, null)).getCode());

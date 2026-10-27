@@ -6,6 +6,7 @@ import es.construk.authserver.jpa.entity.SessionSecurityEntity;
 import es.construk.authserver.jpa.repository.AppRepository;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.SessionSecurityRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,11 @@ public class SessionSecurityService {
   private final SessionSecurityRepository settings;
   private final AppRepository apps;
   private final ClientRepository clients;
+  private final es.construk.authserver.config.OidcProperties properties;
+
+  /** Techo de inactividad del servidor (AUTH_SESSION_TIMEOUT); los ajustes no pueden superarlo. */
+  @org.springframework.beans.factory.annotation.Value("${spring.session.timeout:15m}")
+  private java.time.Duration idleCeiling = java.time.Duration.ofMinutes(15);
 
   /** Valor efectivo y su origen para un ajuste. */
   record Resolved(int seconds, String source) {}
@@ -75,7 +81,30 @@ public class SessionSecurityService {
   /** Valores efectivos de un cliente: lo que /authorize debe aplicar. */
   @Transactional(readOnly = true)
   public EffectiveSession effectiveFor(String clientId) {
-    return effective(appOf(clientId), clientId);
+    String appCode =
+        clients
+            .findById(clientId)
+            .map(c -> c.getApp() == null ? null : c.getApp().getCode())
+            .orElse(null);
+    return effective(appCode, clientId);
+  }
+
+  /**
+   * True si la sesión del navegador ya no vale para este cliente: pasó más tiempo que su duración
+   * máxima desde el login, o más que su inactividad desde la última actividad. El cliente debe
+   * volver a autenticarse.
+   */
+  @Transactional(readOnly = true)
+  public boolean exceeded(
+      String clientId, Instant authenticatedAt, Instant lastActivity, Instant now) {
+    EffectiveSession limits = effectiveFor(clientId);
+    boolean tooLong =
+        authenticatedAt != null
+            && Duration.between(authenticatedAt, now).getSeconds() > limits.maxSeconds();
+    boolean idle =
+        lastActivity != null
+            && Duration.between(lastActivity, now).getSeconds() > limits.idleSeconds();
+    return tooLong || idle;
   }
 
   public record EffectiveSession(int maxSeconds, int idleSeconds) {}
@@ -106,6 +135,18 @@ public class SessionSecurityService {
                 + SessionSecurityLevels.name(parent)
                 + " que daría el nivel superior.");
     }
+    long maxCeiling = properties.getOpSessionMaxLifetimeSeconds();
+    long idleLimit = idleCeiling.getSeconds();
+    if (max.seconds() > maxCeiling)
+      warnings.add(
+          "El servidor limita la duración máxima a "
+              + SessionSecurityLevels.duration((int) maxCeiling)
+              + " (OIDC_OP_SESSION_MAX_LIFETIME_SECONDS); un valor mayor no tiene efecto hasta subir ese límite.");
+    if (idle.seconds() > idleLimit)
+      warnings.add(
+          "El servidor limita la inactividad a "
+              + SessionSecurityLevels.duration((int) idleLimit)
+              + " (AUTH_SESSION_TIMEOUT); un valor mayor no tiene efecto hasta subir ese límite.");
     return new SessionSecurityResponse(
         scopeId,
         own.map(SessionSecurityEntity::getSessionMaxSeconds).orElse(null),

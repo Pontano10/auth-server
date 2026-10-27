@@ -34,6 +34,7 @@ public class AuthController {
   private final AccountSecurityService accountSecurityService;
   private final OpSessionManager opSessions;
   private final PasskeyService passkeys;
+  private final es.construk.authserver.service.SessionSecurityService sessionSecurity;
 
   public AuthController(
       DiscoveryService discoveryService,
@@ -45,7 +46,8 @@ public class AuthController {
       AuthLoginEventService authLoginEventService,
       AccountSecurityService accountSecurityService,
       OpSessionManager opSessions,
-      PasskeyService passkeys) {
+      PasskeyService passkeys,
+      es.construk.authserver.service.SessionSecurityService sessionSecurity) {
     this.discoveryService = discoveryService;
     this.pushedAuthorizationRequests = pushedAuthorizationRequests;
     this.authorizationService = authorizationService;
@@ -56,6 +58,7 @@ public class AuthController {
     this.accountSecurityService = accountSecurityService;
     this.opSessions = opSessions;
     this.passkeys = passkeys;
+    this.sessionSecurity = sessionSecurity;
   }
 
   @GetMapping(
@@ -124,6 +127,7 @@ public class AuthController {
       } catch (es.construk.authserver.exception.OAuthJsonException ex) {
         throw new OAuthRedirectException(ex.getCode(), redirectUri, state);
       }
+      java.time.Instant previousActivity = authenticated ? opSessions.lastSeen(session) : null;
       String opSessionId = authenticated ? opSessions.current(session, userId, evidence) : null;
       if (authenticated && opSessionId == null) {
         authenticated = false;
@@ -142,13 +146,22 @@ public class AuthController {
       if (transaction != null && (ctx == null || !ctx.getReq().equals(req)))
         throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
       boolean justReauthenticated = ctx != null && ctx.isReauthenticated();
+      boolean sessionExceeded =
+          authenticated
+              && sessionSecurity.exceeded(
+                  clientId,
+                  evidence == null ? null : evidence.authenticatedAt(),
+                  previousActivity,
+                  java.time.Instant.now());
       boolean tooOld =
-          maxAge != null
-              && (evidence == null
-                  || maxAge == 0
-                  || java.time.Duration.between(evidence.authenticatedAt(), java.time.Instant.now())
-                          .getSeconds()
-                      > maxAge);
+          sessionExceeded
+              || (maxAge != null
+                  && (evidence == null
+                      || maxAge == 0
+                      || java.time.Duration.between(
+                                  evidence.authenticatedAt(), java.time.Instant.now())
+                              .getSeconds()
+                          > maxAge));
       if (!authenticated
           || (ctx != null && ctx.isPasswordRequired())
           || (!justReauthenticated

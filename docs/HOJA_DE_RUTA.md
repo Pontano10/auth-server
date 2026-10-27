@@ -60,7 +60,7 @@ Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final pu
 | R1-3 | Rewrap de claves y visor de auditoría completos, con permisos y errores probados (MONO-07) |
 | R1-4 | Autoservicio de punta a punta: perfil, correo, factores, passkeys, sesiones y consentimientos, con SMTP y autenticador virtual en las pruebas (MONO-08) |
 | R1-5 | SDK: consumidores independientes con versión candidata y publicada; decidir el destino del SDK Java 8 (MONO-09) |
-| R1-6 | **Pedido el 27-10:** seguridad de sesión por niveles. Los ajustes global, aplicación y cliente con el nivel L1 a L3 ya están (parte 1); falta aplicarlos en `/authorize` (parte 2). Guía en [SESSION_SECURITY.md](SESSION_SECURITY.md) | Claude |
+| R1-6 | **Pedido el 27-10:** seguridad de sesión por niveles. Los ajustes global, aplicación y cliente con el nivel L1 a L3 ya están (parte 1) y `/authorize` los aplica (parte 2); falta decidir si los techos del servidor pasan a configuración. Guía en [SESSION_SECURITY.md](SESSION_SECURITY.md) | Claude |
 
 Cierra con: las tres pantallas simuladas alimentadas por datos reales, y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
 

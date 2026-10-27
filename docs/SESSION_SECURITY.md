@@ -42,7 +42,23 @@ El cuerpo del PUT es `{maxSeconds, idleSeconds}` (60 s a 30 días; la inactivida
 
 El panel «Sesión y nivel de seguridad» está en Seguridad global (pestaña «Sesión y nivel»), en la pestaña Seguridad de cada aplicación y bajo el formulario de cada cliente.
 
+## Cómo se aplica
+
+En `/authorize`, antes de emitir nada, el servidor mira la sesión del navegador con los valores efectivos del cliente que pide el acceso:
+
+- Si pasó más que la **duración máxima** desde el último login con contraseña, o más que la **inactividad** desde la última actividad de esa sesión, no se reutiliza: se pide un login nuevo (como con `max_age`). Con `prompt=none` el cliente recibe `login_required`.
+- La inactividad se mide entre peticiones a `/authorize` (y demás actividad que renueva la sesión del OP); cada cliente se evalúa con su propio valor, así que una sesión puede valer para un cliente y no para otro más estricto.
+
+## Techos del servidor
+
+Los valores de la base de datos solo pueden **endurecer** hasta donde llegan los límites del servidor, que siguen mandando:
+
+- Duración máxima: `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS` (12 h por defecto).
+- Inactividad: `AUTH_SESSION_TIMEOUT` (15 min por defecto).
+
+Un cliente configurado con más que el techo no consigue más tiempo; la API y el portal lo avisan. Para permitir sesiones más largas hay que subir antes esos límites.
+
 ## Estado
 
-- Hecho: ajustes, precedencia, nivel, avisos y pantallas.
-- **Pendiente (siguiente PR):** aplicar el valor efectivo en `/authorize`, exigiendo un login nuevo si la sesión existente lo supera. Hasta entonces los ajustes se guardan pero **no cambian el comportamiento real**.
+- Hecho: ajustes, precedencia, nivel, avisos, pantallas y aplicación en `/authorize`.
+- Pendiente: que el nivel global y los techos salgan de la misma configuración (hoy los techos son variables de entorno).

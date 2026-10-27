@@ -53,7 +53,8 @@ class SessionSecurityServiceTest {
     when(clients.findById("web")).thenReturn(Optional.of(client));
     when(clients.findById("loose")).thenReturn(Optional.of(new Client("loose")));
     when(clients.findById("missing")).thenReturn(Optional.empty());
-    service = new SessionSecurityService(settings, apps, clients);
+    var properties = new es.construk.authserver.config.OidcProperties();
+    service = new SessionSecurityService(settings, apps, clients, properties);
   }
 
   @Test
@@ -97,15 +98,15 @@ class SessionSecurityServiceTest {
     assertEquals(2, client.improvements().size());
     assertTrue(client.improvements().get(0).contains("2 días"));
     assertTrue(client.improvements().get(1).contains("2 h"));
-    assertEquals(1, client.warnings().size());
-    assertTrue(client.warnings().get(0).contains("cliente"));
+    assertEquals(1, below(client));
+    assertTrue(client.warnings().stream().anyMatch(w -> w.contains("cliente")));
     var lax = service.updateApp("APP", new SessionSecurityUpdateRequest(172_800, 7_200));
     assertEquals("L1", lax.level());
-    assertTrue(service.client("web").warnings().isEmpty());
+    assertEquals(0, below(service.client("web")));
     service.updateGlobal(new SessionSecurityUpdateRequest(43_200, 900));
     var weakApp = service.app("APP");
-    assertEquals(1, weakApp.warnings().size());
-    assertTrue(weakApp.warnings().get(0).contains("ajuste"));
+    assertEquals(1, below(weakApp));
+    assertTrue(weakApp.warnings().stream().anyMatch(w -> w.contains("ajuste")));
   }
 
   @Test
@@ -136,6 +137,30 @@ class SessionSecurityServiceTest {
     assertEquals(404, notFound(() -> service.app("OTHER")));
     assertEquals(404, notFound(() -> service.updateApp("OTHER", new SessionSecurityUpdateRequest(1_000, 100))));
     assertEquals(404, notFound(() -> service.client("missing")));
+  }
+
+  @Test
+  void exceededChecksTheClientsOwnMaximumAndInactivity() {
+    service.updateClient("web", new SessionSecurityUpdateRequest(3_600, 600));
+    var now = java.time.Instant.parse("2026-10-27T12:00:00Z");
+    assertFalse(service.exceeded("web", now.minusSeconds(3_000), now.minusSeconds(100), now));
+    assertTrue(service.exceeded("web", now.minusSeconds(3_700), now.minusSeconds(100), now));
+    assertTrue(service.exceeded("web", now.minusSeconds(3_000), now.minusSeconds(700), now));
+    assertFalse(service.exceeded("web", null, null, now));
+    assertFalse(service.exceeded("unknown", now.minusSeconds(3_700), now.minusSeconds(700), now));
+    assertTrue(service.exceeded("unknown", now.minusSeconds(50_000), now.minusSeconds(100), now));
+  }
+
+  @Test
+  void valuesAboveTheServerCeilingsWarn() {
+    var view = service.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200));
+    assertEquals(2, view.warnings().size());
+    assertTrue(view.warnings().get(0).contains("OIDC_OP_SESSION_MAX_LIFETIME_SECONDS"));
+    assertTrue(view.warnings().get(1).contains("AUTH_SESSION_TIMEOUT"));
+  }
+
+  private static long below(es.construk.authserver.data.response.SessionSecurityResponse view) {
+    return view.warnings().stream().filter(w -> w.contains("por debajo de")).count();
   }
 
   private static void assertBad(Runnable call) {
