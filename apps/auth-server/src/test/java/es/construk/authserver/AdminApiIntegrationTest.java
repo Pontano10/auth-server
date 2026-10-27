@@ -406,6 +406,21 @@ class AdminApiIntegrationTest {
     assertFalse(json.readTree(call("GET", policy, null)).get("hasOverride").asBoolean());
   }
 
+  @Test
+  void sessionSecurityIsConfigurableAtGlobalApplicationAndClientLevel() throws Exception {
+    String base = "/admin/superadmin/session-security";
+    call("PUT", base, Map.of("maxSeconds", 43200, "idleSeconds", 900));
+    assertEquals("L3", json.readTree(call("GET", base, null)).get("level").asText());
+    call("PUT", base + "/apps/" + code, Map.of("maxSeconds", 86400, "idleSeconds", 1800));
+    assertEquals("L2", json.readTree(call("GET", base + "/apps/" + code, null)).get("level").asText());
+    call("PUT", base + "/clients/" + identityClientId, Map.of("idleSeconds", 600));
+    var client = json.readTree(call("GET", base + "/clients/" + identityClientId, null));
+    assertEquals("CLIENT", client.get("idleSource").asText());
+    assertEquals("APP", client.get("maxSource").asText());
+    call("PUT", base + "/clients/" + identityClientId, java.util.Collections.emptyMap());
+    call("PUT", base + "/apps/" + code, java.util.Collections.emptyMap());
+  }
+
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   @Autowired es.construk.authserver.service.AuthLoginEventService loginEvents;

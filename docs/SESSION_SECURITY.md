@@ -1,0 +1,48 @@
+# Seguridad de sesión por niveles
+
+Cons pidió (27-10-2026) ajustar la sesión en tres niveles y ver qué nivel de seguridad resulta. Este documento describe cómo funciona y qué falta.
+
+## Qué se configura
+
+Dos valores, por nivel:
+
+- **Duración máxima** de la sesión del OP (desde el último login con contraseña o MFA).
+- **Inactividad permitida** antes de pedir un login nuevo.
+
+Se guardan en la tabla `oidc_session_security` (una fila por nivel; `scope_id` es `global`, `app:<código>` o `client:<client_id>`). Un valor vacío en aplicación o cliente significa «heredar».
+
+## Precedencia
+
+Para cada valor por separado: **cliente, si no aplicación, si no global**. No es un tope: un cliente puede ser más laxo que su aplicación o que el global. Por eso la API y el portal avisan cuando un cliente queda en un nivel inferior al que daría el nivel superior.
+
+Sin fila global, los valores son los que usa hoy el servidor: 12 h de duración máxima (`OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`) y 15 min de inactividad (`AUTH_SESSION_TIMEOUT`).
+
+## Nivel L0 a L3
+
+El nivel se calcula sobre los valores efectivos del cliente. Los umbrales siguen los niveles de garantía de NIST SP 800-63B, en los que se apoya ASVS, y son **orientativos**: no hay certificación y conviene contrastarlos con ASVS cuando se verifique L2.
+
+| Nivel | Duración máxima | Inactividad |
+| --- | --- | --- |
+| L3 | 12 h o menos | 15 min o menos |
+| L2 | 24 h o menos | 30 min o menos |
+| L1 | 30 días o menos | cualquiera |
+| L0 | más de 30 días | cualquiera |
+
+La respuesta incluye los cambios concretos para subir al siguiente nivel («reduce la duración máxima de 2 días a 24 h o menos»).
+
+## API (solo superadmin; los PUT exigen step-up)
+
+- `GET|PUT /admin/superadmin/session-security` (global; ambos valores obligatorios).
+- `GET|PUT /admin/superadmin/session-security/apps/{código}`.
+- `GET|PUT /admin/superadmin/session-security/clients/{clientId}`.
+
+El cuerpo del PUT es `{maxSeconds, idleSeconds}` (60 s a 30 días; la inactividad no puede superar la duración). Enviar los dos a `null` en aplicación o cliente borra el ajuste.
+
+## Portal
+
+El panel «Sesión y nivel de seguridad» está en Seguridad global (pestaña «Sesión y nivel»), en la pestaña Seguridad de cada aplicación y bajo el formulario de cada cliente.
+
+## Estado
+
+- Hecho: ajustes, precedencia, nivel, avisos y pantallas.
+- **Pendiente (siguiente PR):** aplicar el valor efectivo en `/authorize`, exigiendo un login nuevo si la sesión existente lo supera. Hasta entonces los ajustes se guardan pero **no cambian el comportamiento real**.

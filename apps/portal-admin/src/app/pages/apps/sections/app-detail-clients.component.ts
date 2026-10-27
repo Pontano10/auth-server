@@ -20,10 +20,12 @@ import {
   ClientResponse,
 } from '../../../services/admin-api.service';
 
+import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
+
 @Component({
   standalone: true,
   selector: 'app-detail-clients',
-  imports: [FormsModule],
+  imports: [FormsModule, SessionSecurityPanelComponent],
   template: `
     <section class="stack">
       <div class="card-surface section-box">
@@ -589,6 +591,11 @@ import {
           </div>
         </fieldset>
       </form>
+      @if (selectedClient(); as selected) {
+        @if (isSuperadmin()) {
+          <app-session-security-panel scope="client" [key]="selected.clientId" />
+        }
+      }
     </section>
   `,
   styleUrls: ['../app-detail-shared.css'],

@@ -19,6 +19,7 @@ es el punto de reanudación vigente.
 | [WEBAUTHN.md](WEBAUTHN.md) | Passkeys (WebAuthn) |
 | [MFA_MANUAL_MATRIX.md](MFA_MANUAL_MATRIX.md) | Matriz de pruebas manuales de MFA |
 | [PORTAL_REDISENO.md](PORTAL_REDISENO.md) | Rediseño del portal de administración |
+| [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel (global, aplicación, cliente) y nivel L1 a L3 |
 
 ## Operación y publicación
 

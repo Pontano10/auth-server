@@ -12,6 +12,7 @@ en bruto que citan están en [../audit/](../audit/).
 | 08-10 | [Revisión OIDC](OIDC_REVIEW_2026-10-08.md) · [Revisión ampliada](OIDC_DEEP_REVIEW_2026-10-08.md) · [Tras las correcciones](OIDC_REVIEW_2026-10-08_UPDATED.md) · [Correcciones y nueva evaluación](OIDC_HARDENING_2026-10-08.md) |
 | 16-10 | [Hallazgos pendientes de revalidar](HALLAZGOS_REVISION_2026-10-16.md) · [auth-rs-lib](auth-rs-lib/HALLAZGOS_REVISION_2026-10-16.md) · [portal-admin](portal-admin/HALLAZGOS_REVISION_2026-10-16.md) · [Análisis OIDC](OIDC_ANALISIS_2026-10-16.md) |
 | 17-10 | [Análisis externo](ANALISIS_EXTERNO_2026-10-17.md) |
+| 21-10 | [Revisión de cambios](auth-server/REVISION_CAMBIOS_2026-10-21.md) |
 
 ## Avances del plan de identidad (15-10 → 23-10)
 

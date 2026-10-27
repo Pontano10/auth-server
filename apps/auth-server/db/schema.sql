@@ -984,3 +984,15 @@ INSERT INTO auth_rate_limit_capacity_guard (capacity_key)
   SELECT 1 WHERE NOT EXISTS (
     SELECT 1 FROM auth_rate_limit_capacity_guard WHERE capacity_key = 1
   );
+
+-- Seguridad de sesión por nivel; scope_id = 'global', 'app:<código>' o 'client:<client_id>'.
+-- Precedencia: cliente, si no aplicación, si no global. NULL = hereda del nivel superior.
+CREATE TABLE IF NOT EXISTS oidc_session_security (
+  scope_id varchar(110) NOT NULL,
+  session_max_seconds integer,
+  session_idle_seconds integer,
+  updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  CONSTRAINT pk_oidc_session_security PRIMARY KEY (scope_id),
+  CONSTRAINT ck_oidc_session_security_max CHECK (session_max_seconds IS NULL OR session_max_seconds BETWEEN 60 AND 2592000),
+  CONSTRAINT ck_oidc_session_security_idle CHECK (session_idle_seconds IS NULL OR session_idle_seconds BETWEEN 60 AND 2592000)
+);

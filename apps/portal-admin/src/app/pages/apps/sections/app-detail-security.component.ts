@@ -19,12 +19,15 @@ import {
   SecurityPolicyConfigRequest,
 } from '../../../services/admin-api.service';
 
+import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
+
 @Component({
   standalone: true,
   selector: 'app-detail-security',
-  imports: [FormsModule],
+  imports: [FormsModule, SessionSecurityPanelComponent],
   template: `
     <section class="stack">
+      <app-session-security-panel scope="app" [key]="appCode" />
       <div class="card-surface section-box">
         <div class="row space">
           <h3>Seguridad</h3>

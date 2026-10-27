@@ -292,6 +292,32 @@ export type AppSecurityPolicyViewResponse = {
 
 export type SecurityPolicyConfigRequest = SecurityPolicyConfigResponse;
 
+export type SessionSecurityScope = 'global' | 'app' | 'client';
+
+export type SessionSecurityUpdateRequest = {
+  maxSeconds: number | null;
+  idleSeconds: number | null;
+};
+
+export type SessionSecurityResponse = {
+  scope: string;
+  ownMaxSeconds: number | null;
+  ownIdleSeconds: number | null;
+  effectiveMaxSeconds: number;
+  maxSource: 'CLIENT' | 'APP' | 'GLOBAL';
+  effectiveIdleSeconds: number;
+  idleSource: 'CLIENT' | 'APP' | 'GLOBAL';
+  level: 'L0' | 'L1' | 'L2' | 'L3';
+  nextLevel: 'L1' | 'L2' | 'L3' | null;
+  improvements: string[];
+  warnings: string[];
+};
+
+function sessionSecurityPath(scope: SessionSecurityScope, key: string): string {
+  const base = '/superadmin/session-security';
+  return scope === 'global' ? base : `${base}/${scope}s/${encodeURIComponent(key)}`;
+}
+
 export type GlobalSecurityPolicyResponse = {
   maxPwdAttempts: number;
   maxMfaAttempts: number;
@@ -507,6 +533,19 @@ export class AdminApiService {
   audit(from: string, to: string, limit = 200): Observable<AuditEntry[]> {
     const params = new HttpParams().set('from', from).set('to', to).set('limit', String(limit));
     return this.http.get<AuditEntry[]>(`/superadmin/audit`, { params });
+  }
+
+  /** Session lifetime at one level; the response carries the effective values and L0-L3 level. */
+  getSessionSecurity(scope: SessionSecurityScope, key = ''): Observable<SessionSecurityResponse> {
+    return this.http.get<SessionSecurityResponse>(sessionSecurityPath(scope, key));
+  }
+
+  updateSessionSecurity(
+    scope: SessionSecurityScope,
+    key: string,
+    payload: SessionSecurityUpdateRequest,
+  ): Observable<SessionSecurityResponse> {
+    return this.http.put<SessionSecurityResponse>(sessionSecurityPath(scope, key), payload);
   }
 
   getGlobalSecurityPolicy(): Observable<GlobalSecurityPolicyResponse> {

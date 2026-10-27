@@ -1,0 +1,235 @@
+import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import {
+  AdminApiService,
+  SessionSecurityResponse,
+  SessionSecurityScope,
+} from '../../services/admin-api.service';
+import { humanizeError } from '../../utils/humanize-error';
+
+const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'el nivel global' };
+
+/**
+ * Session lifetime at one level (global, application or client). The client wins, then the
+ * application, then the global value; an empty field inherits. The meter shows the estimated
+ * level L1 to L3 of the effective values and what to change to reach the next one.
+ */
+@Component({
+  standalone: true,
+  selector: 'app-session-security-panel',
+  imports: [FormsModule],
+  template: `
+    <section class="card-surface section-box session-security">
+      <div class="row space">
+        <h3>Sesión y nivel de seguridad</h3>
+        @if (view(); as v) {
+          <span class="level-badge" [class]="'level-' + v.level.toLowerCase()">
+            Nivel {{ v.level === 'L0' ? 'por debajo de L1' : v.level }}
+          </span>
+        }
+      </div>
+      <p class="muted">
+        @if (scope === 'global') {
+          Valores por defecto de todas las aplicaciones y clientes.
+        } @else {
+          Se aplica primero el valor del cliente, si no el de la aplicación y si no el global. Deja
+          un campo vacío para heredarlo.
+        }
+      </p>
+      @if (error()) {
+        <p class="muted" role="alert">{{ error() }}</p>
+      }
+      @if (view(); as v) {
+        <div class="meter" role="img" [attr.aria-label]="'Nivel estimado ' + v.level">
+          @for (n of [1, 2, 3]; track n) {
+            <span [class.on]="rank() >= n" [class]="'seg seg-' + n"></span>
+          }
+        </div>
+        <div class="grid-two">
+          <label class="field">
+            <span>Duración máxima de la sesión (horas)</span>
+            <input
+              class="input"
+              type="number"
+              min="1"
+              [placeholder]="scope === 'global' ? '' : 'Heredado'"
+              [(ngModel)]="maxHours"
+              name="sessionMaxHours"
+            />
+            <small class="muted"
+              >Efectivo: {{ hours(v.effectiveMaxSeconds) }} (de {{ label(v.maxSource) }})</small
+            >
+          </label>
+          <label class="field">
+            <span>Inactividad permitida (minutos)</span>
+            <input
+              class="input"
+              type="number"
+              min="1"
+              [placeholder]="scope === 'global' ? '' : 'Heredado'"
+              [(ngModel)]="idleMinutes"
+              name="sessionIdleMinutes"
+            />
+            <small class="muted"
+              >Efectivo: {{ minutes(v.effectiveIdleSeconds) }} (de {{ label(v.idleSource) }})</small
+            >
+          </label>
+        </div>
+        @for (w of v.warnings; track w) {
+          <p class="session-warning" role="status">{{ w }}</p>
+        }
+        @if (v.nextLevel) {
+          <div class="improvements">
+            <strong>Para subir a {{ v.nextLevel }}:</strong>
+            <ul>
+              @for (i of v.improvements; track i) {
+                <li>{{ i }}</li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="muted">Ya cumple el nivel más alto (L3).</p>
+        }
+        <p class="muted small">
+          Nivel orientativo según NIST 800-63B (L1 hasta 30 días; L2 24 h y 30 min de inactividad;
+          L3 12 h y 15 min). No es una certificación.
+        </p>
+        <div class="row gap">
+          <button class="btn primary" type="button" (click)="save()" [disabled]="busy()">
+            Guardar
+          </button>
+        </div>
+      }
+    </section>
+  `,
+  styles: [
+    `
+      .meter {
+        display: flex;
+        gap: 4px;
+        margin: 8px 0 14px;
+        max-width: 240px;
+      }
+      .seg {
+        flex: 1;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+      .seg.on.seg-1 {
+        background: var(--danger);
+      }
+      .seg.on.seg-2 {
+        background: var(--warn);
+      }
+      .seg.on.seg-3 {
+        background: var(--ok);
+      }
+      .level-badge {
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .level-badge.level-l1 {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .level-badge.level-l2 {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .level-badge.level-l3 {
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+      .session-warning {
+        background: var(--warn-soft);
+        color: var(--warn);
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+      }
+      .improvements ul {
+        margin: 6px 0 12px;
+        padding-left: 20px;
+      }
+      .small {
+        font-size: 12px;
+      }
+    `,
+  ],
+})
+export class SessionSecurityPanelComponent implements OnChanges {
+  private readonly api = inject(AdminApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  @Input({ required: true }) scope: SessionSecurityScope = 'global';
+  @Input() key = '';
+
+  readonly view = signal<SessionSecurityResponse | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly rank = computed(() => Number(this.view()?.level.slice(1) ?? 0));
+
+  maxHours: number | null = null;
+  idleMinutes: number | null = null;
+
+  ngOnChanges(): void {
+    this.load();
+  }
+
+  load(): void {
+    if (this.scope !== 'global' && !this.key) return;
+    this.api
+      .getSessionSecurity(this.scope, this.key)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (view) => this.show(view),
+        error: (err) => this.error.set(humanizeError(err)),
+      });
+  }
+
+  save(): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.api
+      .updateSessionSecurity(this.scope, this.key, {
+        maxSeconds: this.maxHours ? Math.round(this.maxHours * 3600) : null,
+        idleSeconds: this.idleMinutes ? Math.round(this.idleMinutes * 60) : null,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (view) => {
+          this.busy.set(false);
+          this.show(view);
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.error.set(humanizeError(err));
+        },
+      });
+  }
+
+  label(source: 'CLIENT' | 'APP' | 'GLOBAL'): string {
+    return SOURCE_LABEL[source];
+  }
+
+  hours(seconds: number): string {
+    return seconds % 3600 === 0 ? `${seconds / 3600} h` : this.minutes(seconds);
+  }
+
+  minutes(seconds: number): string {
+    return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+  }
+
+  private show(view: SessionSecurityResponse): void {
+    this.view.set(view);
+    this.error.set(null);
+    this.maxHours = view.ownMaxSeconds === null ? null : view.ownMaxSeconds / 3600;
+    this.idleMinutes = view.ownIdleSeconds === null ? null : view.ownIdleSeconds / 60;
+  }
+}
