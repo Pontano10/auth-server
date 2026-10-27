@@ -19,48 +19,100 @@ import { humanizeError } from '../../utils/humanize-error';
   imports: [DatePipe, RouterLink],
   template: `
     <section aria-label="Sesiones y accesos">
-      <h3>Sesiones y accesos</h3>
-      <p>
-        El cierre de un navegador revoca también sus accesos offline. El cierre global alcanza todas
-        las aplicaciones.
-      </p>
-      <div class="actions">
-        <button type="button" (click)="reload()" [disabled]="busy()">Actualizar sesiones</button>
-        <button class="danger" type="button" (click)="revokeAll()" [disabled]="busy()">
-          Cerrar todas las sesiones
-        </button>
+      <div class="head">
+        <div>
+          <h3>Sesiones y accesos</h3>
+          <p class="muted">
+            El cierre de un navegador revoca también sus accesos offline. El cierre global alcanza
+            todas las aplicaciones.
+          </p>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" type="button" (click)="reload()" [disabled]="busy()">
+            Actualizar sesiones
+          </button>
+          <button class="btn danger" type="button" (click)="revokeAll()" [disabled]="busy()">
+            Cerrar todas las sesiones
+          </button>
+        </div>
       </div>
       @if (error()) {
-        <p role="alert">{{ error() }}</p>
+        <p class="alert" role="alert">{{ error() }}</p>
       }
+
       <h4>Navegadores y dispositivos</h4>
-      <p>
+      <p class="muted">
         La etiqueta identifica una sesión de navegador, no un dispositivo verificado. La actividad
         corresponde al último uso del SSO.
       </p>
-      @for (s of devices().items; track s.id) {
-        <article [attr.data-op-session-id]="s.id">
-          <strong>{{ s.deviceLabel }} {{ s.current ? '(sesión actual)' : '' }}</strong>
-          <p>Estado: {{ deviceState(s.state) }} · {{ s.id }}</p>
-          <p>Autenticación: {{ s.authenticatedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          <p>Última actividad SSO: {{ s.lastSeenAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          <p>Caducidad del SSO: {{ s.expiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          @if (s.revocationReason) {
-            <p>Motivo de cierre: {{ closeReason(s.revocationReason) }}</p>
-          }
-          <button type="button" class="danger" (click)="revokeDevice(s)" [disabled]="busy()">
-            Cerrar navegador y revocar accesos
-          </button>
-        </article>
-      } @empty {
-        <p>Sin sesiones de navegador registradas.</p>
-      }
-      <nav aria-label="Páginas de navegadores" class="actions">
-        <button type="button" (click)="devicePage(-1)" [disabled]="busy() || devices().page === 0">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Navegador</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Autenticación</th>
+              <th scope="col">Última actividad</th>
+              <th scope="col">Caduca</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of devices().items; track s.id) {
+              <tr [attr.data-op-session-id]="s.id">
+                <td>
+                  <strong>{{ s.deviceLabel }}</strong>
+                  @if (s.current) {
+                    <span class="badge ok">sesión actual</span>
+                  }
+                  <div class="sub mono" [title]="s.id">{{ s.id }}</div>
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.ok]="s.state === 'ACTIVE'"
+                    [class.warn]="s.state === 'EXPIRED'"
+                    [class.danger]="s.state === 'REVOKED' || s.state === 'INVALIDATED'"
+                    >{{ deviceState(s.state) }}</span
+                  >
+                  @if (s.revocationReason) {
+                    <div class="sub">Motivo de cierre: {{ closeReason(s.revocationReason) }}</div>
+                  }
+                </td>
+                <td class="nowrap">{{ s.authenticatedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td class="nowrap">{{ s.lastSeenAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td class="nowrap">{{ s.expiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td class="end">
+                  <button
+                    type="button"
+                    class="btn danger sm"
+                    (click)="revokeDevice(s)"
+                    [disabled]="busy()"
+                  >
+                    Cerrar navegador y revocar accesos
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="muted">Sin sesiones de navegador registradas.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav aria-label="Páginas de navegadores" class="pager">
+        <button
+          class="btn secondary sm"
+          type="button"
+          (click)="devicePage(-1)"
+          [disabled]="busy() || devices().page === 0"
+        >
           Anterior
         </button>
-        <span>Página {{ devices().page + 1 }} · {{ devices().total }} sesiones</span>
+        <span class="muted">Página {{ devices().page + 1 }} · {{ devices().total }} sesiones</span>
         <button
+          class="btn secondary sm"
           type="button"
           (click)="devicePage(1)"
           [disabled]="busy() || (devices().page + 1) * devices().size >= devices().total"
@@ -68,45 +120,95 @@ import { humanizeError } from '../../utils/humanize-error';
           Siguiente
         </button>
       </nav>
+
       <h4>Accesos autorizados</h4>
-      <p>Una fila por concesión. La última emisión o renovación no mide el uso de las APIs.</p>
-      @for (s of grants().items; track s.id) {
-        <article [attr.data-session-id]="s.id">
-          <strong>{{ s.clientId }} {{ s.current ? '(acceso actual)' : '' }}</strong>
-          <p>
-            @if (s.appCode && linkApps) {
-              <a [routerLink]="['/app/apps', s.appCode]">{{ s.appCode }}</a>
-            } @else {
-              {{ s.appCode || 'Sin aplicación' }}
+      <p class="muted">
+        Una fila por concesión. La última emisión o renovación no mide el uso de las APIs.
+      </p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Aplicación</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Scopes</th>
+              <th scope="col">Última emisión</th>
+              <th scope="col">Vigencia</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of grants().items; track s.id) {
+              <tr [attr.data-session-id]="s.id">
+                <td>
+                  <strong>{{ s.clientId }}</strong>
+                  @if (s.current) {
+                    <span class="badge ok">acceso actual</span>
+                  }
+                  <div class="sub">
+                    {{ s.renewable ? 'Permite renovar el acceso' : 'Sin renovación disponible' }}
+                  </div>
+                  <div class="sub" [title]="s.opSessionId || ''">
+                    Navegador: {{ s.opSessionId || 'Sin vinculación a navegador' }}
+                  </div>
+                </td>
+                <td>
+                  @if (s.appCode && linkApps) {
+                    <a class="entity" [routerLink]="['/app/apps', s.appCode]">{{ s.appCode }}</a>
+                  } @else {
+                    {{ s.appCode || 'Sin aplicación' }}
+                  }
+                  <div class="sub">{{ s.accessTokenFormat }}</div>
+                </td>
+                <td>{{ grantState(s.state) }}</td>
+                <td class="scopes">{{ s.scopes.join(', ') }}</td>
+                <td class="nowrap">
+                  {{ s.lastUsedAt | date: 'dd/MM/yyyy HH:mm' }}
+                  <div class="sub">Creado: {{ s.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+                </td>
+                <td class="nowrap">
+                  {{ s.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+                  <div class="sub">
+                    Acceso actual hasta: {{ s.accessExpiresAt | date: 'dd/MM HH:mm' }}
+                  </div>
+                  @if (s.renewable) {
+                    <div class="sub">
+                      Renovación disponible hasta: {{ s.refreshExpiresAt | date: 'dd/MM HH:mm' }}
+                    </div>
+                  }
+                </td>
+                <td class="end">
+                  <button
+                    type="button"
+                    class="btn danger sm"
+                    (click)="revokeGrant(s)"
+                    [disabled]="busy()"
+                  >
+                    Revocar acceso
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="muted">Sin accesos autorizados activos.</td>
+              </tr>
             }
-            · {{ s.accessTokenFormat }} ·
-            {{ grantState(s.state) }}
-          </p>
-          <p>{{ s.renewable ? 'Permite renovar el acceso' : 'Sin renovación disponible' }}</p>
-          <p>Scopes: {{ s.scopes.join(', ') }}</p>
-          <p>Creado: {{ s.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          <p>Última emisión o renovación: {{ s.lastUsedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          <p>Acceso actual hasta: {{ s.accessExpiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          @if (s.renewable) {
-            <p>
-              Renovación disponible hasta: {{ s.refreshExpiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}
-            </p>
-          }
-          <p>Vigencia efectiva: {{ s.expiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
-          <p>Navegador: {{ s.opSessionId || 'Sin vinculación a navegador' }}</p>
-          <button type="button" class="danger" (click)="revokeGrant(s)" [disabled]="busy()">
-            Revocar acceso
-          </button>
-        </article>
-      } @empty {
-        <p>Sin accesos autorizados activos.</p>
-      }
-      <nav aria-label="Páginas de accesos" class="actions">
-        <button type="button" (click)="grantPage(-1)" [disabled]="busy() || grants().page === 0">
+          </tbody>
+        </table>
+      </div>
+      <nav aria-label="Páginas de accesos" class="pager">
+        <button
+          class="btn secondary sm"
+          type="button"
+          (click)="grantPage(-1)"
+          [disabled]="busy() || grants().page === 0"
+        >
           Anterior
         </button>
-        <span>Página {{ grants().page + 1 }} · {{ grants().total }} accesos</span>
+        <span class="muted">Página {{ grants().page + 1 }} · {{ grants().total }} accesos</span>
         <button
+          class="btn secondary sm"
           type="button"
           (click)="grantPage(1)"
           [disabled]="busy() || (grants().page + 1) * grants().size >= grants().total"
@@ -121,31 +223,66 @@ import { humanizeError } from '../../utils/humanize-error';
       section {
         overflow-wrap: anywhere;
       }
-      article {
-        border: 1px solid var(--muted);
-        border-radius: 8px;
-        padding: 12px;
-        margin: 12px 0;
+      h3,
+      h4 {
+        margin: 0 0 6px;
+      }
+      h4 {
+        margin-top: 22px;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
       }
       .actions {
         display: flex;
         flex-wrap: wrap;
+        gap: 8px;
+      }
+      .alert {
+        padding: 8px 12px;
+        border-radius: var(--radius);
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .data-table td {
+        vertical-align: top;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.78rem;
+        margin-top: 2px;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .end {
+        text-align: right;
+      }
+      .scopes {
+        max-width: 220px;
+      }
+      .pager {
+        display: flex;
         align-items: center;
         gap: 12px;
-        margin: 12px 0;
+        margin: 10px 0 0;
       }
-      button {
-        cursor: pointer;
-        padding: 8px 12px;
-        border-radius: 6px;
+      .badge {
+        margin-left: 6px;
       }
-      button:disabled {
-        cursor: default;
-        opacity: 0.5;
-      }
-      .danger {
-        color: var(--danger);
-        background: var(--danger);
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
       }
     `,
   ],

@@ -431,6 +431,12 @@ export class AdminApiService {
     return this.http.get<AdminMeResponse>('/me');
   }
 
+  /** Resolves user ids to usernames (superadmin only); unknown ids are absent from the result. */
+  userNames(ids: string[]): Observable<Record<string, string>> {
+    const params = new HttpParams().set('ids', ids.join(','));
+    return this.http.get<Record<string, string>>(`/superadmin/insights/user-names`, { params });
+  }
+
   /** Real activity totals, previous-period comparison and series (superadmin only). */
   activity(range: ActivityRange): Observable<ActivityResponse> {
     const params = new HttpParams().set('range', range);

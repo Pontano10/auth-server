@@ -6,13 +6,14 @@ import { Subscription } from 'rxjs';
 import { AdminApiService, AuditEntry } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { actionLabel, auditTargetLink } from './audit-target';
+import { UserRefComponent } from '../shared/user-ref.component';
 
 type Period = '1' | '7' | '30';
 
 @Component({
   standalone: true,
   selector: 'app-audit-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UserRefComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -101,17 +102,27 @@ type Period = '1' | '7' | '30';
               @for (e of filtered(); track e.id) {
                 <tr>
                   <td class="nowrap">{{ e.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                  <td>{{ e.actor || 'Sistema' }}</td>
+                  <td><app-user-ref [id]="e.actor" fallback="Sistema" /></td>
                   <td>
                     <span [title]="e.action">{{ label(e.action) }}</span>
                   </td>
                   <td>
                     @if (target(e); as t) {
-                      <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">{{
-                        e.targetId || e.targetType
-                      }}</a>
+                      <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">
+                        @if (e.targetType === 'USER') {
+                          <app-user-ref [id]="e.targetId" />
+                        } @else {
+                          {{ e.targetId || e.targetType }}
+                        }
+                      </a>
                     } @else {
-                      <span class="muted">{{ e.targetId || e.targetType || '—' }}</span>
+                      <span class="muted">
+                        @if (e.targetType === 'USER') {
+                          <app-user-ref [id]="e.targetId" />
+                        } @else {
+                          {{ e.targetId || e.targetType || '—' }}
+                        }
+                      </span>
                     }
                   </td>
                   <td>

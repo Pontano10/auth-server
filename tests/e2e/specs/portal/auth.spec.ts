@@ -397,6 +397,7 @@ test.describe("Administración contra el servidor real", () => {
     page,
   }) => {
     await login(page);
+    await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page
       .locator(".app-row")
       .filter({ hasText: "Aplicación de pruebas" })
@@ -428,6 +429,7 @@ test.describe("Administración contra el servidor real", () => {
     page,
   }) => {
     await login(page);
+    await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page
       .locator(".app-row")
       .filter({ hasText: "Aplicación de pruebas" })
@@ -499,6 +501,7 @@ test.describe("Administración contra el servidor real", () => {
     page,
   }) => {
     await login(page);
+    await page.getByRole("link", { name: "Apps", exact: true }).click();
     const app = page
       .locator(".app-row")
       .filter({ hasText: "Aplicación de pruebas" });

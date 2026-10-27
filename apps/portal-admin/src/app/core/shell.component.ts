@@ -44,10 +44,7 @@ import { PermissionsService } from './permissions.service';
           <a routerLink="/app/self" routerLinkActive="active">Mi perfil</a>
         </nav>
         <div class="userbox">
-          <p class="user-name">{{ auth.username() || 'Usuario' }}</p>
-          @if (auth.userId()) {
-            <p class="user-sub">{{ auth.userId() }}</p>
-          }
+          <p class="user-name" [title]="auth.userId() || ''">{{ auth.username() || 'Usuario' }}</p>
         </div>
         <button class="logout" type="button" (click)="logout()">Cerrar sesión</button>
       </aside>
@@ -125,7 +122,7 @@ import { PermissionsService } from './permissions.service';
         font-size: 0.75rem;
         color: var(--muted);
       }
-      nav {
+      aside nav {
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -134,7 +131,7 @@ import { PermissionsService } from './permissions.service';
         overflow-y: auto;
         padding-right: 4px;
       }
-      nav a {
+      aside nav a {
         color: var(--text);
         text-decoration: none;
         padding: 10px 12px;
@@ -154,11 +151,11 @@ import { PermissionsService } from './permissions.service';
         margin-left: 6px;
         vertical-align: 1px;
       }
-      nav a.active {
+      aside nav a.active {
         box-shadow: inset 2px 0 0 var(--accent);
       }
-      nav a.active,
-      nav a:hover {
+      aside nav a.active,
+      aside nav a:hover {
         background: var(--surface-2);
         color: #ffffff;
       }
@@ -226,6 +223,9 @@ import { PermissionsService } from './permissions.service';
       .crumbs a:hover {
         text-decoration: underline;
       }
+      .crumbs .sep {
+        color: var(--border-strong);
+      }
       .crumbs [aria-current='page'] {
         color: var(--text);
         font-weight: 600;
@@ -251,7 +251,7 @@ import { PermissionsService } from './permissions.service';
           height: auto;
           overflow: visible;
         }
-        nav {
+        aside nav {
           grid-column: 1 / -1;
           flex-direction: row;
           flex-wrap: wrap;

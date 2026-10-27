@@ -299,19 +299,15 @@ import { humanizeError } from '../../utils/humanize-error';
       }
       .method.get {
         background: var(--ok);
-        color: var(--ok);
       }
       .method.post {
         background: var(--accent);
-        color: var(--accent);
       }
       .method.put {
         background: var(--warn);
-        color: var(--warn);
       }
       .method.delete {
         background: var(--danger);
-        color: var(--danger);
       }
       .note {
         margin: 4px 0 0 0;

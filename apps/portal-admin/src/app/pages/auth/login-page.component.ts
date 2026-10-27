@@ -70,7 +70,7 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
       .cta {
         background: var(--accent);
         border: none;
-        color: var(--bg);
+        color: var(--accent-fg);
         padding: 14px 22px;
         border-radius: 999px;
         font-weight: 700;
@@ -80,7 +80,9 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
           box-shadow 150ms ease;
         box-shadow: 0 10px 40px var(--accent);
       }
-      .cta:hover {
+      .cta:hover:not(:disabled) {
+        background: var(--accent-hover);
+        color: var(--accent-fg);
         transform: translateY(-1px);
         box-shadow: 0 14px 48px var(--accent);
       }

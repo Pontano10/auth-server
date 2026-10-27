@@ -176,6 +176,11 @@ table {
     border-color 120ms ease;
 }
 
+.btn.sm {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -205,6 +210,12 @@ table {
 
 .btn.danger:hover {
   background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .field {

@@ -11,6 +11,7 @@ import {
   AuditEntry,
 } from '../../services/admin-api.service';
 import { actionLabel, auditTargetLink } from '../audit/audit-target';
+import { UserRefComponent } from '../shared/user-ref.component';
 
 export const ATTENTION_TEXT: Record<ActivityAttention['code'], string> = {
   OUTBOX_DEAD: 'eventos de la cola sin entregar (agotaron los reintentos)',
@@ -35,7 +36,7 @@ interface Kpi {
 @Component({
   standalone: true,
   selector: 'app-overview-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, UserRefComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -155,13 +156,17 @@ interface Kpi {
             @for (e of recent(); track e.id) {
               <tr>
                 <td class="nowrap">{{ e.createdAt | date: 'dd/MM HH:mm' }}</td>
-                <td>{{ e.actor || 'Sistema' }}</td>
+                <td><app-user-ref [id]="e.actor" fallback="Sistema" /></td>
                 <td>{{ label(e.action) }}</td>
                 <td>
                   @if (target(e); as t) {
-                    <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">{{
-                      e.targetId || e.targetType
-                    }}</a>
+                    <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">
+                      @if (e.targetType === 'USER') {
+                        <app-user-ref [id]="e.targetId" />
+                      } @else {
+                        {{ e.targetId || e.targetType }}
+                      }
+                    </a>
                   } @else {
                     <span class="muted">{{ e.targetId || '—' }}</span>
                   }

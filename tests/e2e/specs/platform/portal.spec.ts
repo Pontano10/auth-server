@@ -7,6 +7,7 @@ test('el superadministrador ve la administración global y la aplicación de eje
   await portalLogin(page, 'superadmin-e2e');
   await expect(page.getByRole('link', { name: 'Usuarios', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Seguridad', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Apps', exact: true }).click();
   await expect(page.locator('.app-row').filter({ hasText: 'API de ejemplo e2e' })).toBeVisible();
 });
 

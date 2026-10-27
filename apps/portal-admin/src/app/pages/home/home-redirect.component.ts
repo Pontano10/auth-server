@@ -16,7 +16,11 @@ export class HomeRedirectComponent {
 
   private async redirect(): Promise<void> {
     await this.perms.ensureLoaded();
-    const target = this.perms.isSuperadmin() || this.perms.isAdmin() ? '/app/apps' : '/app/self';
+    const target = this.perms.isSuperadmin()
+      ? '/app/overview'
+      : this.perms.isAdmin()
+        ? '/app/apps'
+        : '/app/self';
     await this.router.navigateByUrl(target);
   }
 }

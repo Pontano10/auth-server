@@ -461,6 +461,14 @@ class AdminApiIntegrationTest {
       signingKeys.delete(retired);
     }
 
+    var names = json.readTree(call("GET", "/admin/superadmin/insights/user-names?ids=" + id + ",absent-id,,", null));
+    assertEquals(1, names.size());
+    assertTrue(names.has(id));
+    mvc.perform(get("/admin/superadmin/insights/user-names?ids=" + java.util.stream.IntStream.range(0, 201).mapToObj(i -> "x" + i).collect(java.util.stream.Collectors.joining(","))).with(identity(id, "superadmin")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/admin/superadmin/insights/user-names?ids=" + id).with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+
     mvc.perform(get("/admin/superadmin/insights/activity?range=1y").with(identity(id, "superadmin")))
         .andExpect(status().isBadRequest());
     mvc.perform(get("/admin/superadmin/insights/activity").with(identity(id, "admin")))
