@@ -73,6 +73,12 @@ export const appRoutes: Route[] = [
           import('./pages/overview/overview-page.component').then((m) => m.OverviewPageComponent),
       },
       {
+        path: 'access',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/access/access-page.component').then((m) => m.AccessPageComponent),
+      },
+      {
         path: 'audit',
         canMatch: [requireSuperadmin],
         loadComponent: () =>

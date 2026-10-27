@@ -421,6 +421,45 @@ export interface ActivityResponse {
   attention: ActivityAttention[];
 }
 
+export interface BlockedUser {
+  userId: string;
+  username: string;
+  email: string | null;
+}
+
+export interface AppLock {
+  userId: string;
+  username: string | null;
+  appCode: string;
+  kind: 'PASSWORD' | 'MFA';
+  until: string;
+  attempts: number;
+}
+
+export interface LocksResponse {
+  blockedUsers: BlockedUser[];
+  appLocks: AppLock[];
+}
+
+export interface FailedAttempt {
+  at: string;
+  userId: string | null;
+  username: string | null;
+  clientId: string | null;
+  kind: 'PASSWORD' | 'MFA';
+  reason: string | null;
+}
+
+export interface FailedAttemptsResponse {
+  from: string;
+  to: string;
+  total: number;
+  page: number;
+  size: number;
+  byReason: { reason: string; count: number }[];
+  items: FailedAttempt[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -435,6 +474,27 @@ export class AdminApiService {
   userNames(ids: string[]): Observable<Record<string, string>> {
     const params = new HttpParams().set('ids', ids.join(','));
     return this.http.get<Record<string, string>>(`/superadmin/insights/user-names`, { params });
+  }
+
+  /** Users blocked globally and temporary per-application locks still in force. */
+  locks(): Observable<LocksResponse> {
+    return this.http.get<LocksResponse>(`/superadmin/insights/locks`);
+  }
+
+  clearLocks(userId: string): Observable<void> {
+    return this.http.post<void>(`/superadmin/insights/locks/${userId}/clear`, {});
+  }
+
+  failedLogins(
+    range: ActivityRange,
+    page: number,
+    size: number,
+  ): Observable<FailedAttemptsResponse> {
+    const params = new HttpParams()
+      .set('range', range)
+      .set('page', String(page))
+      .set('size', String(size));
+    return this.http.get<FailedAttemptsResponse>(`/superadmin/insights/failed-logins`, { params });
   }
 
   /** Real activity totals, previous-period comparison and series (superadmin only). */

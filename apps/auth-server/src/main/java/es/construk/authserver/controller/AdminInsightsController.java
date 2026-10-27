@@ -2,6 +2,7 @@ package es.construk.authserver.controller;
 
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.service.ActivityInsightsService;
+import es.construk.authserver.service.SecurityInsightsService;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -10,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +28,7 @@ public class AdminInsightsController {
 
   private final ActivityInsightsService insights;
   private final UserRepository users;
+  private final SecurityInsightsService security;
 
   /**
    * Resolves user ids to usernames so tables can show who an action concerns instead of a UUID.
@@ -50,5 +54,32 @@ public class AdminInsightsController {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_range");
     }
     return insights.activity(parsed, Instant.now());
+  }
+
+  /** Users blocked globally and per-application temporary locks that are still in force. */
+  @GetMapping("/locks")
+  public SecurityInsightsService.Locks locks() {
+    return security.locks(Instant.now());
+  }
+
+  /** Lifts the temporary locks and resets the failure counters of one user. */
+  @PostMapping("/locks/{userId}/clear")
+  public void clearLocks(@PathVariable String userId) {
+    security.clearLocks(userId);
+  }
+
+  /** Failed password and MFA attempts, newest first, with a breakdown by reason. */
+  @GetMapping("/failed-logins")
+  public SecurityInsightsService.FailedAttempts failedLogins(
+      @RequestParam(defaultValue = "24h") String range,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "25") int size) {
+    ActivityInsightsService.Range parsed;
+    try {
+      parsed = ActivityInsightsService.Range.parse(range);
+    } catch (IllegalArgumentException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_range");
+    }
+    return security.failures(parsed, page, size, Instant.now());
   }
 }

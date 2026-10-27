@@ -40,6 +40,10 @@ public class ActivityInsightsService {
       this.bucket = bucket;
     }
 
+    public Duration length() {
+      return length;
+    }
+
     public static Range parse(String value) {
       return switch (value == null ? "24h" : value) {
         case "24h" -> DAY;
@@ -172,7 +176,7 @@ public class ActivityInsightsService {
                 Long.class)
             .setParameter("now", now)
             .getSingleResult();
-    if (lockedAccounts > 0) out.add(new Attention("ACCOUNTS_LOCKED", "warn", lockedAccounts, "/app/users"));
+    if (lockedAccounts > 0) out.add(new Attention("ACCOUNTS_LOCKED", "warn", lockedAccounts, "/app/access"));
     long retirable =
         keys.listKeys().stream()
             .filter(Key::isPublished)

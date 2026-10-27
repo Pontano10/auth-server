@@ -33,6 +33,7 @@ import { PermissionsService } from './permissions.service';
             <a routerLink="/app/users" routerLinkActive="active">Usuarios</a>
           }
           @if (showUsers()) {
+            <a routerLink="/app/access" routerLinkActive="active">Accesos</a>
             <a routerLink="/app/audit" routerLinkActive="active">Auditoría</a>
             <a routerLink="/app/notifications" routerLinkActive="active"
               >Notificaciones <span class="sim-tag" title="Datos simulados">sim</span></a

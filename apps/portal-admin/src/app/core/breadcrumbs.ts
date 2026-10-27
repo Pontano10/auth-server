@@ -19,6 +19,7 @@ const PAGE_LABELS: Record<string, string> = {
   security: 'Seguridad global',
   self: 'Mi perfil',
   audit: 'Auditoría',
+  access: 'Accesos y bloqueos',
   overview: 'Panel',
   notifications: 'Notificaciones',
 };

@@ -461,13 +461,51 @@ class AdminApiIntegrationTest {
       signingKeys.delete(retired);
     }
 
-    var names = json.readTree(call("GET", "/admin/superadmin/insights/user-names?ids=" + id + ",absent-id,,", null));
+    var names = json.readTree(call("GET", "/admin/superadmin/insights/user-names?ids=" + id + ",,absent-id", null));
     assertEquals(1, names.size());
     assertTrue(names.has(id));
     mvc.perform(get("/admin/superadmin/insights/user-names?ids=" + java.util.stream.IntStream.range(0, 201).mapToObj(i -> "x" + i).collect(java.util.stream.Collectors.joining(","))).with(identity(id, "superadmin")))
         .andExpect(status().isBadRequest());
     mvc.perform(get("/admin/superadmin/insights/user-names?ids=" + id).with(identity(id, "admin")))
         .andExpect(status().isForbidden());
+
+    var lockState = states.findById(new UserAppKey(id, apps.findByCode(code).orElseThrow().getId())).orElseThrow();
+    lockState.setLockMfaUntil(java.time.Instant.now().plusSeconds(600));
+    states.save(lockState);
+    var blockedUser = users.findById(id).orElseThrow();
+    blockedUser.setEnabled(false);
+    users.save(blockedUser);
+    var locks = json.readTree(call("GET", "/admin/superadmin/insights/locks", null));
+    blockedUser.setEnabled(true);
+    users.save(blockedUser);
+    boolean mfaLockListed = false;
+    for (var lock : locks.get("appLocks")) if ("MFA".equals(lock.get("kind").asText())) mfaLockListed = true;
+    assertTrue(mfaLockListed);
+    boolean blockedListed = false;
+    for (var blocked : locks.get("blockedUsers")) if (id.equals(blocked.get("userId").asText())) blockedListed = true;
+    assertTrue(blockedListed, "a blocked account is listed");
+    boolean lockedUserListed = false;
+    for (var lock : locks.get("appLocks"))
+      if (code.equals(lock.get("appCode").asText()) && "PASSWORD".equals(lock.get("kind").asText())) lockedUserListed = true;
+    assertTrue(lockedUserListed, "the locked user shows up with its application");
+    assertTrue(locks.get("blockedUsers").isArray());
+    var failed = json.readTree(call("GET", "/admin/superadmin/insights/failed-logins?range=7d&page=0&size=2", null));
+    assertTrue(failed.get("total").asLong() >= 3);
+    assertEquals(2, failed.get("items").size());
+    assertTrue(failed.get("byReason").size() >= 2);
+    assertEquals(2, failed.get("size").asInt());
+    assertEquals(100, json.readTree(call("GET", "/admin/superadmin/insights/failed-logins?size=999", null)).get("size").asInt());
+    assertEquals(0, json.readTree(call("GET", "/admin/superadmin/insights/failed-logins?page=-3", null)).get("page").asInt());
+    mvc.perform(get("/admin/superadmin/insights/failed-logins?range=1y").with(identity(id, "superadmin")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(post("/admin/superadmin/insights/locks/" + id + "/clear").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+    mvc.perform(post("/admin/superadmin/insights/locks/" + id + "/clear").with(identity(id, "superadmin")))
+        .andExpect(status().isOk());
+    boolean stillLocked = false;
+    for (var lock : json.readTree(call("GET", "/admin/superadmin/insights/locks", null)).get("appLocks"))
+      if (id.equals(lock.get("userId").asText())) stillLocked = true;
+    assertTrue(!stillLocked, "clearing removes every lock of that user");
 
     mvc.perform(get("/admin/superadmin/insights/activity?range=1y").with(identity(id, "superadmin")))
         .andExpect(status().isBadRequest());

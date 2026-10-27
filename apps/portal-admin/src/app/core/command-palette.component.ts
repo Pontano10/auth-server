@@ -195,6 +195,7 @@ export class CommandPaletteComponent {
         ? [
             { kind: 'Página' as const, label: 'Panel', link: '/app/overview' },
             { kind: 'Página' as const, label: 'Usuarios', link: '/app/users' },
+            { kind: 'Página' as const, label: 'Accesos y bloqueos', link: '/app/access' },
             { kind: 'Página' as const, label: 'Auditoría', link: '/app/audit' },
             { kind: 'Página' as const, label: 'Notificaciones', link: '/app/notifications' },
             { kind: 'Página' as const, label: 'Seguridad global', link: '/app/security' },

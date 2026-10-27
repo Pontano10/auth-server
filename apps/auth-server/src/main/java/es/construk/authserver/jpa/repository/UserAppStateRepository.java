@@ -14,6 +14,12 @@ public interface UserAppStateRepository extends JpaRepository<UserAppState, User
   @Query("update UserAppState s set s.pwdAttempts=0, s.lockPwdUntil=null where s.id.userId=:userId")
   int clearPasswordFailures(String userId);
 
+  @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      "update UserAppState s set s.pwdAttempts=0, s.mfaAttempts=0, s.lockPwdUntil=null,"
+          + " s.lockMfaUntil=null where s.id.userId=:userId")
+  int clearAllFailures(String userId);
+
   @Query(
       """
       select new es.construk.authserver.data.response.UserAppStateResponse(
