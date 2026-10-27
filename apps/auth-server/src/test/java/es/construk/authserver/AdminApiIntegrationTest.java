@@ -513,6 +513,37 @@ class AdminApiIntegrationTest {
     assertEquals(0, json.readTree(call("GET", "/admin/superadmin/insights/failed-logins?page=-3", null)).get("page").asInt());
     mvc.perform(get("/admin/superadmin/insights/failed-logins?range=1y").with(identity(id, "superadmin")))
         .andExpect(status().isBadRequest());
+    var logins = json.readTree(call("GET", "/admin/superadmin/insights/users/" + id + "/logins?limit=500", null));
+    assertTrue(logins.isArray() && logins.size() <= 100);
+    String uniq = java.util.UUID.randomUUID().toString();
+    String payload = "{\"clientId\":\"" + identityClientId + "\",\"uri\":\"https://rp.test/bc\"}";
+    String[][] rows = {{"DELIVERED", "1", payload}, {"PENDING", "3", payload}, {"DEAD", "8", ""}};
+    for (int i = 0; i < rows.length; i++)
+      jdbc.update(
+          "insert into identity_outbox(id,event_key,event_type,payload,erase_on_completion,status,attempts,"
+              + "created_at,available_at,last_error) values (?,?,?,?,false,?,?,now(),now(),'HTTP_503')",
+          uniq.substring(0, 33) + i + "00".substring(0, 2),
+          "OIDC_BACKCHANNEL_LOGOUT:" + uniq + i,
+          "OIDC_BACKCHANNEL_LOGOUT",
+          rows[i][2],
+          rows[i][0],
+          Integer.parseInt(rows[i][1]));
+    var all = json.readTree(call("GET", "/admin/superadmin/insights/logout-deliveries?limit=50", null));
+    assertTrue(all.get("delivered").asLong() >= 1 && all.get("retrying").asLong() >= 1 && all.get("dead").asLong() >= 1);
+    var states = new java.util.HashSet<String>();
+    for (var item : all.get("items")) states.add(item.get("state").asText());
+    assertTrue(states.containsAll(java.util.Set.of("DELIVERED", "RETRYING", "DEAD")));
+    boolean appResolved = false;
+    for (var item : all.get("items"))
+      if (identityClientId.equals(item.path("clientId").asText())) appResolved = !item.path("appCode").isNull();
+    assertTrue(appResolved);
+    var deliveries = json.readTree(call("GET", "/admin/superadmin/insights/logout-deliveries?state=DEAD&limit=0", null));
+    assertTrue(deliveries.get("items").isArray());
+    assertTrue(deliveries.get("delivered").asLong() >= 0 && deliveries.get("dead").asLong() >= 0);
+    for (String state : new String[] {"DELIVERED", "RETRYING", "bogus"})
+      assertTrue(json.readTree(call("GET", "/admin/superadmin/insights/logout-deliveries?state=" + state, null)).has("items"));
+    mvc.perform(get("/admin/superadmin/insights/logout-deliveries").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
     mvc.perform(post("/admin/superadmin/insights/locks/" + id + "/clear").with(identity(id, "admin")))
         .andExpect(status().isForbidden());
     mvc.perform(post("/admin/superadmin/insights/locks/" + id + "/clear").with(identity(id, "superadmin")))

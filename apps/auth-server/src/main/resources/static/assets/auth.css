@@ -326,3 +326,64 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
     margin: 0;
     padding: 0;
 }
+
+.account-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.account-list li {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+.account-pick {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 10px;
+    background: var(--surface, transparent);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.account-pick:hover { background: var(--surface-2, rgba(127, 127, 127, .1)); }
+.account-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent, #2563eb);
+    color: #fff;
+    font-weight: 600;
+}
+.account-forget {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    padding: 0 10px;
+    cursor: pointer;
+    opacity: .6;
+}
+.account-forget:hover { opacity: 1; }
+.link-button {
+    border: 0;
+    background: none;
+    color: var(--accent, #2563eb);
+    font: inherit;
+    padding: 0;
+    margin-right: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+}
+[hidden] { display: none !important; }

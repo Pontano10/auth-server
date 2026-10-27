@@ -21,6 +21,11 @@
 
     <div id="serverMessage"></div>
 
+    <section id="accountChooser" class="section" hidden aria-label="Elige una cuenta">
+        <ul id="accountList" class="account-list"></ul>
+        <button type="button" id="otherAccount" class="btn secondary">Usar otra cuenta</button>
+    </section>
+
     <form class="section" method="post" action="login" novalidate>
         <div class="field">
             <label class="label" for="username">
@@ -79,6 +84,7 @@
     </form>
 
     <div class="helper">
+        <button type="button" id="switchAccount" class="link-button" hidden>Usar otra cuenta</button>
         <a id="recoverLink" href="recover.html">He olvidado mi contraseña</a>
     </div>
     <div class="footer">

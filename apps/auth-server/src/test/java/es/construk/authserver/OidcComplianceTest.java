@@ -774,7 +774,8 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
                 .session(session)
                 .with(csrf())
                 .param("id_token_hint", hint))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isSeeOther())
+        .andExpect(header().string("Location", "/auth-server/logged-out.html"));
     assertTrue(session.isInvalid());
     mvc.perform(
             get("/auth-server/logout")

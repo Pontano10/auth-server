@@ -18,7 +18,7 @@ El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en 
 | El plan se midió por **tareas hechas**, no por **producto utilizable**. 51/56 suena a casi terminado, pero las 5 restantes son dos acciones tuyas (GOV-01, REL-01) y tres ampliaciones sin consumidor (EXT-07/08/09). | El plan dejó de decir qué falta para que el proyecto esté listo. |
 | El plan y el estado hablan de **cuatro repositorios**, `auth-e2e`, GHCR, runners Windows y MariaDB. | Documentación desfasada que despista a quien la lea (incluidas futuras sesiones de Claude). |
 | Hay **dos backlogs paralelos**: el del plan de identidad y `monorepo-backlog.json` (MONO-00…11). Este último marca como «pendiente» trabajo que ya se hizo (CI unificado, docs) y otro que sigue siendo válido (catálogo de capacidades, portal completo, autoservicio). | Nadie sabe cuál es la fuente de verdad. |
-| Tres pantallas del portal (métricas de actividad, historial de logins por usuario, entregas de back-channel) muestran **datos simulados**, con aviso visible, porque el servidor aún no tiene la API de lectura ([#74](https://github.com/construk/auth-server/pull/74)). Fue una decisión de Cons para mostrar funciones futuras. | Mientras sigan simuladas, esas pantallas no sirven para operar; conviene convertirlas en reales cuando toque. |
+| ~~Tres pantallas del portal mostraban **datos simulados** (actividad, historial de logins por usuario, entregas de back-channel)~~ Resuelto: las tres leen datos reales del servidor y el aviso «Datos simulados» se eliminó. | — |
 | Aceptación de seguridad: ASVS con 333 controles «por determinar», 176 observaciones SAST con revisión diferida, revisión de código independiente aplazada, sin pentest, sin certificación OIDC. El margen de cobertura de ramas es de 0,07 puntos. | Es lo que separa «funciona» de «se puede confiar en producción». |
 | Una sola instancia en staging; el RTO nunca se cronometró de principio a fin. | La promesa de RTO ≤ 30 min no está medida de forma completa. |
 | Ningún consumidor real usa todavía el servidor como proveedor en serio. Las ampliaciones F9 se hicieron por estándar, no por necesidad. | Construir sin un usuario real arriesga acabar con funciones que nadie necesita. |
@@ -61,8 +61,9 @@ Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final pu
 | R1-4 | Autoservicio de punta a punta: perfil, correo, factores, passkeys, sesiones y consentimientos, con SMTP y autenticador virtual en las pruebas (MONO-08) |
 | R1-5 | SDK: consumidores independientes con versión candidata y publicada; decidir el destino del SDK Java 8 (MONO-09) |
 | R1-6 | **Pedido el 27-10:** seguridad de sesión por niveles. Los ajustes global, aplicación y cliente con el nivel L1 a L3 ya están (parte 1) y `/authorize` los aplica (parte 2); falta decidir si los techos del servidor pasan a configuración. Guía en [SESSION_SECURITY.md](SESSION_SECURITY.md) | Claude |
+| R1-7 | **Hecho el 27-10:** historial de accesos por usuario y avisos de cierre de sesión con datos reales (`/admin/superadmin/insights/users/{id}/logins` y `/logout-deliveries`); pantalla «Sesión cerrada» y confirmación de cierre con el estilo del login; selector de cuentas recordadas en el login (hasta 5 nombres, nunca contraseñas) | Claude |
 
-Cierra con: las tres pantallas simuladas alimentadas por datos reales, y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
+Cierra con: las pantallas antes simuladas alimentadas por datos reales (hecho), y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
 
 ### R2. Confianza y seguridad
 

@@ -82,4 +82,18 @@ public class AdminInsightsController {
     }
     return security.failures(parsed, page, size, Instant.now());
   }
+
+  /** Sign-in attempts of one user, newest first. */
+  @GetMapping("/users/{userId}/logins")
+  public java.util.List<SecurityInsightsService.UserLogin> userLogins(
+      @PathVariable String userId, @RequestParam(defaultValue = "25") int limit) {
+    return security.userLogins(userId, limit);
+  }
+
+  /** Back-channel logout notices to applications; {@code state} is DELIVERED, RETRYING or DEAD. */
+  @GetMapping("/logout-deliveries")
+  public SecurityInsightsService.LogoutDeliveries logoutDeliveries(
+      @RequestParam(required = false) String state, @RequestParam(defaultValue = "50") int limit) {
+    return security.logoutDeliveries(state, limit);
+  }
 }

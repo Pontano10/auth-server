@@ -388,7 +388,7 @@ class InteractiveFlowCoverageTest {
             revocations,
             mock(es.construk.authserver.service.PairwiseSubjectService.class));
     assertEquals(
-        204,
+        303,
         logout
             .logout(null, null, null, request, new MockHttpServletResponse())
             .getStatusCode()

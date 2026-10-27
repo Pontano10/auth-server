@@ -110,7 +110,7 @@ class PersistentSessionModelTest extends BrowserSessionTestSupport {
     String op = opFor(family(first));
     mvc.perform(
             post("/auth-server/logout").contextPath("/auth-server").session(browser).with(csrf()))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isSeeOther());
     assertEquals(
         "LOGOUT",
         jdbc.queryForObject(

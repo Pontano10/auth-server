@@ -53,9 +53,15 @@ public class LogoutController {
         || (state != null && state.length() > 128)) return ResponseEntity.badRequest().build();
     var csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
     String html =
-        "<!doctype html><html lang=\"es\"><meta charset=\"UTF-8\"><title>Cerrar"
-            + " sesión</title><h1>Cerrar sesión</h1><p>Se cerrará la sesión en este servidor de"
-            + " autenticación.</p><form method=\"post\" action=\""
+        "<!doctype html><html lang=\"es\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\""
+            + " content=\"width=device-width, initial-scale=1.0\"><meta name=\"color-scheme\""
+            + " content=\"light dark\"><title>Cerrar sesión</title><link rel=\"icon\""
+            + " href=\"construk.svg\"><link rel=\"stylesheet\" href=\"assets/auth.css\">"
+            + "</head><body><main class=\"card\"><header class=\"header\"><div class=\"brand\""
+            + " aria-hidden=\"true\"><img src=\"construk.svg\" alt=\"construk.es\"><div"
+            + " class=\"brand-name\">construk.es</div></div><h1>Cerrar sesión</h1><p"
+            + " class=\"sub\">Se cerrará la sesión en este servidor de autenticación y en las"
+            + " aplicaciones conectadas.</p></header><form method=\"post\" action=\""
             + escape(request.getContextPath() + "/logout")
             + "\">"
             + hidden("client_id", clientId)
@@ -63,7 +69,8 @@ public class LogoutController {
             + hidden("post_logout_redirect_uri", redirectUri)
             + hidden("state", state == null ? "" : state)
             + hidden(csrf.getParameterName(), csrf.getToken())
-            + "<button type=\"submit\">Cerrar sesión</button></form></html>";
+            + "<div class=\"actions\"><button class=\"btn\" type=\"submit\">Cerrar"
+            + " sesión</button></div></form></main></body></html>";
     return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(html);
   }
 
@@ -95,7 +102,10 @@ public class LogoutController {
         }
       }
     } else new SecurityContextLogoutHandler().logout(request, response, null);
-    if (redirectUri == null) return ResponseEntity.noContent().build();
+    if (redirectUri == null)
+      return ResponseEntity.status(303)
+          .location(URI.create(request.getContextPath() + "/logged-out.html"))
+          .build();
     URI target =
         state == null || state.isEmpty()
             ? URI.create(redirectUri)

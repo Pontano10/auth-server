@@ -1,53 +1,60 @@
 import { DatePipe } from '@angular/common';
-import { Component, Input, OnChanges } from '@angular/core';
-import { LoginEvent, LoginOutcome, simulatedLoginHistory } from '../../services/simulated-data';
-import { SimulatedBannerComponent } from './simulated-banner.component';
+import { Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { AdminApiService, UserLogin } from '../../services/admin-api.service';
 
-const OUTCOMES: Record<LoginOutcome, { label: string; tone: 'ok' | 'warn' | 'danger' }> = {
-  OK: { label: 'Correcto', tone: 'ok' },
-  BAD_PASSWORD: { label: 'Contraseña incorrecta', tone: 'warn' },
-  MFA_FAILED: { label: 'Segundo factor fallido', tone: 'warn' },
-  RATE_LIMITED: { label: 'Frenado por límite', tone: 'warn' },
-  BLOCKED: { label: 'Cuenta bloqueada', tone: 'danger' },
+const KINDS: Record<UserLogin['kind'], string> = {
+  PASSWORD: 'Contraseña',
+  MFA: 'Segundo factor',
+  RESEND: 'Reenvío de código',
+  UNLOCK: 'Desbloqueo',
+};
+
+const REASONS: Record<string, string> = {
+  BAD_PASSWORD: 'Contraseña incorrecta',
+  MFA_CODE_MISMATCH: 'Código incorrecto',
+  LOCKED: 'Cuenta bloqueada',
+  EXPIRED_PWD: 'Contraseña caducada',
+  RATE_LIMITED: 'Frenado por límite',
 };
 
 @Component({
   standalone: true,
   selector: 'app-login-history',
-  imports: [DatePipe, SimulatedBannerComponent],
+  imports: [DatePipe],
   template: `
     <h4>Historial de inicios de sesión</h4>
-    <app-simulated-banner
-      reason="El servidor guarda los intentos de inicio de sesión 180 días, pero aún no ofrece una consulta para verlos."
-    />
-    <div class="table-scroll">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">Cuándo</th>
-            <th scope="col">Resultado</th>
-            <th scope="col">Método</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Origen</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of events; track e.at) {
+    @if (error()) {
+      <p class="muted" role="alert">No se pudo cargar el historial.</p>
+    } @else if (events().length === 0) {
+      <p class="muted">Sin intentos registrados en los últimos 180 días.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td>{{ e.at | date: 'dd/MM HH:mm' }}</td>
-              <td>
-                <span class="badge" [class]="'badge ' + outcome(e).tone">{{
-                  outcome(e).label
-                }}</span>
-              </td>
-              <td>{{ e.method }}</td>
-              <td>{{ e.clientId }}</td>
-              <td class="muted">{{ e.ip }} · {{ e.browser }}</td>
+              <th scope="col">Cuándo</th>
+              <th scope="col">Resultado</th>
+              <th scope="col">Paso</th>
+              <th scope="col">Cliente</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (e of events(); track $index) {
+              <tr>
+                <td>{{ e.at | date: 'dd/MM HH:mm' }}</td>
+                <td>
+                  <span class="badge" [class.ok]="e.success" [class.warn]="!e.success">{{
+                    e.success ? 'Correcto' : reason(e)
+                  }}</span>
+                </td>
+                <td>{{ kind(e) }}</td>
+                <td>{{ e.clientId || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   `,
   styles: [
     `
@@ -63,14 +70,27 @@ const OUTCOMES: Record<LoginOutcome, { label: string; tone: 'ok' | 'warn' | 'dan
   ],
 })
 export class LoginHistoryComponent implements OnChanges {
+  private readonly api = inject(AdminApiService);
   @Input({ required: true }) userId = '';
-  events: LoginEvent[] = [];
+  readonly events = signal<UserLogin[]>([]);
+  readonly error = signal(false);
 
   ngOnChanges(): void {
-    this.events = simulatedLoginHistory(this.userId);
+    this.error.set(false);
+    this.api.userLogins(this.userId).subscribe({
+      next: (events) => this.events.set(events),
+      error: () => {
+        this.events.set([]);
+        this.error.set(true);
+      },
+    });
   }
 
-  outcome(e: LoginEvent) {
-    return OUTCOMES[e.outcome];
+  kind(e: UserLogin): string {
+    return KINDS[e.kind] ?? e.kind;
+  }
+
+  reason(e: UserLogin): string {
+    return (e.reason && REASONS[e.reason]) || e.reason || 'Fallido';
   }
 }

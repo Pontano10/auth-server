@@ -1,8 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DeliveryState, simulatedLogoutDeliveries } from '../../services/simulated-data';
-import { SimulatedBannerComponent } from '../shared/simulated-banner.component';
+import {
+  AdminApiService,
+  DeliveryState,
+  LogoutDeliveriesResponse,
+} from '../../services/admin-api.service';
 
 const STATE_LABELS: Record<DeliveryState, string> = {
   DELIVERED: 'Entregado',
@@ -13,7 +16,7 @@ const STATE_LABELS: Record<DeliveryState, string> = {
 @Component({
   standalone: true,
   selector: 'app-notifications-page',
-  imports: [DatePipe, RouterLink, SimulatedBannerComponent],
+  imports: [DatePipe, RouterLink],
   template: `
     <section class="page">
       <header class="page-head">
@@ -25,22 +28,22 @@ const STATE_LABELS: Record<DeliveryState, string> = {
         </p>
       </header>
 
-      <app-simulated-banner
-        reason="Los avisos se envían de verdad, pero todavía no hay una consulta para listarlos; solo los descartados aparecen en la auditoría."
-      />
+      @if (error()) {
+        <p class="muted" role="alert">No se pudieron cargar los avisos.</p>
+      }
 
       <div class="stat-grid">
         <div class="stat">
           <p class="label">Entregados</p>
-          <p class="value">{{ count('DELIVERED') }}</p>
+          <p class="value">{{ data().delivered }}</p>
         </div>
         <div class="stat">
           <p class="label">Reintentando</p>
-          <p class="value">{{ count('RETRYING') }}</p>
+          <p class="value">{{ data().retrying }}</p>
         </div>
         <div class="stat">
           <p class="label">Descartados</p>
-          <p class="value">{{ count('DEAD') }}</p>
+          <p class="value">{{ data().dead }}</p>
         </div>
       </div>
 
@@ -50,7 +53,7 @@ const STATE_LABELS: Record<DeliveryState, string> = {
             class="select"
             aria-label="Estado"
             [value]="state()"
-            (change)="state.set($any($event.target).value)"
+            (change)="setState($any($event.target).value)"
           >
             <option value="">Todos los estados</option>
             <option value="DELIVERED">Entregados</option>
@@ -71,19 +74,27 @@ const STATE_LABELS: Record<DeliveryState, string> = {
               </tr>
             </thead>
             <tbody>
-              @for (d of filtered(); track d.id) {
+              @for (d of data().items; track d.id) {
                 <tr>
                   <td>{{ d.createdAt | date: 'dd/MM HH:mm' }}</td>
                   <td>
-                    <a class="entity" [routerLink]="['/app/apps', d.appCode]">{{ d.appCode }}</a>
+                    @if (d.appCode) {
+                      <a class="entity" [routerLink]="['/app/apps', d.appCode]">{{ d.appCode }}</a>
+                    } @else {
+                      —
+                    }
                   </td>
                   <td>
-                    <a
-                      class="entity"
-                      [routerLink]="['/app/apps', d.appCode]"
-                      [queryParams]="{ tab: 'clients' }"
-                      >{{ d.clientId }}</a
-                    >
+                    @if (d.appCode && d.clientId) {
+                      <a
+                        class="entity"
+                        [routerLink]="['/app/apps', d.appCode]"
+                        [queryParams]="{ tab: 'clients' }"
+                        >{{ d.clientId }}</a
+                      >
+                    } @else {
+                      {{ d.clientId || '—' }}
+                    }
                   </td>
                   <td>
                     <span
@@ -116,18 +127,36 @@ const STATE_LABELS: Record<DeliveryState, string> = {
   ],
 })
 export class NotificationsPageComponent {
-  readonly deliveries = simulatedLogoutDeliveries();
+  private readonly api = inject(AdminApiService);
   readonly state = signal<DeliveryState | ''>('');
-  readonly filtered = computed(() => {
-    const state = this.state();
-    return state ? this.deliveries.filter((d) => d.state === state) : this.deliveries;
+  readonly error = signal(false);
+  readonly data = signal<LogoutDeliveriesResponse>({
+    delivered: 0,
+    retrying: 0,
+    dead: 0,
+    items: [],
   });
 
-  count(state: DeliveryState): number {
-    return this.deliveries.filter((d) => d.state === state).length;
+  constructor() {
+    this.load();
+  }
+
+  setState(state: DeliveryState | ''): void {
+    this.state.set(state);
+    this.load();
   }
 
   stateLabel(state: DeliveryState): string {
     return STATE_LABELS[state];
+  }
+
+  private load(): void {
+    this.api.logoutDeliveries(this.state()).subscribe({
+      next: (data) => {
+        this.error.set(false);
+        this.data.set(data);
+      },
+      error: () => this.error.set(true),
+    });
   }
 }

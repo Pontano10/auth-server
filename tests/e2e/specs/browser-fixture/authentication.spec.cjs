@@ -71,6 +71,32 @@ test("«Recordar mi usuario» guarda solo el nombre y nunca la contraseña", asy
   await expect(page.locator("#username")).toHaveValue("");
 });
 
+test("Con varias cuentas recordadas el login ofrece elegir una, como en Google", async ({
+  page,
+}) => {
+  const currentFlow = flow();
+  await page.goto(currentFlow.url);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "auth.rememberedUsers",
+      JSON.stringify(["alice", "bob"]),
+    ),
+  );
+  await page.goto(currentFlow.url);
+  await expect(page.locator("#accountChooser")).toBeVisible();
+  await expect(page.locator("#username")).toBeHidden();
+  await page.getByRole("button", { name: /bob/ }).first().click();
+  await expect(page.locator("#username")).toHaveValue("bob");
+  await expect(page.locator("#password")).toBeFocused();
+  await page.goto(currentFlow.url);
+  await page.getByRole("button", { name: "Olvidar alice" }).click();
+  await expect(page.locator("#username")).toHaveValue("bob");
+  await expect(page.locator("#accountChooser")).toBeHidden();
+  expect(
+    await page.evaluate(() => localStorage.getItem("auth.rememberedUsers")),
+  ).toBe('["bob"]');
+});
+
 test("MFA rechaza un valor incorrecto y acepta la coordenada del usuario", async ({
   page,
 }) => {

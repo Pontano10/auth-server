@@ -486,6 +486,34 @@ export interface FailedAttemptsResponse {
   items: FailedAttempt[];
 }
 
+export interface UserLogin {
+  at: string;
+  kind: 'PASSWORD' | 'MFA' | 'RESEND' | 'UNLOCK';
+  success: boolean;
+  reason: string | null;
+  clientId: string | null;
+}
+
+export type DeliveryState = 'DELIVERED' | 'RETRYING' | 'DEAD';
+
+export interface LogoutDelivery {
+  id: string;
+  createdAt: string;
+  clientId: string | null;
+  appCode: string | null;
+  target: string | null;
+  state: DeliveryState;
+  attempts: number;
+  lastError: string | null;
+}
+
+export interface LogoutDeliveriesResponse {
+  delivered: number;
+  retrying: number;
+  dead: number;
+  items: LogoutDelivery[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -521,6 +549,27 @@ export class AdminApiService {
       .set('page', String(page))
       .set('size', String(size));
     return this.http.get<FailedAttemptsResponse>(`/superadmin/insights/failed-logins`, { params });
+  }
+
+  /** Sign-in attempts of one user, newest first (kept 180 days). */
+  userLogins(userId: string, limit = 25): Observable<UserLogin[]> {
+    const params = new HttpParams().set('limit', String(limit));
+    return this.http.get<UserLogin[]>(
+      `/superadmin/insights/users/${encodeURIComponent(userId)}/logins`,
+      { params },
+    );
+  }
+
+  /** Back-channel logout notices sent to applications, newest first. */
+  logoutDeliveries(
+    state: DeliveryState | '' = '',
+    limit = 50,
+  ): Observable<LogoutDeliveriesResponse> {
+    let params = new HttpParams().set('limit', String(limit));
+    if (state) params = params.set('state', state);
+    return this.http.get<LogoutDeliveriesResponse>(`/superadmin/insights/logout-deliveries`, {
+      params,
+    });
   }
 
   /** Real activity totals, previous-period comparison and series (superadmin only). */

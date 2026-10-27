@@ -234,6 +234,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/login",
                         "/login.html",
+                        "/logged-out.html",
                         "/assets/**",
                         "/portal-admin",
                         "/portal-admin/**",
