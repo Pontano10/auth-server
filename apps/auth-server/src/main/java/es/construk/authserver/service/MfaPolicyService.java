@@ -17,11 +17,23 @@ import org.springframework.web.server.ResponseStatusException;
 public class MfaPolicyService {
   private final UserRepository userRepo;
   private final ClientRepository clientRepo;
+  private final TotpService totp;
 
   public boolean isMfaRequired(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
     return user.isRequireMfa() || client.isRequireMfa();
+  }
+
+  /** A risk step-up asks for a second factor even where policy does not. */
+  public boolean isMfaRequired(String userId, String clientId, boolean riskStepUp) {
+    return riskStepUp || isMfaRequired(userId, clientId);
+  }
+
+  /** Policy decides when it requires MFA; a bare risk step-up uses TOTP if enrolled, else e-mail. */
+  public MfaMethod methodFor(String userId, String clientId, boolean riskStepUp) {
+    if (!riskStepUp || isMfaRequired(userId, clientId)) return preferredMethod(userId, clientId);
+    return totp.status(userId).enabled() ? MfaMethod.TOTP : MfaMethod.EMAIL_CODE;
   }
 
   public MfaMethod preferredMethod(String userId, String clientId) {

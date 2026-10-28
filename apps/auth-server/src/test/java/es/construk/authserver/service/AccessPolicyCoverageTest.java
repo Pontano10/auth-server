@@ -71,8 +71,32 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
   }
 
   @Test
+  void aRiskStepUpAddsAFactorOnlyWherePolicyDoesNotAlreadyAsk() {
+    var totp = org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class);
+    var service = new MfaPolicyService(users, clients, totp);
+    when(users.getReferenceById("user")).thenReturn(user);
+    when(clients.getReferenceById("client")).thenReturn(client);
+    user.setRequireMfa(false);
+    client.setRequireMfa(false);
+    user.setMfaMethod(null);
+    client.setMfaMethod(null);
+    assertFalse(service.isMfaRequired("user", "client", false));
+    assertTrue(service.isMfaRequired("user", "client", true));
+    assertEquals(MfaMethod.NONE, service.methodFor("user", "client", false));
+    when(totp.status("user"))
+        .thenReturn(new es.construk.authserver.service.TotpService.Status(false, false));
+    assertEquals(MfaMethod.EMAIL_CODE, service.methodFor("user", "client", true));
+    when(totp.status("user"))
+        .thenReturn(new es.construk.authserver.service.TotpService.Status(true, false));
+    assertEquals(MfaMethod.TOTP, service.methodFor("user", "client", true));
+    user.setRequireMfa(true);
+    user.setMfaMethod("COORDINATE_CARD");
+    assertEquals(MfaMethod.COORDINATE_CARD, service.methodFor("user", "client", true));
+  }
+
+  @Test
   void mfaRequirementAndMethodPrecedenceAreExplicit() {
-    var service = new MfaPolicyService(users, clients);
+    var service = new MfaPolicyService(users, clients, org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class));
     when(users.getReferenceById("user")).thenReturn(user);
     when(clients.getReferenceById("client")).thenReturn(client);
     assertEquals("alice@example.test", service.getEmail("user"));

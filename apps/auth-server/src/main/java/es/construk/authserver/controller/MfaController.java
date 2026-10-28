@@ -51,12 +51,12 @@ public class MfaController {
                 pol.contactEmail() == null ? "" : pol.contactEmail(), StandardCharsets.UTF_8);
       }
 
-      if (!mfaPolicy.isMfaRequired(ctx.getUserId(), ctx.getClientId())) {
+      if (!mfaPolicy.isMfaRequired(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp())) {
         ctx.setMfaOk(true);
         return "redirect:" + backToAuthorize(ctx);
       }
 
-      MfaMethod method = mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId());
+      MfaMethod method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp());
       if (method == MfaMethod.NONE) {
         ctx.setMfaOk(true);
         return "redirect:" + backToAuthorize(ctx);
@@ -98,7 +98,7 @@ public class MfaController {
 
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))
         return ResponseEntity.status(429).build();
-      MfaMethod method = mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId());
+      MfaMethod method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp());
       if (method == MfaMethod.WEBAUTHN) return ResponseEntity.status(409).build();
       String emailReal = mfaPolicy.getEmail(ctx.getUserId());
       var ch = mfa.startChallenge(ctx.factorSession(session), method, emailReal, ctx.getUserId());
@@ -125,7 +125,7 @@ public class MfaController {
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId())) {
         return "redirect:" + ctx.page("mfa");
       }
-      if (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.WEBAUTHN)
+      if (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp()) == MfaMethod.WEBAUTHN)
         return "redirect:" + ctx.page("mfa");
       if (!mfa.verify(ctx.factorSession(session), code, ctx.getUserId())) {
         accountSecurity.onMfaFailure(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
@@ -133,7 +133,7 @@ public class MfaController {
       }
       accountSecurity.onMfaSuccess(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
       String method =
-          switch (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId())) {
+          switch (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp())) {
             case EMAIL_CODE -> es.construk.authserver.security.FactorProviderRegistry.EMAIL_AMR;
             case TOTP -> es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR;
             default -> es.construk.authserver.security.FactorProviderRegistry.CARD_AMR;
@@ -154,7 +154,7 @@ public class MfaController {
     synchronized (session) {
       var ctx = PreAuthContext.authenticated(req);
       if (ctx == null) return "redirect:/login.html?error=session";
-      if (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.WEBAUTHN)
+      if (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp()) == MfaMethod.WEBAUTHN)
         return "redirect:" + ctx.page("mfa");
       if (req.getQueryString() != null
           || !accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))

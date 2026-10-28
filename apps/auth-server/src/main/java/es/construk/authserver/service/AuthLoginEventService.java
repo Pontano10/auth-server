@@ -14,9 +14,13 @@ public class AuthLoginEventService {
   private final AuthSuccessLoginRepository successRepo;
   private final es.construk.authserver.jpa.repository.UserRepository users;
   private final es.construk.authserver.service.mail.IdentityMailService mail;
+  private final AuditLogService audit;
 
   @Value("${identity.notifications.new-sign-in:true}")
   private boolean newSignInAlerts = true;
+
+  @Value("${identity.risk.step-up:true}")
+  private boolean riskStepUp = true;
 
   @Value("${app.pepper}")
   private String pepper; // para hash ip/ua/device
@@ -31,11 +35,33 @@ public class AuthLoginEventService {
       AuthLoginEventRepository eventsRepo,
       AuthSuccessLoginRepository successRepo,
       es.construk.authserver.jpa.repository.UserRepository users,
-      es.construk.authserver.service.mail.IdentityMailService mail) {
+      es.construk.authserver.service.mail.IdentityMailService mail,
+      AuditLogService audit) {
     this.eventsRepo = eventsRepo;
     this.successRepo = successRepo;
     this.users = users;
     this.mail = mail;
+    this.audit = audit;
+  }
+
+  /**
+   * A sign-in is unusual when the person has signed in before but neither this browser nor this
+   * network address has ever been seen for them. Hashes only: nothing readable is compared. Without
+   * a verified mailbox there is nothing to send a code to, so the sign-in is not challenged.
+   * Returns true at most once per decision; the caller keeps the answer for the whole flow.
+   */
+  @Transactional
+  public boolean requireRiskStepUp(String userId, String ip, String ua) {
+    if (!riskStepUp) return false;
+    byte[] ipHash = hash(ip);
+    byte[] uaHash = hash(ua);
+    if (ipHash == null || uaHash == null || !successRepo.existsByUserId(userId)) return false;
+    var user = users.findById(userId).orElse(null);
+    if (user == null || !user.isEmailVerified() || user.getEmail() == null) return false;
+    if (successRepo.existsByUserIdAndUaHash(userId, uaHash)
+        || successRepo.existsByUserIdAndIpHash(userId, ipHash)) return false;
+    audit.record("RISK_STEP_UP", "USER", userId, null, null);
+    return true;
   }
 
   @Transactional

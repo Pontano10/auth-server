@@ -10,6 +10,8 @@ public interface AuthSuccessLoginRepository extends JpaRepository<AuthSuccessLog
 
     boolean existsByUserIdAndUaHash(String userId, byte[] uaHash);
 
+    boolean existsByUserIdAndIpHash(String userId, byte[] ipHash);
+
     /** INSERT nativo rápido (columna "at" entre comillas dobles, identificador estándar de SQL). */
     @Modifying
     @Query(value = """

@@ -52,6 +52,18 @@ avisa del primer inicio de sesión de una cuenta ni se repite para el mismo nave
 desactiva con `IDENTITY_NOTIFICATIONS_NEW_SIGN_IN=false`. El correo no incluye IP ni credenciales
 y no lleva enlaces.
 
+## Acceso inusual: segundo factor por riesgo
+
+Si la persona ya ha iniciado sesión antes y ahora entra desde un navegador **y** una dirección IP que
+nunca había usado (se comparan solo los hashes ya guardados, no hay datos nuevos), el servidor pide
+un segundo factor aunque la política de la aplicación no lo exija: el código de la app autenticadora
+si la tiene activada, o un código enviado a su correo verificado. Si cambia solo el navegador o solo
+la red, no se pide nada (cambiar de wifi o de móvil es normal). Sin correo verificado no se puede
+enviar el código y no se pide. El primer inicio de sesión de una cuenta tampoco se cuestiona. Cada
+vez queda en la auditoría como `RISK_STEP_UP`; el correo «nuevo inicio de sesión» sigue enviándose
+aparte. Con `prompt=none` el cliente recibe `interaction_required`. Se desactiva con
+`IDENTITY_RISK_STEP_UP=false`.
+
 ## Contraseñas filtradas
 
 Al fijar o cambiar una contraseña (cambio propio, recuperación, alta por administrador) se

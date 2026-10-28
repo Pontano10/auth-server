@@ -82,10 +82,10 @@ class InteractiveFlowCoverageTest {
     when(security.isMfaAllowed("user", "client")).thenReturn(true);
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
     assertTrue(PreAuthContext.get(r).isMfaOk());
-    when(mfaPolicy.isMfaRequired("user", "client")).thenReturn(true);
-    when(mfaPolicy.preferredMethod("user", "client")).thenReturn(MfaMethod.NONE);
+    when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(true);
+    when(mfaPolicy.methodFor("user", "client", false)).thenReturn(MfaMethod.NONE);
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
-    when(mfaPolicy.preferredMethod("user", "client")).thenReturn(MfaMethod.EMAIL_CODE);
+    when(mfaPolicy.methodFor("user", "client", false)).thenReturn(MfaMethod.EMAIL_CODE);
     when(mfaPolicy.getEmail("user")).thenReturn("alice@example.test");
     assertEquals("forward:/mfa.html", controller.mfaPage(r));
     assertEquals(204, controller.status(r).getStatusCode().value());
@@ -244,7 +244,7 @@ class InteractiveFlowCoverageTest {
     for (boolean needMfa : new boolean[] {false, true})
       for (boolean needConsent : new boolean[] {false, true})
         for (String prompt : Arrays.asList(null, "none", "consent")) {
-          when(mfaPolicy.isMfaRequired("user", "client")).thenReturn(needMfa);
+          when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(needMfa);
           when(consent.isConsentSatisfied("user", "client", scope)).thenReturn(!needConsent);
           String location =
               authorize(c, new MockHttpServletRequest(), prompt)
@@ -259,11 +259,23 @@ class InteractiveFlowCoverageTest {
           else if (consentNeeded) assertTrue(location.startsWith("/consent"));
           else assertTrue(location.contains("code=issued-code"));
         }
+    when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(false);
+    when(mfaPolicy.isMfaRequired("user", "client", true)).thenReturn(true);
+    when(consent.isConsentSatisfied("user", "client", scope)).thenReturn(true);
+    when(events.requireRiskStepUp(eq("user"), any(), any())).thenReturn(true);
+    assertTrue(
+        authorize(c, new MockHttpServletRequest(), null)
+            .getHeaders()
+            .getLocation()
+            .toString()
+            .startsWith("/mfa"),
+        "an unusual sign-in asks for a second factor even where policy does not");
+    when(events.requireRiskStepUp(eq("user"), any(), any())).thenReturn(false);
     var r = flow();
     PreAuthContext.get(r).setMfaOk(true);
     PreAuthContext.get(r).setConsentOk(true);
     when(consent.isCurrentReceipt(eq("user"), eq("client"), eq(scope), any())).thenReturn(true);
-    when(mfaPolicy.isMfaRequired("user", "client")).thenReturn(true);
+    when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(true);
     when(consent.isConsentSatisfied("user", "client", scope)).thenReturn(false);
     assertTrue(
         authorize(c, r, null).getHeaders().getLocation().toString().contains("code=issued-code"));

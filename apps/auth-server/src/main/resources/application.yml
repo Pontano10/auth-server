@@ -138,6 +138,9 @@ identity:
     code-lifetime-days: ${IDENTITY_FACTOR_RECOVERY_CODE_LIFETIME_DAYS:365}
   notifications:
     new-sign-in: ${IDENTITY_NOTIFICATIONS_NEW_SIGN_IN:true}
+  risk:
+    # Navegador e IP nunca vistos para la persona: pide un segundo factor aunque la política no lo exija.
+    step-up: ${IDENTITY_RISK_STEP_UP:true}
   totp:
     issuer: ${IDENTITY_TOTP_ISSUER:Auth Server}
   password:

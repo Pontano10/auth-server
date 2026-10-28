@@ -26,6 +26,7 @@ public final class PreAuthContext implements java.io.Serializable {
   private volatile boolean passwordRequired;
   private volatile boolean reauthenticated;
   private volatile boolean mfaOk;
+  private volatile boolean riskStepUp;
   private volatile Instant passkeyRecoveryAt;
   private volatile long passkeyRecoveryEpoch;
   private volatile boolean consentOk;
@@ -46,6 +47,15 @@ public final class PreAuthContext implements java.io.Serializable {
 
   public void setMfaOk(boolean value) {
     mfaOk = value;
+    persist();
+  }
+
+  public boolean isRiskStepUp() {
+    return riskStepUp;
+  }
+
+  public void setRiskStepUp(boolean value) {
+    riskStepUp = value;
     persist();
   }
 
@@ -176,6 +186,7 @@ public final class PreAuthContext implements java.io.Serializable {
   private static void resetGates(HttpSession session) {
     for (var flow : transactions(session).values()) {
       flow.mfaOk = false;
+      flow.riskStepUp = false;
       flow.passkeyRecoveryAt = null;
       flow.clearConsent();
       clearFactorState(flow.factorSession(session));

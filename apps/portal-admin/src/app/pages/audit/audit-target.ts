@@ -47,6 +47,7 @@ const ACTION_LABELS: Record<string, string> = {
   REVOKE_CONSENT: 'Revoca un acceso autorizado',
   REVOKE_OP_SESSION: 'Cierra una sesión de navegador',
   REVOKE_SESSION: 'Cierra una sesión de una aplicación',
+  RISK_STEP_UP: 'Se le pide un segundo factor por un acceso inusual',
   SET_APP_ADMINS: 'Cambia los administradores de la aplicación',
   STEP_UP: 'Confirma su identidad para una operación sensible',
   UNBLOCK_USER: 'Desbloquea a un usuario',
