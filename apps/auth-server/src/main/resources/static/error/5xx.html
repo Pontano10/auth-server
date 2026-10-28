@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algo ha fallado de nuestro lado</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/auth-server/construk.svg" />
+    <link rel="stylesheet" href="/auth-server/assets/auth.css" />
+    <style>
+        .oops { text-align: center; }
+        .oops .code { font-size: 4.5rem; font-weight: 600; line-height: 1; margin: 0 0 .5rem; color: var(--accent); letter-spacing: -.02em; }
+        .oops h1 { margin: 0 0 .5rem; }
+    </style>
+</head>
+<body>
+<main class="card oops">
+    <header class="header">
+        <div class="brand" aria-hidden="true">
+            <img src="/auth-server/construk.svg" alt="construk.es" />
+            <div class="brand-name">construk.es</div>
+        </div>
+        <p class="code" aria-hidden="true">500</p>
+        <h1>Algo ha fallado de nuestro lado</h1>
+        <p class="sub">Estamos teniendo un problema temporal. Inténtalo de nuevo en unos minutos.</p>
+    </header>
+    <div class="actions">
+        <a class="btn" href="/auth-server/portal-admin/">Ir al portal</a>
+    </div>
+</main>
+</body>
+</html>

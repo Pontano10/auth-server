@@ -45,9 +45,9 @@ volcar() {
 ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1; }
 
 manifiesto() {
-  # Base de datos: último volcado de cada base, secretos y certificados (sin ca.key si no existe).
+  # Base de datos: último volcado de cada base, secretos y certificados (ca.key y server.ext permiten reemitir server.crt).
   for base in auth consgest; do ultimos "$base"; done
-  for f in .env crear-bases.sh tls/ca.crt tls/ca.key tls/pg_hba.conf tls/server.crt tls/server.key; do
+  for f in .env crear-bases.sh tls/ca.crt tls/ca.key tls/server.ext tls/pg_hba.conf tls/server.crt tls/server.key; do
     [ -e "$db_home/$f" ] && echo "$db_home/$f"
   done
   # auth-server: secretos y configuración local; el portal se recompila desde Git.

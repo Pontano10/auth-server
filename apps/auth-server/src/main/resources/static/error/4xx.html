@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No se puede completar la solicitud</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/auth-server/construk.svg" />
+    <link rel="stylesheet" href="/auth-server/assets/auth.css" />
+    <style>
+        .oops { text-align: center; }
+        .oops .code { font-size: 4.5rem; font-weight: 600; line-height: 1; margin: 0 0 .5rem; color: var(--accent); letter-spacing: -.02em; }
+        .oops h1 { margin: 0 0 .5rem; }
+    </style>
+</head>
+<body>
+<main class="card oops">
+    <header class="header">
+        <div class="brand" aria-hidden="true">
+            <img src="/auth-server/construk.svg" alt="construk.es" />
+            <div class="brand-name">construk.es</div>
+        </div>
+        <p class="code" aria-hidden="true">!</p>
+        <h1>No se puede completar la solicitud</h1>
+        <p class="sub">No tienes acceso a esta página o la solicitud no es válida. Si crees que es un error, vuelve a iniciar sesión desde tu aplicación.</p>
+    </header>
+    <div class="actions">
+        <a class="btn" href="/auth-server/portal-admin/">Ir al portal</a>
+    </div>
+</main>
+</body>
+</html>

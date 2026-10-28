@@ -36,7 +36,7 @@ preparar() {
   cp "$viejo/postgres/crear-bases.sh" "$db/crear-bases.sh"
   cp "$viejo/postgres-tls/server.crt" "$viejo/postgres-tls/server.key" "$viejo/postgres-tls/pg_hba.conf" "$viejo/postgres-tls/ca.crt" "$db/tls/"
   # La clave de la CA no la usa Postgres, pero sin ella no se pueden emitir certificados nuevos: va en la copia.
-  [ -f "$viejo/postgres-tls/ca.key" ] && cp "$viejo/postgres-tls/ca.key" "$db/tls/ca.key"
+  for f in ca.key server.ext; do [ -f "$viejo/postgres-tls/$f" ] && cp "$viejo/postgres-tls/$f" "$db/tls/$f"; done
   for k in POSTGRES_CLAVE CONSGEST_DB_CLAVE AUTH_DB_CLAVE CONSGEST_REGISTRO; do
     v="$(valor "$k")"; [ -n "$v" ] || continue
     [ "$k" = CONSGEST_REGISTRO ] && k=REGISTRO
