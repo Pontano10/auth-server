@@ -91,7 +91,7 @@ describe('Sesiones compartidas', () => {
     f.destroy();
   });
   it('en la vista sencilla muestra los navegadores abiertos y solo los últimos cerrados', () => {
-    const device = (id: string, state: string) => ({ id, state });
+    const device = (id: string, state: string, deviceLabel = id) => ({ id, state, deviceLabel });
     api.opSessions.mockReturnValue(
       of({
         ...empty,
@@ -101,6 +101,7 @@ describe('Sesiones compartidas', () => {
           device('c', 'EXPIRED'),
           device('d', 'REVOKED'),
           device('e', 'REVOKED'),
+          device('f', 'REVOKED', 'a'),
         ],
       }),
     );

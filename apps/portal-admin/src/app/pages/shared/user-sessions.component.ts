@@ -52,7 +52,7 @@ interface ClientGroup {
 
       @if (simple) {
         <h4>Tus navegadores</h4>
-        <p class="muted">Los que siguen abiertos y los últimos que cerraste.</p>
+        <p class="muted">Los que siguen abiertos y los últimos que cerraste (uno por navegador).</p>
         <div class="table-scroll">
           <table class="data-table">
             <thead>
@@ -430,7 +430,11 @@ export class UserSessionsComponent implements OnChanges {
 
   readonly visibleDevices = computed(() => {
     const all = this.devices().items;
-    const closed = all.filter((d) => d.state !== 'ACTIVE').slice(0, RECENT_CLOSED);
+    const seen = new Set<string>();
+    const closed = all
+      .filter((d) => d.state !== 'ACTIVE')
+      .filter((d) => !seen.has(d.deviceLabel) && !!seen.add(d.deviceLabel))
+      .slice(0, RECENT_CLOSED);
     return all.filter((d) => d.state === 'ACTIVE' || closed.includes(d));
   });
 
