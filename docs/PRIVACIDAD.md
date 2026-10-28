@@ -50,3 +50,7 @@ Para identificar de dónde se conectó una cuenta hace falta la **IP con su fech
 
 - Publicar la política de privacidad con estos plazos y el contacto para ejercer derechos.
 - Decidir si algún dato opcional (nombre, foto, idioma, zona horaria) se emite como claim OIDC (`name`, `picture`, `locale`, `zoneinfo`) a las aplicaciones que el usuario autorice; hoy no se emite ninguno.
+
+## Atributos de las aplicaciones e invitaciones
+
+Los atributos personalizados los fijan los administradores de cada aplicación sobre sus usuarios; se incluyen en la descarga de «mis datos» y se borran al eliminar la cuenta. Sus valores no se guardan en la auditoría. Las invitaciones guardan el correo invitado hasta un día después de caducar. Detalle en [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md).

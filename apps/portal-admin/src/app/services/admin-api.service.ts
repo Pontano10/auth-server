@@ -435,6 +435,34 @@ export type AppRolesResponse = {
   roles: string[];
 };
 
+export interface InvitationSummary {
+  id: string;
+  email: string;
+  appCode: string | null;
+  roleName: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export type AttributeType = 'STRING' | 'NUMBER' | 'BOOLEAN';
+
+export interface AttributeDefinition {
+  id: number;
+  appCode: string;
+  key: string;
+  label: string;
+  type: AttributeType;
+}
+
+export interface UserAttributeValue {
+  defId: number;
+  appCode: string;
+  key: string;
+  label: string;
+  type: AttributeType;
+  value: string | null;
+}
+
 export interface AuditEntry {
   id: string;
   createdAt: string;
@@ -762,6 +790,58 @@ export class AdminApiService {
   searchAdminUsers(q: string, size = 20): Observable<UserProfileResponse[]> {
     const params = new HttpParams().set('q', q ?? '').set('size', String(size));
     return this.http.get<UserProfileResponse[]>(`/superadmin/admin-users`, { params });
+  }
+
+  pendingInvitations(): Observable<InvitationSummary[]> {
+    return this.http.get<InvitationSummary[]>(`/invitations`);
+  }
+
+  invite(body: {
+    email: string;
+    appCode: string | null;
+    roleName: string | null;
+  }): Observable<InvitationSummary> {
+    return this.http.post<InvitationSummary>(`/invitations`, body);
+  }
+
+  revokeInvitation(id: string): Observable<void> {
+    return this.http.delete<void>(`/invitations/${encodeURIComponent(id)}`);
+  }
+
+  attributeDefinitions(appCode: string): Observable<AttributeDefinition[]> {
+    return this.http.get<AttributeDefinition[]>(`/apps/${encodeURIComponent(appCode)}/attributes`);
+  }
+
+  createAttribute(
+    appCode: string,
+    body: { key: string; label: string; type: AttributeType },
+  ): Observable<AttributeDefinition> {
+    return this.http.post<AttributeDefinition>(
+      `/apps/${encodeURIComponent(appCode)}/attributes`,
+      body,
+    );
+  }
+
+  renameAttribute(appCode: string, id: number, label: string): Observable<AttributeDefinition> {
+    return this.http.put<AttributeDefinition>(
+      `/apps/${encodeURIComponent(appCode)}/attributes/${id}`,
+      { label },
+    );
+  }
+
+  deleteAttribute(appCode: string, id: number): Observable<void> {
+    return this.http.delete<void>(`/apps/${encodeURIComponent(appCode)}/attributes/${id}`);
+  }
+
+  userAttributes(userId: string): Observable<UserAttributeValue[]> {
+    return this.http.get<UserAttributeValue[]>(`/users/${encodeURIComponent(userId)}/attributes`);
+  }
+
+  setUserAttribute(userId: string, defId: number, value: string): Observable<UserAttributeValue> {
+    return this.http.put<UserAttributeValue>(
+      `/users/${encodeURIComponent(userId)}/attributes/${defId}`,
+      { value },
+    );
   }
 
   personalData(userId: string): Observable<PersonalData> {

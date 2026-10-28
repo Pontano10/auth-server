@@ -1,3 +1,4 @@
+import { PermissionsService } from '../../core/permissions.service';
 import { AuthService } from '../../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -19,6 +20,8 @@ it('no restaura la ficha de una identidad después de cerrar su selección', () 
         useValue: {
           listUsersPage: () => of({ items: [], total: 0, page: 0, size: 20 }),
           listApps: () => of([]),
+          listRoles: () => of([]),
+          pendingInvitations: () => of([]),
           getUserAdmin: () => detail,
           sessions: () => of([]),
         },
@@ -62,11 +65,14 @@ describe('Vista de usuarios', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeWith(queryParams) },
         { provide: AuthService, useValue: { userId: () => 'actor', login: vi.fn() } },
+        { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
         {
           provide: AdminApiService,
           useValue: {
             listUsersPage: () => of({ items: [profile], total: 41, page: 1, size: 20 }),
             listApps: () => of([{ code: 'APP' }]),
+            listRoles: () => of([]),
+            pendingInvitations: () => of([]),
             getUserAdmin: () =>
               of({
                 profile,

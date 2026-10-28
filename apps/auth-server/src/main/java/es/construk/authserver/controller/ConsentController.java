@@ -113,6 +113,8 @@ public class ConsentController {
         case "profile" -> map.put("profile", List.of("name", "preferred_username"));
         case "email" -> map.put("email", List.of("email", "email_verified"));
         case "offline_access" -> map.put("offline_access", List.of("(emitir refresh_token)"));
+        case "attributes" ->
+            map.put("attributes", List.of("(atributos que la aplicación tiene guardados sobre ti)"));
         default -> map.put(s, List.of("(definición personalizada)"));
       }
     }

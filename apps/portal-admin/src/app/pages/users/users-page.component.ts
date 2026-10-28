@@ -4,6 +4,8 @@ import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { humanizeError } from '../../utils/humanize-error';
 
+import { InvitationsComponent } from './invitations.component';
+import { UserAttributesComponent } from '../shared/user-attributes.component';
 import { PersonalDataComponent } from '../shared/personal-data.component';
 import { DatePipe } from '@angular/common';
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
@@ -53,6 +55,8 @@ export function toUserTab(value: string | null): UserTab {
   selector: 'app-users-page',
   imports: [
     PersonalDataComponent,
+    UserAttributesComponent,
+    InvitationsComponent,
     DatePipe,
     FormsModule,
     CoordinateCardComponent,
@@ -283,6 +287,13 @@ export function toUserTab(value: string | null): UserTab {
                   [userId]="d.profile.userId"
                   [initial]="d.profile.username.charAt(0).toUpperCase()"
                 />
+              </div>
+              <div class="card-surface panel">
+                <h2>Atributos de las aplicaciones</h2>
+                <p class="muted">
+                  Los fijan los administradores de cada aplicación; la persona no puede cambiarlos.
+                </p>
+                <app-user-attributes [userId]="d.profile.userId" />
               </div>
             }
             @case ('roles') {
@@ -562,6 +573,7 @@ export function toUserTab(value: string | null): UserTab {
             </div>
           </div>
         </div>
+        <app-invitations />
       }
     </section>
   `,

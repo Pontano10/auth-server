@@ -57,6 +57,13 @@ public class AccountDataService {
     account.put("creada", user.getCreatedAt());
     out.put("cuenta", account);
     out.put("datosPersonales", personalData.get(userId));
+    out.put(
+        "atributos",
+        jdbc.queryForList(
+            "SELECT a.code AS app, d.attr_key AS atributo, ua.attr_value AS valor"
+                + " FROM oidc_user_attribute ua JOIN oidc_attribute_def d ON d.id = ua.def_id"
+                + " JOIN oidc_app a ON a.id = d.app_id WHERE ua.user_id = ? ORDER BY a.code, d.attr_key",
+            userId));
     out.put("roles", userQueries.rolesByUser(userId));
     out.put(
         "permisosDados",
@@ -109,6 +116,7 @@ public class AccountDataService {
     for (String table :
         List.of(
             "oidc_user_photo",
+            "oidc_user_attribute",
             "oidc_user_profile",
             "oidc_user_totp",
             "oidc_passkey_challenge",

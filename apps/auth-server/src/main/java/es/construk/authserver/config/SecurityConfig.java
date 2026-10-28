@@ -239,6 +239,8 @@ public class SecurityConfig {
                         "/portal-admin",
                         "/portal-admin/**",
                         "/recover.html",
+                        "/invitation.html",
+                        "/invitation/accept",
                         "/password/recovery/request",
                         "/password/recovery/confirm",
                         "/password/recovery/policy",

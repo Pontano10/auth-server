@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crear mi cuenta</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" aria-labelledby="invitationTitle">
+      <header class="header">
+        <div class="brand">
+          <img src="construk.svg" alt="construk.es" />
+          <div class="brand-name">construk.es</div>
+        </div>
+        <h1 id="invitationTitle">Crear mi cuenta</h1>
+        <p class="sub">
+          Te han invitado. Elige tu nombre de usuario y una contraseña; tu correo
+          queda verificado al usar este enlace.
+        </p>
+      </header>
+      <div
+        id="invitationMessage"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        tabindex="-1"
+      ></div>
+      <form
+        id="acceptInvitation"
+        class="section"
+        method="post"
+        action="invitation/accept"
+      >
+        <input type="hidden" name="credential" />
+        <input type="hidden" name="_csrf" />
+        <div class="field">
+          <label class="label" for="invitationUsername">Usuario</label>
+          <div class="control">
+            <input
+              id="invitationUsername"
+              type="text"
+              name="username"
+              autocomplete="username"
+              minlength="3"
+              maxlength="64"
+              pattern="[A-Za-z0-9._\-]{3,64}"
+              required
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+          <p class="helper">Letras, números, punto, guion y guion bajo.</p>
+        </div>
+        <div class="field">
+          <label class="label" for="invitationPassword">Contraseña</label>
+          <div class="control">
+            <input
+              id="invitationPassword"
+              name="newPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="invitationConfirmation"
+            >Repetir contraseña</label
+          >
+          <div class="control">
+            <input
+              id="invitationConfirmation"
+              name="confirmPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+            />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Crear cuenta</button>
+        </div>
+      </form>
+      <div class="helper">
+        <a id="invitationLogin" href="login.html">Ir al inicio de sesión</a>
+      </div>
+    </main>
+    <script src="assets/invitation.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,253 @@
+package es.construk.authserver.service;
+
+import es.construk.authserver.jpa.entity.Invitation;
+import es.construk.authserver.jpa.entity.User;
+import es.construk.authserver.jpa.entity.UserRole;
+import es.construk.authserver.jpa.entity.UserRoleId;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.authserver.security.PasswordHistoryService;
+import es.construk.authserver.security.PasswordStrengthService;
+import es.construk.authserver.service.mail.IdentityMailService;
+import es.construk.authserver.service.mail.MailNotifier;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
+
+/**
+ * Invitation signup: an administrator invites an email address, the person follows the link,
+ * chooses a username and a password, and the account is created with the mailbox already proven
+ * (they read the message) and, optionally, one role. Only the hash of the link secret is stored;
+ * the secret travels in the URL fragment so it never reaches a server log or a Referer header.
+ */
+@Service
+@RequiredArgsConstructor
+public class InvitationService {
+  public static final Duration TTL = Duration.ofDays(7);
+  public static final int MAX_PENDING_PER_INVITER = 50;
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9._-]{3,64}$");
+  private static final Pattern CREDENTIAL =
+      Pattern.compile("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{43}$");
+
+  public record Summary(
+      String id, String email, String appCode, String roleName, Instant createdAt, Instant expiresAt) {}
+
+  private final InvitationRepository invitations;
+  private final UserRepository users;
+  private final RoleRepository roles;
+  private final UserRoleRepository userRoles;
+  private final AppManagementAccessService access;
+  private final PasswordStrengthService strength;
+  private final PasswordHistoryService history;
+  private final PasswordEncoder encoder;
+  private final AuditLogService audit;
+  private final MailNotifier mailer;
+  private final TransactionTemplate tx;
+
+  @Value("${oidc.issuer}")
+  private String issuer;
+
+  /** Creates the invitation and sends the message; if the message fails the invitation is revoked. */
+  @Transactional(propagation = Propagation.NEVER)
+  public Summary invite(String email, String appCode, String roleName) {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    String inviter = access.currentUserId(auth);
+    if (inviter == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "No autenticado");
+    String address = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+    if (address.length() > 254 || !IdentityMailService.mailbox(address)) throw bad("email");
+    String app = blankToNull(appCode);
+    String role = blankToNull(roleName);
+    if ((app == null) != (role == null)) throw bad("role");
+    if (app == null) {
+      if (!access.isSuperadmin(auth))
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invitar sin rol requiere superadmin");
+    } else {
+      // Global roles (admin, superadmin) are never granted by invitation: they stay a deliberate,
+      // separate step for a superadmin.
+      if ("GLOBAL".equals(app)) throw bad("role");
+      access.requireCanManageApp(app);
+      boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
+      if (!exists) throw bad("role");
+    }
+    String secret = randomSecret();
+    var created =
+        tx.execute(
+            status -> {
+              Instant now = Instant.now();
+              if (users.findByEmail(address).isPresent())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+              if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
+              // A new invitation to the same address replaces the previous one (resend).
+              for (var old : invitations.findPendingForEmail(address, now)) old.setRevokedAt(now);
+              var invitation = new Invitation();
+              invitation.setId(UUID.randomUUID().toString());
+              invitation.setSecretHash(hash(secret));
+              invitation.setEmail(address);
+              invitation.setAppCode(app);
+              invitation.setRoleName(role);
+              invitation.setInvitedBy(inviter);
+              invitation.setExpiresAt(now.plus(TTL));
+              invitations.save(invitation);
+              audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
+              return invitation;
+            });
+    var result = mailer.send(created.getId(), address, subject(), body(inviter, created, secret));
+    if (!result.success()) {
+      tx.executeWithoutResult(
+          status -> invitations.findById(created.getId()).ifPresent(i -> i.setRevokedAt(Instant.now())));
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "mail_not_sent");
+    }
+    return summary(created);
+  }
+
+  @Transactional(readOnly = true)
+  public List<Summary> pending() {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    Instant now = Instant.now();
+    var rows =
+        access.isSuperadmin(auth)
+            ? invitations.findPending(now)
+            : invitations.findPendingBy(access.currentUserId(auth), now);
+    return rows.stream().map(InvitationService::summary).toList();
+  }
+
+  @Transactional
+  public void revoke(String id) {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    var invitation =
+        invitations
+            .findByIdForUpdate(id)
+            .filter(i -> i.pending(Instant.now()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "invitation_not_found"));
+    if (!access.isSuperadmin(auth) && !invitation.getInvitedBy().equals(access.currentUserId(auth)))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No autorizado");
+    invitation.setRevokedAt(Instant.now());
+    audit.record("REVOKE_INVITATION", "INVITATION", id, invitation.getAppCode(), null);
+  }
+
+  public enum Outcome {
+    CREATED,
+    INVALID,
+    USERNAME,
+    PASSWORD
+  }
+
+  /** Public: the link credential is the only proof. Wrong or used credentials all look the same. */
+  @Transactional
+  public Outcome accept(String credential, String username, String password, String confirmation) {
+    if (credential == null || !CREDENTIAL.matcher(credential).matches()) return Outcome.INVALID;
+    String id = credential.substring(0, 36);
+    var invitation = invitations.findByIdForUpdate(id).orElse(null);
+    Instant now = Instant.now();
+    if (invitation == null
+        || !invitation.pending(now)
+        || !MessageDigest.isEqual(
+            invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
+            hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) return Outcome.INVALID;
+    String name = username == null ? "" : username.strip();
+    if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent())
+      return Outcome.USERNAME;
+    if (users.findByEmail(invitation.getEmail()).isPresent()) return Outcome.INVALID;
+    if (password == null || password.length() > 256 || !password.equals(confirmation))
+      return Outcome.PASSWORD;
+    try {
+      strength.validateOrThrow(password);
+    } catch (ResponseStatusException e) {
+      return Outcome.PASSWORD;
+    }
+    var user = new User();
+    user.setUsername(name);
+    user.setEmail(invitation.getEmail());
+    user.setEmailVerifiedAt(now);
+    user.setVerifiedEmailVersion(user.getEmailVersion());
+    user.setEnabled(true);
+    String hash = encoder.encode(password);
+    user.setPasswordHash(hash);
+    user.setPasswordChangedAt(now);
+    var saved = users.save(user);
+    history.record(saved.getUserId(), hash);
+    if (invitation.getAppCode() != null) {
+      var role =
+          roles.findByAppCode(invitation.getAppCode()).stream()
+              .filter(r -> r.getName().equals(invitation.getRoleName()))
+              .findFirst();
+      role.ifPresent(
+          r -> {
+            var link = new UserRole();
+            link.setId(new UserRoleId(saved.getUserId(), r.getId()));
+            link.setUser(saved);
+            link.setRole(r);
+            userRoles.save(link);
+          });
+    }
+    invitation.setAcceptedAt(now);
+    invitation.setAcceptedUserId(saved.getUserId());
+    audit.record("INVITATION_ACCEPTED", "USER", saved.getUserId(), invitation.getAppCode(), null);
+    return Outcome.CREATED;
+  }
+
+  private String subject() {
+    return "Te han invitado a construk.es";
+  }
+
+  private String body(String inviterId, Invitation i, String secret) {
+    String by = users.findById(inviterId).map(User::getUsername).orElse("Un administrador");
+    String link = issuer + "/invitation.html#" + i.getId() + "." + secret;
+    return "<p>"
+        + HtmlUtils.htmlEscape(by)
+        + " te ha invitado a crear una cuenta.</p><p><a href=\""
+        + HtmlUtils.htmlEscape(link)
+        + "\">Crear mi cuenta</a></p><p>El enlace caduca el "
+        + i.getExpiresAt()
+        + " y solo sirve una vez. Si no lo esperabas, ignora este mensaje: no se crea nada.</p>";
+  }
+
+  private static Summary summary(Invitation i) {
+    return new Summary(
+        i.getId(), i.getEmail(), i.getAppCode(), i.getRoleName(), i.getCreatedAt(), i.getExpiresAt());
+  }
+
+  private static String randomSecret() {
+    byte[] random = new byte[32];
+    RANDOM.nextBytes(random);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+  }
+
+  private static String hash(String secret) {
+    try {
+      return HexFormat.of()
+          .formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.strip();
+  }
+
+  private static ResponseStatusException bad(String field) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_" + field);
+  }
+}

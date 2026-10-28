@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { PermissionsService } from '../../core/permissions.service';
 import { AdminApiService, AppResponse } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { AppDetailAttributesComponent } from './sections/app-detail-attributes.component';
 import { AppDetailAudiencesComponent } from './sections/app-detail-audiences.component';
 import { AppDetailClientsComponent } from './sections/app-detail-clients.component';
 import { AppDetailRolesComponent } from './sections/app-detail-roles.component';
@@ -16,8 +17,8 @@ interface TabItem {
   id: Tab;
   label: string;
 }
-type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
-const TABS: readonly Tab[] = ['clients', 'roles', 'audiences', 'security', 'users'];
+type Tab = 'clients' | 'roles' | 'audiences' | 'attributes' | 'security' | 'users';
+const TABS: readonly Tab[] = ['clients', 'roles', 'audiences', 'attributes', 'security', 'users'];
 function toTab(value: string | null): Tab {
   return TABS.includes(value as Tab) ? (value as Tab) : 'clients';
 }
@@ -27,6 +28,7 @@ function toTab(value: string | null): Tab {
   selector: 'app-detail-page',
   imports: [
     CommonModule,
+    AppDetailAttributesComponent,
     AppDetailAudiencesComponent,
     AppDetailClientsComponent,
     AppDetailRolesComponent,
@@ -72,6 +74,9 @@ function toTab(value: string | null): Tab {
           @case ('audiences') {
             <app-detail-audiences [appCode]="appCode()" />
           }
+          @case ('attributes') {
+            <app-detail-attributes [appCode]="appCode()" />
+          }
           @case ('security') {
             @if (isSuperadmin()) {
               <app-detail-security [appCode]="appCode()" />
@@ -105,6 +110,7 @@ export class AppDetailPageComponent {
     { id: 'clients', label: 'Clientes' },
     { id: 'roles', label: 'Roles' },
     { id: 'audiences', label: 'Audiencias' },
+    { id: 'attributes', label: 'Atributos' },
     ...(this.isSuperadmin() ? [{ id: 'security' as Tab, label: 'Seguridad' }] : []),
     { id: 'users', label: 'Usuarios' },
   ]);
