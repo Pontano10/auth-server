@@ -1,0 +1,48 @@
+name: Desplegar
+
+# Despliegue manual de auth-server en el VPS: llama al MISMO script que se usa en el servidor o desde
+# el PC (deploy/vps/desplegar-auth.sh). Nunca se lanza solo al fusionar.
+# Requiere el entorno `produccion` (con revisores obligatorios) y los secretos DEPLOY_SSH_HOST,
+# DEPLOY_SSH_USER, DEPLOY_SSH_KEY y DEPLOY_SSH_KNOWN_HOSTS.
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: Qué hacer
+        type: choice
+        options: [desplegar, volver]
+        default: desplegar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desplegar-auth-server
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    name: desplegar
+    runs-on: [self-hosted, auth-server-standard]
+    timeout-minutes: 30
+    environment: produccion
+    steps:
+      - name: Preparar ssh
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Ejecutar desplegar-auth.sh en el VPS
+        env:
+          ACCION: ${{ inputs.accion }}
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+        run: |
+          arg=""
+          [ "$ACCION" = volver ] && arg="volver"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "cd ~/auth-server && deploy/vps/desplegar-auth.sh $arg"

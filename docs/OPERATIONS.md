@@ -14,17 +14,40 @@ El proyecto no está en producción y no mantiene compatibilidad de lectura con 
 
 ## Despliegue en el VPS de pruebas
 
-`deploy/vps/desplegar-auth.sh` despliega auth-server y su portal desde este monorepo sin tocar ConsBonela Gestión ni su base. Se ejecuta en el VPS, como el usuario que lleva el despliegue:
+En el VPS hay **tres proyectos Docker independientes**. Cada uno tiene un único dueño y un único script; un `compose up` de uno no puede ver ni recrear los contenedores de otro.
+
+| Qué | Proyecto | Dónde vive la configuración | Cómo se despliega | Quién |
+| --- | --- | --- | --- | --- |
+| auth-server + portal | `auth-server` | este repo, `deploy/vps/compose.yaml`; datos y secretos en `~/auth-server-datos` | `deploy/vps/desplegar-auth.sh` | este repo |
+| PostgreSQL compartido | `infra-db` | este repo, `deploy/vps/db/compose.yaml`; datos y secretos en `~/infra-db` | `deploy/vps/desplegar-db.sh` (casi nunca) | este repo |
+| ConsBonela Gestión | `gestion` | repo de Gestión, `despliegue/compose.yaml` | `despliegue/actualizar.sh` | repo de Gestión |
+
+Los tres comparten solo la red `red-db` (la base se alcanza como `postgres`). El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+
+Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 
 ```bash
-~/auth-server/deploy/vps/desplegar-auth.sh            # main, portal, copia de la base auth, esquema y recreado
+# 1. En el servidor
+~/auth-server/deploy/vps/desplegar-auth.sh              # main, portal, copia de la base auth, esquema y recreado
 ~/auth-server/deploy/vps/desplegar-auth.sh --sin-copia
-~/auth-server/deploy/vps/desplegar-auth.sh volver     # vuelve a la imagen auth-server:anterior
+~/auth-server/deploy/vps/desplegar-auth.sh --sin-traer  # usa el árbol tal como está
+~/auth-server/deploy/vps/desplegar-auth.sh volver       # imagen y portal anteriores
+
+# 2. Desde el PC (hace ssh y pide confirmación)
+scripts/desplegar.sh        # o scripts/desplegar.ps1 en Windows
+
+# 3. Desde GitHub: Actions > Desplegar > Run workflow (entorno `produccion`, a mano)
 ```
 
-Qué hace: avanza `main` (solo fast-forward), compila el portal desde `apps/portal-admin` en un contenedor Node, copia solo la base `auth` en `despliegue/copias/`, aplica `apps/auth-server/db/schema.sql`, etiqueta la imagen vigente como `auth-server:anterior`, reconstruye y recrea únicamente `auth-server` (`--no-deps`) y comprueba el discovery OIDC y el portal. Exporta `PORTAL_ADMIN_DIST` hacia este monorepo, de modo que el contenedor no vuelve a montar el clon antiguo `~/portal-admin`.
+Nada se despliega solo al fusionar. El workflow necesita el entorno `produccion` con revisores y los secretos `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` y `DEPLOY_SSH_KNOWN_HOSTS`.
 
-El compose y el `.env` del despliegue siguen viviendo en el repositorio de Gestión; la imagen de auth-server se construye con `deploy/vps/auth-server.Dockerfile` (override `deploy/vps/compose.auth.yaml`), de modo que añadir un módulo Maven no exige tocar Gestión. El repositorio de Gestión es `GESTION_DIR` (por defecto `~/consbonela-gestion`); el script solo lo lee. `actualizar.sh` y `portal.sh` de ese repositorio no deben usarse para auth-server: compilan el portal antiguo y recrean también Gestión.
+Qué hace `desplegar-auth.sh`: toma un cerrojo (no hay dos despliegues a la vez), avanza `main` (solo fast-forward), compila el portal desde `apps/portal-admin` en un contenedor Node y lo guarda por commit en `~/auth-server-datos/portal/<commit>` (`actual` y `anterior` son enlaces), copia la base `auth`, aplica `apps/auth-server/db/schema.sql`, reconstruye y recrea solo `auth-server`. La etiqueta `auth-server:anterior` solo cambia si la imagen es distinta. Al terminar **falla** si el contenedor no es del proyecto `auth-server`, no monta el portal del commit o sirve un `main-*.js` que no está en él.
+
+Ficheros en `~/auth-server-datos` (fuera de Git): `.env` (plantilla `deploy/vps/.env.ejemplo`), `auth-server-local.yml`, `postgres-ca.crt`, `copias/`. En `~/infra-db`: `.env` (plantilla `deploy/vps/db/.env.ejemplo`), `crear-bases.sh`, `tls/` y `copias/`.
+
+### Migración desde el proyecto único antiguo
+
+Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia las bases y crea los ficheros, sin parar nada) y después `migrar` (para el proyecto antiguo, arranca `infra-db` sobre el mismo volumen y `auth-server`, y retira los contenedores antiguos sin borrar el volumen). Gestión se arranca después con su compose nuevo. Vuelta atrás: `docker compose -p consbonela-gestion -f compose.antiguo.yaml up -d` en Gestión (mismo volumen) tras parar los proyectos nuevos; las copias `*-previa-*.dump` están en `~/infra-db/copias`.
 
 ## Secretos y cifrado
 

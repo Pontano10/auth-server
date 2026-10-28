@@ -1,0 +1,52 @@
+# PostgreSQL compartido del VPS, como proyecto Docker propio (`infra-db`). Solo guarda datos:
+# auth-server y Gestión se conectan por la red `red-db` con el nombre `postgres`.
+# Lo lanza desplegar-db.sh con --project-directory ~/infra-db (donde viven .env y tls/).
+name: infra-db
+
+services:
+  postgres:
+    image: ${REGISTRO:-docker.io/library}/postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+    restart: unless-stopped
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.5
+    pids_limit: 256
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/postgresql/tls/server.crt
+      - -c
+      - ssl_key_file=/etc/postgresql/tls/server.key
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_CLAVE:?Falta POSTGRES_CLAVE}
+      # Solo los lee crear-bases.sh en el primer arranque con el volumen vacío.
+      CONSGEST_DB_CLAVE: ${CONSGEST_DB_CLAVE:?Falta CONSGEST_DB_CLAVE}
+      AUTH_DB_CLAVE: ${AUTH_DB_CLAVE:?Falta AUTH_DB_CLAVE}
+    volumes:
+      - datos:/var/lib/postgresql
+      - ./crear-bases.sh:/docker-entrypoint-initdb.d/crear-bases.sh:ro
+      - ./tls/server.crt:/etc/postgresql/tls/server.crt:ro
+      - ./tls/server.key:/etc/postgresql/tls/server.key:ro
+      - ./tls/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    networks: [red-db]
+    # Sin puertos publicados: solo las aplicaciones de red-db llegan a la base.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos:
+    # Los datos de siempre: el volumen del proyecto antiguo `consbonela-gestion`. No se copia ni se recrea.
+    external: true
+    name: consbonela-gestion_datos
+
+networks:
+  red-db:
+    name: red-db

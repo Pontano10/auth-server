@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# Despliega auth-server y su portal desde este monorepo en el VPS de pruebas, sin tocar
-# ConsBonela Gestión ni la base de Gestión.
+# ÚNICA vía de despliegue de auth-server y su portal en el VPS. Solo toca el proyecto Docker
+# `auth-server`: ni la base de datos (`infra-db`) ni Gestión (`gestion`).
 #
 #   deploy/vps/desplegar-auth.sh               trae main, compila el portal, copia la base `auth`,
-#                                              aplica el esquema y recrea solo auth-server
+#                                              aplica el esquema y recrea auth-server
 #   deploy/vps/desplegar-auth.sh --sin-copia   igual, sin la copia previa de la base
 #   deploy/vps/desplegar-auth.sh --sin-traer   usa el árbol tal como está (no hace git fetch/merge)
-#   deploy/vps/desplegar-auth.sh volver        vuelve a la imagen anterior de auth-server
+#   deploy/vps/desplegar-auth.sh volver        vuelve a la imagen Y al portal anteriores
 #
-# El compose y el .env del despliegue viven en el repositorio de Gestión (GESTION_DIR, por
-# defecto ~/consbonela-gestion); la imagen se construye con deploy/vps/auth-server.Dockerfile.
-# Este script solo los lee y usa
-# `--no-deps auth-server`, de modo que ni `aplicacion` ni `postgres` se recrean.
+# Se puede lanzar en el servidor, desde el PC (scripts/desplegar.sh|.ps1) o desde GitHub (workflow
+# «Desplegar»): siempre es este mismo script.
+#
+# Datos fuera de Git en AUTH_HOME (por defecto ~/auth-server-datos): .env (plantilla .env.ejemplo),
+# auth-server-local.yml, postgres-ca.crt, portal/<commit>/ y copias/.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
-gestion="${GESTION_DIR:-$HOME/consbonela-gestion}"
-entorno="$gestion/despliegue/.env"
+home="${AUTH_HOME:-$HOME/auth-server-datos}"
 rama="${AUTH_RAMA:-main}"
+bd="${DB_CONTAINER:-infra-db-postgres-1}"
 
 copia=1
 traer=1
@@ -31,43 +32,47 @@ for argumento in "$@"; do
   esac
 done
 
-[ -f "$gestion/despliegue/compose.yaml" ] || { echo "No se encuentra $gestion/despliegue/compose.yaml" >&2; exit 1; }
-[ -f "$entorno" ] || { echo "Falta $entorno" >&2; exit 1; }
+for fichero in .env auth-server-local.yml postgres-ca.crt; do
+  [ -f "$home/$fichero" ] || { echo "Falta $home/$fichero (ver docs/OPERATIONS.md)" >&2; exit 1; }
+done
 
-# El compose usa ${PWD} para localizar el Dockerfile: hay que ejecutarlo desde el repositorio de Gestión.
-cd "$gestion"
-compose() { docker compose -f despliegue/compose.yaml -f "$repo/deploy/vps/compose.auth.yaml" --env-file despliegue/.env "$@"; }
+# Un solo despliegue a la vez.
+exec 9>"$home/.cerrojo"
+flock -n 9 || { echo "Ya hay un despliegue de auth-server en curso." >&2; exit 1; }
 
-# El portal que sirve el contenedor sale de este monorepo, nunca del clon antiguo ~/portal-admin.
-# El Dockerfile de auth-server sale de este monorepo (el de Gestión no conoce los módulos nuevos).
-export AUTH_DOCKERFILE="$repo/deploy/vps/auth-server.Dockerfile"
-export PORTAL_ADMIN_DIST="$repo/apps/portal-admin/dist/portal-admin/browser"
-
-valor() { grep -E "^$1=" "$entorno" | head -n1 | cut -d= -f2-; }
+export AUTH_REPO="$repo" AUTH_HOME="$home"
+compose() { docker compose --project-directory "$home" -f "$repo/deploy/vps/compose.yaml" --env-file "$home/.env" "$@"; }
+valor() { grep -E "^$1=" "$home/.env" | head -n1 | cut -d= -f2- || true; }
 puerto="$(valor AUTH_PUERTO)"; puerto="${puerto:-18083}"
-registro="$(valor CONSGEST_REGISTRO)"; registro="${registro:-docker.io/library}"
-fuentes="$(cd despliegue && cd "$(valor AUTH_SERVER_FUENTES)" && pwd)"
-[ "$fuentes" = "$repo" ] || {
-  echo "AUTH_SERVER_FUENTES apunta a $fuentes, no a este monorepo ($repo)." >&2
-  echo "Corrige despliegue/.env o ejecuta el script desde el clon que usa el compose." >&2
-  exit 1
-}
+registro="$(valor REGISTRO)"; registro="${registro:-docker.io/library}"
+contenedor="auth-server-auth-server-1"
 
+# Falla en rojo si lo que corre no es lo que se acaba de desplegar.
 comprobar() {
   echo "Esperando a que auth-server esté sano..."
   compose up -d --no-deps --wait auth-server
   curl -fsS "http://127.0.0.1:$puerto/auth-server/.well-known/openid-configuration" >/dev/null
   curl -fsS -o /dev/null "http://127.0.0.1:$puerto/auth-server/portal-admin/"
-  echo "auth-server responde (OIDC discovery y portal) en el puerto local $puerto."
+  proyecto="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$contenedor")"
+  [ "$proyecto" = auth-server ] || { echo "El contenedor no pertenece al proyecto auth-server ($proyecto)." >&2; exit 1; }
+  esperado="$(readlink -f "$home/portal/actual")"
+  montado="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/static/portal-admin"}}{{.Source}}{{end}}{{end}}' "$contenedor")"
+  [ "$(readlink -f "$montado")" = "$esperado" ] || { echo "El contenedor monta $montado, no $esperado." >&2; exit 1; }
+  # El index.html servido debe referenciar los mismos bundles que el dist del commit.
+  servido="$(curl -fsS "http://127.0.0.1:$puerto/auth-server/portal-admin/" | grep -oE 'main-[A-Za-z0-9]+\.js' | head -n1)"
+  [ -n "$servido" ] && [ -f "$esperado/$servido" ] || { echo "El portal servido ($servido) no coincide con $esperado." >&2; exit 1; }
+  echo "auth-server responde en el puerto $puerto; portal $(basename "$esperado") ($servido)."
   compose ps auth-server
 }
 
 if [ "$accion" = volver ]; then
   docker image inspect auth-server:anterior >/dev/null 2>&1 || { echo "No hay imagen auth-server:anterior" >&2; exit 1; }
+  [ -L "$home/portal/anterior" ] || { echo "No hay portal anterior" >&2; exit 1; }
   docker tag auth-server:anterior auth-server:local
-  compose up -d --no-build --no-deps --wait auth-server
-  echo "Imagen anterior restaurada. Si la versión nueva cambió la base, restaura antes la copia auth-*.dump."
-  echo "El portal estático no se revierte: reconstrúyelo desde el commit anterior."
+  ln -sfn "$(readlink "$home/portal/anterior")" "$home/portal/actual"
+  compose up -d --no-build --no-deps --force-recreate --wait auth-server
+  comprobar
+  echo "Imagen y portal anteriores restaurados. Si la versión nueva cambió la base, restaura antes la copia auth-*.dump."
   exit 0
 fi
 
@@ -83,38 +88,56 @@ fi
 revision="$(git -C "$repo" rev-parse --short HEAD)"
 echo "Desplegando auth-server y portal en $revision"
 
-# Compila el portal en un contenedor (el host no tiene Node). La carpeta de salida debe existir
-# antes de arrancar el contenedor, o Docker crearía una vacía en su lugar.
+# Compila el portal en un contenedor (el host no tiene Node).
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true \
   -v "$repo:/repo" -w /repo \
   "$registro/node:24.21.0-bookworm-slim" \
   sh -c 'npm ci --no-audit --no-fund && npm run --workspace @construk/portal-admin build'
-test -f "$PORTAL_ADMIN_DIST/index.html" || { echo "El portal no generó $PORTAL_ADMIN_DIST" >&2; exit 1; }
+dist="$repo/apps/portal-admin/dist/portal-admin/browser"
+test -f "$dist/index.html" || { echo "El portal no generó $dist" >&2; exit 1; }
 
 compose config --quiet
 
-if [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
+if [ -n "$(docker ps -q --filter "name=^$bd$")" ]; then
   if [ "$copia" = 1 ]; then
     umask 077
-    mkdir -p despliegue/copias && chmod 700 despliegue/copias
-    destino="despliegue/copias/auth-$(date -u +%Y%m%dT%H%M%SZ).dump"
-    if ! compose exec -T --user postgres postgres pg_dump -U postgres -d auth -Fc >"$destino.parcial"; then
+    mkdir -p "$home/copias"
+    destino="$home/copias/auth-$(date -u +%Y%m%dT%H%M%SZ).dump"
+    if ! docker exec -u postgres "$bd" pg_dump -U postgres -d auth -Fc >"$destino.parcial"; then
       rm -f "$destino.parcial"
       exit 1
     fi
     mv "$destino.parcial" "$destino"
     echo "Copia creada: $destino"
-    ls -1t despliegue/copias/auth-*.dump | tail -n +31 | xargs -r rm --
+    ls -1t "$home/copias"/auth-*.dump | tail -n +31 | xargs -r rm --
   fi
   echo "Aplicando el esquema repetible de auth-server"
-  compose exec -T postgres sh -c \
-    'PGPASSWORD="$AUTH_DB_CLAVE" PGSSLMODE=require PGOPTIONS="-c client_min_messages=warning" psql -h 127.0.0.1 -U authserver -d auth -q -v ON_ERROR_STOP=1' \
-    <"$repo/apps/auth-server/db/schema.sql"
+  PGPASSWORD="$(valor AUTH_DB_CLAVE)" \
+    docker exec -i -e PGPASSWORD -e PGSSLMODE=require -e PGOPTIONS="-c client_min_messages=warning" "$bd" \
+    psql -h 127.0.0.1 -U authserver -d auth -q -v ON_ERROR_STOP=1 <"$repo/apps/auth-server/db/schema.sql"
+else
+  echo "No corre $bd: arranca antes la base con deploy/vps/desplegar-db.sh" >&2
+  exit 1
 fi
 
-if docker image inspect auth-server:local >/dev/null 2>&1; then
-  docker tag auth-server:local auth-server:anterior
+# Portal por commit: portal/<commit>/, con `actual` y `anterior` como enlaces para poder volver.
+mkdir -p "$home/portal"
+if [ ! -d "$home/portal/$revision" ]; then
+  cp -a "$dist" "$home/portal/$revision.nuevo"
+  mv "$home/portal/$revision.nuevo" "$home/portal/$revision"
 fi
+if [ -L "$home/portal/actual" ] && [ "$(readlink "$home/portal/actual")" != "$home/portal/$revision" ]; then
+  ln -sfn "$(readlink "$home/portal/actual")" "$home/portal/anterior"
+fi
+ln -sfn "$home/portal/$revision" "$home/portal/actual"
+ls -1dt "$home/portal"/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf --
+
+# `:anterior` solo cambia si la imagen nueva es distinta de la actual.
+antes="$(docker image inspect -f '{{.Id}}' auth-server:local 2>/dev/null || true)"
 compose build auth-server
+despues="$(docker image inspect -f '{{.Id}}' auth-server:local)"
+if [ -n "$antes" ] && [ "$antes" != "$despues" ]; then
+  docker tag "$antes" auth-server:anterior
+fi
 comprobar
 echo "Listo: auth-server y portal en $revision. Para volver atrás: deploy/vps/desplegar-auth.sh volver"

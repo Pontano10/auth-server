@@ -1,0 +1,62 @@
+# auth-server + portal en el VPS, como proyecto Docker propio (`auth-server`): ningún `compose up`
+# de otro proyecto (Gestión, la base de datos) puede ver ni recrear este contenedor.
+# Lo lanza desplegar-auth.sh, que exporta AUTH_REPO y AUTH_HOME; no se ejecuta a mano.
+name: auth-server
+
+services:
+  auth-server:
+    image: auth-server:local
+    build:
+      context: ${AUTH_REPO:?Usa deploy/vps/desplegar-auth.sh}
+      dockerfile: deploy/vps/auth-server.Dockerfile
+      args:
+        REGISTRO: ${REGISTRO:-docker.io/library}
+    restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2.0
+    pids_limit: 512
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
+      AUTH_DB_URL: "jdbc:postgresql://postgres:5432/auth?sslmode=verify-full&sslrootcert=/run/secrets/postgres-ca.crt"
+      AUTH_DB_USERNAME: authserver
+      AUTH_DB_PASSWORD: ${AUTH_DB_CLAVE:?Falta AUTH_DB_CLAVE}
+      AUTH_KEY_ENCRYPTION_KEY: ${AUTH_KEY_ENCRYPTION_KEY:?Falta AUTH_KEY_ENCRYPTION_KEY}
+      AUTH_AUDIT_PEPPER: ${AUTH_AUDIT_PEPPER:?Falta AUTH_AUDIT_PEPPER}
+      OIDC_ISSUER: https://${AUTH_NOMBRE:-auth.construk.es}/auth-server
+      OIDC_ALLOWED_ORIGINS: https://${AUTH_NOMBRE:-auth.construk.es},https://${CONSGEST_NOMBRE:-gestion.construk.es}
+      BFF_PORTAL_ADMIN_CLIENT_SECRET: ${AUTH_BFF_SECRETO:-}
+      BFF_PORTAL_ADMIN_ORIGIN: https://${AUTH_NOMBRE:-auth.construk.es}
+      SMTP_HOST: ${SMTP_HOST:?Falta SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:?Falta SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Falta SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@construk.es}
+      # cloudflared entra por loopback: Tomcat acepta X-Forwarded-For/Proto para ver la IP real y el HTTPS.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Redirecciones relativas: con una absoluta en http://, la CSP form-action bloquea el login.
+      SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"
+      SPRING_CONFIG_ADDITIONAL_LOCATION: optional:file:/app/config/auth-server-local.yml
+    volumes:
+      # Siempre el portal del monorepo, por commit (desplegar-auth.sh apunta `portal/actual` al bueno).
+      - ${AUTH_HOME:?Usa deploy/vps/desplegar-auth.sh}/portal/actual:/app/static/portal-admin:ro
+      - ${AUTH_HOME}/auth-server-local.yml:/app/config/auth-server-local.yml:ro
+      - ${AUTH_HOME}/postgres-ca.crt:/run/secrets/postgres-ca.crt:ro
+    ports:
+      - "127.0.0.1:${AUTH_PUERTO:-18083}:8080"
+    networks: [red-db]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 &&
+          printf "GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 &&
+          IFS= read -r -t 2 line <&3 && [[ "$$line" == *" 200"* ]]'
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 60s
+
+networks:
+  red-db:
+    external: true
