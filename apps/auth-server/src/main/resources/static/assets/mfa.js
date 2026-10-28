@@ -64,21 +64,23 @@ if (mfaParameters.has("locked")) {
 
 function renderChallenge(data) {
   const email = data.method === "EMAIL_CODE";
-  if (!email && (data.method !== "COORDINATE_CARD" || !data.cell)) {
+  const totp = data.method === "TOTP";
+  if (!email && !totp && (data.method !== "COORDINATE_CARD" || !data.cell)) {
     throw new Error("Reto no disponible");
   }
   if (!Number.isFinite(data.expEpoch)) throw new Error("Caducidad no válida");
   document.getElementById("msg-email").style.display = email ? "" : "none";
-  document.getElementById("msg-card").style.display = email ? "none" : "";
+  document.getElementById("msg-totp").style.display = totp ? "" : "none";
+  document.getElementById("msg-card").style.display =
+    email || totp ? "none" : "";
   document.getElementById("mask").textContent =
     data.maskedDestination || "****";
   document.getElementById("cell").textContent = data.cell || "";
-  document.getElementById("label").textContent = email
-    ? "Código (6 dígitos)"
-    : "Valor de la casilla";
+  document.getElementById("label").textContent =
+    email || totp ? "Código (6 dígitos)" : "Valor de la casilla";
   document
     .getElementById("code")
-    .setAttribute("inputmode", email ? "numeric" : "text");
+    .setAttribute("inputmode", email || totp ? "numeric" : "text");
   clearTimeout(countdownTimer);
   const countdown = document.getElementById("countdown");
   countdown.style.display = "";

@@ -28,6 +28,7 @@ public class MfaService {
 
   private final IdentityMailService notifications;
   private final CoordinateCardService cardService;
+  private final TotpService totp;
 
   private static final long EXP_SECONDS = 180; // 3 minutos
   private static final int MAX_ATTEMPTS = 5;
@@ -88,6 +89,9 @@ public class MfaService {
         session.setAttribute(ATTR_CELL, cell);
         return new MfaChallenge(method, null, cell, exp.getEpochSecond());
       }
+      case TOTP -> {
+        return new MfaChallenge(method, null, null, exp.getEpochSecond());
+      }
       case NONE -> {
         clear(session);
         throw new ResponseStatusException(
@@ -133,6 +137,7 @@ public class MfaService {
           String cell = (String) session.getAttribute(ATTR_CELL);
           ok = cell != null && cardService.verifyCell(userId, cell, code);
         }
+        case TOTP -> ok = totp.verifyLogin(userId, code);
         default -> {
           return false;
         }

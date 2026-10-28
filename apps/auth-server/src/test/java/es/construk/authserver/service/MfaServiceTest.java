@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 class MfaServiceTest {
   private final IdentityMailService mail = mock(IdentityMailService.class);
-  private final MfaService service = new MfaService(mail, mock(CoordinateCardService.class));
+  private final MfaService service = new MfaService(mail, mock(CoordinateCardService.class), mock(TotpService.class));
 
   @org.junit.jupiter.api.BeforeEach
   void notificationStoreFixture() {

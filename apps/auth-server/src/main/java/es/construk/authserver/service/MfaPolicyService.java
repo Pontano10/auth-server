@@ -28,6 +28,7 @@ public class MfaPolicyService {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
     if (user.isRequireMfa() && "WEBAUTHN".equals(user.getMfaMethod())) return MfaMethod.WEBAUTHN;
+    if (user.isRequireMfa() && "TOTP".equals(user.getMfaMethod())) return MfaMethod.TOTP;
     String method =
         client.getMfaMethod() != null
             ? client.getMfaMethod()

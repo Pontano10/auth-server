@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 class MfaChallengeCoverageTest {
   final IdentityMailService mail = mock(IdentityMailService.class);
   final CoordinateCardService cards = mock(CoordinateCardService.class);
-  final MfaService service = new MfaService(mail, cards);
+  final MfaService service = new MfaService(mail, cards, mock(TotpService.class));
 
   @org.junit.jupiter.api.BeforeEach
   void notificationStoreFixture() {

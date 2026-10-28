@@ -514,6 +514,15 @@ export interface LogoutDeliveriesResponse {
   items: LogoutDelivery[];
 }
 
+export interface TotpStatus {
+  enabled: boolean;
+  pending: boolean;
+}
+export interface TotpEnrollment {
+  secret: string;
+  uri: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -1015,6 +1024,18 @@ export class AdminApiService {
     return this.http.put<SessionRevocationResponse>(`/user/${encodeURIComponent(userId)}/email`, {
       email,
     });
+  }
+  totpStatus(userId: string): Observable<TotpStatus> {
+    return this.http.get<TotpStatus>(`/user/${encodeURIComponent(userId)}/totp`);
+  }
+  totpEnroll(userId: string): Observable<TotpEnrollment> {
+    return this.http.post<TotpEnrollment>(`/user/${encodeURIComponent(userId)}/totp/enroll`, {});
+  }
+  totpConfirm(userId: string, code: string): Observable<TotpStatus> {
+    return this.http.post<TotpStatus>(`/user/${encodeURIComponent(userId)}/totp/confirm`, { code });
+  }
+  totpDisable(userId: string): Observable<TotpStatus> {
+    return this.http.delete<TotpStatus>(`/user/${encodeURIComponent(userId)}/totp`);
   }
   recoveryStatus(userId: string): Observable<{ remaining: number; issuedAt: string | null }> {
     return this.http.get<{ remaining: number; issuedAt: string | null }>(

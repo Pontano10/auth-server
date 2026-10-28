@@ -63,6 +63,7 @@ Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final pu
 | R1-6 | **Pedido el 27-10:** seguridad de sesión por niveles. Los ajustes global, aplicación y cliente con el nivel L1 a L3 ya están (parte 1) y `/authorize` los aplica (parte 2); falta decidir si los techos del servidor pasan a configuración. Guía en [SESSION_SECURITY.md](SESSION_SECURITY.md) | Claude |
 | R1-7 | **Hecho el 27-10:** historial de accesos por usuario y avisos de cierre de sesión con datos reales (`/admin/superadmin/insights/users/{id}/logins` y `/logout-deliveries`); pantalla «Sesión cerrada» y confirmación de cierre con el estilo del login; selector de cuentas recordadas en el login (hasta 5 nombres, nunca contraseñas) | Claude |
 | R1-8 | **Hecho el 27-10:** revisión de la interfaz del portal (Apps en tabla con vistas aparte, clientes y usuarios de aplicación en vista propia, pestañas unificadas, Auditoría legible y filtrable, sesiones sin techos que contradigan el panel) | Claude |
+| R1-9 | **Propuesto el 28-10 y empezado:** TOTP como segundo factor y rechazo de contraseñas filtradas ([TOTP.md](TOTP.md)). Siguientes de la lista: avisos de acceso nuevo, exportar/importar configuración, atributos y claims personalizados | Claude |
 
 Cierra con: las pantallas antes simuladas alimentadas por datos reales (hecho), y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
 

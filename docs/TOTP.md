@@ -1,0 +1,54 @@
+# App autenticadora (TOTP) y contraseñas filtradas
+
+## TOTP como segundo factor
+
+Un usuario puede usar una app autenticadora (Google Authenticator, Aegis, 1Password y similares)
+como segundo factor. Sigue RFC 6238: HMAC-SHA1, 6 dígitos, pasos de 30 segundos, con una
+tolerancia de un paso a cada lado por si el reloj del móvil va desviado.
+
+**Activar** (Perfil → Seguridad → App autenticadora):
+
+1. Vuelve a iniciar sesión con contraseña si han pasado más de cinco minutos.
+2. Pulsa **Configurar app**. El servidor crea una clave nueva y la muestra una sola vez, como
+   QR y como texto.
+3. Escribe el código de 6 dígitos que muestra la app y pulsa **Activar**. Cinco códigos
+   erróneos cancelan la inscripción pendiente.
+
+Al activarse, la cuenta pasa a exigir MFA con método `TOTP` y se envía el aviso de cambio de
+factor por correo. El login muestra «Abre tu app autenticadora…» en lugar de enviar un correo.
+Los respaldos de [FACTOR_RECOVERY.md](FACTOR_RECOVERY.md) siguen sirviendo si se pierde el móvil.
+
+**Quitar**: exige haber entrado hace menos de cinco minutos con MFA. La cuenta vuelve a
+`EMAIL_CODE` si tiene correo; si no, deja de exigir MFA.
+
+### Detalles de seguridad
+
+- La clave se guarda cifrada con la clave del servidor (AES-GCM, ligada al usuario). Nunca se
+  devuelve después de la inscripción. Al rotar la clave de cifrado, mantén la anterior en el
+  anillo mientras queden claves sin reescribir (el `rewrap` actual solo cubre las claves de firma).
+- Cada paso de tiempo se acepta una vez por usuario (`last_step`): un código capturado no se
+  puede reutilizar.
+- Los fallos de login cuentan en el mismo límite de intentos y bloqueos que el resto de factores.
+- El AMR del ID token es `urn:construk:amr:totp` junto a `pwd` y `mfa`. No es resistente al phishing.
+- API del titular: `GET /admin/user/{id}/totp`, `POST …/totp/enroll`, `POST …/totp/confirm`,
+  `DELETE …/totp`. Tabla `oidc_user_totp` (migración `db/2026-10-28_totp.sql`).
+- Ajuste: `IDENTITY_TOTP_ISSUER` (nombre que ve el usuario en su app; por defecto «Auth Server»).
+
+### Límite conocido
+
+Un administrador no puede quitar ni reponer el TOTP de otro usuario: modificar factores
+existentes exige su flujo protegido. Si alguien pierde el móvil y no tiene respaldos, la
+reposición queda como trabajo futuro.
+
+## Contraseñas filtradas
+
+Al fijar o cambiar una contraseña (cambio propio, recuperación, alta por administrador) se
+comprueba contra Have I Been Pwned con el modelo de rangos: al servicio solo llegan los
+**5 primeros caracteres del SHA-1**, nunca la contraseña. Si aparece en filtraciones públicas se
+rechaza con «Esa contraseña aparece en filtraciones públicas. Elige otra.»
+
+- `IDENTITY_PASSWORD_BREACH_CHECK`: `hibp` (por defecto) o `off`.
+- Si el servicio no responde en 2 segundos, la contraseña se acepta y se anota un aviso en el
+  log: un fallo externo no debe impedir cambiar contraseñas.
+- Requiere salida HTTPS a `api.pwnedpasswords.com`. En entornos sin salida, usa `off`.
+- Las pruebas del repositorio lo desactivan (`src/test/resources/application.properties`).

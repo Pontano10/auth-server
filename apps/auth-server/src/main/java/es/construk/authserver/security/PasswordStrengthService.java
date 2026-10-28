@@ -1,7 +1,6 @@
 package es.construk.authserver.security;
 
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -12,12 +11,23 @@ import java.util.Collections;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class PasswordStrengthService {
     private static final short GLOBAL_POLICY_ID = 1;
     private static final SecureRandom RNG = new SecureRandom();
 
     private final GlobalSecurityPolicyRepository globalRepo;
+    private final BreachedPasswordChecker breached;
+
+    public PasswordStrengthService(GlobalSecurityPolicyRepository globalRepo) {
+        this(globalRepo, BreachedPasswordChecker.disabled());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public PasswordStrengthService(
+            GlobalSecurityPolicyRepository globalRepo, BreachedPasswordChecker breached) {
+        this.globalRepo = globalRepo;
+        this.breached = breached;
+    }
 
     public PasswordStrengthPolicy currentPolicy() {
         var pol = globalRepo.findById(GLOBAL_POLICY_ID)
@@ -57,6 +67,9 @@ public class PasswordStrengthService {
         }
         if (pol.requireSymbol() && !containsAny(pwd, pol.allowedSymbols())) {
             throw badRequest("La contraseña debe incluir al menos un símbolo.");
+        }
+        if (breached.isBreached(pwd)) {
+            throw badRequest("Esa contraseña aparece en filtraciones públicas. Elige otra.");
         }
     }
 

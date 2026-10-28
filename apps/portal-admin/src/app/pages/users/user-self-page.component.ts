@@ -1,4 +1,5 @@
 import { FactorRecoveryComponent } from '../shared/factor-recovery.component';
+import { TotpComponent } from '../shared/totp.component';
 import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -21,7 +22,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
 @Component({
   standalone: true,
   selector: 'app-user-self-page',
-  imports: [UserSessionsComponent, FormsModule, FactorRecoveryComponent],
+  imports: [UserSessionsComponent, FormsModule, FactorRecoveryComponent, TotpComponent],
   template: `
     <section class="wrapper">
       <header>
@@ -157,6 +158,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
       }
 
       @if (tab() === 'security' && auth.userId(); as id) {
+        <app-totp [userId]="id" />
         <app-factor-recovery [userId]="id" />
       }
 

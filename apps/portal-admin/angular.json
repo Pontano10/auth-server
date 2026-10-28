@@ -16,6 +16,7 @@
             "index": "src/index.html",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "allowedCommonJsDependencies": ["qrcode-generator"],
             "baseHref": "/auth-server/portal-admin/",
             "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": ["src/styles.css"]

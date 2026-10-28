@@ -4,5 +4,6 @@ public enum MfaMethod {
   NONE,
   EMAIL_CODE,
   COORDINATE_CARD,
+  TOTP,
   WEBAUTHN,
 }

@@ -8,7 +8,7 @@ class FactorProviderRegistryTest {
   @Test
   void onlyIntegratedMethodsCanQualifyAsCurrentMfaEvidence() {
     var providers = FactorProviderRegistry.providers();
-    assertEquals(4, providers.size());
+    assertEquals(5, providers.size());
     assertThrows(UnsupportedOperationException.class, providers::clear);
     for (var p : providers) {
       assertEquals(p.interactive(), FactorProviderRegistry.currentMfaMethod(p.amr()));

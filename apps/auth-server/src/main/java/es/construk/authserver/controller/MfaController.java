@@ -133,9 +133,11 @@ public class MfaController {
       }
       accountSecurity.onMfaSuccess(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
       String method =
-          mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId()) == MfaMethod.EMAIL_CODE
-              ? es.construk.authserver.security.FactorProviderRegistry.EMAIL_AMR
-              : es.construk.authserver.security.FactorProviderRegistry.CARD_AMR;
+          switch (mfaPolicy.preferredMethod(ctx.getUserId(), ctx.getClientId())) {
+            case EMAIL_CODE -> es.construk.authserver.security.FactorProviderRegistry.EMAIL_AMR;
+            case TOTP -> es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR;
+            default -> es.construk.authserver.security.FactorProviderRegistry.CARD_AMR;
+          };
       es.construk.authserver.web.AuthenticationEvidence.secondFactor(
           session,
           method,

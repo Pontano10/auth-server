@@ -63,4 +63,19 @@ class PasswordStrengthCoverageTest {
     assertThrows(ResponseStatusException.class, () -> service.validateOrThrow("ValidPassword123!"));
     assertTrue(service.generate().contains("!"));
   }
+
+  @Test
+  void rejectsBreachedPasswordsOnlyAfterTheOtherRules() {
+    var checker = new BreachedPasswordChecker(true, prefix -> null) {
+      @Override
+      public boolean isBreached(String password) {
+        return "Breached-Pass123!".equals(password);
+      }
+    };
+    var strict = new PasswordStrengthService(repo, checker);
+    var e =
+        assertThrows(ResponseStatusException.class, () -> strict.validateOrThrow("Breached-Pass123!"));
+    assertTrue(e.getReason().contains("filtraciones"));
+    assertDoesNotThrow(() -> strict.validateOrThrow("Fresh-Pass-4567!"));
+  }
 }

@@ -136,6 +136,12 @@ identity:
     enabled: ${IDENTITY_FACTOR_RECOVERY_ENABLED:true}
     code-count: ${IDENTITY_FACTOR_RECOVERY_CODE_COUNT:10}
     code-lifetime-days: ${IDENTITY_FACTOR_RECOVERY_CODE_LIFETIME_DAYS:365}
+  totp:
+    issuer: ${IDENTITY_TOTP_ISSUER:Auth Server}
+  password:
+    # hibp: rechaza contraseñas filtradas (solo sale un prefijo de 5 caracteres del SHA-1); off: desactivado.
+    breach-check:
+      mode: ${IDENTITY_PASSWORD_BREACH_CHECK:hibp}
   recovery:
     enabled: ${IDENTITY_RECOVERY_ENABLED:true}
     token-lifetime-seconds: ${IDENTITY_RECOVERY_TOKEN_LIFETIME_SECONDS:900}

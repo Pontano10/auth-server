@@ -39,6 +39,7 @@ const USER_TABS: { id: UserTab; label: string }[] = [
 const MFA_LABELS: Record<string, string> = {
   COORDINATE_CARD: 'Tarjeta de coordenadas',
   WEBAUTHN: 'Passkey',
+  TOTP: 'App autenticadora',
   EMAIL_CODE: 'Código por correo',
 };
 
