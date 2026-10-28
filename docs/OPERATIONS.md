@@ -65,6 +65,17 @@ El trabajo nocturno de copias del servidor (03:15 Europe/Madrid, hora de poco us
 
 Restauración: parar `auth-server` y `gestion`; con `infra-db` en marcha, `docker exec -i infra-db-postgres-1 pg_restore -U postgres -d <base> --clean --if-exists < <volcado>`; recuperar los `.env` y certificados en `~/infra-db`, `~/auth-server-datos` y el `despliegue/` de Gestión; arrancar con los scripts de cada proyecto; después aplicar el guard de revocación descrito arriba. La prueba de restauración completa se hace tras cada cambio de estructura y se anota aquí con fecha.
 
+## Exportar e importar configuración
+
+Solo para superadmin, en **Aplicaciones** del portal (o por API: `GET /admin/superadmin/config/export` y `POST /admin/superadmin/config/import`).
+
+- **Qué incluye:** aplicaciones, roles, audiencias con sus endpoints y roles, y clientes (URIs, scopes, grants, TTL, MFA, formato de token, claves públicas) con las audiencias asignadas.
+- **Qué no incluye:** secretos de clientes, usuarios, claves de firma, tokens ni sesiones.
+- **Vista previa:** importar sin `aplicar=true` ejecuta todo con las mismas validaciones y lo deshace; devuelve qué se crearía o actualizaría. Importar de nuevo una exportación no cambia nada.
+- **Aplicar:** crea y actualiza, nunca borra (un rol o cliente que falte en el documento se conserva). Requiere autenticación reciente y queda en la auditoría como `IMPORT_CONFIG`, además de las acciones normales de cada cambio. Si algo falla, no se aplica nada.
+- **Secretos:** un cliente confidencial nuevo necesita su secreto en `secretos` (`{"client_id": "..."}`); los clientes que ya existen conservan el suyo.
+- **Uso típico:** copiar la configuración de pruebas a otra instalación, o guardar una copia legible antes de un cambio grande. No sustituye a la copia de la base de datos.
+
 ## Secretos y cifrado
 
 `AUTH_KEY_ENCRYPTION_KEY` debe contener exactamente 32 bytes aleatorios en Base64. `AUTH_AUDIT_PEPPER` debe ser un secreto aleatorio independiente, de al menos 32 caracteres. Un ejemplo de generación en PowerShell, sin imprimir los valores:

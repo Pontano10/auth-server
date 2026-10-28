@@ -2,6 +2,42 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
+/** Portable copy of the configuration of apps; it never carries secrets. */
+export type ConfigDocument = {
+  formato: number;
+  generadoEn?: string;
+  apps: ConfigAppDocument[];
+};
+
+export type ConfigAppDocument = {
+  code: string;
+  name: string;
+  description?: string | null;
+  accessTokenFormat?: string | null;
+  roles?: string[];
+  audiences?: unknown[];
+  clients?: ConfigClientDocument[];
+};
+
+export type ConfigClientDocument = {
+  clientId: string;
+  confidential?: boolean;
+  tokenEndpointAuthMethod?: string | null;
+};
+
+export type ConfigImportAction = {
+  tipo: string;
+  clave: string;
+  accion: 'CREAR' | 'ACTUALIZAR' | 'SIN_CAMBIOS';
+};
+
+export type ConfigImportResult = {
+  aplicado: boolean;
+  ok: boolean;
+  acciones: ConfigImportAction[];
+  error?: string | null;
+};
+
 export type AccessTokenFormat = 'INHERIT' | 'OPAQUE' | 'JWT';
 export type SubjectType = 'public' | 'pairwise';
 
@@ -705,6 +741,24 @@ export class AdminApiService {
   searchAdminUsers(q: string, size = 20): Observable<UserProfileResponse[]> {
     const params = new HttpParams().set('q', q ?? '').set('size', String(size));
     return this.http.get<UserProfileResponse[]>(`/superadmin/admin-users`, { params });
+  }
+
+  exportConfig(): Observable<ConfigDocument> {
+    return this.http.get<ConfigDocument>('/superadmin/config/export');
+  }
+
+  /** Without `apply` nothing is written: the server only reports what would change. */
+  importConfig(
+    documento: ConfigDocument,
+    secretos: Record<string, string>,
+    apply: boolean,
+  ): Observable<ConfigImportResult> {
+    const params = new HttpParams().set('aplicar', String(apply));
+    return this.http.post<ConfigImportResult>(
+      '/superadmin/config/import',
+      { documento, secretos },
+      { params },
+    );
   }
 
   listApps(): Observable<AppResponse[]> {

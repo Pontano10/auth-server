@@ -14,11 +14,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { PermissionsService } from '../../core/permissions.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { ConfigTransferComponent } from './config-transfer.component';
 
 @Component({
   standalone: true,
   selector: 'app-apps-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ConfigTransferComponent],
   template: `
     <section class="wrapper">
       @if (!editing()) {
@@ -27,6 +28,12 @@ import { humanizeError } from '../../utils/humanize-error';
           <h1>Aplicaciones</h1>
           <p class="muted">Las aplicaciones registradas y el acceso a su configuración.</p>
         </header>
+
+        @if (canManageApps()) {
+          <div class="card transfer-card">
+            <app-config-transfer (applied)="load()" />
+          </div>
+        }
 
         <div class="card">
           <div class="toolbar">
@@ -315,16 +322,11 @@ import { humanizeError } from '../../utils/humanize-error';
         margin-top: 14px;
       }
       .app-row {
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 12px;
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
         cursor: pointer;
-        transition:
-          border-color 120ms ease,
-          box-shadow 120ms ease;
+        transition: background-color 120ms ease;
+      }
+      .transfer-card {
+        margin-bottom: 16px;
       }
       .toolbar {
         display: flex;
@@ -348,9 +350,9 @@ import { humanizeError } from '../../utils/humanize-error';
       .eyebrow.top {
         margin-top: 12px;
       }
-      .app-row:hover {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 2px var(--accent-soft);
+      .app-row:hover,
+      .app-row:focus-visible {
+        background: var(--accent-soft);
       }
       .method {
         display: inline-flex;
@@ -379,11 +381,6 @@ import { humanizeError } from '../../utils/humanize-error';
         margin: 4px 0 0 0;
         color: var(--muted);
         font-size: 0.95rem;
-      }
-      @media (max-width: 640px) {
-        .app-row {
-          flex-direction: column;
-        }
       }
       .grid-two {
         display: grid;

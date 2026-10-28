@@ -42,6 +42,10 @@ export function breadcrumbsFor(url: string): Crumb[] {
       { label: TAB_LABELS[tab] ?? TAB_LABELS['clients'] },
     ];
   }
+  const edit = query.get('edit');
+  if (section === 'apps' && edit) {
+    return [{ label, link: sectionLink }, { label: edit === 'new' ? 'Nueva aplicación' : edit }];
+  }
   const user = query.get('user');
   if (section === 'users' && user) {
     return [{ label, link: sectionLink }, { label: user }];

@@ -1,0 +1,525 @@
+package es.construk.authserver.service;
+
+import es.construk.authserver.data.config.ConfigDocument;
+import es.construk.authserver.data.config.ConfigDocument.AppConfig;
+import es.construk.authserver.data.config.ConfigDocument.AudienceConfig;
+import es.construk.authserver.data.config.ConfigDocument.ClientConfig;
+import es.construk.authserver.data.config.ConfigDocument.EndpointConfig;
+import es.construk.authserver.data.config.ConfigImportResult;
+import es.construk.authserver.data.config.ConfigImportResult.Action;
+import es.construk.authserver.data.request.AppCreateRequest;
+import es.construk.authserver.data.request.AppUpdateRequest;
+import es.construk.authserver.data.request.AudienceCreateRequest;
+import es.construk.authserver.data.request.ClientAudiencesUpdateRequest;
+import es.construk.authserver.data.request.ClientCreateRequest;
+import es.construk.authserver.data.request.ClientUpdateRequest;
+import es.construk.authserver.data.request.EndpointPolicyRolesRequest;
+import es.construk.authserver.data.request.EndpointPolicyUpsertRequest;
+import es.construk.authserver.data.request.RoleCreateRequest;
+import es.construk.authserver.data.response.AppResponse;
+import es.construk.authserver.data.response.AudienceResponse;
+import es.construk.authserver.data.response.ClientResponse;
+import es.construk.authserver.data.response.EndpointPolicyResponse;
+import es.construk.authserver.data.response.RoleResponse;
+import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.repository.AppRepository;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Exports and imports the configuration of apps. Everything goes through the admin services, so an
+ * import is validated and audited exactly like the same changes made by hand. It only creates and
+ * updates: it never deletes anything, and it never reads or writes secrets of existing clients.
+ */
+@Service
+@RequiredArgsConstructor
+public class ConfigTransferService {
+  static final int MAX_APPS = 200;
+  private static final long DEFAULT_ACCESS_TTL = 900L;
+  private static final long DEFAULT_ID_TTL = 900L;
+  private static final long DEFAULT_REFRESH_TTL = 2_592_000L;
+
+  static final String CREATE = "CREAR";
+  static final String UPDATE = "ACTUALIZAR";
+  static final String SAME = "SIN_CAMBIOS";
+
+  private final AdminAppService apps;
+  private final AdminRoleService roles;
+  private final AdminAudienceService audiences;
+  private final AppRepository appRepository;
+  private final ClientRepository clientRepository;
+  private final AuditLogService audit;
+  private final PlatformTransactionManager transactions;
+
+  /** Configuration of one app, or of all of them when {@code appCode} is null. */
+  @Transactional(readOnly = true)
+  public ConfigDocument export(String appCode) {
+    List<AppResponse> selected =
+        appCode == null ? apps.listApps() : List.of(apps.getApp(appCode));
+    List<AppConfig> result =
+        selected.stream()
+            .sorted(Comparator.comparing(AppResponse::code))
+            .map(this::exportApp)
+            .toList();
+    return new ConfigDocument(ConfigDocument.FORMATO, Instant.now(), result);
+  }
+
+  /**
+   * Dry run when {@code apply} is false: the whole import is executed and rolled back, so the plan
+   * is validated by the real services. When applying, any failure propagates and undoes everything
+   * (it joins the step-up transaction when there is one).
+   */
+  public ConfigImportResult importConfig(
+      ConfigDocument document, Map<String, String> secrets, boolean apply) {
+    Map<String, String> secretMap = secrets == null ? Map.of() : secrets;
+    List<Action> actions = new ArrayList<>();
+    TransactionTemplate tx = new TransactionTemplate(transactions);
+    if (apply) {
+      return tx.execute(
+          status -> {
+            run(document, secretMap, actions);
+            long changes = actions.stream().filter(a -> !SAME.equals(a.accion())).count();
+            audit.record("IMPORT_CONFIG", "CONFIG", "import", null, "cambios=" + changes);
+            return new ConfigImportResult(true, true, actions, null);
+          });
+    }
+    return tx.execute(
+        status -> {
+          status.setRollbackOnly();
+          try {
+            run(document, secretMap, actions);
+            return new ConfigImportResult(false, true, actions, null);
+          } catch (ResponseStatusException ex) {
+            return new ConfigImportResult(false, false, actions, ex.getReason());
+          }
+        });
+  }
+
+  // === Export ===
+
+  private AppConfig exportApp(AppResponse app) {
+    String code = app.code();
+    List<String> roleNames =
+        sorted(roles.listRoles(code).stream().map(RoleResponse::name).toList());
+    List<AudienceConfig> audienceConfigs =
+        audiences.listAudiences(code).stream()
+            .sorted(Comparator.comparing(AudienceResponse::aud))
+            .map(
+                a ->
+                    new AudienceConfig(
+                        a.aud(),
+                        blankToNull(a.description()),
+                        audiences.listEndpointPolicies(code, a.id()).stream()
+                            .map(this::exportEndpoint)
+                            .sorted(
+                                Comparator.comparing(EndpointConfig::httpMethod)
+                                    .thenComparing(EndpointConfig::pathPattern))
+                            .toList()))
+            .toList();
+    List<ClientConfig> clientConfigs =
+        apps.listClients(code).stream()
+            .sorted(Comparator.comparing(ClientResponse::clientId))
+            .map(c -> exportClient(c, code, true))
+            .toList();
+    return new AppConfig(
+        code,
+        app.name(),
+        blankToNull(app.description()),
+        app.accessTokenFormat() == null ? "INHERIT" : app.accessTokenFormat(),
+        roleNames,
+        audienceConfigs,
+        clientConfigs);
+  }
+
+  private EndpointConfig exportEndpoint(EndpointPolicyResponse ep) {
+    return new EndpointConfig(
+        ep.httpMethod(),
+        ep.pathPattern(),
+        blankToNull(ep.description()),
+        ep.enabled(),
+        sorted(ep.roles()));
+  }
+
+  private ClientConfig exportClient(ClientResponse c, String appCode, boolean withAudiences) {
+    return normalize(
+        new ClientConfig(
+            c.clientId(),
+            c.confidential(),
+            c.requirePkce(),
+            c.accessTokenTtl(),
+            c.idTokenTtl(),
+            c.refreshTokenTtl(),
+            c.requireMfa(),
+            c.mfaMethod(),
+            c.redirectUris(),
+            c.postLogoutRedirectUris(),
+            c.scopes(),
+            c.grantTypes(),
+            c.accessTokenFormat(),
+            c.backchannelLogoutUri(),
+            c.backchannelLogoutSessionRequired(),
+            c.tokenEndpointAuthMethod(),
+            c.tokenEndpointAuthSigningAlg(),
+            c.clientJwks(),
+            c.subjectType(),
+            c.sectorIdentifierUri(),
+            c.idTokenSignedResponseAlg(),
+            c.allowedClaims(),
+            withAudiences
+                ? audiences.clientAudiences(appCode, c.clientId()).stream()
+                    .map(AudienceResponse::aud)
+                    .toList()
+                : null));
+  }
+
+  // === Import ===
+
+  private void run(ConfigDocument document, Map<String, String> secrets, List<Action> actions) {
+    validate(document);
+    for (AppConfig doc : document.apps()) importApp(doc, secrets, actions);
+  }
+
+  private void validate(ConfigDocument document) {
+    if (document == null || !Objects.equals(document.formato(), ConfigDocument.FORMATO))
+      throw bad("Formato de configuración no soportado (se espera formato 1)");
+    if (nullToEmpty(document.apps()).isEmpty())
+      throw bad("El documento no contiene aplicaciones");
+    if (document.apps().size() > MAX_APPS)
+      throw bad("El documento supera el máximo de " + MAX_APPS + " aplicaciones");
+    Set<String> codes = new HashSet<>();
+    for (AppConfig app : document.apps()) {
+      if (app == null || blank(app.code())) throw bad("Hay una aplicación sin código");
+      if (blank(app.name())) throw bad("La aplicación " + app.code() + " no tiene nombre");
+      if (!codes.add(app.code().trim()))
+        throw bad("La aplicación " + app.code().trim() + " está repetida en el documento");
+    }
+  }
+
+  private void importApp(AppConfig doc, Map<String, String> secrets, List<Action> actions) {
+    String code = doc.code().trim();
+    boolean exists = appRepository.findByCode(code).isPresent();
+    if (!exists) {
+      apps.createApp(new AppCreateRequest(code, doc.name(), doc.description(), doc.accessTokenFormat()));
+      actions.add(new Action("APP", code, CREATE));
+    } else {
+      AppResponse current = apps.getApp(code);
+      String format = doc.accessTokenFormat();
+      boolean same =
+          doc.name().trim().equals(current.name())
+              && Objects.equals(blankToNull(doc.description()), blankToNull(current.description()))
+              && (format == null || format.equalsIgnoreCase(current.accessTokenFormat()));
+      if (same) {
+        actions.add(new Action("APP", code, SAME));
+      } else {
+        apps.updateApp(code, new AppUpdateRequest(doc.name(), doc.description(), format));
+        actions.add(new Action("APP", code, UPDATE));
+      }
+    }
+
+    importRoles(doc, code, exists, actions);
+    Map<String, Long> audienceIds = importAudiences(doc, code, exists, actions);
+    for (ClientConfig client : nullToEmpty(doc.clients()))
+      importClient(client, code, audienceIds, secrets, actions);
+  }
+
+  private void importRoles(AppConfig doc, String code, boolean exists, List<Action> actions) {
+    Set<String> current = new HashSet<>();
+    if (exists) roles.listRoles(code).forEach(r -> current.add(r.name()));
+    for (String name : sorted(doc.roles())) {
+      if (current.contains(name)) {
+        actions.add(new Action("ROL", code + "/" + name, SAME));
+      } else {
+        roles.createRole(code, new RoleCreateRequest(name));
+        current.add(name);
+        actions.add(new Action("ROL", code + "/" + name, CREATE));
+      }
+    }
+  }
+
+  private Map<String, Long> importAudiences(
+      AppConfig doc, String code, boolean exists, List<Action> actions) {
+    Map<String, AudienceResponse> current = new LinkedHashMap<>();
+    if (exists) audiences.listAudiences(code).forEach(a -> current.put(a.aud(), a));
+    Map<String, Long> ids = new HashMap<>();
+    current.forEach((aud, a) -> ids.put(aud, a.id()));
+
+    for (AudienceConfig audience : nullToEmpty(doc.audiences())) {
+      if (audience == null || blank(audience.aud()))
+        throw bad("Hay una audiencia sin valor en la aplicación " + code);
+      String aud = audience.aud().trim();
+      AudienceResponse existing = current.get(aud);
+      boolean audienceExists = existing != null;
+      Long id;
+      if (!audienceExists) {
+        id = audiences.createAudience(code, new AudienceCreateRequest(aud, audience.description())).id();
+        ids.put(aud, id);
+        actions.add(new Action("AUDIENCIA", code + "/" + aud, CREATE));
+      } else {
+        id = existing.id();
+        if (Objects.equals(blankToNull(audience.description()), blankToNull(existing.description()))) {
+          actions.add(new Action("AUDIENCIA", code + "/" + aud, SAME));
+        } else {
+          audiences.updateAudience(code, id, new AudienceCreateRequest(aud, audience.description()));
+          actions.add(new Action("AUDIENCIA", code + "/" + aud, UPDATE));
+        }
+      }
+      importEndpoints(audience, code, id, audienceExists, actions);
+    }
+    return ids;
+  }
+
+  private void importEndpoints(
+      AudienceConfig audience, String code, Long audienceId, boolean exists, List<Action> actions) {
+    Map<String, EndpointPolicyResponse> current = new HashMap<>();
+    if (exists)
+      audiences
+          .listEndpointPolicies(code, audienceId)
+          .forEach(ep -> current.put(endpointKey(ep.httpMethod(), ep.pathPattern()), ep));
+
+    for (EndpointConfig ep : nullToEmpty(audience.endpoints())) {
+      if (ep == null || blank(ep.httpMethod()) || blank(ep.pathPattern()))
+        throw bad("Hay un endpoint sin método o ruta en la audiencia " + audience.aud());
+      String method = ep.httpMethod().trim().toUpperCase(Locale.ROOT);
+      String path = ep.pathPattern().trim();
+      String label = code + "/" + audience.aud().trim() + " " + method + " " + path;
+      List<String> desiredRoles = sorted(ep.roles());
+      EndpointPolicyResponse existing = current.get(endpointKey(method, path));
+      if (existing == null) {
+        EndpointPolicyResponse created =
+            audiences.createEndpointPolicy(
+                code,
+                audienceId,
+                new EndpointPolicyUpsertRequest(method, path, ep.description(), ep.enabled()));
+        if (!desiredRoles.isEmpty())
+          audiences.setEndpointPolicyRoles(
+              code, created.id(), new EndpointPolicyRolesRequest(desiredRoles));
+        actions.add(new Action("ENDPOINT", label, CREATE));
+        continue;
+      }
+      boolean sameFields =
+          Objects.equals(blankToNull(ep.description()), blankToNull(existing.description()))
+              && ep.enabled() == existing.enabled();
+      boolean sameRoles = desiredRoles.equals(sorted(existing.roles()));
+      if (sameFields && sameRoles) {
+        actions.add(new Action("ENDPOINT", label, SAME));
+        continue;
+      }
+      if (!sameFields)
+        audiences.updateEndpointPolicy(
+            code,
+            audienceId,
+            existing.id(),
+            new EndpointPolicyUpsertRequest(method, path, ep.description(), ep.enabled()));
+      if (!sameRoles)
+        audiences.setEndpointPolicyRoles(
+            code, existing.id(), new EndpointPolicyRolesRequest(desiredRoles));
+      actions.add(new Action("ENDPOINT", label, UPDATE));
+    }
+  }
+
+  private void importClient(
+      ClientConfig raw,
+      String code,
+      Map<String, Long> audienceIds,
+      Map<String, String> secrets,
+      List<Action> actions) {
+    if (raw == null || blank(raw.clientId()))
+      throw bad("Hay un cliente sin client_id en la aplicación " + code);
+    ClientConfig doc = normalize(raw);
+    String clientId = doc.clientId();
+    Client existing = clientRepository.findById(clientId).orElse(null);
+    if (existing != null
+        && (existing.getApp() == null || !code.equals(existing.getApp().getCode())))
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "El client_id " + clientId + " pertenece a otra aplicación");
+
+    if (existing == null) {
+      apps.createClient(code, toCreate(doc, secrets.get(clientId)));
+      actions.add(new Action("CLIENTE", clientId, CREATE));
+    } else {
+      ClientConfig current = exportClient(apps.getClient(clientId), code, false);
+      if (withoutAudiences(doc).equals(withoutAudiences(current))) {
+        actions.add(new Action("CLIENTE", clientId, SAME));
+      } else {
+        apps.updateClient(clientId, toUpdate(doc));
+        actions.add(new Action("CLIENTE", clientId, UPDATE));
+      }
+    }
+
+    if (raw.audiences() == null) return;
+    Set<String> desired = new HashSet<>(sorted(raw.audiences()));
+    Set<String> now = new HashSet<>();
+    if (existing != null)
+      audiences.clientAudiences(code, clientId).forEach(a -> now.add(a.aud()));
+    if (desired.equals(now)) return;
+    List<Long> ids = new ArrayList<>();
+    for (String aud : desired.stream().sorted().toList()) {
+      Long id = audienceIds.get(aud);
+      if (id == null)
+        throw bad("La audiencia " + aud + " del cliente " + clientId + " no existe en la app " + code);
+      ids.add(id);
+    }
+    audiences.setClientAudiences(code, clientId, new ClientAudiencesUpdateRequest(ids));
+    actions.add(new Action("CLIENTE_AUDIENCIAS", clientId, UPDATE));
+  }
+
+  private static ClientCreateRequest toCreate(ClientConfig c, String secret) {
+    return new ClientCreateRequest(
+        c.clientId(),
+        blankToNull(secret),
+        c.requirePkce(),
+        c.confidential(),
+        c.accessTokenTtl(),
+        c.idTokenTtl(),
+        c.refreshTokenTtl(),
+        c.requireMfa(),
+        c.mfaMethod(),
+        c.redirectUris(),
+        c.postLogoutRedirectUris(),
+        c.scopes(),
+        c.grantTypes(),
+        c.accessTokenFormat(),
+        c.backchannelLogoutUri(),
+        c.backchannelLogoutSessionRequired(),
+        c.tokenEndpointAuthMethod(),
+        c.tokenEndpointAuthSigningAlg(),
+        c.clientJwks(),
+        c.subjectType(),
+        c.sectorIdentifierUri(),
+        c.idTokenSignedResponseAlg(),
+        c.allowedClaims());
+  }
+
+  private static ClientUpdateRequest toUpdate(ClientConfig c) {
+    return new ClientUpdateRequest(
+        null,
+        c.requirePkce(),
+        c.confidential(),
+        c.accessTokenTtl(),
+        c.idTokenTtl(),
+        c.refreshTokenTtl(),
+        c.requireMfa(),
+        c.mfaMethod(),
+        c.redirectUris(),
+        c.postLogoutRedirectUris(),
+        c.scopes(),
+        c.grantTypes(),
+        c.accessTokenFormat(),
+        c.backchannelLogoutUri(),
+        c.backchannelLogoutSessionRequired(),
+        c.tokenEndpointAuthMethod(),
+        c.tokenEndpointAuthSigningAlg(),
+        c.clientJwks(),
+        c.subjectType(),
+        c.sectorIdentifierUri(),
+        c.idTokenSignedResponseAlg(),
+        c.allowedClaims());
+  }
+
+  /** Same canonical form for what is stored and what the document says, so equal means equal. */
+  static ClientConfig normalize(ClientConfig c) {
+    String method =
+        blankToNull(c.tokenEndpointAuthMethod()) != null
+            ? c.tokenEndpointAuthMethod().trim()
+            : (c.confidential() ? "client_secret_basic" : "none");
+    return new ClientConfig(
+        c.clientId().trim(),
+        c.confidential(),
+        !c.confidential() || c.requirePkce(),
+        c.accessTokenTtl() > 0 ? c.accessTokenTtl() : DEFAULT_ACCESS_TTL,
+        c.idTokenTtl() > 0 ? c.idTokenTtl() : DEFAULT_ID_TTL,
+        c.refreshTokenTtl() > 0 ? c.refreshTokenTtl() : DEFAULT_REFRESH_TTL,
+        c.requireMfa(),
+        blankToNull(c.mfaMethod()),
+        sorted(c.redirectUris()),
+        sorted(c.postLogoutRedirectUris()),
+        sorted(c.scopes()),
+        sorted(c.grantTypes()),
+        c.accessTokenFormat() == null ? "INHERIT" : c.accessTokenFormat().trim().toUpperCase(Locale.ROOT),
+        blankToNull(c.backchannelLogoutUri()),
+        c.backchannelLogoutSessionRequired(),
+        method,
+        blankToNull(c.tokenEndpointAuthSigningAlg()) == null ? "RS256" : c.tokenEndpointAuthSigningAlg().trim(),
+        blankToNull(c.clientJwks()),
+        blankToNull(c.subjectType()) == null ? "public" : c.subjectType().trim().toLowerCase(Locale.ROOT),
+        blankToNull(c.sectorIdentifierUri()),
+        blankToNull(c.idTokenSignedResponseAlg()) == null ? "RS256" : c.idTokenSignedResponseAlg().trim(),
+        sorted(c.allowedClaims()),
+        c.audiences() == null ? null : sorted(c.audiences()));
+  }
+
+  private static ClientConfig withoutAudiences(ClientConfig c) {
+    return new ClientConfig(
+        c.clientId(),
+        c.confidential(),
+        c.requirePkce(),
+        c.accessTokenTtl(),
+        c.idTokenTtl(),
+        c.refreshTokenTtl(),
+        c.requireMfa(),
+        c.mfaMethod(),
+        c.redirectUris(),
+        c.postLogoutRedirectUris(),
+        c.scopes(),
+        c.grantTypes(),
+        c.accessTokenFormat(),
+        c.backchannelLogoutUri(),
+        c.backchannelLogoutSessionRequired(),
+        c.tokenEndpointAuthMethod(),
+        c.tokenEndpointAuthSigningAlg(),
+        c.clientJwks(),
+        c.subjectType(),
+        c.sectorIdentifierUri(),
+        c.idTokenSignedResponseAlg(),
+        c.allowedClaims(),
+        null);
+  }
+
+  private static String endpointKey(String method, String path) {
+    return method.trim().toUpperCase(Locale.ROOT) + " " + path.trim();
+  }
+
+  private static List<String> sorted(List<String> values) {
+    if (values == null) return List.of();
+    return values.stream()
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(v -> !v.isEmpty())
+        .distinct()
+        .sorted()
+        .toList();
+  }
+
+  private static <T> List<T> nullToEmpty(List<T> values) {
+    return values == null ? List.of() : values;
+  }
+
+  private static boolean blank(String value) {
+    return value == null || value.isBlank();
+  }
+
+  private static String blankToNull(String value) {
+    return blank(value) ? null : value.trim();
+  }
+
+  private static ResponseStatusException bad(String reason) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
+  }
+}

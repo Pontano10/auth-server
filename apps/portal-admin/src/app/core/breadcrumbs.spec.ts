@@ -14,6 +14,17 @@ describe('Migas de pan', () => {
     expect(breadcrumbsFor('/app/apps/X?tab=nope').at(-1)).toEqual({ label: 'Clientes' });
   });
 
+  it('muestra migas al crear o editar una aplicación', () => {
+    expect(breadcrumbsFor('/app/apps?edit=new')).toEqual([
+      { label: 'Aplicaciones', link: '/app/apps' },
+      { label: 'Nueva aplicación' },
+    ]);
+    expect(breadcrumbsFor('/app/apps?edit=BILLING')).toEqual([
+      { label: 'Aplicaciones', link: '/app/apps' },
+      { label: 'BILLING' },
+    ]);
+  });
+
   it('muestra el usuario seleccionado', () => {
     expect(breadcrumbsFor('/app/users?user=u-1')).toEqual([
       { label: 'Usuarios', link: '/app/users' },

@@ -1,0 +1,432 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.opaqueToken;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import es.construk.authserver.jpa.entity.OperationalLock;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.sendmail.EmailClient;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.*;
+import org.springframework.test.web.servlet.request.*;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest(
+    properties = {
+      "spring.datasource.url=${audit.jdbc.url:jdbc:h2:mem:auth-audit;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=10000}",
+      "spring.datasource.driver-class-name=${audit.jdbc.driver:org.h2.Driver}",
+      "spring.datasource.username=${audit.jdbc.username:sa}",
+      "spring.datasource.password=${audit.jdbc.password:}",
+      "spring.jpa.hibernate.ddl-auto=${audit.jdbc.ddl:create-drop}",
+      "app.pepper=test-only-audit-pepper-with-32-characters",
+      "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "oidc.issuer=https://auth.test/auth-server",
+      "oidc.allowed-origins=https://client.test",
+      "sendmail.smtp.host=127.0.0.1",
+      "sendmail.smtp.username=test",
+      "sendmail.smtp.password=test",
+      "logging.level.root=WARN"
+    })
+@AutoConfigureMockMvc
+class ConfigTransferApiTest {
+  @MockitoBean EmailClient mail;
+  @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
+  @Autowired MockMvc mvc;
+  @Autowired ObjectMapper json;
+  @Autowired AppRepository apps;
+  @Autowired ClientRepository clients;
+  @Autowired KeyRepository signingKeys;
+  @Autowired OperationalLockRepository locks;
+  @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
+  String code;
+
+  @BeforeEach
+  void setup() throws Exception {
+    if (!locks.existsById("signing_keys")) locks.save(new OperationalLock("signing_keys"));
+    if (signingKeys.count() == 0)
+      signingKeyService.create(
+          new es.construk.authserver.data.request.KeyCreateRequest("RS256", true, true));
+    org.mockito.Mockito.doAnswer(
+            invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())
+        .when(stepUp)
+        .execute(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
+    code = "CT" + UUID.randomUUID().toString().substring(0, 8);
+    call("POST", "/admin/superadmin/apps", Map.of("code", code, "name", "Config app"));
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    long aud =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/superadmin/apps/" + code + "/audiences",
+                    Map.of("aud", code + "-api", "description", "API")))
+            .get("id")
+            .asLong();
+    long policy =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/superadmin/apps/" + code + "/audiences/" + aud + "/endpoint-policies",
+                    Map.of("httpMethod", "GET", "pathPattern", "/api/**", "description", "Leer")))
+            .get("id")
+            .asLong();
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/endpoint-policies/" + policy + "/roles",
+        Map.of("roles", List.of("reader")));
+    for (String path : List.of("/fields", "/roles")) {
+      long extra =
+          json.readTree(
+                  call(
+                      "POST",
+                      "/admin/superadmin/apps/" + code + "/audiences/" + aud + "/endpoint-policies",
+                      Map.of("httpMethod", "GET", "pathPattern", path)))
+              .get("id")
+              .asLong();
+      call(
+          "PUT",
+          "/admin/superadmin/apps/" + code + "/endpoint-policies/" + extra + "/roles",
+          Map.of("roles", List.of("reader")));
+    }
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of(
+            "clientId", code + "-spa",
+            "confidential", false,
+            "requirePkce", true,
+            "requireMfa", false,
+            "redirectUris", List.of("https://client.test/callback"),
+            "scopes", List.of("openid", "profile"),
+            "grantTypes", List.of("authorization_code")));
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of(
+            "clientId", code + "-srv",
+            "secret", "a-long-secret-value-123",
+            "confidential", true,
+            "requirePkce", false,
+            "requireMfa", false,
+            "scopes", List.of("openid"),
+            "grantTypes", List.of("client_credentials")));
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/clients/" + code + "-spa/audiences",
+        Map.of("audienceIds", List.of(aud)));
+  }
+
+  @Test
+  void exportNeverContainsSecretsAndReimportingItChangesNothing() throws Exception {
+    String exported = call("GET", "/admin/superadmin/config/export?app=" + code, null);
+    assertFalse(exported.contains("a-long-secret-value-123"));
+    assertFalse(exported.toLowerCase().contains("secrethash"));
+    var doc = json.readTree(exported);
+    assertEquals(1, doc.get("formato").asInt());
+    assertEquals(1, doc.get("apps").size());
+    var app = doc.get("apps").get(0);
+    assertEquals(2, app.get("clients").size());
+    assertEquals("reader", app.get("audiences").get(0).get("endpoints").get(0).get("roles").get(0).asText());
+
+    var result = json.readTree(importCall(Map.of("documento", doc), false));
+    assertTrue(result.get("ok").asBoolean());
+    assertFalse(result.get("aplicado").asBoolean());
+    for (var action : result.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+  }
+
+  @Test
+  void dryRunChangesNothingAndApplyCreatesACopyOfTheApp() throws Exception {
+    var doc = (tools.jackson.databind.node.ObjectNode) json.readTree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    String copy = code + "X";
+    String text = json.writeValueAsString(doc).replace(code, copy);
+    var copied = json.readTree(text);
+
+    var withoutSecret = json.readTree(importCall(Map.of("documento", copied), false));
+    assertFalse(withoutSecret.get("ok").asBoolean(), "a confidential client needs its secret");
+    assertTrue(withoutSecret.get("error").asText().contains("secreto"));
+    assertTrue(apps.findByCode(copy).isEmpty());
+
+    Map<String, Object> body = Map.of("documento", copied, "secretos", Map.of(copy + "-srv", "another-long-secret-456"));
+    var plan = json.readTree(importCall(body, false));
+    assertTrue(plan.get("ok").asBoolean(), plan.toString());
+    assertTrue(apps.findByCode(copy).isEmpty(), "a dry run writes nothing");
+    assertTrue(clients.findById(copy + "-spa").isEmpty());
+
+    var applied = json.readTree(importCall(body, true));
+    assertTrue(applied.get("aplicado").asBoolean());
+    assertTrue(apps.findByCode(copy).isPresent());
+    assertTrue(clients.findById(copy + "-srv").isPresent());
+    assertNotNull(clients.findById(copy + "-srv").orElseThrow().getClientSecretHash());
+
+    var again = json.readTree(importCall(body, false));
+    for (var action : again.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+  }
+
+  @Test
+  void importUpdatesButNeverDeletes() throws Exception {
+    var doc = json.readTree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    String text =
+        json.writeValueAsString(doc)
+            .replace("\"roles\":[\"reader\"],\"audiences\"", "\"roles\":[\"writer\"],\"audiences\"")
+            .replace("\"scopes\":[\"openid\",\"profile\"]", "\"scopes\":[\"openid\"]");
+    var changed = json.readTree(text);
+    var result = json.readTree(importCall(Map.of("documento", changed), true));
+    assertTrue(result.get("ok").asBoolean());
+
+    var after = json.readTree(call("GET", "/admin/superadmin/config/export?app=" + code, null)).get("apps").get(0);
+    var roles = new ArrayList<String>();
+    after.get("roles").forEach(r -> roles.add(r.asText()));
+    assertEquals(List.of("reader", "writer"), roles, "the missing role is kept, the new one is added");
+    for (var client : after.get("clients"))
+      if (client.get("clientId").asText().endsWith("-spa"))
+        assertEquals(1, client.get("scopes").size());
+  }
+
+  @Test
+  void importUpdatesEveryKindOfItem() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> app = m(l(doc.get("apps")).get(0));
+    app.put("name", "Renamed");
+    app.put("description", "  ");
+    app.put("accessTokenFormat", "JWT");
+    l(app.get("roles")).add("writer");
+    Map<String, Object> audience = m(l(app.get("audiences")).get(0));
+    audience.put("description", "API v2");
+    l(app.get("roles")).add("  ");
+    for (Object o : l(audience.get("endpoints"))) {
+      Map<String, Object> ep = m(o);
+      String path = ep.get("pathPattern").toString();
+      if (path.equals("/api/**")) {
+        ep.put("description", "Leer todo");
+        ep.put("enabled", false);
+        ep.put("roles", List.of("reader", "writer"));
+      } else if (path.equals("/fields")) {
+        ep.put("description", "Solo campos");
+      } else if (path.equals("/roles")) {
+        ep.put("roles", List.of("reader", "writer"));
+      }
+    }
+    l(audience.get("endpoints"))
+        .add(Map.of("httpMethod", "post", "pathPattern", "/other", "enabled", true));
+    l(audience.get("endpoints"))
+        .add(Map.of("httpMethod", "PUT", "pathPattern", "/roles", "enabled", true, "roles", List.of("writer")));
+    for (Object c : l(app.get("clients")))
+      if (m(c).get("clientId").toString().endsWith("-spa")) m(c).put("audiences", List.of());
+
+    var result = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : result.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.containsAll(
+        List.of(
+            "APP:ACTUALIZAR",
+            "AUDIENCIA:ACTUALIZAR",
+            "ENDPOINT:ACTUALIZAR",
+            "ENDPOINT:CREAR",
+            "CLIENTE_AUDIENCIAS:ACTUALIZAR",
+            "ROL:CREAR",
+            "ROL:SIN_CAMBIOS")),
+        done.toString());
+
+    Map<String, Object> after = m(l(tree(call("GET", "/admin/superadmin/config/export?app=" + code, null)).get("apps")).get(0));
+    assertEquals("Renamed", after.get("name"));
+    assertNull(after.get("description"));
+    assertEquals("JWT", after.get("accessTokenFormat"));
+    Map<String, Object> afterAudience = m(l(after.get("audiences")).get(0));
+    assertEquals("API v2", afterAudience.get("description"));
+    assertEquals(5, l(afterAudience.get("endpoints")).size());
+    for (Object c : l(after.get("clients")))
+      if (m(c).get("clientId").toString().endsWith("-spa"))
+        assertTrue(l(m(c).get("audiences")).isEmpty());
+
+    var again = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : again.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+  }
+
+  @Test
+  void importAppliesDefaultsToAMinimalDocument() throws Exception {
+    String fresh = code + "M";
+    Map<String, Object> minimal =
+        Map.of(
+            "formato",
+            1,
+            "apps",
+            List.of(
+                Map.of(
+                    "code",
+                    fresh,
+                    "name",
+                    "Minimal",
+                    "clients",
+                    List.of(
+                        Map.of("clientId", fresh + "-min"),
+                        Map.of("clientId", fresh + "-conf", "confidential", true, "requirePkce", true),
+                        Map.of("clientId", fresh + "-conf2", "confidential", true)))));
+    var applied =
+        json.readTree(
+            importCall(
+                Map.of(
+                    "documento",
+                    minimal,
+                    "secretos",
+                    Map.of(fresh + "-conf", "first-long-secret-789", fresh + "-conf2", "second-long-secret-012")),
+                true));
+    assertTrue(applied.get("ok").asBoolean());
+    var clientsOut =
+        json.readTree(call("GET", "/admin/superadmin/config/export?app=" + fresh, null))
+            .get("apps").get(0).get("clients");
+    var client = clientsOut.get(2);
+    assertEquals(fresh + "-min", client.get("clientId").asText());
+    assertEquals("client_secret_basic", clientsOut.get(0).get("tokenEndpointAuthMethod").asText());
+    assertEquals(900, client.get("accessTokenTtl").asLong());
+    assertEquals(2592000, client.get("refreshTokenTtl").asLong());
+    assertEquals("none", client.get("tokenEndpointAuthMethod").asText());
+    assertEquals("public", client.get("subjectType").asText());
+    var again = json.readTree(importCall(Map.of("documento", minimal), false));
+    for (var action : again.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    var all = json.readTree(call("GET", "/admin/superadmin/config/export", null));
+    assertTrue(all.get("apps").size() >= 2);
+    var blank = json.readTree(call("GET", "/admin/superadmin/config/export?app=", null));
+    assertTrue(blank.get("apps").size() >= 2);
+  }
+
+  @Test
+  void dryRunExplainsWhyADocumentCannotBeImported() throws Exception {
+    String fresh = code + "B";
+    List<Object> tooMany = new ArrayList<>();
+    for (int i = 0; i <= 200; i++) tooMany.add(Map.of("code", "N" + i, "name", "n"));
+    Map<String, String> expected = new LinkedHashMap<>();
+    expected.put(json.writeValueAsString(List.of(Map.of("name", "x"))), "sin código");
+    expected.put(json.writeValueAsString(List.of(Map.of("code", fresh))), "no tiene nombre");
+    expected.put(
+        json.writeValueAsString(
+            List.of(Map.of("code", fresh, "name", "a"), Map.of("code", fresh, "name", "b"))),
+        "repetida");
+    expected.put(json.writeValueAsString(tooMany), "máximo");
+    expected.put(
+        json.writeValueAsString(
+            List.of(Map.of("code", fresh, "name", "a", "audiences", List.of(Map.of("description", "x"))))),
+        "audiencia sin valor");
+    expected.put(
+        json.writeValueAsString(
+            List.of(
+                Map.of(
+                    "code",
+                    fresh,
+                    "name",
+                    "a",
+                    "audiences",
+                    List.of(Map.of("aud", fresh + "-a", "endpoints", List.of(Map.of("pathPattern", "/x"))))))),
+        "endpoint sin método");
+    expected.put(
+        json.writeValueAsString(List.of(Map.of("code", fresh, "name", "a", "clients", List.of(Map.of("confidential", false))))),
+        "cliente sin client_id");
+    expected.put(
+        json.writeValueAsString(
+            List.of(Map.of("code", fresh, "name", "a", "clients", List.of(Map.of("clientId", code + "-spa"))))),
+        "pertenece a otra aplicación");
+    expected.put(
+        json.writeValueAsString(
+            List.of(
+                Map.of(
+                    "code",
+                    fresh,
+                    "name",
+                    "a",
+                    "clients",
+                    List.of(Map.of("clientId", fresh + "-x", "audiences", List.of("nope")))))),
+        "no existe en la app");
+    for (var entry : expected.entrySet()) {
+      Map<String, Object> doc = Map.of("formato", 1, "apps", json.readValue(entry.getKey(), List.class));
+      var plan = json.readTree(importCall(Map.of("documento", doc), false));
+      assertFalse(plan.get("ok").asBoolean(), entry.getValue());
+      assertTrue(plan.get("error").asText().contains(entry.getValue()), plan.toString());
+    }
+    assertTrue(apps.findByCode(fresh).isEmpty(), "nothing was written");
+  }
+
+  @Test
+  void rejectsBadDocumentsAndNonSuperadmins() throws Exception {
+    for (Object bad :
+        List.of(
+            Map.of("formato", 9, "apps", List.of()),
+            Map.of("formato", 1, "apps", List.of()))) {
+      var plan = json.readTree(importCall(Map.of("documento", bad), false));
+      assertFalse(plan.get("ok").asBoolean(), "a dry run reports the problem");
+      assertEquals(400, importStatus(Map.of("documento", bad), true), "applying fails");
+    }
+    mvc.perform(get("/admin/superadmin/config/export").with(identity("admin")))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            post("/admin/superadmin/config/import")
+                .with(identity("admin"))
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isForbidden());
+  }
+
+  @SuppressWarnings("unchecked")
+  Map<String, Object> tree(String text) throws Exception {
+    return json.readValue(text, Map.class);
+  }
+
+  @SuppressWarnings("unchecked")
+  static Map<String, Object> m(Object value) {
+    return (Map<String, Object>) value;
+  }
+
+  @SuppressWarnings("unchecked")
+  static List<Object> l(Object value) {
+    return (List<Object>) value;
+  }
+
+  int importStatus(Object body, boolean apply) throws Exception {
+    return mvc.perform(
+            post("/admin/superadmin/config/import?aplicar=" + apply)
+                .with(identity("superadmin"))
+                .contentType("application/json")
+                .content(json.writeValueAsString(body)))
+        .andReturn()
+        .getResponse()
+        .getStatus();
+  }
+
+  String importCall(Object body, boolean apply) throws Exception {
+    return call("POST", "/admin/superadmin/config/import?aplicar=" + apply, body);
+  }
+
+  RequestPostProcessor identity(String role) {
+    return opaqueToken()
+        .attributes(
+            a -> {
+              a.put("sub", "bootstrap");
+              a.put("aud", "GLOBAL_ADMIN");
+              a.put("client_id", "config-test");
+            })
+        .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role));
+  }
+
+  String call(String method, String path, Object body) throws Exception {
+    var request = request(HttpMethod.valueOf(method), path).with(identity("superadmin"));
+    if (body != null)
+      request.contentType("application/json").content(json.writeValueAsString(body));
+    return mvc.perform(request)
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+  }
+}
