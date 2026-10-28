@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
+import { PermissionsService } from '../../core/permissions.service';
 import { AdminApiService } from '../../services/admin-api.service';
 import { UserSelfPageComponent } from './user-self-page.component';
 
@@ -33,17 +35,19 @@ function setup() {
     confirmEmailVerification: vi.fn(() => of(undefined)),
     changeEmail: vi.fn(() => of({ currentSessionRevoked: true })),
   };
+  const perms = { isAdmin: signal(false), isSuperadmin: signal(false) };
   const auth = { userId: () => 'owner', sessionRevoked: vi.fn(), login: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       { provide: AdminApiService, useValue: api },
       { provide: AuthService, useValue: auth },
+      { provide: PermissionsService, useValue: perms },
       provideRouter([]),
     ],
   });
   TestBed.overrideComponent(UserSelfPageComponent, { set: { template: '', imports: [] } });
   const fixture = TestBed.createComponent(UserSelfPageComponent);
-  return { fixture, component: fixture.componentInstance, api, auth };
+  return { fixture, component: fixture.componentInstance, api, auth, perms };
 }
 it('solicita un reto y confirma sin conservar el código después del intento', () => {
   const { fixture, component, api } = setup();
@@ -119,4 +123,14 @@ describe('Pestañas de Mi perfil', () => {
     ]);
     fixture.destroy();
   });
+});
+it('solo los administradores ven los datos técnicos del perfil', () => {
+  const { fixture, component, perms } = setup();
+  expect(component.isStaff()).toBe(false);
+  perms.isAdmin.set(true);
+  expect(component.isStaff()).toBe(true);
+  perms.isAdmin.set(false);
+  perms.isSuperadmin.set(true);
+  expect(component.isStaff()).toBe(true);
+  fixture.destroy();
 });

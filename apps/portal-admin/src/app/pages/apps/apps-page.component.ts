@@ -130,8 +130,7 @@ import { ConfigTransferComponent } from './config-transfer.component';
         </div>
       } @else if (canManageApps()) {
         <header>
-          <button class="btn secondary" type="button" (click)="backToList()">← Aplicaciones</button>
-          <p class="eyebrow top">Aplicación</p>
+          <p class="eyebrow">Aplicación</p>
           <h1>{{ editingCode() ? formModel.name || editingCode() : 'Nueva aplicación' }}</h1>
         </header>
         <form class="card form" (ngSubmit)="save()" #appForm="ngForm">
@@ -198,7 +197,6 @@ import { ConfigTransferComponent } from './config-transfer.component';
         <div class="card muted-note">
           <h3>Apps</h3>
           <p class="muted">No tienes permisos para crear/editar apps (requiere superadmin).</p>
-          <button class="btn secondary" type="button" (click)="backToList()">← Aplicaciones</button>
         </div>
       }
     </section>
@@ -346,9 +344,6 @@ import { ConfigTransferComponent } from './config-transfer.component';
       }
       .actions-cell .btn + .btn {
         margin-left: 6px;
-      }
-      .eyebrow.top {
-        margin-top: 12px;
       }
       .app-row:hover,
       .app-row:focus-visible {

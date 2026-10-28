@@ -283,7 +283,7 @@ test("el portal permite navegar en una pantalla móvil sin desbordar el document
   });
   await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Perfil", exact: true }),
+    page.getByRole("heading", { name: "Mi perfil", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -454,29 +454,23 @@ test.describe("Administración contra el servidor real", () => {
       page.locator(".role-list li").filter({ hasText: "writer-e2e" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Audiencias", exact: true }).click();
-    await page.locator("input[name=aud]").fill("UI_E2E");
     await page
-      .locator("form")
-      .filter({ has: page.locator("input[name=aud]") })
-      .getByRole("button", { name: "Crear", exact: true })
+      .getByRole("button", { name: "Nueva audiencia", exact: true })
       .click();
-    await expect(
-      page.locator(".role-list li").filter({ hasText: "UI_E2E" }),
-    ).toBeVisible();
-    await page.locator("input[name=policyPath]").fill("/reports/**");
+    const audDialog = page.getByRole("dialog", { name: "Nueva audiencia" });
+    await audDialog.locator("input[name=aud]").fill("UI_E2E");
+    await audDialog.getByRole("button", { name: "Crear", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "UI_E2E" })).toBeVisible();
     await page
-      .locator("form")
-      .filter({ has: page.locator("input[name=policyPath]") })
-      .getByRole("button", { name: "Crear", exact: true })
+      .getByRole("button", { name: "Nueva policy", exact: true })
       .click();
-    await expect(
-      page.locator(".policy-item").filter({ hasText: "/reports/**" }),
-    ).toBeVisible();
-    await page
+    const policyDialog = page.getByRole("dialog", { name: "Nueva policy" });
+    await policyDialog.locator("input[name=policyPath]").fill("/reports/**");
+    await policyDialog
       .getByRole("checkbox", { name: "writer-e2e", exact: true })
       .check();
-    await page
-      .getByRole("button", { name: "Guardar roles", exact: true })
+    await policyDialog
+      .getByRole("button", { name: "Crear", exact: true })
       .click();
     await expect(
       page.locator(".policy-item").filter({ hasText: "/reports/**" }),

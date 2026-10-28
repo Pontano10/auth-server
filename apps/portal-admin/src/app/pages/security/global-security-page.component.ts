@@ -68,7 +68,10 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
 
       @if (tab() === 'access' && model(); as m) {
         <div class="card-surface section-box">
-          <h3>Bloqueos y caducidad</h3>
+          <h3>Intentos fallidos y bloqueos</h3>
+          <p class="muted">
+            Cuántas veces se puede fallar antes de bloquear la cuenta, y durante cuánto.
+          </p>
           <div class="grid-two">
             <label class="field">
               <span>Intentos de contraseña</span>
@@ -79,36 +82,7 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
                 [(ngModel)]="m.maxPwdAttempts"
                 name="maxPwdAttempts"
               />
-            </label>
-            <label class="field">
-              <span>Intentos de MFA</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [(ngModel)]="m.maxMfaAttempts"
-                name="maxMfaAttempts"
-              />
-            </label>
-            <label class="field">
-              <span>Historial de contraseñas</span>
-              <input
-                class="input"
-                type="number"
-                min="0"
-                [(ngModel)]="m.pwdHistorySize"
-                name="pwdHistorySize"
-              />
-            </label>
-            <label class="field">
-              <span>Caducidad (días)</span>
-              <input
-                class="input"
-                type="number"
-                min="0"
-                [(ngModel)]="m.pwdMaxAgeDays"
-                name="pwdMaxAgeDays"
-              />
+              <small class="muted">Fallos seguidos antes de bloquear.</small>
             </label>
             <label class="field">
               <span>Bloqueo por contraseña (min)</span>
@@ -119,6 +93,18 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
                 [(ngModel)]="m.lockPwdMinutes"
                 name="lockPwdMinutes"
               />
+              <small class="muted">Minutos que dura el bloqueo.</small>
+            </label>
+            <label class="field">
+              <span>Intentos de MFA</span>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [(ngModel)]="m.maxMfaAttempts"
+                name="maxMfaAttempts"
+              />
+              <small class="muted">Fallos seguidos del segundo factor.</small>
             </label>
             <label class="field">
               <span>Bloqueo por MFA (min)</span>
@@ -129,17 +115,51 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
                 [(ngModel)]="m.lockMfaMinutes"
                 name="lockMfaMinutes"
               />
-            </label>
-            <label class="field span-two">
-              <span>Email de contacto</span>
-              <input
-                class="input"
-                [(ngModel)]="m.contactEmail"
-                name="contactEmail"
-                placeholder="Opcional"
-              />
+              <small class="muted">Minutos que dura el bloqueo.</small>
             </label>
           </div>
+        </div>
+        <div class="card-surface section-box">
+          <h3>Caducidad de contraseñas</h3>
+          <p class="muted">
+            Cada cuánto se pide cambiarla y cuántas anteriores no se pueden repetir.
+          </p>
+          <div class="grid-two">
+            <label class="field">
+              <span>Caducidad (días)</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                [(ngModel)]="m.pwdMaxAgeDays"
+                name="pwdMaxAgeDays"
+              />
+              <small class="muted">0 significa que no caduca.</small>
+            </label>
+            <label class="field">
+              <span>Historial de contraseñas</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                [(ngModel)]="m.pwdHistorySize"
+                name="pwdHistorySize"
+              />
+              <small class="muted">Contraseñas anteriores que no se pueden reutilizar.</small>
+            </label>
+          </div>
+        </div>
+        <div class="card-surface section-box">
+          <h3>Contacto</h3>
+          <label class="field">
+            <span>Email de contacto</span>
+            <input
+              class="input"
+              [(ngModel)]="m.contactEmail"
+              name="contactEmail"
+              placeholder="Opcional"
+            />
+          </label>
         </div>
       }
 
@@ -149,19 +169,7 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
 
       @if (tab() === 'password' && model(); as m) {
         <div class="card-surface section-box">
-          <div class="row space">
-            <h3>Fortaleza de contraseña</h3>
-            <div class="row gap">
-              <button
-                class="btn secondary"
-                type="button"
-                (click)="generateExample()"
-                [disabled]="busy()"
-              >
-                Generar contraseña
-              </button>
-            </div>
-          </div>
+          <h3>Longitud de la contraseña</h3>
           <div class="grid-two">
             <label class="field">
               <span>Longitud mínima</span>
@@ -183,7 +191,23 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
                 name="pwdMaxLength"
               />
             </label>
-
+          </div>
+        </div>
+        <div class="card-surface section-box">
+          <div class="row space">
+            <h3>Qué debe contener</h3>
+            <div class="row gap">
+              <button
+                class="btn secondary"
+                type="button"
+                (click)="generateExample()"
+                [disabled]="busy()"
+              >
+                Generar contraseña
+              </button>
+            </div>
+          </div>
+          <div class="grid-two">
             <label class="row gap small toggle-label">
               <span>Requiere mayúscula</span>
               <span class="toggle">

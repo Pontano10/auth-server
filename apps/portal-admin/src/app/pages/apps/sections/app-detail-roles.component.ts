@@ -25,6 +25,17 @@ import { AdminApiService, RoleResponse } from '../../../services/admin-api.servi
           <p class="muted">{{ errorRoles() }}</p>
         }
         <ul class="role-list">
+          @if (appCode === 'GLOBAL') {
+            <li class="implicit-role">
+              <div>
+                <strong>user</strong> <span class="badge">implícito</span>
+                <p class="muted">
+                  Lo tiene todo usuario con acceso, no se asigna. Solo da acceso a «Mi perfil», sin
+                  UUID ni roles a la vista, y con sus sesiones y accesos más recientes.
+                </p>
+              </div>
+            </li>
+          }
           @for (role of roles(); track role.id) {
             <li>
               <strong>{{ role.name }}</strong>
@@ -52,7 +63,7 @@ import { AdminApiService, RoleResponse } from '../../../services/admin-api.servi
               </div>
             </li>
           }
-          @if (!roles().length && !busy()) {
+          @if (!roles().length && !busy() && appCode !== 'GLOBAL') {
             <p>Sin roles.</p>
           }
         </ul>

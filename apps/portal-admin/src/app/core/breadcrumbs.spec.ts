@@ -25,6 +25,15 @@ describe('Migas de pan', () => {
     ]);
   });
 
+  it('añade la audiencia abierta dentro de la pestaña Audiencias', () => {
+    expect(breadcrumbsFor('/app/apps/X?tab=audiences&audience=api%3A%2F%2Fx')).toEqual([
+      { label: 'Aplicaciones', link: '/app/apps' },
+      { label: 'X', link: '/app/apps/X' },
+      { label: 'Audiencias', link: '/app/apps/X', query: { tab: 'audiences' } },
+      { label: 'api://x' },
+    ]);
+  });
+
   it('muestra el usuario seleccionado', () => {
     expect(breadcrumbsFor('/app/users?user=u-1')).toEqual([
       { label: 'Usuarios', link: '/app/users' },

@@ -41,8 +41,8 @@ describe('SessionSecurityPanelComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(get).toHaveBeenCalledWith('client', 'web');
     expect(text).toContain('Nivel L2');
-    expect(text).toContain('Efectivo: 24 h (de la aplicación)');
-    expect(text).toContain('Efectivo: 10 min (de este cliente)');
+    expect(text).toContain('Efectivo guardado: 24 h (de la aplicación)');
+    expect(text).toContain('Efectivo guardado: 10 min (de este cliente)');
     expect(text).toContain('por debajo de L3');
     expect(text).toContain('Para subir a L3');
     expect(text).toContain('Reduce la duración máxima');
@@ -85,5 +85,29 @@ describe('SessionSecurityPanelComponent', () => {
     expect(fixture.componentInstance.hours(5400)).toBe('90 min');
     expect(fixture.componentInstance.minutes(90)).toBe('90 s');
     expect(fixture.componentInstance.label('GLOBAL')).toBe('el nivel global');
+  });
+
+  it('previews the level of the typed values before saving and flags out-of-range ones', async () => {
+    const fixture = setup({ getSessionSecurity: () => of(view({ ownIdleSeconds: null })) });
+    await fixture.whenStable();
+    const cmp = fixture.componentInstance;
+    expect(cmp.dirty()).toBe(false);
+    cmp.maxHours = 12;
+    cmp.idleMinutes = 15;
+    expect(cmp.dirty()).toBe(true);
+    expect(cmp.preview()).toEqual({ level: 'L3' });
+    cmp.maxHours = 1000;
+    expect(cmp.maxError()).toContain('entre 1 y 720 horas');
+    expect(cmp.preview()).toBeNull();
+    cmp.maxHours = 48;
+    cmp.idleMinutes = 45;
+    expect(cmp.preview()).toEqual({ level: 'L1' });
+  });
+
+  it('cannot preview a blank field when the saved value overrides the inherited one', async () => {
+    const fixture = setup({ getSessionSecurity: () => of(view({ ownMaxSeconds: 3600 })) });
+    await fixture.whenStable();
+    fixture.componentInstance.maxHours = null;
+    expect(fixture.componentInstance.preview()).toBeNull();
   });
 });

@@ -3,7 +3,9 @@ import { TotpComponent } from '../shared/totp.component';
 import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { PermissionsService } from '../../core/permissions.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 
@@ -22,38 +24,62 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
 @Component({
   standalone: true,
   selector: 'app-user-self-page',
-  imports: [UserSessionsComponent, FormsModule, FactorRecoveryComponent, TotpComponent],
+  imports: [UserSessionsComponent, FormsModule, FactorRecoveryComponent, TotpComponent, DatePipe],
   template: `
     <section class="wrapper">
-      <header>
-        <p class="eyebrow">Perfil</p>
-        <p class="muted">Perfil, roles, sesiones y consentimientos del usuario.</p>
+      <header class="page-head">
+        <h1>Mi perfil</h1>
+        <p class="muted">
+          Tus datos, la seguridad de tu cuenta y los accesos que has dado a otras aplicaciones.
+        </p>
       </header>
 
-      <div class="card">
-        <div class="row gap">
-          <div>
-            <p class="muted">Sesión iniciada como</p>
-            <p>
-              <strong>{{ auth.username() || auth.userId() || 'Usuario' }}</strong>
-            </p>
-            @if (auth.userId()) {
-              <p class="muted">UserId: {{ auth.userId() }}</p>
+      <div class="card identity">
+        <div class="avatar" aria-hidden="true">{{ initial() }}</div>
+        <div class="who">
+          <p class="name">{{ profile()?.username || auth.username() || 'Usuario' }}</p>
+          @if (profile()?.email; as email) {
+            <p class="muted">{{ email }}</p>
+          }
+          <div class="chips">
+            @if (profile()) {
+              <span
+                class="badge"
+                [class.ok]="profile()?.enabled"
+                [class.danger]="!profile()?.enabled"
+              >
+                {{ profile()?.enabled ? 'Cuenta activa' : 'Cuenta bloqueada' }}
+              </span>
+              <span
+                class="badge"
+                [class.ok]="verification()?.verified"
+                [class.warn]="!verification()?.verified"
+              >
+                {{ verification()?.verified ? 'Email verificado' : 'Email sin verificar' }}
+              </span>
+              <span class="badge" [class.ok]="profile()?.requireMfa">
+                {{ profile()?.requireMfa ? 'Segundo factor activado' : 'Sin segundo factor' }}
+              </span>
             }
           </div>
-          <button
-            class="btn primary"
-            type="button"
-            (click)="loadAll()"
-            [disabled]="busy() || !auth.userId()"
-          >
-            Recargar
-          </button>
+          @if (isStaff() && auth.userId()) {
+            <p class="muted small id-line">
+              ID de usuario: <code>{{ auth.userId() }}</code>
+            </p>
+          }
         </div>
-        @if (error()) {
-          <p class="muted" role="alert" aria-atomic="true">{{ error() }}</p>
-        }
+        <button
+          class="btn secondary"
+          type="button"
+          (click)="loadAll()"
+          [disabled]="busy() || !auth.userId()"
+        >
+          Recargar
+        </button>
       </div>
+      @if (error()) {
+        <p class="muted" role="alert" aria-atomic="true">{{ error() }}</p>
+      }
 
       <nav class="subtabs" aria-label="Secciones del perfil">
         @for (t of tabs; track t.id) {
@@ -69,91 +95,182 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         }
       </nav>
 
-      @if (tab() === 'summary' && profile()) {
-        <div class="card">
-          <h3>Perfil</h3>
-          <a class="btn" [href]="auth.passkeyManagementUrl()" target="_blank" rel="noopener"
-            >Gestionar passkeys</a
-          >
-          <p class="eyebrow small">{{ profile()?.userId }}</p>
-          <p>
-            <strong>{{ profile()?.username }}</strong> - {{ profile()?.email }}
-          </p>
-          <p class="muted">
-            Estado: {{ profile()?.enabled ? 'Activo' : 'Bloqueado' }} | MFA:
-            {{ profile()?.requireMfa ? 'Si' : 'No' }} {{ profile()?.mfaMethod || '' }}
-          </p>
+      @if (tab() === 'summary' && profile(); as p) {
+        <div class="cards">
+          <div class="card">
+            <h3>Tu cuenta</h3>
+            <dl class="facts">
+              <dt>Usuario</dt>
+              <dd>{{ p.username }}</dd>
+              <dt>Correo</dt>
+              <dd>{{ p.email || 'Sin correo' }}</dd>
+              <dt>Estado</dt>
+              <dd>{{ p.enabled ? 'Activa' : 'Bloqueada' }}</dd>
+            </dl>
+            <button class="btn secondary" type="button" (click)="selectTab('email')">
+              Gestionar correo
+            </button>
+          </div>
+          <div class="card">
+            <h3>Cómo entras</h3>
+            <dl class="facts">
+              <dt>Segundo factor</dt>
+              <dd>
+                {{
+                  p.requireMfa ? 'Activado' + (p.mfaMethod ? ' (' + p.mfaMethod + ')' : '') : 'No'
+                }}
+              </dd>
+              <dt>Passkeys</dt>
+              <dd>Entrar sin contraseña con tu huella, tu cara o una llave</dd>
+            </dl>
+            <div class="row gap wrap">
+              <button class="btn secondary" type="button" (click)="selectTab('security')">
+                Seguridad
+              </button>
+              <a
+                class="btn secondary"
+                [href]="auth.passkeyManagementUrl()"
+                target="_blank"
+                rel="noopener"
+                >Gestionar passkeys</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <h3>Tus accesos</h3>
+            <dl class="facts">
+              <dt>Aplicaciones con permiso</dt>
+              <dd>{{ consents().length }}</dd>
+            </dl>
+            <div class="row gap wrap">
+              <button class="btn secondary" type="button" (click)="selectTab('sessions')">
+                Ver sesiones
+              </button>
+              <button class="btn secondary" type="button" (click)="selectTab('consents')">
+                Ver permisos
+              </button>
+            </div>
+          </div>
+          @if (isStaff() && roles().length) {
+            <div class="card">
+              <h3>Roles por app</h3>
+              <ul class="role-list">
+                @for (r of roles(); track r.appCode) {
+                  <li>
+                    <strong>{{ r.appCode }}</strong>
+                    <span>{{ r.roles.join(', ') || 'Sin roles' }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
         </div>
       }
 
       @if (tab() === 'email' && profile()) {
-        <div class="card">
-          <h3>Verificación del correo</h3>
-          <p aria-live="polite">
-            {{ verification()?.verified ? 'Correo verificado' : 'Correo sin verificar' }}
-          </p>
-          @if (verification()?.verifiedAt) {
-            <p>Verificado el {{ verification()?.verifiedAt }}</p>
-          }
-          <p class="muted">
-            Solicitar un código o cambiar la dirección requiere volver a autenticarse si han pasado
-            cinco minutos. Si el correo es un factor de autenticación, cambiarlo requiere también
-            MFA reciente.
-          </p>
-          <button class="btn" type="button" (click)="auth.login(true)" [disabled]="busy()">
-            Volver a autenticarme
-          </button>
-          @if (!verification()?.verified && profile()?.email) {
-            <button
-              class="btn primary"
-              type="button"
-              (click)="requestVerification()"
-              [disabled]="busy()"
-            >
-              {{ verification()?.challengeId ? 'Reenviar código' : 'Solicitar código' }}
-            </button>
-          }
-          @if (verification()?.challengeId) {
-            <p>
-              El código caduca el {{ verification()?.expiresAt }}. El reenvío invalida el anterior.
+        <div class="cards">
+          <div class="card">
+            <h3>Verificación del correo</h3>
+            <p class="current-email">{{ profile()?.email || 'Sin correo' }}</p>
+            <p aria-live="polite">
+              <span
+                class="badge"
+                [class.ok]="verification()?.verified"
+                [class.warn]="!verification()?.verified"
+                >{{ verification()?.verified ? 'Correo verificado' : 'Correo sin verificar' }}</span
+              >
             </p>
-            <form (ngSubmit)="confirmVerification()">
-              <label
-                >Código de ocho dígitos
-                <input
-                  name="verificationCode"
-                  [(ngModel)]="verificationCode"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  pattern="[0-9]{8}"
-                  maxlength="8"
-                  required
-              /></label>
+            @if (verification()?.verifiedAt) {
+              <p class="muted">Verificado el {{ verification()?.verifiedAt }}</p>
+            }
+            @if (!verification()?.verified && profile()?.email) {
+              <p class="muted">
+                Te enviaremos un código de ocho dígitos para comprobar que el correo es tuyo.
+              </p>
               <button
                 class="btn primary"
-                type="submit"
-                [disabled]="busy() || !validVerificationCode()"
+                type="button"
+                (click)="requestVerification()"
+                [disabled]="busy()"
               >
-                Confirmar correo
+                {{ verification()?.challengeId ? 'Reenviar código' : 'Solicitar código' }}
               </button>
+            }
+            @if (verification()?.challengeId) {
+              <p class="muted">
+                El código caduca el {{ verification()?.expiresAt }}. El reenvío invalida el
+                anterior.
+              </p>
+              <form class="form" (ngSubmit)="confirmVerification()">
+                <label class="field"
+                  ><span>Código de ocho dígitos</span>
+                  <input
+                    class="input"
+                    name="verificationCode"
+                    [(ngModel)]="verificationCode"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    pattern="[0-9]{8}"
+                    maxlength="8"
+                    required
+                /></label>
+                <div>
+                  <button
+                    class="btn primary"
+                    type="submit"
+                    [disabled]="busy() || !validVerificationCode()"
+                  >
+                    Confirmar correo
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+
+          <div class="card">
+            <h3>Cambiar de correo</h3>
+            <form class="form" (ngSubmit)="changeEmail()">
+              <label class="field"
+                ><span>Nuevo correo</span>
+                <input
+                  class="input"
+                  name="newEmail"
+                  type="email"
+                  [(ngModel)]="newEmail"
+                  maxlength="254"
+                  required
+              /></label>
+              <p class="muted">
+                Al cambiar la dirección se pierde la verificación y se cierran todas tus sesiones.
+              </p>
+              <div>
+                <button
+                  class="btn danger"
+                  type="submit"
+                  [disabled]="busy() || !newEmail.trim() || newEmail.trim() === profile()?.email"
+                >
+                  Cambiar correo y cerrar sesiones
+                </button>
+              </div>
             </form>
-          }
-          <form (ngSubmit)="changeEmail()">
-            <label
-              >Nuevo correo
-              <input name="newEmail" type="email" [(ngModel)]="newEmail" maxlength="254" required
-            /></label>
+          </div>
+
+          <div class="card note-card">
+            <h3>Antes de empezar</h3>
             <p class="muted">
-              Cambiar la dirección elimina su verificación y cierra todas sus sesiones.
+              Pedir un código o cambiar la dirección requiere haber iniciado sesión hace menos de
+              cinco minutos. Si el correo es uno de tus factores de entrada, cambiarlo exige además
+              un segundo factor reciente.
             </p>
             <button
-              class="btn danger"
-              type="submit"
-              [disabled]="busy() || !newEmail.trim() || newEmail.trim() === profile()?.email"
+              class="btn secondary"
+              type="button"
+              (click)="auth.login(true)"
+              [disabled]="busy()"
             >
-              Cambiar correo y cerrar sesiones
+              Volver a autenticarme
             </button>
-          </form>
+          </div>
         </div>
       }
 
@@ -162,45 +279,52 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         <app-factor-recovery [userId]="id" />
       }
 
-      @if (tab() === 'summary' && roles().length) {
-        <div class="card">
-          <h3>Roles por app</h3>
-          <ul class="role-list">
-            @for (r of roles(); track r) {
-              <li>
-                <strong>{{ r.appCode }}</strong>
-                <span>{{ r.roles.join(', ') || 'Sin roles' }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-
       @if (tab() === 'sessions' && auth.userId(); as userId) {
-        <div class="card"><app-user-sessions [userId]="userId" /></div>
+        <div class="card"><app-user-sessions [userId]="userId" [simple]="!isStaff()" /></div>
       }
 
       @if (tab() === 'consents') {
         <div class="card">
-          <h3>Consentimientos</h3>
+          <h3>Permisos dados a aplicaciones</h3>
+          <p class="muted">
+            Las aplicaciones a las que has autorizado a usar tu cuenta y lo que pueden ver.
+          </p>
           @if (!consents().length) {
-            <p class="muted">No has dado consentimiento a ninguna aplicación.</p>
+            <p class="muted">No has dado permiso a ninguna aplicación.</p>
           }
-          <div class="session-list">
-            @for (c of consents(); track c) {
-              <article class="session">
-                <p class="eyebrow small">{{ c.clientId }}</p>
-                <p class="muted">Scopes: {{ c.scopes.join(', ') || 'N/A' }}</p>
-                <p class="muted">Creado: {{ c.createdAt }}</p>
-                <button
-                  class="btn danger"
-                  type="button"
-                  (click)="revokeConsent(c.clientId)"
-                  [disabled]="busy()"
-                >
-                  Revocar consentimiento
-                </button>
-              </article>
+          <div class="table-scroll">
+            @if (consents().length) {
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Aplicación</th>
+                    <th scope="col">Puede acceder a</th>
+                    <th scope="col">Desde</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of consents(); track c.clientId) {
+                    <tr>
+                      <td>
+                        <strong>{{ c.clientId }}</strong>
+                      </td>
+                      <td class="muted">{{ c.scopes.join(', ') || 'N/A' }}</td>
+                      <td class="muted nowrap">{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td class="end">
+                        <button
+                          class="btn danger sm"
+                          type="button"
+                          (click)="revokeConsent(c.clientId)"
+                          [disabled]="busy()"
+                        >
+                          Revocar
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             }
           </div>
         </div>
@@ -276,6 +400,94 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
         display: block;
         color: var(--muted);
         font-size: 0.85rem;
+      }
+      .identity {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 1.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .who {
+        flex: 1;
+        min-width: 200px;
+      }
+      .name {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .id-line {
+        margin-top: 8px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+        gap: 14px;
+        align-items: start;
+      }
+      .cards .card {
+        margin-bottom: 0;
+      }
+      .cards h3,
+      .card h3 {
+        margin: 0 0 10px;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 6px 16px;
+        margin: 0 0 14px;
+      }
+      .facts dt {
+        color: var(--muted);
+      }
+      .facts dd {
+        margin: 0;
+      }
+      .current-email {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 0 0 8px;
+      }
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .row.wrap {
+        flex-wrap: wrap;
+      }
+      .small {
+        font-size: 0.85rem;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .end {
+        text-align: right;
       }
       .card {
         border: 1px solid var(--border);
@@ -387,6 +599,12 @@ export class UserSelfPageComponent {
     { initialValue: 'summary' as 'summary' | 'email' | 'security' | 'sessions' | 'consents' },
   );
   readonly auth = inject(AuthService);
+  private readonly perms = inject(PermissionsService);
+  /** Ids, roles and technical details are for administrators; everyone else gets the plain view. */
+  readonly isStaff = computed(() => this.perms.isAdmin() || this.perms.isSuperadmin());
+  readonly initial = computed(() =>
+    (this.profile()?.username || this.auth.username() || '?').charAt(0).toUpperCase(),
+  );
 
   readonly verification = signal<EmailVerificationStatus | null>(null);
   verificationCode = '';

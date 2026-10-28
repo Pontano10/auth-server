@@ -90,4 +90,58 @@ describe('Sesiones compartidas', () => {
     expect(f.componentInstance.busy()).toBe(false);
     f.destroy();
   });
+  it('en la vista sencilla muestra los navegadores abiertos y solo los últimos cerrados', () => {
+    const device = (id: string, state: string) => ({ id, state });
+    api.opSessions.mockReturnValue(
+      of({
+        ...empty,
+        items: [
+          device('a', 'REVOKED'),
+          device('b', 'ACTIVE'),
+          device('c', 'EXPIRED'),
+          device('d', 'REVOKED'),
+          device('e', 'REVOKED'),
+        ],
+      }),
+    );
+    const f = TestBed.createComponent(UserSessionsComponent);
+    f.componentRef.setInput('userId', 'owner');
+    f.componentRef.setInput('simple', true);
+    f.detectChanges();
+    expect(api.opSessions).toHaveBeenCalledWith('owner', 0, 100);
+    expect(f.componentInstance.visibleDevices().map((d) => d.id)).toEqual(['a', 'b', 'c', 'd']);
+    f.destroy();
+  });
+  it('agrupa los accesos por aplicación y los revoca todos a la vez', () => {
+    const grant = (id: string, clientId: string, lastUsedAt: string, current = false) => ({
+      id,
+      clientId,
+      lastUsedAt,
+      current,
+    });
+    api.sessions.mockReturnValue(
+      of({
+        ...empty,
+        items: [
+          grant('1', 'gestion', '2026-10-28T10:00:00Z'),
+          grant('2', 'gestion', '2026-10-28T12:00:00Z', true),
+          grant('3', 'portal', '2026-10-27T10:00:00Z'),
+        ],
+      }),
+    );
+    api.revokeSession.mockReturnValue(of({ currentSessionRevoked: false }));
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const f = TestBed.createComponent(UserSessionsComponent);
+    f.componentRef.setInput('userId', 'owner');
+    f.componentRef.setInput('simple', true);
+    f.detectChanges();
+    const groups = f.componentInstance.clientGroups();
+    expect(groups.map((g) => g.clientId)).toEqual(['gestion', 'portal']);
+    expect(groups[0].grants.length).toBe(2);
+    expect(groups[0].lastUsedAt).toBe('2026-10-28T12:00:00Z');
+    expect(groups[0].current).toBe(true);
+    f.componentInstance.revokeClient(groups[0]);
+    expect(api.revokeSession).toHaveBeenCalledTimes(2);
+    f.destroy();
+  });
 });

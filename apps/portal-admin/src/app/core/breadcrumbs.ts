@@ -36,6 +36,15 @@ export function breadcrumbsFor(url: string): Crumb[] {
   const sectionLink = `/app/${section}`;
   if (section === 'apps' && segments[2]) {
     const tab = query.get('tab') ?? 'clients';
+    const audience = query.get('audience');
+    if (tab === 'audiences' && audience) {
+      return [
+        { label, link: sectionLink },
+        { label: segments[2], link: `${sectionLink}/${segments[2]}` },
+        { label: TAB_LABELS[tab], link: `${sectionLink}/${segments[2]}`, query: { tab } },
+        { label: audience },
+      ];
+    }
     return [
       { label, link: sectionLink },
       { label: segments[2], link: `${sectionLink}/${segments[2]}` },

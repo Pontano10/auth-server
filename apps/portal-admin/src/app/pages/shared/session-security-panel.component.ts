@@ -8,6 +8,30 @@ import {
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 
+/** Same bounds as the server (SessionSecurityService). */
+const MIN_SECONDS = 60;
+const MAX_SECONDS = 2_592_000;
+
+const blank = (value: number | null | undefined): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+const toUnit = (seconds: number | null, unit: number): number | null =>
+  seconds === null ? null : seconds / unit;
+
+function rangeError(value: number | null, unit: number, name: string): string | null {
+  if (value === null) return null;
+  const seconds = Math.round(value * unit);
+  if (value >= 1 && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) return null;
+  return `Debe estar entre 1 y ${MAX_SECONDS / unit} ${name}.`;
+}
+
+/** Mirrors SessionSecurityLevels on the server: L3 12 h / 15 min, L2 24 h / 30 min, L1 30 days. */
+function levelFor(maxSeconds: number, idleSeconds: number): 'L0' | 'L1' | 'L2' | 'L3' {
+  if (maxSeconds <= 12 * 3600 && idleSeconds <= 15 * 60) return 'L3';
+  if (maxSeconds <= 24 * 3600 && idleSeconds <= 30 * 60) return 'L2';
+  return maxSeconds <= MAX_SECONDS ? 'L1' : 'L0';
+}
+
 const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'el nivel global' };
 
 /**
@@ -20,85 +44,126 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
   selector: 'app-session-security-panel',
   imports: [FormsModule],
   template: `
-    <section class="card-surface section-box session-security">
-      <div class="row space">
-        <h3>Sesión y nivel de seguridad</h3>
-        @if (view(); as v) {
-          <span class="level-badge" [class]="'level-' + v.level.toLowerCase()">
-            Nivel {{ v.level === 'L0' ? 'por debajo de L1' : v.level }}
-          </span>
-        }
-      </div>
-      <p class="muted">
-        @if (scope === 'global') {
-          Valores por defecto de todas las aplicaciones y clientes.
-        } @else {
-          Se aplica primero el valor del cliente, si no el de la aplicación y si no el global. Deja
-          un campo vacío para heredarlo.
-        }
-      </p>
-      @if (error()) {
-        <p class="muted" role="alert">{{ error() }}</p>
-      }
-      @if (view(); as v) {
-        <div class="meter" role="img" [attr.aria-label]="'Nivel estimado ' + v.level">
-          @for (n of [1, 2, 3]; track n) {
-            <span [class.on]="rank() >= n" [class]="'seg seg-' + n"></span>
+    <section class="stack session-security">
+      <div class="card-surface section-box">
+        <div class="row space">
+          <div>
+            <h3>Nivel de seguridad de la sesión</h3>
+            <p class="muted">
+              Estimación con los valores guardados, según NIST 800-63B. No es una certificación.
+            </p>
+          </div>
+          @if (view(); as v) {
+            <span class="level-badge" [class]="'level-' + v.level.toLowerCase()">
+              Nivel {{ v.level === 'L0' ? 'por debajo de L1' : v.level }}
+            </span>
           }
         </div>
-        <div class="grid-two">
-          <label class="field">
-            <span>Duración máxima de la sesión (horas)</span>
-            <input
-              class="input"
-              type="number"
-              min="1"
-              [placeholder]="scope === 'global' ? '' : 'Heredado'"
-              [(ngModel)]="maxHours"
-              name="sessionMaxHours"
-            />
-            <small class="muted"
-              >Efectivo: {{ hours(v.effectiveMaxSeconds) }} (de {{ label(v.maxSource) }})</small
-            >
-          </label>
-          <label class="field">
-            <span>Inactividad permitida (minutos)</span>
-            <input
-              class="input"
-              type="number"
-              min="1"
-              [placeholder]="scope === 'global' ? '' : 'Heredado'"
-              [(ngModel)]="idleMinutes"
-              name="sessionIdleMinutes"
-            />
-            <small class="muted"
-              >Efectivo: {{ minutes(v.effectiveIdleSeconds) }} (de {{ label(v.idleSource) }})</small
-            >
-          </label>
-        </div>
-        @for (w of v.warnings; track w) {
-          <p class="session-warning" role="status">{{ w }}</p>
+        @if (error()) {
+          <p class="muted" role="alert">{{ error() }}</p>
         }
-        @if (v.nextLevel) {
-          <div class="improvements">
-            <strong>Para subir a {{ v.nextLevel }}:</strong>
-            <ul>
-              @for (i of v.improvements; track i) {
-                <li>{{ i }}</li>
-              }
-            </ul>
+        @if (view(); as v) {
+          <div class="meter" role="img" [attr.aria-label]="'Nivel estimado ' + v.level">
+            @for (n of [1, 2, 3]; track n) {
+              <span [class.on]="rank() >= n" [class]="'seg seg-' + n"></span>
+            }
           </div>
-        } @else {
-          <p class="muted">Ya cumple el nivel más alto (L3).</p>
+          @for (w of v.warnings; track w) {
+            <p class="session-warning" role="status">{{ w }}</p>
+          }
+          @if (v.nextLevel) {
+            <div class="improvements">
+              <strong>Para subir a {{ v.nextLevel }}:</strong>
+              <ul>
+                @for (i of v.improvements; track i) {
+                  <li>{{ i }}</li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <p class="muted">Ya cumple el nivel más alto (L3).</p>
+          }
+          <p class="muted small">
+            L3: hasta 12 h y 15 min de inactividad. L2: hasta 24 h y 30 min. L1: hasta 30 días.
+          </p>
         }
-        <p class="muted small">
-          Nivel orientativo según NIST 800-63B (L1 hasta 30 días; L2 24 h y 30 min de inactividad;
-          L3 12 h y 15 min). No es una certificación.
-        </p>
-        <div class="row gap">
-          <button class="btn primary" type="button" (click)="save()" [disabled]="busy()">
-            Guardar
-          </button>
+      </div>
+
+      @if (view(); as v) {
+        <div class="card-surface section-box">
+          <h3>Duración de la sesión</h3>
+          <p class="muted">
+            @if (scope === 'global') {
+              Valores por defecto de todas las aplicaciones y clientes.
+            } @else {
+              Se aplica primero el valor del cliente, si no el de la aplicación y si no el global.
+              Deja un campo vacío para heredarlo.
+            }
+          </p>
+          <div class="grid-two">
+            <label class="field">
+              <span>Duración máxima (horas)</span>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [max]="maxHoursLimit"
+                [placeholder]="scope === 'global' ? '' : 'Heredado'"
+                [(ngModel)]="maxHours"
+                name="sessionMaxHours"
+              />
+              <small class="muted"
+                >Efectivo guardado: {{ hours(v.effectiveMaxSeconds) }} (de
+                {{ label(v.maxSource) }}). Entre 1 h y 30 días.</small
+              >
+              @if (maxError()) {
+                <small class="field-error" role="alert">{{ maxError() }}</small>
+              }
+            </label>
+            <label class="field">
+              <span>Inactividad permitida (minutos)</span>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [max]="idleMinutesLimit"
+                [placeholder]="scope === 'global' ? '' : 'Heredado'"
+                [(ngModel)]="idleMinutes"
+                name="sessionIdleMinutes"
+              />
+              <small class="muted"
+                >Efectivo guardado: {{ minutes(v.effectiveIdleSeconds) }} (de
+                {{ label(v.idleSource) }}). Entre 1 min y 30 días.</small
+              >
+              @if (idleError()) {
+                <small class="field-error" role="alert">{{ idleError() }}</small>
+              }
+            </label>
+          </div>
+          <p class="preview" role="status">
+            @if (preview(); as p) {
+              Con estos valores:
+              <strong>{{ p.level === 'L0' ? 'por debajo de L1' : p.level }}</strong
+              >{{ dirty() ? ' (sin guardar)' : '' }}
+            } @else if (dirty()) {
+              Guarda para ver el nivel con los valores heredados.
+            }
+          </p>
+          <div class="row gap">
+            <button
+              class="btn primary"
+              type="button"
+              (click)="save()"
+              [disabled]="busy() || !!maxError() || !!idleError() || !dirty()"
+            >
+              Guardar
+            </button>
+            @if (dirty()) {
+              <button class="btn secondary" type="button" (click)="reset()" [disabled]="busy()">
+                Descartar cambios
+              </button>
+            }
+          </div>
         </div>
       }
     </section>
@@ -160,6 +225,13 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
       .small {
         font-size: 12px;
       }
+      .field-error {
+        color: var(--danger);
+      }
+      .preview {
+        min-height: 1.4em;
+        margin: 10px 0;
+      }
     `,
   ],
 })
@@ -175,8 +247,46 @@ export class SessionSecurityPanelComponent implements OnChanges {
   readonly error = signal<string | null>(null);
   readonly rank = computed(() => Number(this.view()?.level.slice(1) ?? 0));
 
-  maxHours: number | null = null;
-  idleMinutes: number | null = null;
+  readonly maxHoursLimit = MAX_SECONDS / 3600;
+  readonly idleMinutesLimit = MAX_SECONDS / 60;
+
+  private readonly maxDraft = signal<number | null>(null);
+  private readonly idleDraft = signal<number | null>(null);
+
+  get maxHours(): number | null {
+    return this.maxDraft();
+  }
+  set maxHours(value: number | null) {
+    this.maxDraft.set(blank(value));
+  }
+  get idleMinutes(): number | null {
+    return this.idleDraft();
+  }
+  set idleMinutes(value: number | null) {
+    this.idleDraft.set(blank(value));
+  }
+
+  readonly maxError = computed(() => rangeError(this.maxDraft(), 3600, 'horas'));
+  readonly idleError = computed(() => rangeError(this.idleDraft(), 60, 'minutos'));
+
+  readonly dirty = computed(() => {
+    const v = this.view();
+    if (!v) return false;
+    return (
+      this.maxDraft() !== toUnit(v.ownMaxSeconds, 3600) ||
+      this.idleDraft() !== toUnit(v.ownIdleSeconds, 60)
+    );
+  });
+
+  /** Level of the typed values; a blank field uses the inherited value, known only if nothing is saved here. */
+  readonly preview = computed(() => {
+    const v = this.view();
+    if (!v || this.maxError() || this.idleError()) return null;
+    const max = this.draftSeconds(this.maxDraft(), 3600, v.ownMaxSeconds, v.effectiveMaxSeconds);
+    const idle = this.draftSeconds(this.idleDraft(), 60, v.ownIdleSeconds, v.effectiveIdleSeconds);
+    if (max === null || idle === null) return null;
+    return { level: levelFor(max, idle) };
+  });
 
   ngOnChanges(): void {
     this.load();
@@ -193,7 +303,13 @@ export class SessionSecurityPanelComponent implements OnChanges {
       });
   }
 
+  reset(): void {
+    const v = this.view();
+    if (v) this.show(v);
+  }
+
   save(): void {
+    if (this.maxError() || this.idleError()) return;
     this.busy.set(true);
     this.error.set(null);
     this.api
@@ -226,10 +342,20 @@ export class SessionSecurityPanelComponent implements OnChanges {
     return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
   }
 
+  private draftSeconds(
+    draft: number | null,
+    unit: number,
+    own: number | null,
+    effective: number,
+  ): number | null {
+    if (draft !== null) return Math.round(draft * unit);
+    return own === null ? effective : null;
+  }
+
   private show(view: SessionSecurityResponse): void {
     this.view.set(view);
     this.error.set(null);
-    this.maxHours = view.ownMaxSeconds === null ? null : view.ownMaxSeconds / 3600;
-    this.idleMinutes = view.ownIdleSeconds === null ? null : view.ownIdleSeconds / 60;
+    this.maxDraft.set(toUnit(view.ownMaxSeconds, 3600));
+    this.idleDraft.set(toUnit(view.ownIdleSeconds, 60));
   }
 }
