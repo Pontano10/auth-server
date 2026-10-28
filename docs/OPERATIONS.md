@@ -47,7 +47,23 @@ Ficheros en `~/auth-server-datos` (fuera de Git): `.env` (plantilla `deploy/vps/
 
 ### Migración desde el proyecto único antiguo
 
-Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia las bases y crea los ficheros, sin parar nada) y después `migrar` (para el proyecto antiguo, arranca `infra-db` sobre el mismo volumen y `auth-server`, y retira los contenedores antiguos sin borrar el volumen). Gestión se arranca después con su compose nuevo. Vuelta atrás: `docker compose -p consbonela-gestion -f compose.antiguo.yaml up -d` en Gestión (mismo volumen) tras parar los proyectos nuevos; las copias `*-previa-*.dump` están en `~/infra-db/copias`.
+Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia las bases y crea los ficheros, sin parar nada) y después `migrar` (para el proyecto antiguo, arranca `infra-db` sobre el mismo volumen y `auth-server`, y retira los contenedores antiguos sin borrar el volumen). Si se corta a mitad se puede volver a ejecutar `migrar`: es reanudable. Gestión se arranca después con su compose nuevo. Vuelta atrás: `docker compose -p consbonela-gestion -f compose.antiguo.yaml up -d` en Gestión (mismo volumen) tras parar los proyectos nuevos; las copias `*-previa-*.dump` están en `~/infra-db/copias`.
+
+### Copias de seguridad en el VPS
+
+Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y documentación. Qué solo se recupera con copia: los datos de las bases `auth` y `consgest`, los secretos (`.env` de cada proyecto, entre ellos `AUTH_KEY_ENCRYPTION_KEY`, sin la cual no se descifran las claves de firma), los certificados de la base (incluida `ca.key`) y `auth-server-local.yml`. Los secretos críticos también deben estar en el gestor de contraseñas, fuera del servidor.
+
+`deploy/vps/respaldar.sh` es el único punto de copia de los tres proyectos:
+
+| Orden | Qué hace |
+| --- | --- |
+| `respaldar.sh db` | Volcado de `auth` y `consgest` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien. |
+| `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server y Gestión. |
+| `respaldar.sh estado` | Falla si el último volcado verificado tiene más de 26 h. Lo usa la monitorización. |
+
+El trabajo nocturno de copias del servidor (03:15 Europe/Madrid, hora de poco uso) llama a `respaldar.sh db`, sube el resultado de `respaldar.sh manifiesto` con Restic a Google Drive y aplica la retención de Restic (diaria 7, semanal 4) para no llenar el espacio. La copia externa falla en rojo si cualquiera de los pasos falla; un «Backup completed» solo es válido si la subida a Drive también terminó bien.
+
+Restauración: parar `auth-server` y `gestion`; con `infra-db` en marcha, `docker exec -i infra-db-postgres-1 pg_restore -U postgres -d <base> --clean --if-exists < <volcado>`; recuperar los `.env` y certificados en `~/infra-db`, `~/auth-server-datos` y el `despliegue/` de Gestión; arrancar con los scripts de cada proyecto; después aplicar el guard de revocación descrito arriba. La prueba de restauración completa se hace tras cada cambio de estructura y se anota aquí con fecha.
 
 ## Secretos y cifrado
 

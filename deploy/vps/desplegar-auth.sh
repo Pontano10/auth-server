@@ -36,6 +36,9 @@ for fichero in .env auth-server-local.yml postgres-ca.crt; do
   [ -f "$home/$fichero" ] || { echo "Falta $home/$fichero (ver docs/OPERATIONS.md)" >&2; exit 1; }
 done
 
+# El contenedor corre con otro usuario: estos dos ficheros no son secretos y deben ser legibles.
+chmod 644 "$home/auth-server-local.yml" "$home/postgres-ca.crt"
+
 # Un solo despliegue a la vez.
 exec 9>"$home/.cerrojo"
 flock -n 9 || { echo "Ya hay un despliegue de auth-server en curso." >&2; exit 1; }
@@ -132,12 +135,15 @@ fi
 ln -sfn "$home/portal/$revision" "$home/portal/actual"
 ls -1dt "$home/portal"/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf --
 
-# `:anterior` solo cambia si la imagen nueva es distinta de la actual.
+# `:anterior` solo cambia si la imagen nueva es distinta de la actual. Se fija `:previa` antes del
+# build porque Docker (containerd) borra la imagen antigua al mover `:local` y el id ya no existiría.
 antes="$(docker image inspect -f '{{.Id}}' auth-server:local 2>/dev/null || true)"
+[ -z "$antes" ] || docker tag auth-server:local auth-server:previa
 compose build auth-server
 despues="$(docker image inspect -f '{{.Id}}' auth-server:local)"
 if [ -n "$antes" ] && [ "$antes" != "$despues" ]; then
-  docker tag "$antes" auth-server:anterior
+  docker tag auth-server:previa auth-server:anterior
 fi
+docker rmi auth-server:previa >/dev/null 2>&1 || true
 comprobar
 echo "Listo: auth-server y portal en $revision. Para volver atrás: deploy/vps/desplegar-auth.sh volver"

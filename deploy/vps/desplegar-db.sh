@@ -20,6 +20,14 @@ flock -n 9 || { echo "Otro despliegue de la base está en curso." >&2; exit 1; }
 compose() { docker compose --project-directory "$home" -f "$repo/deploy/vps/db/compose.yaml" --env-file "$home/.env" "$@"; }
 compose config --quiet
 
+# Postgres corre como el usuario 999: los ficheros no secretos deben ser legibles y la clave del
+# servidor debe pertenecer a root:999 con modo 640 (si no, Postgres no arranca).
+chmod 755 "$home" "$home/tls"
+chmod 644 "$home/crear-bases.sh" "$home/tls/server.crt" "$home/tls/pg_hba.conf" "$home/tls/ca.crt"
+imagen="$(compose config --images | grep postgres | head -n1)"
+docker run --rm -u 0 -v "$home/tls:/tls" --entrypoint sh "$imagen" \
+  -c 'chown 0:999 /tls/server.key && chmod 640 /tls/server.key'
+
 if [ "$copia" = 1 ] && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
   umask 077
   mkdir -p "$home/copias"
