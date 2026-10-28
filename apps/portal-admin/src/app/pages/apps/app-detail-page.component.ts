@@ -12,6 +12,10 @@ import { AppDetailRolesComponent } from './sections/app-detail-roles.component';
 import { AppDetailSecurityComponent } from './sections/app-detail-security.component';
 import { AppDetailUsersComponent } from './sections/app-detail-users.component';
 
+interface TabItem {
+  id: Tab;
+  label: string;
+}
 type Tab = 'clients' | 'roles' | 'audiences' | 'security' | 'users';
 const TABS: readonly Tab[] = ['clients', 'roles', 'audiences', 'security', 'users'];
 function toTab(value: string | null): Tab {
@@ -44,51 +48,20 @@ function toTab(value: string | null): Tab {
             <h1>{{ current.name }}</h1>
             <p class="muted">{{ current.description || 'Sin descripción' }}</p>
           </div>
-          <nav class="tabs" aria-label="Secciones de la aplicación">
-            <button
-              class="btn secondary tab-btn"
-              [class.active]="tab() === 'clients'"
-              (click)="selectTab('clients')"
-              [attr.aria-current]="tab() === 'clients' ? 'page' : null"
-            >
-              Clientes
-            </button>
-            <button
-              class="btn secondary tab-btn"
-              [class.active]="tab() === 'roles'"
-              (click)="selectTab('roles')"
-              [attr.aria-current]="tab() === 'roles' ? 'page' : null"
-            >
-              Roles
-            </button>
-            <button
-              class="btn secondary tab-btn"
-              [class.active]="tab() === 'audiences'"
-              (click)="selectTab('audiences')"
-              [attr.aria-current]="tab() === 'audiences' ? 'page' : null"
-            >
-              Audiencias
-            </button>
-            @if (isSuperadmin()) {
-              <button
-                class="btn secondary tab-btn"
-                [class.active]="tab() === 'security'"
-                (click)="selectTab('security')"
-                [attr.aria-current]="tab() === 'security' ? 'page' : null"
-              >
-                Seguridad
-              </button>
-            }
-            <button
-              class="btn secondary tab-btn"
-              [class.active]="tab() === 'users'"
-              (click)="selectTab('users')"
-              [attr.aria-current]="tab() === 'users' ? 'page' : null"
-            >
-              Usuarios
-            </button>
-          </nav>
         </header>
+        <nav class="subtabs" aria-label="Secciones de la aplicación">
+          @for (t of tabList(); track t.id) {
+            <button
+              type="button"
+              class="subtab"
+              [class.active]="tab() === t.id"
+              [attr.aria-current]="tab() === t.id ? 'page' : null"
+              (click)="selectTab(t.id)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </nav>
         @switch (tab()) {
           @case ('clients') {
             <app-detail-clients [appCode]="appCode()" />
@@ -128,6 +101,13 @@ export class AppDetailPageComponent {
     { initialValue: 'clients' as Tab },
   );
   readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
+  readonly tabList = computed<TabItem[]>(() => [
+    { id: 'clients', label: 'Clientes' },
+    { id: 'roles', label: 'Roles' },
+    { id: 'audiences', label: 'Audiencias' },
+    ...(this.isSuperadmin() ? [{ id: 'security' as Tab, label: 'Seguridad' }] : []),
+    { id: 'users', label: 'Usuarios' },
+  ]);
   readonly appCode = toSignal(this.route.paramMap.pipe(map((params) => params.get('code') ?? '')), {
     initialValue: '',
   });
@@ -156,7 +136,7 @@ export class AppDetailPageComponent {
   selectTab(tab: Tab): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'clients' ? null : tab },
+      queryParams: { tab: tab === 'clients' ? null : tab, client: null },
       queryParamsHandling: 'merge',
     });
   }

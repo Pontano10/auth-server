@@ -1,6 +1,6 @@
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,7 +9,9 @@ import {
   AppResponse,
   AppUpdateRequest,
 } from '../../services/admin-api.service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { PermissionsService } from '../../core/permissions.service';
 import { humanizeError } from '../../utils/humanize-error';
 
@@ -19,137 +21,179 @@ import { humanizeError } from '../../utils/humanize-error';
   imports: [FormsModule],
   template: `
     <section class="wrapper">
-      <header>
-        <p class="eyebrow">Apps</p>
-        <h1>Gestión de aplicaciones</h1>
-        <p class="muted">Gestiona las aplicaciones registradas y accede a su configuración.</p>
-      </header>
+      @if (!editing()) {
+        <header>
+          <p class="eyebrow">Apps</p>
+          <h1>Aplicaciones</h1>
+          <p class="muted">Las aplicaciones registradas y el acceso a su configuración.</p>
+        </header>
 
-      <div class="actions">
-        @if (canManageApps()) {
-          <form class="card form" (ngSubmit)="save()" #appForm="ngForm">
-            <fieldset class="form-fields" [disabled]="busy()">
-              <div class="row space">
-                <h3>{{ editingCode() ? 'Editar app' : 'Crear app' }}</h3>
-                <button
-                  class="btn secondary"
-                  type="button"
-                  (click)="startCreate()"
-                  [disabled]="busy()"
-                >
-                  Nuevo
-                </button>
-              </div>
-              <div class="grid-two">
-                <label>
-                  <span>Código</span>
-                  <input
-                    class="input"
-                    name="code"
-                    [(ngModel)]="formModel.code"
-                    required
-                    maxlength="64"
-                    [readonly]="!!editingCode()"
-                  />
-                </label>
-                <label>
-                  <span>Nombre</span>
-                  <input
-                    class="input"
-                    name="name"
-                    [(ngModel)]="formModel.name"
-                    required
-                    maxlength="128"
-                  />
-                </label>
-              </div>
+        <div class="card">
+          <div class="toolbar">
+            <input
+              class="input grow"
+              type="search"
+              name="search"
+              placeholder="Buscar por código, nombre o descripción"
+              aria-label="Buscar aplicaciones"
+              [ngModel]="text()"
+              (ngModelChange)="text.set($event)"
+            />
+            <select
+              class="select"
+              name="format"
+              aria-label="Formato del access token"
+              [ngModel]="format()"
+              (ngModelChange)="format.set($event)"
+            >
+              <option value="">Cualquier formato</option>
+              <option value="INHERIT">Hereda el global</option>
+              <option value="OPAQUE">Opaco</option>
+              <option value="JWT">JWT firmado</option>
+            </select>
+            <button class="btn secondary" type="button" (click)="load()" [disabled]="busy()">
+              Recargar
+            </button>
+            @if (canManageApps()) {
+              <button class="btn primary" type="button" (click)="newApp()" [disabled]="busy()">
+                Nueva aplicación
+              </button>
+            }
+          </div>
+          @if (error()) {
+            <p class="muted" role="alert">{{ error() }}</p>
+          }
+          <p class="muted count" role="status">{{ filtered().length }} de {{ apps().length }}</p>
+          <div class="table-scroll">
+            <table class="data-table apps-table">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Access token</th>
+                  <th scope="col"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (app of filtered(); track app.code) {
+                  <tr
+                    class="app-row"
+                    tabindex="0"
+                    (click)="goToApp(app.code)"
+                    (keydown.enter)="goToApp(app.code)"
+                    (keydown.space)="$event.preventDefault(); goToApp(app.code)"
+                  >
+                    <td>
+                      <strong>{{ app.code }}</strong>
+                    </td>
+                    <td>{{ app.name }}</td>
+                    <td class="muted">{{ app.description || 'Sin descripción' }}</td>
+                    <td class="muted">{{ formatLabel(app.accessTokenFormat) }}</td>
+                    <td class="actions-cell">
+                      @if (canManageApps()) {
+                        <button
+                          class="btn secondary"
+                          type="button"
+                          (click)="editApp(app); $event.stopPropagation()"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          class="btn danger"
+                          type="button"
+                          (click)="remove(app.code); $event.stopPropagation()"
+                          [disabled]="busy()"
+                        >
+                          Eliminar
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  @if (!busy()) {
+                    <tr>
+                      <td colspan="5" class="muted">No hay aplicaciones que coincidan.</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @else if (canManageApps()) {
+        <header>
+          <button class="btn secondary" type="button" (click)="backToList()">← Aplicaciones</button>
+          <p class="eyebrow top">Aplicación</p>
+          <h1>{{ editingCode() ? formModel.name || editingCode() : 'Nueva aplicación' }}</h1>
+        </header>
+        <form class="card form" (ngSubmit)="save()" #appForm="ngForm">
+          <fieldset class="form-fields" [disabled]="busy()">
+            <div class="grid-two">
               <label>
-                <span>Descripción</span>
-                <textarea
-                  class="textarea"
-                  name="description"
-                  [(ngModel)]="formModel.description"
-                  rows="2"
-                ></textarea>
-              </label>
-              <label>
-                <span>Formato del access token</span>
-                <select
+                <span>Código</span>
+                <input
                   class="input"
-                  name="appTokenFormat"
-                  [(ngModel)]="formModel.accessTokenFormat"
-                >
-                  <option value="INHERIT">Heredar configuración global</option>
-                  <option value="OPAQUE">Opaco</option>
-                  <option value="JWT">JWT firmado</option>
-                </select>
+                  name="code"
+                  [(ngModel)]="formModel.code"
+                  required
+                  maxlength="64"
+                  [readonly]="!!editingCode()"
+                />
               </label>
-              <p class="muted small">
-                Se aplica a las próximas emisiones. Cada cliente puede elegir otro formato.
-              </p>
+              <label>
+                <span>Nombre</span>
+                <input
+                  class="input"
+                  name="name"
+                  [(ngModel)]="formModel.name"
+                  required
+                  maxlength="128"
+                />
+              </label>
+            </div>
+            <label>
+              <span>Descripción</span>
+              <textarea
+                class="textarea"
+                name="description"
+                [(ngModel)]="formModel.description"
+                rows="2"
+              ></textarea>
+            </label>
+            <label>
+              <span>Formato del access token</span>
+              <select class="input" name="appTokenFormat" [(ngModel)]="formModel.accessTokenFormat">
+                <option value="INHERIT">Heredar configuración global</option>
+                <option value="OPAQUE">Opaco</option>
+                <option value="JWT">JWT firmado</option>
+              </select>
+            </label>
+            <p class="muted small">
+              Se aplica a las próximas emisiones. Cada cliente puede elegir otro formato.
+            </p>
+            @if (error()) {
+              <p class="muted" role="alert">{{ error() }}</p>
+            }
+            <div class="row gap">
               <button class="btn primary" type="submit" [disabled]="appForm.invalid || busy()">
                 {{ editingCode() ? 'Guardar' : 'Crear' }}
               </button>
-            </fieldset>
-          </form>
-        } @else {
-          <div class="card muted-note">
-            <h3>Apps</h3>
-            <p class="muted">No tienes permisos para crear/editar apps (requiere superadmin).</p>
-          </div>
-        }
-      </div>
-
-      <div class="card">
-        <div class="card-header row">
-          <h3>Apps registradas</h3>
-          <button class="btn secondary" type="button" (click)="load()" [disabled]="busy()">
-            Recargar
-          </button>
-        </div>
-        @if (error()) {
-          <p class="muted">{{ error() }}</p>
-        }
-        <div class="endpoint-list">
-          @for (app of apps(); track app.code) {
-            <div
-              class="app-row"
-              tabindex="0"
-              (click)="goToApp(app.code)"
-              (keydown.enter)="goToApp(app.code)"
-              (keydown.space)="$event.preventDefault(); goToApp(app.code)"
-            >
-              <div>
-                <p class="eyebrow small">{{ app.code }}</p>
-                <strong>{{ app.name }}</strong>
-                <p class="muted">{{ app.description || 'Sin descripción' }}</p>
-              </div>
-              @if (canManageApps()) {
-                <div class="row gap">
-                  <button
-                    class="btn secondary"
-                    type="button"
-                    (click)="startEdit(app); $event.stopPropagation()"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    class="btn danger"
-                    type="button"
-                    (click)="remove(app.code); $event.stopPropagation()"
-                    [disabled]="busy()"
-                  >
-                    Eliminar
-                  </button>
-                </div>
+              @if (editingCode()) {
+                <button class="btn secondary" type="button" (click)="goToApp(editingCode()!)">
+                  Abrir configuración
+                </button>
               }
             </div>
-          }
-          @if (!apps().length && !busy()) {
-            <p>No hay apps registradas.</p>
-          }
+          </fieldset>
+        </form>
+      } @else {
+        <div class="card muted-note">
+          <h3>Apps</h3>
+          <p class="muted">No tienes permisos para crear/editar apps (requiere superadmin).</p>
+          <button class="btn secondary" type="button" (click)="backToList()">← Aplicaciones</button>
         </div>
-      </div>
+      }
     </section>
   `,
   styles: [
@@ -282,6 +326,28 @@ import { humanizeError } from '../../utils/humanize-error';
           border-color 120ms ease,
           box-shadow 120ms ease;
       }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .grow {
+        flex: 1 1 240px;
+      }
+      .count {
+        margin: 4px 0 8px;
+      }
+      .actions-cell {
+        white-space: nowrap;
+        text-align: right;
+      }
+      .actions-cell .btn + .btn {
+        margin-left: 6px;
+      }
+      .eyebrow.top {
+        margin-top: 12px;
+      }
       .app-row:hover {
         border-color: var(--accent);
         box-shadow: 0 0 0 2px var(--accent-soft);
@@ -345,6 +411,7 @@ export class AppsPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(AdminApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly perms = inject(PermissionsService);
 
   readonly apps = signal<AppResponse[]>([]);
@@ -352,6 +419,23 @@ export class AppsPageComponent {
   readonly error = signal<string | null>(null);
   readonly canManageApps = computed(() => this.perms.isSuperadmin());
 
+  readonly text = signal('');
+  readonly format = signal('');
+  readonly filtered = computed(() => {
+    const q = this.text().trim().toLowerCase();
+    const format = this.format();
+    return this.apps().filter(
+      (a) =>
+        (!format || (a.accessTokenFormat ?? 'INHERIT') === format) &&
+        (!q || [a.code, a.name, a.description].some((v) => v?.toLowerCase().includes(q))),
+    );
+  });
+  /** ?edit=new opens the empty form; ?edit=<code> edits that app; none shows the table. */
+  private readonly editParam = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('edit'))),
+    { initialValue: null as string | null },
+  );
+  readonly editing = computed(() => this.editParam() !== null);
   readonly editingCode = signal<string | null>(null);
   formModel: AppCreateRequest = {
     code: '',
@@ -362,6 +446,43 @@ export class AppsPageComponent {
 
   constructor() {
     this.load();
+    effect(() => {
+      const param = this.editParam();
+      const apps = this.apps();
+      untracked(() => {
+        if (param === null) return;
+        if (param === 'new') {
+          if (this.editingCode() !== null || !this.formModel.code) this.startCreate();
+          return;
+        }
+        const app = apps.find((a) => a.code === param);
+        if (app && this.editingCode() !== app.code) this.startEdit(app);
+      });
+    });
+  }
+
+  formatLabel(format?: string | null): string {
+    return format === 'JWT' ? 'JWT firmado' : format === 'OPAQUE' ? 'Opaco' : 'Hereda el global';
+  }
+
+  newApp(): void {
+    this.setEdit('new');
+  }
+
+  editApp(app: AppResponse): void {
+    this.setEdit(app.code);
+  }
+
+  backToList(): void {
+    this.setEdit(null);
+  }
+
+  private setEdit(edit: string | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { edit },
+      queryParamsHandling: 'merge',
+    });
   }
 
   goToApp(code: string): void {
@@ -418,6 +539,7 @@ export class AppsPageComponent {
             this.apps.set([app, ...this.apps().filter((a) => a.code !== app.code)]);
             this.startCreate();
             this.busy.set(false);
+            this.backToList();
           },
           error: (err) => {
             this.error.set(humanizeError(err));

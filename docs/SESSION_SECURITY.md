@@ -49,16 +49,15 @@ En `/authorize`, antes de emitir nada, el servidor mira la sesión del navegador
 - Si pasó más que la **duración máxima** desde el último login con contraseña, o más que la **inactividad** desde la última actividad de esa sesión, no se reutiliza: se pide un login nuevo (como con `max_age`). Con `prompt=none` el cliente recibe `login_required`.
 - La inactividad se mide entre peticiones a `/authorize` (y demás actividad que renueva la sesión del OP); cada cliente se evalúa con su propio valor, así que una sesión puede valer para un cliente y no para otro más estricto.
 
-## Techos del servidor
+## Límites del servidor
 
-Los valores de la base de datos solo pueden **endurecer** hasta donde llegan los límites del servidor, que siguen mandando:
+Mandan los ajustes de sesión (cliente, aplicación, global), no las variables de entorno:
 
-- Duración máxima: `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS` (12 h por defecto).
-- Inactividad: `AUTH_SESSION_TIMEOUT` (15 min por defecto).
-
-Un cliente configurado con más que el techo no consigue más tiempo; la API y el portal lo avisan. Para permitir sesiones más largas hay que subir antes esos límites.
+- Duración máxima: `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`, por defecto 30 días (el máximo que admite el panel). Solo sirve de red de seguridad: si alguien la baja, los ajustes mayores no tienen efecto y el panel lo avisa.
+- Inactividad: tras iniciar sesión, `/authorize` deja la sesión del navegador viva hasta 30 días y aplica la inactividad configurada por cliente. `AUTH_SESSION_TIMEOUT` (15 min por defecto) solo limita los accesos sin terminar, antes de iniciar sesión.
+- Los valores por defecto del nivel global siguen siendo 12 h de duración máxima y 15 min de inactividad mientras no se configure otra cosa.
+- Cada cambio de ajustes queda en la auditoría (`UPDATE_SESSION_SECURITY`).
 
 ## Estado
 
-- Hecho: ajustes, precedencia, nivel, avisos, pantallas y aplicación en `/authorize`.
-- Pendiente: que el nivel global y los techos salgan de la misma configuración (hoy los techos son variables de entorno).
+- Hecho: ajustes, precedencia, nivel, avisos, pantallas, aplicación en `/authorize`, límites del servidor como red de seguridad y auditoría de los cambios.

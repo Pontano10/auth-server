@@ -31,10 +31,7 @@ public class SessionSecurityService {
   private final AppRepository apps;
   private final ClientRepository clients;
   private final es.construk.authserver.config.OidcProperties properties;
-
-  /** Techo de inactividad del servidor (AUTH_SESSION_TIMEOUT); los ajustes no pueden superarlo. */
-  @org.springframework.beans.factory.annotation.Value("${spring.session.timeout:15m}")
-  private java.time.Duration idleCeiling = java.time.Duration.ofMinutes(15);
+  private final AuditLogService audit;
 
   /** Valor efectivo y su origen para un ajuste. */
   record Resolved(int seconds, String source) {}
@@ -60,6 +57,7 @@ public class SessionSecurityService {
     if (request.maxSeconds() == null || request.idleSeconds() == null)
       throw bad("El nivel global necesita duración máxima e inactividad.");
     save(GLOBAL, request);
+    audit(null, request);
     return global();
   }
 
@@ -67,15 +65,34 @@ public class SessionSecurityService {
   public SessionSecurityResponse updateApp(String appCode, SessionSecurityUpdateRequest request) {
     requireApp(appCode);
     save("app:" + appCode, request);
+    audit(appCode, request);
     return app(appCode);
   }
 
   @Transactional
   public SessionSecurityResponse updateClient(
       String clientId, SessionSecurityUpdateRequest request) {
-    appOf(clientId);
+    String appCode = appOf(clientId);
     save("client:" + clientId, request);
+    auditClient(clientId, appCode, request);
     return client(clientId);
+  }
+
+  private void audit(String appCode, SessionSecurityUpdateRequest request) {
+    audit.record(
+        "UPDATE_SESSION_SECURITY",
+        appCode == null ? "GLOBAL" : "APP",
+        appCode == null ? "global" : appCode,
+        appCode,
+        describe(request));
+  }
+
+  private void auditClient(String clientId, String appCode, SessionSecurityUpdateRequest request) {
+    audit.record("UPDATE_SESSION_SECURITY", "CLIENT", clientId, appCode, describe(request));
+  }
+
+  private static String describe(SessionSecurityUpdateRequest request) {
+    return "max=" + request.maxSeconds() + ";idle=" + request.idleSeconds();
   }
 
   /** Valores efectivos de un cliente: lo que /authorize debe aplicar. */
@@ -136,17 +153,11 @@ public class SessionSecurityService {
                 + " que daría el nivel superior.");
     }
     long maxCeiling = properties.getOpSessionMaxLifetimeSeconds();
-    long idleLimit = idleCeiling.getSeconds();
     if (max.seconds() > maxCeiling)
       warnings.add(
           "El servidor limita la duración máxima a "
               + SessionSecurityLevels.duration((int) maxCeiling)
               + " (OIDC_OP_SESSION_MAX_LIFETIME_SECONDS); un valor mayor no tiene efecto hasta subir ese límite.");
-    if (idle.seconds() > idleLimit)
-      warnings.add(
-          "El servidor limita la inactividad a "
-              + SessionSecurityLevels.duration((int) idleLimit)
-              + " (AUTH_SESSION_TIMEOUT); un valor mayor no tiene efecto hasta subir ese límite.");
     return new SessionSecurityResponse(
         scopeId,
         own.map(SessionSecurityEntity::getSessionMaxSeconds).orElse(null),

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PermissionsService } from '../../../core/permissions.service';
 import { AdminApiService, ClientResponse } from '../../../services/admin-api.service';
@@ -26,6 +27,7 @@ describe('Autenticación registrada de clientes', () => {
   function createComponent(api: Record<string, unknown>) {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AdminApiService, useValue: api },
         { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
       ],
@@ -141,9 +143,10 @@ describe('Autenticación registrada de clientes', () => {
 });
 
 describe('Pestañas del formulario de cliente', () => {
-  it('empieza en General y ofrece general, autenticación, tokens y permisos', () => {
+  it('empieza en General y ofrece general, autenticación, seguridad y permisos', () => {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AdminApiService, useValue: {} },
         { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
       ],
@@ -151,16 +154,17 @@ describe('Pestañas del formulario de cliente', () => {
     TestBed.overrideComponent(AppDetailClientsComponent, { set: { template: '', imports: [] } });
     const component = TestBed.createComponent(AppDetailClientsComponent).componentInstance;
     expect(component.formTab()).toBe('general');
-    expect(component.formTabs.map((t) => t.id)).toEqual(['general', 'auth', 'tokens', 'perms']);
-    component.formTab.set('tokens');
-    expect(component.formTab()).toBe('tokens');
+    expect(component.formTabs.map((t) => t.id)).toEqual(['general', 'auth', 'security', 'perms']);
+    component.formTab.set('security');
+    expect(component.formTab()).toBe('security');
   });
 });
 
 describe('Formulario de cliente por pestañas (plantilla real)', () => {
-  function render() {
+  async function render(client: string | null = 'new') {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         {
           provide: AdminApiService,
           useValue: {
@@ -181,14 +185,15 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
         isFirstChange: () => true,
       },
     });
+    if (client) await TestBed.inject(Router).navigate([], { queryParams: { client } });
     fixture.detectChanges();
     return fixture;
   }
   const paneOf = (root: HTMLElement, selector: string) =>
     root.querySelector(selector)?.closest('.pane') as HTMLElement | null;
 
-  it('muestra cada campo solo en su pestaña', () => {
-    const fixture = render();
+  it('muestra cada campo solo en su pestaña', async () => {
+    const fixture = await render();
     const root = fixture.nativeElement as HTMLElement;
     expect(paneOf(root, 'input[name=clientId]')?.hidden).toBe(false);
     expect(paneOf(root, 'textarea[name=redirectUris]')?.hidden).toBe(false);
@@ -199,7 +204,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
       'General',
       'Autenticación',
-      'Tokens',
+      'Seguridad',
       'Permisos',
     ]);
     tabs[2].click();
@@ -214,7 +219,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
   });
 
   it('un campo obligatorio de otra pestaña sigue bloqueando el guardado', async () => {
-    const fixture = render();
+    const fixture = await render();
     await fixture.whenStable();
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -255,6 +260,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
   it('lista los clientes en una tabla y selecciona el pulsado', () => {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         {
           provide: AdminApiService,
           useValue: {

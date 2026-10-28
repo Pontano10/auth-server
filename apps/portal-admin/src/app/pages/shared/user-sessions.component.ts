@@ -301,18 +301,18 @@ export class UserSessionsComponent implements OnChanges {
     items: [],
     total: 0,
     page: 0,
-    size: 10,
+    size: 5,
   });
   readonly devices = signal<PagedResponse<OpSessionResponse>>({
     items: [],
     total: 0,
     page: 0,
-    size: 10,
+    size: 5,
   });
 
   ngOnChanges(): void {
-    this.grants.set({ items: [], total: 0, page: 0, size: 10 });
-    this.devices.set({ items: [], total: 0, page: 0, size: 10 });
+    this.grants.set({ items: [], total: 0, page: 0, size: 5 });
+    this.devices.set({ items: [], total: 0, page: 0, size: 5 });
     this.reload();
   }
 
@@ -322,8 +322,8 @@ export class UserSessionsComponent implements OnChanges {
     this.busy.set(true);
     this.error.set(null);
     this.request = forkJoin({
-      grants: this.api.sessions(this.userId, this.grants().page, 10),
-      devices: this.api.opSessions(this.userId, this.devices().page, 10),
+      grants: this.api.sessions(this.userId, this.grants().page, 5),
+      devices: this.api.opSessions(this.userId, this.devices().page, 5),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

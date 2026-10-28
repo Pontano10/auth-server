@@ -19,7 +19,7 @@ public class OidcProperties {
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE;
   private List<String> provisioningClients = List.of();
-  private long opSessionMaxLifetimeSeconds = 43_200;
+  private long opSessionMaxLifetimeSeconds = 2_592_000;
   private long jwtAccessTokenMaxLifetimeSeconds = 300;
   /** HMAC key used only to create new stable pairwise-subject mappings; blank disables pairwise. */
   private String pairwiseSubjectSecret;

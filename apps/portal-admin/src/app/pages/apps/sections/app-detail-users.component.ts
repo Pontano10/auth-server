@@ -1,5 +1,6 @@
 import { DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { humanizeError } from '../../../utils/humanize-error';
 
 import {
@@ -9,11 +10,13 @@ import {
   SimpleChanges,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PermissionsService } from '../../../core/permissions.service';
 import {
   AdminApiService,
@@ -117,32 +120,41 @@ import {
         </div>
       }
 
-      <div class="card-surface section-box">
-        <div class="row space">
-          <h3>Usuarios</h3>
-          <button
-            class="btn secondary"
-            type="button"
-            (click)="loadUsersPage(page())"
-            [disabled]="busy()"
-          >
-            Recargar
-          </button>
-        </div>
-        <div class="row gap wrap">
-          <input
-            class="input"
-            name="filter"
-            [(ngModel)]="filter"
-            placeholder="Buscar por username/email/userId"
-            (keyup.enter)="applyFilter()"
-            aria-label="Buscar usuarios"
-          />
-          <label class="inline-select no-label">
+      @if (!editing()) {
+        <div class="card-surface section-box">
+          <div class="row space">
+            <h3>Usuarios de la aplicación</h3>
+            <div class="row gap">
+              <button
+                class="btn secondary"
+                type="button"
+                (click)="loadUsersPage(page())"
+                [disabled]="busy()"
+              >
+                Recargar
+              </button>
+              @if (isSuperadmin()) {
+                <button class="btn primary" type="button" (click)="newUser()" [disabled]="busy()">
+                  Nuevo usuario
+                </button>
+              }
+            </div>
+          </div>
+          <div class="row gap wrap">
+            <input
+              class="input grow"
+              type="search"
+              name="filter"
+              [(ngModel)]="filter"
+              placeholder="Buscar por usuario, email o identificador"
+              (keyup.enter)="applyFilter()"
+              aria-label="Buscar usuarios"
+            />
             <select
               class="select"
               name="roleFilter"
               [(ngModel)]="roleFilter"
+              (change)="applyFilter()"
               aria-label="Filtrar por rol"
             >
               <option value="">Todos los roles</option>
@@ -150,13 +162,54 @@ import {
                 <option [value]="r.name">{{ r.name }}</option>
               }
             </select>
-          </label>
-          <button class="btn secondary" type="button" (click)="applyFilter()" [disabled]="busy()">
-            Buscar
-          </button>
-        </div>
-        <div class="row gap wrap">
-          <label class="inline-select no-label">
+            <button class="btn secondary" type="button" (click)="applyFilter()" [disabled]="busy()">
+              Buscar
+            </button>
+          </div>
+          @if (errorUsers()) {
+            <p class="muted" role="alert">{{ errorUsers() }}</p>
+          }
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Roles</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of users(); track u.userId) {
+                  <tr
+                    class="user"
+                    tabindex="0"
+                    (click)="openUser(u)"
+                    (keydown.enter)="openUser(u)"
+                    (keydown.space)="$event.preventDefault(); openUser(u)"
+                  >
+                    <td>
+                      <strong>{{ u.username }}</strong>
+                    </td>
+                    <td class="muted">{{ u.email }}</td>
+                    <td class="muted">{{ u.roles.join(', ') || 'Sin roles' }}</td>
+                    <td>
+                      <span class="badge" [class.ok]="u.enabled" [class.danger]="!u.enabled">{{
+                        u.enabled ? 'Activo' : 'Bloqueado'
+                      }}</span>
+                    </td>
+                  </tr>
+                } @empty {
+                  @if (!busy()) {
+                    <tr>
+                      <td colspan="4" class="muted">No hay usuarios que coincidan.</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="row gap wrap pager">
             <select
               class="select"
               [(ngModel)]="pageSize"
@@ -168,197 +221,193 @@ import {
               <option [ngValue]="20">20</option>
               <option [ngValue]="50">50</option>
             </select>
-          </label>
-          <button
-            class="btn secondary"
-            type="button"
-            (click)="prevPage()"
-            [disabled]="busy() || page() <= 0"
-          >
-            Anterior
-          </button>
-          <p class="muted">Página {{ page() + 1 }} / {{ totalPages() }}</p>
-          <button
-            class="btn secondary"
-            type="button"
-            (click)="nextPage()"
-            [disabled]="busy() || page() + 1 >= totalPages()"
-          >
-            Siguiente
-          </button>
-        </div>
-        @if (errorUsers()) {
-          <p class="muted">{{ errorUsers() }}</p>
-        }
-        <div class="user-list">
-          @for (u of users(); track u.userId) {
-            <article
-              class="user"
-              tabindex="0"
-              (click)="selectUser(u)"
-              (keydown.enter)="selectUser(u)"
-              (keydown.space)="$event.preventDefault(); selectUser(u)"
-              [class.selected]="selectedUser()?.userId === u.userId"
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="prevPage()"
+              [disabled]="busy() || page() <= 0"
             >
-              <p class="eyebrow small">{{ u.userId }}</p>
-              <p>
-                <strong>{{ u.username }}</strong>
-              </p>
-              <p class="muted">{{ u.email }}</p>
-              <p class="muted">Roles: {{ u.roles.join(', ') || 'N/A' }}</p>
-              <p class="muted">Estado: {{ u.enabled ? 'Activo' : 'Bloqueado' }}</p>
-            </article>
-          }
+              Anterior
+            </button>
+            <p class="muted">Página {{ page() + 1 }} / {{ totalPages() }}</p>
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="nextPage()"
+              [disabled]="busy() || page() + 1 >= totalPages()"
+            >
+              Siguiente
+            </button>
+          </div>
         </div>
-        @if (!users().length && !busy()) {
-          <p class="muted">No hay usuarios.</p>
-        }
-      </div>
-
-      @if (isSuperadmin()) {
-        <form class="card-surface form" (ngSubmit)="saveUser()" #userForm="ngForm">
-          <fieldset class="form-fields" [disabled]="busy()">
-            <div class="row space">
-              <h3>{{ selectedUser() ? 'Editar usuario' : 'Crear usuario' }}</h3>
-              <div class="row gap">
+      } @else {
+        <div class="row space">
+          <button class="btn secondary" type="button" (click)="backToList()">← Usuarios</button>
+          @if (selectedUser(); as user) {
+            <div class="row gap">
+              @if (isSuperadmin()) {
                 <button
                   class="btn secondary"
                   type="button"
                   (click)="toggleBlockSelected()"
-                  [disabled]="busy() || !selectedUser()"
+                  [disabled]="busy()"
                 >
                   {{ selectedUserEnabled() ? 'Bloquear' : 'Desbloquear' }}
                 </button>
-                <button class="btn secondary" type="button" (click)="resetUserForm()">Nuevo</button>
-                @if (isSuperadmin() && selectedUser(); as user) {
-                  <a
-                    class="btn secondary"
-                    [routerLink]="['/app/users']"
-                    [queryParams]="{ user: user.userId }"
-                    >Ficha global</a
-                  >
-                }
-              </div>
-            </div>
-            <div class="grid-two">
-              <label class="field">
-                <span>UserId (para actualizar)</span>
-                <input class="input" name="sub" [(ngModel)]="userModel.sub" />
-              </label>
-              <label class="field">
-                <span>Username</span>
-                <input class="input" name="username" [(ngModel)]="userModel.username" />
-              </label>
-              <label class="field">
-                <span>Email</span>
-                <input
-                  class="input"
-                  name="email"
-                  [(ngModel)]="userModel.email"
-                  type="email"
-                  autocomplete="email"
-                />
-              </label>
-              <label class="field">
-                <span>Temp password</span>
-                <input
-                  class="input"
-                  name="tempPassword"
-                  type="password"
-                  autocomplete="new-password"
-                  [(ngModel)]="userModel.tempPassword"
-                />
-              </label>
-            </div>
-            <div class="toggle-row wrap">
-              <label class="row gap small toggle-label">
-                <span>Requiere MFA</span>
-                <span class="toggle">
-                  <input
-                    type="checkbox"
-                    [(ngModel)]="userModel.requireMfa"
-                    name="requireMfa"
-                    [disabled]="!!userModel.sub"
-                    (change)="handleUserMfaToggle()"
-                  />
-                  <span class="toggle-slider"></span>
-                </span>
-              </label>
-              <label class="inline-select no-label">
-                <select
-                  class="select"
-                  name="userMfaMethod"
-                  [(ngModel)]="userModel.mfaMethod"
-                  [disabled]="!userModel.requireMfa || !!userModel.sub"
-                  [required]="!!userModel.requireMfa"
+                <a
+                  class="btn secondary"
+                  [routerLink]="['/app/users']"
+                  [queryParams]="{ user: user.userId }"
+                  >Ficha global</a
                 >
-                  <option value="">Ninguno</option>
-                  <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                  <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                  <option value="EMAIL_CODE">Código por email</option>
-                </select>
-              </label>
+              }
             </div>
-            <div class="field">
-              <span>Roles</span>
-              <div class="pill-box">
-                @for (r of roles(); track r.id) {
-                  <label class="row gap small">
-                    <input
-                      type="checkbox"
-                      [checked]="userRoles.includes(r.name)"
-                      (change)="toggleUserRole(r.name, $event)"
-                    />
-                    <span>{{ r.name }}</span>
+          }
+        </div>
+        <header class="user-head">
+          <h2>{{ selectedUser() ? selectedUser()!.username : 'Nuevo usuario' }}</h2>
+          @if (selectedUser(); as user) {
+            <p class="muted">{{ user.email }}</p>
+          }
+        </header>
+        @if (errorUsers()) {
+          <p class="muted" role="alert">{{ errorUsers() }}</p>
+        }
+        <nav class="subtabs" aria-label="Secciones del usuario">
+          @for (t of visibleUserTabs(); track t.id) {
+            <button
+              type="button"
+              class="subtab"
+              [class.active]="userTab() === t.id"
+              [attr.aria-current]="userTab() === t.id ? 'page' : null"
+              (click)="userTab.set(t.id)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </nav>
+        <form class="card-surface form" (ngSubmit)="saveUser()" #userForm="ngForm">
+          <fieldset class="form-fields" [disabled]="busy()">
+            @if (isSuperadmin()) {
+              <div class="pane" [hidden]="userTab() !== 'perfil'">
+                <div class="grid-two">
+                  <label class="field">
+                    <span>Usuario</span>
+                    <input class="input" name="username" [(ngModel)]="userModel.username" />
                   </label>
-                }
+                  <label class="field">
+                    <span>Email</span>
+                    <input
+                      class="input"
+                      name="email"
+                      [(ngModel)]="userModel.email"
+                      type="email"
+                      autocomplete="email"
+                    />
+                  </label>
+                  @if (!selectedUser()) {
+                    <label class="field">
+                      <span>Contraseña temporal</span>
+                      <input
+                        class="input"
+                        name="tempPassword"
+                        type="password"
+                        autocomplete="new-password"
+                        [(ngModel)]="userModel.tempPassword"
+                      />
+                    </label>
+                  }
+                </div>
+                <div class="toggle-row wrap">
+                  <label class="row gap small toggle-label">
+                    <span>Requiere MFA</span>
+                    <span class="toggle">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="userModel.requireMfa"
+                        name="requireMfa"
+                        [disabled]="!!userModel.sub"
+                        (change)="handleUserMfaToggle()"
+                      />
+                      <span class="toggle-slider"></span>
+                    </span>
+                  </label>
+                  <label class="inline-select no-label">
+                    <select
+                      class="select"
+                      name="userMfaMethod"
+                      [(ngModel)]="userModel.mfaMethod"
+                      [disabled]="!userModel.requireMfa || !!userModel.sub"
+                      [required]="!!userModel.requireMfa"
+                    >
+                      <option value="">Ninguno</option>
+                      <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
+                      <option value="WEBAUTHN">Passkey (WebAuthn)</option>
+                      <option value="EMAIL_CODE">Código por email</option>
+                    </select>
+                  </label>
+                </div>
               </div>
-            </div>
-            <app-password-change
-              [busy]="busy()"
-              [disabled]="!selectedUser()"
-              [policyAppCode]="appCode"
-              (submitChange)="changePassword($event)"
-            />
-            @if (selectedUser(); as user) {
-              <app-coordinate-card
-                [userId]="user.userId"
-                [userLabel]="user.username"
-                [busy]="busy()"
-                (busyChange)="busy.set($event)"
-              />
             }
-            <div class="row gap">
-              <button class="btn primary" type="submit" [disabled]="userForm.invalid || busy()">
-                Guardar usuario
-              </button>
-              <button class="btn secondary" type="button" (click)="resetUserForm()">Limpiar</button>
+            <div class="pane" [hidden]="userTab() !== 'roles'">
+              <div class="field">
+                <span>Roles en esta aplicación</span>
+                <div class="pill-box">
+                  @for (r of roles(); track r.id) {
+                    <label class="row gap small">
+                      <input
+                        type="checkbox"
+                        [name]="'role-' + r.name"
+                        [checked]="userRoles.includes(r.name)"
+                        (change)="toggleUserRole(r.name, $event)"
+                      />
+                      <span>{{ r.name }}</span>
+                    </label>
+                  } @empty {
+                    <p class="muted small">Esta aplicación aún no tiene roles.</p>
+                  }
+                </div>
+              </div>
+              @if (!isSuperadmin() && selectedUser()) {
+                <p class="muted small">
+                  Los cambios de identidad, contraseña, MFA y bloqueo requieren superadmin.
+                </p>
+                <button
+                  class="btn primary"
+                  type="button"
+                  (click)="saveUserRoles()"
+                  [disabled]="busy()"
+                >
+                  Guardar roles
+                </button>
+              }
             </div>
-            @if (errorUsers()) {
-              <p class="muted">{{ errorUsers() }}</p>
+            @if (isSuperadmin() && selectedUser(); as user) {
+              <div class="pane" [hidden]="userTab() !== 'seguridad'">
+                <app-password-change
+                  [busy]="busy()"
+                  [disabled]="false"
+                  [policyAppCode]="appCode"
+                  (submitChange)="changePassword($event)"
+                />
+                <app-coordinate-card
+                  [userId]="user.userId"
+                  [userLabel]="user.username"
+                  [busy]="busy()"
+                  (busyChange)="busy.set($event)"
+                />
+              </div>
+            }
+            @if (isSuperadmin()) {
+              <div class="row gap">
+                <button class="btn primary" type="submit" [disabled]="userForm.invalid || busy()">
+                  {{ selectedUser() ? 'Guardar usuario' : 'Crear usuario' }}
+                </button>
+                <button class="btn secondary" type="button" (click)="backToList()">Cancelar</button>
+              </div>
             }
           </fieldset>
         </form>
-      } @else if (selectedUser(); as user) {
-        <section class="card-surface">
-          <h3>Roles de {{ user.username }}</h3>
-          <p class="muted">
-            Los cambios de identidad, contraseña, MFA y bloqueo requieren superadmin.
-          </p>
-          @for (r of roles(); track r.id) {
-            <label class="row gap">
-              <input
-                type="checkbox"
-                [checked]="userRoles.includes(r.name)"
-                (change)="toggleUserRole(r.name, $event)"
-              />
-              <span>{{ r.name }}</span>
-            </label>
-          }
-          <button class="btn primary" type="button" (click)="saveUserRoles()" [disabled]="busy()">
-            Guardar roles
-          </button>
-        </section>
       }
     </section>
   `,
@@ -368,6 +417,8 @@ export class AppDetailUsersComponent implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(AdminApiService);
   private readonly perms = inject(PermissionsService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   @Input({ required: true }) appCode = '';
 
@@ -385,6 +436,65 @@ export class AppDetailUsersComponent implements OnChanges {
   readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   @ViewChild(PasswordChangeComponent) private passwordChange?: PasswordChangeComponent;
+
+  /** ?user=<id> opens that user; ?user=new the empty form; none shows the table. */
+  readonly userParam = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('user'))), {
+    initialValue: null as string | null,
+  });
+  readonly editing = computed(() => this.userParam() !== null);
+  readonly userTab = signal<'perfil' | 'roles' | 'seguridad'>('perfil');
+  readonly visibleUserTabs = computed(() => {
+    const tabs: { id: 'perfil' | 'roles' | 'seguridad'; label: string }[] = [];
+    if (this.isSuperadmin()) tabs.push({ id: 'perfil', label: 'Perfil' });
+    tabs.push({ id: 'roles', label: 'Roles' });
+    if (this.isSuperadmin() && this.selectedUser())
+      tabs.push({ id: 'seguridad', label: 'Seguridad' });
+    return tabs;
+  });
+  private lastParam: string | null | undefined;
+
+  constructor() {
+    effect(() => {
+      const param = this.userParam();
+      untracked(() => {
+        const changed = param !== this.lastParam;
+        this.lastParam = param;
+        if (!changed) return;
+        if (param === null) {
+          this.resetUserForm();
+          return;
+        }
+        this.userTab.set(this.isSuperadmin() ? 'perfil' : 'roles');
+        if (param === 'new') {
+          this.resetUserForm();
+          return;
+        }
+        if (this.selectedUser()?.userId !== param && this.appCode)
+          this.selectUser({ userId: param } as UserSummaryResponse);
+      });
+    });
+  }
+
+  openUser(u: UserSummaryResponse): void {
+    this.setUserParam(u.userId);
+  }
+
+  newUser(): void {
+    this.setUserParam('new');
+  }
+
+  backToList(): void {
+    this.setUserParam(null);
+  }
+
+  private setUserParam(user: string | null, replaceUrl = false): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { user },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
 
   adminSearch = '';
   filter = '';
@@ -568,7 +678,7 @@ export class AppDetailUsersComponent implements OnChanges {
   }
 
   selectUser(u: UserSummaryResponse): void {
-    if (!this.appCode || this.busy()) return;
+    if (!this.appCode) return;
     this.busy.set(true);
     this.errorUsers.set(null);
     this.api
@@ -629,6 +739,7 @@ export class AppDetailUsersComponent implements OnChanges {
         next: () => {
           this.busy.set(false);
           this.loadUsersPage(this.page());
+          this.backToList();
         },
         error: (err) => {
           this.errorUsers.set(this.humanize(err));

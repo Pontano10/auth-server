@@ -487,11 +487,14 @@ test.describe("Administración contra el servidor real", () => {
         .getByRole("navigation", { name: "Secciones del cliente" })
         .getByRole("button", { name, exact: true })
         .click();
+    await page
+      .getByRole("button", { name: "Nuevo cliente", exact: true })
+      .click();
     await page.locator("input[name=clientId]").fill("ui-e2e-public");
     await page
       .locator("textarea[name=redirectUris]")
       .fill("https://construk.es/callback");
-    await clientTab("Tokens");
+    await clientTab("Seguridad");
     await page.locator("select[name=clientTokenFormat]").selectOption("JWT");
     await clientTab("Permisos");
     await page.getByRole("checkbox", { name: "UI_E2E", exact: true }).check();
@@ -509,7 +512,7 @@ test.describe("Administración contra el servidor real", () => {
     await expect(
       page.getByRole("checkbox", { name: "UI_E2E", exact: true }),
     ).toBeChecked();
-    await clientTab("Tokens");
+    await clientTab("Seguridad");
     await expect(page.locator("select[name=clientTokenFormat]")).toHaveValue(
       "JWT",
     );

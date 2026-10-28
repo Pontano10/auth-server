@@ -4,7 +4,7 @@ import { AuthService } from '../../auth/auth.service';
 import { AdminApiService, PagedResponse, SessionResponse } from '../../services/admin-api.service';
 import { UserSessionsComponent } from './user-sessions.component';
 
-const empty = { items: [], total: 0, page: 0, size: 10 };
+const empty = { items: [], total: 0, page: 0, size: 5 };
 describe('Sesiones compartidas', () => {
   const api = {
     sessions: vi.fn(),
@@ -79,14 +79,14 @@ describe('Sesiones compartidas', () => {
     pending.next({ ...empty, total: 999 });
     pending.complete();
     expect(f.componentInstance.grants().total).toBe(0);
-    expect(api.sessions).toHaveBeenLastCalledWith('another', 0, 10);
+    expect(api.sessions).toHaveBeenLastCalledWith('another', 0, 5);
     f.destroy();
   });
   it('vuelve a la página válida cuando se elimina el último elemento', () => {
     const f = setup();
-    api.sessions.mockReturnValueOnce(of({ ...empty, page: 1, total: 10 }));
+    api.sessions.mockReturnValueOnce(of({ ...empty, page: 1, total: 5 }));
     f.componentInstance.grantPage(1);
-    expect(api.sessions).toHaveBeenLastCalledWith('owner', 0, 10);
+    expect(api.sessions).toHaveBeenLastCalledWith('owner', 0, 5);
     expect(f.componentInstance.busy()).toBe(false);
     f.destroy();
   });

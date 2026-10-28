@@ -35,9 +35,7 @@ import { PermissionsService } from './permissions.service';
           @if (showUsers()) {
             <a routerLink="/app/access" routerLinkActive="active">Accesos</a>
             <a routerLink="/app/audit" routerLinkActive="active">Auditoría</a>
-            <a routerLink="/app/notifications" routerLinkActive="active"
-              >Notificaciones <span class="sim-tag" title="Datos simulados">sim</span></a
-            >
+            <a routerLink="/app/notifications" routerLinkActive="active">Notificaciones</a>
           }
           @if (showSecurity()) {
             <a routerLink="/app/security" routerLinkActive="active">Seguridad</a>
@@ -140,17 +138,6 @@ import { PermissionsService } from './permissions.service';
         transition:
           background 120ms ease,
           color 120ms ease;
-      }
-      .sim-tag {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--warn);
-        border: 1px solid currentColor;
-        border-radius: 3px;
-        padding: 0 4px;
-        margin-left: 6px;
-        vertical-align: 1px;
       }
       aside nav a.active {
         box-shadow: inset 2px 0 0 var(--accent);

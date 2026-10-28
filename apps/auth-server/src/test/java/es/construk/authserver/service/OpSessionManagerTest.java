@@ -29,6 +29,7 @@ class OpSessionManagerTest {
 
   @BeforeEach
   void setup() {
+    properties.setOpSessionMaxLifetimeSeconds(43_200);
     user.setUserId("user");
     user.setEnabled(true);
     when(users.findByUserIdForUpdate("user")).thenReturn(Optional.of(user));

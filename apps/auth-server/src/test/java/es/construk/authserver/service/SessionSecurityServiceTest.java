@@ -24,6 +24,7 @@ class SessionSecurityServiceTest {
   private final SessionSecurityRepository settings = mock(SessionSecurityRepository.class);
   private final AppRepository apps = mock(AppRepository.class);
   private final ClientRepository clients = mock(ClientRepository.class);
+  private final AuditLogService audit = mock(AuditLogService.class);
   private SessionSecurityService service;
 
   @BeforeEach
@@ -54,7 +55,7 @@ class SessionSecurityServiceTest {
     when(clients.findById("loose")).thenReturn(Optional.of(new Client("loose")));
     when(clients.findById("missing")).thenReturn(Optional.empty());
     var properties = new es.construk.authserver.config.OidcProperties();
-    service = new SessionSecurityService(settings, apps, clients, properties);
+    service = new SessionSecurityService(settings, apps, clients, properties, audit);
   }
 
   @Test
@@ -152,11 +153,24 @@ class SessionSecurityServiceTest {
   }
 
   @Test
-  void valuesAboveTheServerCeilingsWarn() {
-    var view = service.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200));
-    assertEquals(2, view.warnings().size());
+  void aLoweredServerCeilingStillWarns() {
+    var properties = new es.construk.authserver.config.OidcProperties();
+    properties.setOpSessionMaxLifetimeSeconds(3_600);
+    var capped = new SessionSecurityService(settings, apps, clients, properties, audit);
+    var view = capped.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200));
+    assertEquals(1, view.warnings().size());
     assertTrue(view.warnings().get(0).contains("OIDC_OP_SESSION_MAX_LIFETIME_SECONDS"));
-    assertTrue(view.warnings().get(1).contains("AUTH_SESSION_TIMEOUT"));
+    assertEquals(0, service.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200)).warnings().size());
+  }
+
+  @Test
+  void everyChangeIsAudited() {
+    service.updateGlobal(new SessionSecurityUpdateRequest(43_200, 900));
+    service.updateApp("APP", new SessionSecurityUpdateRequest(3_600, null));
+    service.updateClient("web", new SessionSecurityUpdateRequest(null, 600));
+    verify(audit).record("UPDATE_SESSION_SECURITY", "GLOBAL", "global", null, "max=43200;idle=900");
+    verify(audit).record("UPDATE_SESSION_SECURITY", "APP", "APP", "APP", "max=3600;idle=null");
+    verify(audit).record("UPDATE_SESSION_SECURITY", "CLIENT", "web", "APP", "max=null;idle=600");
   }
 
   private static long below(es.construk.authserver.data.response.SessionSecurityResponse view) {

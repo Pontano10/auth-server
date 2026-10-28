@@ -2,7 +2,7 @@ spring:
   application:
     name: auth-server
   session:
-    timeout: ${AUTH_SESSION_TIMEOUT:15m}
+    timeout: ${AUTH_SESSION_TIMEOUT:15m} # solo antes de iniciar sesión; después mandan los ajustes de sesión
     jdbc:
       initialize-schema: never
   config:
@@ -34,7 +34,7 @@ oidc:
   allowed-origins: ${OIDC_ALLOWED_ORIGINS:https://construk.es,https://www.construk.es}
   access-token-format: ${OIDC_ACCESS_TOKEN_FORMAT:OPAQUE}
   jwt-access-token-max-lifetime-seconds: ${OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS:300}
-  op-session-max-lifetime-seconds: ${OIDC_OP_SESSION_MAX_LIFETIME_SECONDS:43200}
+  op-session-max-lifetime-seconds: ${OIDC_OP_SESSION_MAX_LIFETIME_SECONDS:2592000}
   provisioning-clients: ${OIDC_PROVISIONING_CLIENTS:datisa-loader}
   admin-audience: ${OIDC_ADMIN_AUDIENCE:GLOBAL_ADMIN}
   pairwise-subject-secret: ${OIDC_PAIRWISE_SUBJECT_SECRET:}

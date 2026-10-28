@@ -1,5 +1,11 @@
 import { AuditEntry } from '../../services/admin-api.service';
-import { actionLabel, auditTargetLink } from './audit-target';
+import {
+  actionLabel,
+  auditCategory,
+  auditDetail,
+  auditHasObject,
+  auditTargetLink,
+} from './audit-target';
 
 const entry = (over: Partial<AuditEntry>): AuditEntry => ({
   id: '1',
@@ -31,7 +37,39 @@ describe('Enlaces de auditoría', () => {
   });
 
   it('traduce acciones conocidas y conserva las desconocidas', () => {
-    expect(actionLabel('BLOCK_USER')).toBe('Bloquea usuario');
+    expect(actionLabel('BLOCK_USER')).toBe('Bloquea a un usuario');
+    expect(actionLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW');
+  });
+});
+
+describe('Textos de auditoría', () => {
+  it('explica en palabras lo que antes eran códigos', () => {
+    const exported = entry({
+      action: 'AUDIT_EXPORT',
+      targetType: 'AUDIT',
+      targetId: '1',
+      details: '2026-10-26T22:41:04.769Z/2026-10-27T22:41:04.769Z rows=8',
+    });
+    expect(auditDetail(exported)).toContain('8 registros');
+    expect(auditHasObject(exported)).toBe(false);
+    expect(auditDetail(entry({ action: 'CREATE_USER', details: 'ana' }))).toBe('Usuario «ana»');
+    expect(auditDetail(entry({ action: 'UPDATE_ROLE', details: 'from=a,to=b' }))).toBe(
+      '«a» pasa a «b»',
+    );
+    expect(auditDetail(entry({ action: 'PASSKEY_REMOVED', details: 'opaque-id' }))).toBe('');
+    expect(auditDetail(entry({ action: 'SOMETHING_NEW', details: 'raw' }))).toBe('raw');
+    expect(
+      auditDetail(entry({ action: 'STEP_UP', targetType: 'ACTION', targetId: 'USER_CREATE' })),
+    ).toBe('Para crear un usuario');
+  });
+
+  it('agrupa por familias y conserva los códigos desconocidos', () => {
+    expect(auditCategory(entry({}))).toBe('Usuarios');
+    expect(auditCategory(entry({ action: 'PASSKEY_REGISTERED' }))).toBe('Seguridad');
+    expect(auditCategory(entry({ targetType: 'KEY', action: 'CREATE_SIGNING_KEY' }))).toBe(
+      'Claves',
+    );
+    expect(auditCategory(entry({ targetType: 'OUTBOX', action: 'OUTBOX_DEAD' }))).toBe('Sistema');
     expect(actionLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW');
   });
 });

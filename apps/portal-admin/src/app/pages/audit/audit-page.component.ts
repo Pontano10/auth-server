@@ -5,7 +5,15 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminApiService, AuditEntry } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
-import { actionLabel, auditTargetLink } from './audit-target';
+import {
+  actionLabel,
+  auditCategory,
+  auditDetail,
+  auditHasObject,
+  auditTargetLink,
+} from './audit-target';
+import { MultiOption, MultiSelectComponent } from '../shared/multi-select.component';
+import { UserNamesService } from '../../services/user-names.service';
 import { UserRefComponent } from '../shared/user-ref.component';
 
 type Period = '1' | '7' | '30';
@@ -13,7 +21,7 @@ type Period = '1' | '7' | '30';
 @Component({
   standalone: true,
   selector: 'app-audit-page',
-  imports: [DatePipe, RouterLink, UserRefComponent],
+  imports: [DatePipe, RouterLink, UserRefComponent, MultiSelectComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -39,21 +47,34 @@ type Period = '1' | '7' | '30';
             <option value="30">Últimos 30 días</option>
           </select>
         </label>
-        <select
-          class="select"
-          aria-label="Acción"
-          [value]="action()"
-          (change)="action.set($any($event.target).value)"
-        >
-          <option value="">Todas las acciones</option>
-          @for (a of actions(); track a) {
-            <option [value]="a">{{ label(a) }}</option>
-          }
-        </select>
+        <app-multi-select
+          label="Tipo"
+          [options]="categoryOptions()"
+          [selected]="categories()"
+          (changed)="categories.set($event)"
+        />
+        <app-multi-select
+          label="Acción"
+          [options]="actionOptions()"
+          [selected]="actions()"
+          (changed)="actions.set($event)"
+        />
+        <app-multi-select
+          label="Quién"
+          [options]="actorOptions()"
+          [selected]="actors()"
+          (changed)="actors.set($event)"
+        />
+        <app-multi-select
+          label="Aplicación"
+          [options]="appOptions()"
+          [selected]="apps()"
+          (changed)="apps.set($event)"
+        />
         <input
           class="input grow"
           type="search"
-          placeholder="Filtrar por usuario, app o detalle"
+          placeholder="Buscar en el texto"
           aria-label="Filtrar auditoría"
           [value]="text()"
           (input)="text.set($any($event.target).value)"
@@ -92,7 +113,7 @@ type Period = '1' | '7' | '30';
               <tr>
                 <th scope="col">Cuándo</th>
                 <th scope="col">Quién</th>
-                <th scope="col">Acción</th>
+                <th scope="col">Qué hizo</th>
                 <th scope="col">Sobre</th>
                 <th scope="col">App</th>
                 <th scope="col">Detalle</th>
@@ -107,22 +128,26 @@ type Period = '1' | '7' | '30';
                     <span [title]="e.action">{{ label(e.action) }}</span>
                   </td>
                   <td>
-                    @if (target(e); as t) {
-                      <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">
-                        @if (e.targetType === 'USER') {
-                          <app-user-ref [id]="e.targetId" />
-                        } @else {
-                          {{ e.targetId || e.targetType }}
-                        }
-                      </a>
+                    @if (hasObject(e)) {
+                      @if (target(e); as t) {
+                        <a class="entity" [routerLink]="t.link" [queryParams]="t.query ?? {}">
+                          @if (e.targetType === 'USER') {
+                            <app-user-ref [id]="e.targetId" />
+                          } @else {
+                            {{ e.targetId }}
+                          }
+                        </a>
+                      } @else {
+                        <span class="muted">
+                          @if (e.targetType === 'USER') {
+                            <app-user-ref [id]="e.targetId" />
+                          } @else {
+                            {{ e.targetId }}
+                          }
+                        </span>
+                      }
                     } @else {
-                      <span class="muted">
-                        @if (e.targetType === 'USER') {
-                          <app-user-ref [id]="e.targetId" />
-                        } @else {
-                          {{ e.targetId || e.targetType || '—' }}
-                        }
-                      </span>
+                      <span class="muted">—</span>
                     }
                   </td>
                   <td>
@@ -132,7 +157,7 @@ type Period = '1' | '7' | '30';
                       <span class="muted">—</span>
                     }
                   </td>
-                  <td class="details">{{ e.details || '' }}</td>
+                  <td class="details" [title]="e.details || ''">{{ detail(e) }}</td>
                 </tr>
               } @empty {
                 @if (!busy()) {
@@ -167,10 +192,9 @@ type Period = '1' | '7' | '30';
         white-space: nowrap;
       }
       .details {
-        font-family: var(--mono);
-        font-size: 0.8rem;
+        font-size: 0.9rem;
         color: var(--muted);
-        max-width: 320px;
+        max-width: 360px;
         overflow-wrap: anywhere;
       }
     `,
@@ -179,28 +203,76 @@ type Period = '1' | '7' | '30';
 export class AuditPageComponent {
   private readonly api = inject(AdminApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly names = inject(UserNamesService);
   private request?: Subscription;
   readonly limit = 1000;
   readonly period = signal<Period>('7');
-  readonly action = signal('');
+  readonly actions = signal<string[]>([]);
+  readonly actors = signal<string[]>([]);
+  readonly apps = signal<string[]>([]);
+  readonly categories = signal<string[]>([]);
   readonly text = signal('');
   readonly entries = signal<AuditEntry[]>([]);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly label = actionLabel;
   readonly target = auditTargetLink;
+  readonly detail = auditDetail;
+  readonly hasObject = auditHasObject;
 
-  readonly actions = computed(() => [...new Set(this.entries().map((e) => e.action))].sort());
+  readonly categoryOptions = computed<MultiOption[]>(() =>
+    [...new Set(this.entries().map(auditCategory))].sort().map((c) => ({ value: c, label: c })),
+  );
+  readonly actionOptions = computed<MultiOption[]>(() =>
+    [...new Set(this.entries().map((e) => e.action))]
+      .map((a) => ({ value: a, label: actionLabel(a) }))
+      .sort((x, y) => x.label.localeCompare(y.label, 'es')),
+  );
+  readonly actorOptions = computed<MultiOption[]>(() =>
+    [
+      ...new Set(
+        this.entries()
+          .map((e) => e.actor)
+          .filter((a): a is string => !!a),
+      ),
+    ]
+      .map((a) => ({ value: a, label: this.names.name(a) ?? a }))
+      .sort((x, y) => x.label.localeCompare(y.label, 'es')),
+  );
+  readonly appOptions = computed<MultiOption[]>(() =>
+    [
+      ...new Set(
+        this.entries()
+          .map((e) => e.appCode)
+          .filter((a): a is string => !!a),
+      ),
+    ]
+      .sort()
+      .map((a) => ({ value: a, label: a })),
+  );
   readonly filtered = computed(() => {
-    const action = this.action();
+    const actions = this.actions();
+    const actors = this.actors();
+    const apps = this.apps();
+    const categories = this.categories();
     const q = this.text().trim().toLowerCase();
     return this.entries().filter(
       (e) =>
-        (!action || e.action === action) &&
+        (!actions.length || actions.includes(e.action)) &&
+        (!actors.length || (!!e.actor && actors.includes(e.actor))) &&
+        (!apps.length || (!!e.appCode && apps.includes(e.appCode))) &&
+        (!categories.length || categories.includes(auditCategory(e))) &&
         (!q ||
-          [e.actor, e.targetId, e.appCode, e.details, e.requestId, actionLabel(e.action)].some(
-            (v) => v?.toLowerCase().includes(q),
-          )),
+          [
+            e.actor,
+            e.actor ? this.names.name(e.actor) : null,
+            e.targetId,
+            e.appCode,
+            e.details,
+            auditDetail(e),
+            e.requestId,
+            actionLabel(e.action),
+          ].some((v) => v?.toLowerCase().includes(q))),
     );
   });
 
@@ -225,6 +297,7 @@ export class AuditPageComponent {
       .subscribe({
         next: (rows) => {
           this.entries.set(rows);
+          rows.forEach((e) => e.actor && this.names.ensure(e.actor));
           this.busy.set(false);
         },
         error: (err: unknown) => {

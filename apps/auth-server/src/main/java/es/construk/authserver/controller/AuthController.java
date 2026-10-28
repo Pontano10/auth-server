@@ -24,6 +24,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 public class AuthController {
+  /** Largest idle time the session settings allow (30 days). */
+  static final int AUTHENTICATED_IDLE_SECONDS = 2_592_000;
+
   private final DiscoveryService discoveryService;
   private final PushedAuthorizationRequestService pushedAuthorizationRequests;
   private final AuthorizationService authorizationService;
@@ -127,6 +130,10 @@ public class AuthController {
       } catch (es.construk.authserver.exception.OAuthJsonException ex) {
         throw new OAuthRedirectException(ex.getCode(), redirectUri, state);
       }
+      // Before sign-in the short server timeout limits abandoned flows; once signed in, inactivity is
+      // governed by the session settings (checked below), so the container only needs to outlive them.
+      if (authenticated && session.getMaxInactiveInterval() < AUTHENTICATED_IDLE_SECONDS)
+        session.setMaxInactiveInterval(AUTHENTICATED_IDLE_SECONDS);
       java.time.Instant previousActivity = authenticated ? opSessions.lastSeen(session) : null;
       String opSessionId = authenticated ? opSessions.current(session, userId, evidence) : null;
       if (authenticated && opSessionId == null) {
