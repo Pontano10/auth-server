@@ -17,6 +17,7 @@ public class PasskeyProperties {
   private Set<String> origins = Set.of();
   private String name = "Identity";
   private boolean loginRequiresUv = true;
+  private boolean passwordless;
   private int challengeLifetimeSeconds = 300;
   private int maxCredentials = 10;
   private int minimumIntervalSeconds = 5;

@@ -70,6 +70,8 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         switch (path) {
           case "/login", "/password/recovery/request" -> 20;
           case "/passkeys",
+              "/login/passkey/options",
+              "/login/passkey/verify",
               "/mfa/passkey/options",
               "/mfa/passkey/verify",
               "/mfa/passkey/recovery",

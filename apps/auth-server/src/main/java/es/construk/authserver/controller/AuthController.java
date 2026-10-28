@@ -211,12 +211,16 @@ public class AuthController {
       if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
 
       // 4) Decidir si hace falta MFA y/o consentimiento
+      boolean passkeySignIn =
+          passkeys.signInSatisfies(userId, evidence, ctx.getTransactionId());
       if (!ctx.isMfaOk()
           && !ctx.isRiskStepUp()
+          && !passkeySignIn
           && authLoginEventService.requireRiskStepUp(userId, ip(httpReq), ua(httpReq)))
         ctx.setRiskStepUp(true);
       boolean needMfa =
           mfaPolicyService.isMfaRequired(userId, clientId, ctx.isRiskStepUp())
+              && !passkeySignIn
               && !passkeys.satisfies(
                   userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);
       boolean consentStillCurrent =

@@ -29,6 +29,7 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
   @Autowired AuthorizationGrantRepository nativeGrants;
   @Autowired PasskeyChallengeRepository ceremonies;
   @Autowired ObjectMapper json;
+  @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
 
   record Setup(Fixture f, MockHttpSession browser, PasskeyTestAuthenticator authenticator) {}
 
@@ -805,5 +806,358 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
             "select count(*) from oidc_factor_recovery_code where user_id=?",
             Integer.class,
             s.f().user().getUserId()));
+  }
+
+  // --- Sign-in with a passkey alone ---
+
+  String loginPage(Setup s, MockHttpSession browser) throws Exception {
+    String location =
+        mvc.perform(authorize(s.f(), browser, null))
+            .andExpect(status().isFound())
+            .andReturn()
+            .getResponse()
+            .getRedirectedUrl();
+    assertTrue(location.contains("login.html"), location);
+    return transactionId(location);
+  }
+
+  org.springframework.test.web.servlet.ResultActions passwordless(
+      MockHttpSession browser, String path, String tx, String body) throws Exception {
+    return mvc.perform(
+        post("/auth-server/login/passkey/" + path)
+            .contextPath("/auth-server")
+            .session(browser)
+            .with(csrf())
+            .param("transaction_id", tx)
+            .contentType("application/json")
+            .content(body));
+  }
+
+  @SuppressWarnings("unchecked")
+  Map<String, Object> passwordlessOptions(MockHttpSession browser, String tx) throws Exception {
+    var body =
+        passwordless(browser, "options", tx, "{}")
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return (Map<String, Object>) json.readValue(body, Map.class).get("publicKey");
+  }
+
+  String assertionBody(Setup s, Map<String, Object> options, long count) throws Exception {
+    return json.writeValueAsString(
+        Map.of("credential", s.authenticator().assertion(options, count)));
+  }
+
+  @Test
+  void passkeyAloneSignsInWithoutPasswordAndSkipsTheSecondFactor() throws Exception {
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      var user = users.findById(s.f().user().getUserId()).orElseThrow();
+      user.setRequireMfa(true);
+      users.save(user);
+      var fresh = new MockHttpSession();
+      String tx = loginPage(s, fresh);
+      var options = passwordlessOptions(fresh, tx);
+      assertEquals("required", options.get("userVerification"));
+      assertEquals(List.of(), options.get("allowCredentials"));
+      var response =
+          passwordless(fresh, "verify", tx, assertionBody(s, options, 1))
+              .andExpect(status().isOk())
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
+      String next = (String) json.readValue(response, Map.class).get("continue");
+      var evidence = AuthenticationEvidence.get(fresh);
+      assertTrue(evidence.passkeySignIn());
+      assertTrue(evidence.methods().contains("hwk"));
+      assertFalse(evidence.methods().contains("pwd"));
+      String location =
+          mvc.perform(get(URI.create(next)).contextPath("/auth-server").session(fresh))
+              .andExpect(status().isFound())
+              .andReturn()
+              .getResponse()
+              .getRedirectedUrl();
+      if (location.contains("/consent"))
+        location =
+            mvc.perform(
+                    post("/auth-server/consent/decide")
+                        .contextPath("/auth-server")
+                        .session(fresh)
+                        .with(csrf())
+                        .param("transaction_id", transactionId(location))
+                        .param("decision", "accept"))
+                .andExpect(status().isFound())
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+      if (!location.startsWith("https://client.test/"))
+        location =
+            mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(fresh))
+                .andExpect(status().isFound())
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+      assertTrue(location.startsWith("https://client.test/cb?code="), location);
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void passwordlessIsOffByDefaultAndReportsItsStatus() throws Exception {
+    var s = enrolled(false);
+    mvc.perform(get("/auth-server/login/passkey/status").contextPath("/auth-server"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.enabled").value(false));
+    String tx = loginPage(s, new MockHttpSession());
+    passwordless(new MockHttpSession(), "options", tx, "{}").andExpect(status().isUnauthorized());
+    var fresh = new MockHttpSession();
+    String own = loginPage(s, fresh);
+    passwordless(fresh, "options", own, "{}").andExpect(status().isNotFound());
+    settings.setPasswordless(true);
+    try {
+      mvc.perform(get("/auth-server/login/passkey/status").contextPath("/auth-server"))
+          .andExpect(jsonPath("$.enabled").value(true));
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void passwordlessChallengesAreSingleUseAndBoundToTheBrowser() throws Exception {
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      var fresh = new MockHttpSession();
+      String tx = loginPage(s, fresh);
+      var options = passwordlessOptions(fresh, tx);
+      // Another browser cannot spend this browser's challenge.
+      var other = new MockHttpSession();
+      String otherTx = loginPage(s, other);
+      passwordless(other, "verify", otherTx, assertionBody(s, options, 1))
+          .andExpect(status().isUnauthorized());
+      // A tampered signature burns the challenge; the genuine answer afterwards fails too.
+      String wire = s.authenticator().assertion(options, 1);
+      String good = json.writeValueAsString(Map.of("credential", wire));
+      String tampered =
+          json.writeValueAsString(
+              Map.of("credential", wire.replace("\"signature\":\"", "\"signature\":\"AA")));
+      passwordless(fresh, "verify", tx, tampered).andExpect(status().isUnauthorized());
+      passwordless(fresh, "verify", tx, good).andExpect(status().isUnauthorized());
+      assertNull(AuthenticationEvidence.get(fresh));
+      // A new challenge works once and cannot be replayed.
+      var again = passwordlessOptions(fresh, tx);
+      String ok = assertionBody(s, again, 1);
+      passwordless(fresh, "verify", tx, ok).andExpect(status().isOk());
+      passwordless(fresh, "verify", tx, ok).andExpect(status().isUnauthorized());
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void aRevokedPasskeyOrDisabledAccountCannotSignInWithoutPassword() throws Exception {
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      var stored =
+          credentials.findAll().stream()
+          .filter(c -> c.getUserId().equals(s.f().user().getUserId()))
+          .findFirst()
+          .orElseThrow();
+      stored.setRevokedAt(Instant.now());
+      stored = credentials.save(stored);
+      var fresh = new MockHttpSession();
+      String tx = loginPage(s, fresh);
+      var options = passwordlessOptions(fresh, tx);
+      passwordless(fresh, "verify", tx, assertionBody(s, options, 1))
+          .andExpect(status().isUnauthorized());
+      stored.setRevokedAt(null);
+      credentials.save(stored);
+      var user = users.findById(s.f().user().getUserId()).orElseThrow();
+      user.setEnabled(false);
+      users.save(user);
+      var again = passwordlessOptions(fresh, tx);
+      passwordless(fresh, "verify", tx, assertionBody(s, again, 1))
+          .andExpect(status().isUnauthorized());
+      assertNull(AuthenticationEvidence.get(fresh));
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void aLockedSecondFactorOrMissingTransactionBlocksPasskeySignIn() throws Exception {
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      mvc.perform(
+              post("/auth-server/login/passkey/verify")
+                  .contextPath("/auth-server")
+                  .with(csrf())
+                  .contentType("application/json")
+                  .content("{\"credential\":\"x\"}"))
+          .andExpect(status().isUnauthorized());
+      var fresh = new MockHttpSession();
+      String tx = loginPage(s, fresh);
+      var options = passwordlessOptions(fresh, tx);
+      for (int i = 0; i < 12; i++)
+        accountSecurity.onMfaFailure(
+            s.f().user().getUserId(), s.f().client().getClientId(), "203.0.113.9", "test");
+      passwordless(fresh, "verify", tx, assertionBody(s, options, 1))
+          .andExpect(status().isUnauthorized());
+      assertNull(AuthenticationEvidence.get(fresh));
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void passwordlessRejectsMalformedStaleOrDisabledInput() throws Exception {
+    var session = new MockHttpSession();
+    settings.setPasswordless(true);
+    settings.setEnabled(false);
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> passkeys.beginLogin(session));
+    settings.setEnabled(true);
+    settings.setPasswordless(false);
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> passkeys.beginLogin(session));
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> passkeys.finishLogin(session, "{}", "tx"));
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      String challenge = (String) passkeys.beginLogin(session).get("challenge");
+      String wire = s.authenticator().assertion(Map.of("rpId", "auth.test", "challenge", challenge), 1);
+      assertNull(passkeys.finishLogin(new MockHttpSession(), wire, "tx"));
+      var expired = new MockHttpSession();
+      expired.setAttribute(
+          PasskeyService.class.getName() + ".login",
+          new PasskeyService.LoginChallenge(challenge, Instant.now().minusSeconds(1)));
+      assertNull(passkeys.finishLogin(expired, wire, "tx"));
+      for (String bad :
+          new String[] {
+            null,
+            "x".repeat(70000),
+            "not json",
+            "{}",
+            "{\"rawId\":\"" + "a".repeat(1400) + "\"}",
+            "{\"rawId\":\"unknown\"}"
+          }) {
+        passkeys.beginLogin(session);
+        assertNull(passkeys.finishLogin(session, bad, "tx"));
+      }
+      // Without user verification the assertion is refused even though the signature is valid.
+      s.authenticator().flags = 1;
+      var noUv = passkeys.beginLogin(session);
+      assertNull(
+          passkeys.finishLogin(
+              session,
+              s.authenticator().assertion(noUv, 1),
+              "tx"));
+      s.authenticator().flags = 5;
+      // The genuine assertion on a fresh challenge works exactly once.
+      var good = passkeys.beginLogin(session);
+      assertNotNull(passkeys.finishLogin(session, s.authenticator().assertion(good, 1), "tx"));
+      assertNull(passkeys.finishLogin(session, s.authenticator().assertion(good, 2), "tx"));
+    } finally {
+      settings.setPasswordless(false);
+    }
+  }
+
+  @Test
+  void aPasskeySignInOnlyStandsInForTheSecondFactorWhileItsProofHolds() throws Exception {
+    settings.setPasswordless(true);
+    try {
+      var s = enrolled(false);
+      String userId = s.f().user().getUserId();
+      String credential =
+          credentials.findAll().stream()
+              .filter(c -> c.getUserId().equals(userId))
+              .findFirst()
+              .orElseThrow()
+              .getId();
+      String policy = settings.fingerprint();
+      var now = Instant.now();
+      long epoch = users.findById(userId).orElseThrow().getSecurityEpoch();
+      java.util.function.BiFunction<es.construk.authserver.jpa.entity.FactorProof, Long, AuthenticationEvidence>
+          evidence =
+              (proof, e) ->
+                  new AuthenticationEvidence(
+                      proof == null ? now : proof.getVerifiedAt().minusSeconds(1),
+                      List.of("hwk", "mfa", "urn:construk:amr:webauthn"),
+                      e,
+                      proof,
+                      "client");
+      java.util.function.Function<Instant, es.construk.authserver.jpa.entity.FactorProof> proof =
+          at ->
+              new es.construk.authserver.jpa.entity.FactorProof(
+                  "urn:construk:amr:webauthn", at, credential, true, policy, "tx");
+      var fresh = evidence.apply(proof.apply(now), epoch);
+      assertTrue(fresh.passkeySignIn());
+      assertTrue(passkeys.signInSatisfies(userId, fresh, "tx"));
+      // Another transaction relies on silent reuse, which the lifetime can switch off.
+      assertTrue(passkeys.signInSatisfies(userId, fresh, "other"));
+      assertTrue(passkeys.signInSatisfies(userId, fresh, null));
+      settings.setSsoLifetimeSeconds(0);
+      assertFalse(passkeys.signInSatisfies(userId, fresh, "other"));
+      assertTrue(passkeys.signInSatisfies(userId, fresh, "tx"));
+      settings.setSsoLifetimeSeconds(300);
+      assertFalse(passkeys.signInSatisfies(userId, null, "tx"));
+      assertFalse(
+          passkeys.signInSatisfies(
+              userId, new AuthenticationEvidence(now, List.of("pwd"), epoch), "tx"));
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(null, epoch), "tx"));
+      var noUv =
+          new es.construk.authserver.jpa.entity.FactorProof(
+              "urn:construk:amr:webauthn", now, credential, false, policy, "tx");
+      var noTime =
+          new es.construk.authserver.jpa.entity.FactorProof(
+              "urn:construk:amr:webauthn", null, credential, true, policy, "tx");
+      assertFalse(
+          new AuthenticationEvidence(now, List.of("hwk"), epoch, noTime, "client")
+              .passkeySignIn());
+      assertFalse(evidence.apply(noUv, epoch).passkeySignIn());
+      assertTrue(
+          new AuthenticationEvidence(now, List.of("hwk"), epoch, proof.apply(now), "client")
+              .passkeySignIn());
+      assertFalse(
+          new AuthenticationEvidence(
+                  now.plusSeconds(60), List.of("hwk"), epoch, proof.apply(now), "client")
+              .passkeySignIn());
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(proof.apply(now.minusSeconds(600)), epoch), "tx"));
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(proof.apply(now.plusSeconds(600)), epoch), "tx"));
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(proof.apply(now), epoch + 1), "tx"));
+      assertFalse(passkeys.signInSatisfies("missing-user", fresh, "tx"));
+      var otherMethod =
+          new es.construk.authserver.jpa.entity.FactorProof(
+              "otp", now, credential, true, policy, "tx");
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(otherMethod, epoch), "tx"));
+      var otherPolicy =
+          new es.construk.authserver.jpa.entity.FactorProof(
+              "urn:construk:amr:webauthn", now, credential, true, "old", "tx");
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(otherPolicy, epoch), "tx"));
+      var noCredential =
+          new es.construk.authserver.jpa.entity.FactorProof(
+              "urn:construk:amr:webauthn", now, null, true, policy, "tx");
+      assertFalse(passkeys.signInSatisfies(userId, evidence.apply(noCredential, epoch), "tx"));
+      var user = users.findById(userId).orElseThrow();
+      user.setEnabled(false);
+      users.save(user);
+      assertFalse(passkeys.signInSatisfies(userId, fresh, "tx"));
+      user.setEnabled(true);
+      users.save(user);
+      settings.setPasswordless(false);
+      assertFalse(passkeys.signInSatisfies(userId, fresh, "tx"));
+    } finally {
+      settings.setPasswordless(false);
+      settings.setSsoLifetimeSeconds(300);
+    }
   }
 }

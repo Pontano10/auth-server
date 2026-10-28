@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Entrar solo con passkey, sin contraseña ni segundo factor (apagado por defecto: `IDENTITY_PASSKEYS_PASSWORDLESS`; ver `docs/WEBAUTHN.md`). Pantalla de login con el botón «Entrar con passkey». Portal: las sesiones cerradas del mismo navegador salen en una sola fila.
 - Persistencia en PostgreSQL 18 (esquema canónico `db/schema.sql`).
 - Sesiones OP y concesiones persistidas, revocación unificada, listado y cierre desde la API y el portal, y Back-Channel Logout mediante outbox.
 - Perfil OpenID Connect probado con la suite oficial y con RPs y resource servers independientes.

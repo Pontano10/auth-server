@@ -128,6 +128,7 @@ identity:
     origins: ${IDENTITY_PASSKEYS_ORIGINS:}
     name: ${IDENTITY_PASSKEYS_NAME:Identity}
     login-requires-uv: ${IDENTITY_PASSKEYS_LOGIN_REQUIRES_UV:true}
+    passwordless: ${IDENTITY_PASSKEYS_PASSWORDLESS:false}
     max-credentials: ${IDENTITY_PASSKEYS_MAX_CREDENTIALS:10}
     challenge-lifetime-seconds: ${IDENTITY_PASSKEYS_CHALLENGE_LIFETIME_SECONDS:300}
     minimum-interval-seconds: ${IDENTITY_PASSKEYS_MINIMUM_INTERVAL_SECONDS:5}

@@ -30,6 +30,29 @@ intervalo de 1 a 60 segundos y reutilización SSO de 0 a 3600 segundos. Cero des
 reutilización silenciosa de MFA; la prueba de la transacción actual sigue siendo válida.
 El plazo SSO también se aplica a las pruebas de los factores heredados integrados.
 
+## Entrar solo con passkey (sin contraseña)
+
+Apagado por defecto. Con `identity.passkeys.passwordless: true` (`IDENTITY_PASSKEYS_PASSWORDLESS=true`)
+la pantalla de login muestra «Entrar con passkey» además del formulario de contraseña, que sigue
+funcionando.
+
+- El navegador pide un reto (`POST /login/passkey/options`), lo firma una passkey detectable del
+  dispositivo y el servidor lo comprueba (`POST /login/passkey/verify`). No se escribe el usuario:
+  la propia passkey indica a quién pertenece.
+- El reto vive solo en la sesión del navegador, caduca (`challenge-lifetime-seconds`) y se gasta
+  en el primer intento, bueno o malo. Los dos puntos tienen límite de intentos por IP.
+- Siempre se exige verificación de usuario (huella, cara o PIN), aunque `login-requires-uv` sea
+  falso. Passkey con verificación equivale a algo que tienes más algo que eres o sabes, así que
+  no se pide un segundo factor ni el aviso de acceso inusual.
+- La sesión queda con `amr` `hwk mfa urn:construk:amr:webauthn`, sin `pwd`. Las operaciones que
+  exigen contraseña reciente (gestionar passkeys, acciones privilegiadas) piden entrar con
+  contraseña. La caducidad de la contraseña no se aplica porque no se usa.
+- Una passkey retirada, una cuenta deshabilitada o con el segundo factor bloqueado no entran.
+- Solo funcionan las passkeys creadas como detectables (`residentKey: preferred` al inscribirlas;
+  la mayoría de móviles y gestores de contraseñas lo hacen). Las llaves físicas antiguas sin esa
+  capacidad siguen valiendo como segundo factor, pero no para entrar solas.
+- Auditoría: `PASSKEY_LOGIN`.
+
 ## Despliegue de la política
 
 Configura y habilita primero el RP. Para exigir WEBAUTHN por cliente a usuarios que ya tienen

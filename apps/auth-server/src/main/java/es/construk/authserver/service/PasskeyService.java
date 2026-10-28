@@ -294,6 +294,110 @@ public class PasskeyService {
         ctx.transactionId());
   }
 
+  /** Challenge of a sign-in without password; it lives only in the browser session and is single-use. */
+  public record LoginChallenge(String challenge, Instant expiresAt)
+      implements java.io.Serializable {}
+
+  public record LoginResult(String userId, String username, FactorProof proof) {}
+
+  private static final String LOGIN_CHALLENGE = PasskeyService.class.getName() + ".login";
+
+  public boolean passwordless() {
+    return settings.isEnabled() && settings.isPasswordless();
+  }
+
+  public Map<String, Object> beginLogin(jakarta.servlet.http.HttpSession session) {
+    if (!passwordless()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    var expires = Instant.now().plusSeconds(settings.getChallengeLifetimeSeconds());
+    String challenge = random();
+    session.setAttribute(LOGIN_CHALLENGE, new LoginChallenge(challenge, expires));
+    return Map.of(
+        "challenge",
+        challenge,
+        "rpId",
+        settings.getRpId(),
+        "allowCredentials",
+        List.of(),
+        "userVerification",
+        "required",
+        "timeout",
+        settings.getChallengeLifetimeSeconds() * 1000);
+  }
+
+  /**
+   * Verifies a discoverable-credential assertion as the only login factor. A user-verified passkey
+   * is possession plus inherence or knowledge, so it also stands in for the second factor.
+   */
+  public LoginResult finishLogin(
+      jakarta.servlet.http.HttpSession session, String json, String transactionId) {
+    if (!passwordless()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    var pending = session.getAttribute(LOGIN_CHALLENGE);
+    session.removeAttribute(LOGIN_CHALLENGE);
+    if (!(pending instanceof LoginChallenge c)
+        || !c.expiresAt().isAfter(Instant.now())
+        || json == null
+        || json.length() > 65536) return null;
+    try {
+      var tree = CONVERTER.getJsonMapper().readTree(json);
+      String rawId = tree.path("rawId").asString();
+      if (rawId.isEmpty() || rawId.length() > 1366) return null;
+      var stored = credentials.findByCredentialHash(credentialHash(rawId)).orElse(null);
+      // The lookup hash already binds the relying party, so only revocation can disqualify it.
+      if (stored == null || stored.getRevokedAt() != null) return null;
+      var u =
+          users
+              .findByUserIdForUpdate(stored.getUserId())
+              .filter(User::isEnabled)
+              .orElse(null);
+      if (u == null) return null;
+      var attested =
+          CONVERTER
+              .getCborMapper()
+              .readValue(stored.getPublicKeyData(), AttestedCredentialData.class);
+      if (attested == null) return null;
+      var snapshot =
+          new CredentialRecordImpl(
+              new NoneAttestationStatement(),
+              stored.isUvInitialized(),
+              stored.isBackupEligible(),
+              stored.isBackupState(),
+              stored.getSignCount(),
+              attested,
+              null,
+              null,
+              null,
+              Set.of());
+      var verified =
+          new WebAuthnVerifier(settings.policy())
+              .verifyAuthentication(
+                  json,
+                  decode(c.challenge()),
+                  snapshot,
+                  new WebAuthnVerifier.CredentialBinding(
+                      u.getUserId(), stored.getUserId(), stored.getUserHandle()),
+                  WebAuthnPolicy.Purpose.PRIVILEGED_ACTION);
+      var authenticator = verified.getAuthenticatorData();
+      if (authenticator == null || !authenticator.isFlagUV()) return null;
+      stored.setSignCount(snapshot.getCounter());
+      stored.setUvInitialized(Boolean.TRUE.equals(snapshot.isUvInitialized()));
+      stored.setBackupState(Boolean.TRUE.equals(snapshot.isBackedUp()));
+      stored.setLastUsedAt(Instant.now());
+      audit.record("PASSKEY_LOGIN", "USER", u.getUserId(), null, stored.getId());
+      return new LoginResult(
+          u.getUserId(),
+          u.getUsername(),
+          new FactorProof(
+              FactorProviderRegistry.WEBAUTHN_AMR,
+              Instant.now(),
+              stored.getId(),
+              true,
+              settings.fingerprint(),
+              transactionId));
+    } catch (IllegalArgumentException | tools.jackson.core.JacksonException e) {
+      return null;
+    }
+  }
+
   public void remove(Context ctx, String id) {
     var u = actor(ctx);
     if (ctx.limitedRecovery()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -321,6 +425,24 @@ public class PasskeyService {
         || mfaPolicy.preferredMethod(u.getUserId(), ctx.clientId()) != MfaMethod.WEBAUTHN)
       throw rejected();
     return recovery.consume(u.getUserId(), code);
+  }
+
+  /** A passkey sign-in already stands for password plus second factor while its proof is fresh. */
+  public boolean signInSatisfies(String userId, AuthenticationEvidence evidence, String transaction) {
+    if (evidence == null || !evidence.passkeySignIn() || !passwordless()) return false;
+    var p = evidence.factorProof();
+    var now = Instant.now();
+    boolean current = transaction != null && transaction.equals(p.getTransactionId());
+    if (!FactorProviderRegistry.WEBAUTHN_AMR.equals(p.getMethod())
+        || p.getVerifiedAt().isAfter(now)
+        || (!current && settings.getSsoLifetimeSeconds() == 0)
+        || p.getVerifiedAt()
+            .isBefore(now.minusSeconds(current ? 300 : settings.getSsoLifetimeSeconds()))
+        || !settings.fingerprint().equals(p.getPolicy())) return false;
+    var u = users.findById(userId).orElse(null);
+    if (u == null || !u.isEnabled() || u.getSecurityEpoch() != evidence.securityEpoch())
+      return false;
+    return active(u).stream().anyMatch(c -> c.getId().equals(p.getCredentialId()));
   }
 
   public boolean reusable(String userId, String clientId, AuthenticationEvidence evidence) {

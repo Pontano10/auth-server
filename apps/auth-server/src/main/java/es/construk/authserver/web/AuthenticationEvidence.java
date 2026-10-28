@@ -58,6 +58,29 @@ public record AuthenticationEvidence(
         new AuthenticationEvidence(Instant.now(), List.of("pwd"), epoch, null, clientId));
   }
 
+  /** RFC 8176 `hwk`: a user-verified passkey that signed in on its own, without a password. */
+  public static final String PASSKEY = "hwk";
+
+  public static void passkey(HttpSession session, long epoch, String clientId, FactorProof proof) {
+    session.setAttribute(
+        ATTRIBUTE,
+        new AuthenticationEvidence(
+            proof.getVerifiedAt(),
+            List.of(PASSKEY, "mfa", proof.getMethod()),
+            epoch,
+            proof,
+            clientId));
+  }
+
+  /** True when the sign-in itself was a user-verified passkey that is still the current proof. */
+  public boolean passkeySignIn() {
+    return methods.contains(PASSKEY)
+        && factorProof != null
+        && Boolean.TRUE.equals(factorProof.getUv())
+        && factorProof.getVerifiedAt() != null
+        && !factorProof.getVerifiedAt().isBefore(authenticatedAt);
+  }
+
   public static void secondFactor(HttpSession session, String method) {
     secondFactor(session, method, new FactorProof(method, Instant.now(), null, false, method));
   }
