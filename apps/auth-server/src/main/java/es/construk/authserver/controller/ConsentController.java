@@ -110,7 +110,8 @@ public class ConsentController {
     var map = new HashMap<String, List<String>>();
     for (String s : scopes) {
       switch (s) {
-        case "profile" -> map.put("profile", List.of("name", "preferred_username"));
+        case "profile" -> map.put("profile", List.of("name", "preferred_username", "locale", "zoneinfo"));
+        case "phone" -> map.put("phone", List.of("phone_number"));
         case "email" -> map.put("email", List.of("email", "email_verified"));
         case "offline_access" -> map.put("offline_access", List.of("(emitir refresh_token)"));
         case "attributes" ->

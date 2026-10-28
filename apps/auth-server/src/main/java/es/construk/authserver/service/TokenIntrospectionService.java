@@ -7,6 +7,7 @@ import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
 import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
+import es.construk.authserver.jpa.repository.UserProfileRepository;
 import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.util.OAuthScopes;
 import es.construk.authserver.util.OidcClaimsRequest;
@@ -29,6 +30,8 @@ public class TokenIntrospectionService {
   private final UserRoleRepository userRoleRepository;
   private final AudienceRepository audienceRepository;
   private final PairwiseSubjectService pairwiseSubjects;
+  private final UserProfileRepository profiles;
+  private final List<AccessTokenClaimsCustomizer> accessTokenCustomizers;
   private final TokenIntrospectionResult BAD_TOKEN =
       new TokenIntrospectionResult(
           false, null, null, null, null, null, null, null, Map.of(), List.of(), List.of());
@@ -77,12 +80,23 @@ public class TokenIntrospectionService {
       return BAD_TOKEN;
     }
     var userInfoRequest = userInfoClaims(t);
-    Map<String, Object> userClaims = IdentityClaims.forUser(user, scopes, subject);
+    Map<String, Object> userClaims = 
+        IdentityClaims.forUser(
+            user, scopes, subject, profiles.findById(user.getUserId()).orElse(null));
     if (userInfoRequest != null)
       userClaims.putAll(
           IdentityClaims.forRequestedUser(user, subject, userInfoRequest, "userinfo"));
     userClaims.put("client_id", t.getClient().getClientId());
     if (t.getAudience() != null) userClaims.put("aud", t.getAudience());
+    // Opaque access tokens carry the same extension claims a JWT would (e.g. app attributes).
+    if (isAccess)
+      userClaims.putAll(
+          AccessTokenClaims.merge(
+              accessTokenCustomizers,
+              t.getClient(),
+              user.getUserId(),
+              t.getScopes(),
+              t.getAudience()));
     var roles = userRoleRepository.findByIdUserId(user.getUserId());
     // ROLE_APP_xxx_YYY
     String targetApp =

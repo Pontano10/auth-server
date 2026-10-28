@@ -15,6 +15,9 @@ class TokenVisibilityTest extends AdminServiceFixture {
   RevokeService revoke;
   TokenIntrospectionService introspection;
   PairwiseSubjectService pairwiseSubjects;
+  es.construk.authserver.jpa.repository.UserProfileRepository profiles =
+      mock(es.construk.authserver.jpa.repository.UserProfileRepository.class);
+  List<AccessTokenClaimsCustomizer> customizers = new ArrayList<>();
 
   @BeforeEach
   void tokenFixture() {
@@ -29,7 +32,9 @@ class TokenVisibilityTest extends AdminServiceFixture {
     when(pairwiseSubjects.subjectForExisting(any(), anyString()))
         .thenAnswer(i -> i.getArgument(1));
     introspection =
-        new TokenIntrospectionService(tokens, serviceTokens, userRoles, audiences, pairwiseSubjects);
+        new TokenIntrospectionService(
+            tokens, serviceTokens, userRoles, audiences, pairwiseSubjects,
+            profiles, customizers);
     token = new Token();
     token.setClient(client);
     token.setUser(user);
@@ -46,6 +51,36 @@ class TokenVisibilityTest extends AdminServiceFixture {
     when(tokens.findByAccessToken(TokenDigests.digest(accessToken))).thenReturn(Optional.of(token));
     when(tokens.findByRefreshToken(TokenDigests.digest(refreshToken)))
         .thenReturn(Optional.of(token));
+  }
+
+  @Test
+  void profileDataAndExtensionClaimsFollowScopesAndTokenKind() {
+    var profile = new UserProfile(user.getUserId());
+    profile.setLocale("es-ES");
+    profile.setTimeZone("Europe/Madrid");
+    profile.setPhone("+34600000000");
+    when(profiles.findById(user.getUserId())).thenReturn(Optional.of(profile));
+    customizers.add((c, sub, scope, aud) -> Map.of("urn:test:ext", sub));
+
+    var plain = introspection.introspect(accessToken, "access_token").claims();
+    assertEquals("es-ES", plain.get("locale"));
+    assertEquals("Europe/Madrid", plain.get("zoneinfo"));
+    assertFalse(plain.containsKey("phone_number"));
+    assertEquals(user.getUserId(), plain.get("urn:test:ext"));
+    assertFalse(
+        introspection.introspect(refreshToken, "refresh_token").claims().containsKey("urn:test:ext"));
+
+    token.setScopes("openid phone");
+    var phone = introspection.introspect(accessToken, "access_token").claims();
+    assertEquals("+34600000000", phone.get("phone_number"));
+    assertFalse(phone.containsKey("locale"));
+
+    profile.setPhone(" ");
+    profile.setLocale(null);
+    token.setScopes("openid profile phone");
+    var empty = introspection.introspect(accessToken, "access_token").claims();
+    assertFalse(empty.containsKey("phone_number"));
+    assertFalse(empty.containsKey("locale"));
   }
 
   @Test

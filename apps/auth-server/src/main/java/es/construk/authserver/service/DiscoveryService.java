@@ -31,7 +31,7 @@ public class DiscoveryService {
     List<String> RESPONSE_TYPES_SUPPORTED = List.of("code");
     List<String> GRANT_TYPES_SUPPORTED =
         List.of("authorization_code", "refresh_token", "client_credentials");
-    List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "offline_access");
+    List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "phone", "attributes", "offline_access");
     List<String> CODE_CHALLENGE_METHODS_SUPPORTED = List.of("S256");
     OpenIdConfigurationResponse openIdConfigurationResponse = new OpenIdConfigurationResponse();
     openIdConfigurationResponse.setIssuer(basePath);
@@ -49,7 +49,10 @@ public class DiscoveryService {
             "auth_time",
             "amr",
             "sid",
-                    "at_hash"),
+                    "at_hash",
+                    "locale",
+                    "zoneinfo",
+                    "phone_number"),
                 OidcClaimsRequest.SUPPORTED_CLAIMS.stream())
             .toList());
     openIdConfigurationResponse.setClaimsParameterSupported(true);

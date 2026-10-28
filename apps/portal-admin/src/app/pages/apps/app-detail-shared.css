@@ -482,3 +482,9 @@ tr.client {
   box-shadow: none;
   border-radius: 0;
 }
+
+.pill-box .perm-help {
+  display: block;
+  margin: -2px 0 6px 24px;
+  line-height: 1.35;
+}

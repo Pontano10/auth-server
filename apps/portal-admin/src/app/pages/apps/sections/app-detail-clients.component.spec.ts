@@ -157,6 +157,8 @@ describe('Pestañas del formulario de cliente', () => {
     expect(component.formTabs.map((t) => t.id)).toEqual(['general', 'auth', 'security', 'perms']);
     component.formTab.set('security');
     expect(component.formTab()).toBe('security');
+    for (const o of [...component.scopeOptions, ...component.grantOptions])
+      expect(o.help.length).toBeGreaterThan(20);
   });
 });
 

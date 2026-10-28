@@ -561,7 +561,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
                   <span>Scopes</span>
                   <div class="pill-box">
                     @for (s of scopeOptions; track s.value) {
-                      <label class="row gap small">
+                      <label class="row gap small" [attr.title]="s.help">
                         <input
                           type="checkbox"
                           [checked]="isScopeChecked(s.value)"
@@ -571,6 +571,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
                         <span>{{ s.value }}</span>
                         <span class="muted">{{ s.note }}</span>
                       </label>
+                      <small class="muted perm-help">{{ s.help }}</small>
                     }
                   </div>
                 </div>
@@ -578,7 +579,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
                   <span>Grant types</span>
                   <div class="pill-box">
                     @for (g of grantOptions; track g.value) {
-                      <label class="row gap small">
+                      <label class="row gap small" [attr.title]="g.help">
                         <input
                           type="checkbox"
                           [checked]="isGrantChecked(g.value)"
@@ -587,6 +588,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
                         <span>{{ g.value }}</span>
                         <span class="muted">{{ g.note }}</span>
                       </label>
+                      <small class="muted perm-help">{{ g.help }}</small>
                     }
                   </div>
                 </div>
@@ -736,14 +738,49 @@ export class AppDetailClientsComponent implements OnChanges {
   redirectUrisRaw = '';
   postLogoutUrisRaw = '';
   scopeOptions = [
-    { value: 'openid', note: 'Obligatorio', required: true },
-    { value: 'profile', note: 'Datos de perfil' },
-    { value: 'email', note: 'Email' },
-    { value: 'offline_access', note: 'Refresh tokens' },
+    {
+      value: 'openid',
+      note: 'Obligatorio',
+      required: true,
+      help: 'Obligatorio por el estándar OpenID Connect: es lo que convierte la petición en un inicio de sesión y hace que el cliente reciba un ID token con el identificador de la persona.',
+    },
+    {
+      value: 'profile',
+      note: 'Datos de perfil',
+      help: 'Comparte el nombre, el nombre de usuario y, si la persona los rellenó, su idioma y su zona horaria.',
+    },
+    {
+      value: 'email',
+      note: 'Email',
+      help: 'Comparte el correo electrónico y si está verificado.',
+    },
+    {
+      value: 'phone',
+      note: 'Teléfono',
+      help: 'Comparte el teléfono, solo si la persona lo rellenó en su perfil.',
+    },
+    {
+      value: 'attributes',
+      note: 'Atributos',
+      help: 'Incluye en el token los atributos personalizados que esta aplicación guarda sobre la persona (departamento, número de empleado…).',
+    },
+    {
+      value: 'offline_access',
+      note: 'Refresh tokens',
+      help: 'Permite seguir renovando el acceso sin que la persona vuelva a iniciar sesión, mientras no se revoque. Requiere el grant refresh_token. Los roles no necesitan scope: siempre van en el token de la aplicación.',
+    },
   ];
   grantOptions = [
-    { value: 'authorization_code', note: 'Flujo PKCE/Code' },
-    { value: 'refresh_token', note: 'Renovar tokens' },
+    {
+      value: 'authorization_code',
+      note: 'Flujo PKCE/Code',
+      help: 'Inicio de sesión de una persona: el cliente la redirige aquí y recibe un código que cambia por tokens (con PKCE). Es el flujo normal de web y móvil.',
+    },
+    {
+      value: 'refresh_token',
+      note: 'Renovar tokens',
+      help: 'Permite cambiar un refresh token por un access token nuevo sin pedir la contraseña otra vez. Pide solo lo que el cliente necesita: sin él, la sesión del cliente termina cuando caduca el access token.',
+    },
   ];
   clientAudienceIds: number[] = [];
 
