@@ -111,6 +111,113 @@ public class TokenService {
     return body;
   }
 
+  public static final String TOKEN_EXCHANGE_GRANT =
+      "urn:ietf:params:oauth:grant-type:token-exchange";
+  public static final String ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
+
+  /**
+   * RFC 8693 profile: the same confidential client that holds a user's access token trades it for
+   * a new one aimed at another of its own audiences, with the same or fewer scopes and never a
+   * longer life. The new token stays in the original grant's family, so revoking the grant, a
+   * password change or a disabled account end it too. No refresh or ID token is issued, and
+   * delegation to a different client is outside this profile.
+   */
+  @Transactional
+  public Map<String, Object> exchangeToken(
+      String authorization,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String subjectToken,
+      String subjectTokenType,
+      String requestedTokenType,
+      String requestedScope,
+      String resource,
+      String audienceParameter) {
+    Client client =
+        clientAuthenticationService.authenticate(
+            authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
+    if (!client.isConfidential())
+      throw new es.construk.authserver.exception.OAuthClientAuthException();
+    authorizationService.validateGrant(client, TOKEN_EXCHANGE_GRANT);
+    OAuthParameters.required(subjectToken);
+    if (!ACCESS_TOKEN_TYPE.equals(subjectTokenType)
+        || (requestedTokenType != null && !ACCESS_TOKEN_TYPE.equals(requestedTokenType)))
+      throw oauth("invalid_request");
+    if (resource != null && audienceParameter != null && !resource.equals(audienceParameter))
+      throw oauth("invalid_request");
+    String target = ResourceIndicators.validate(resource != null ? resource : audienceParameter);
+    if (target == null) throw oauth("invalid_target");
+    if (!TokenDigests.isToken(subjectToken)) throw oauth("invalid_grant");
+    Token subject =
+        tokenRepo
+            .findByAccessToken(TokenDigests.digest(subjectToken))
+            .filter(t -> TokenDigests.matches(subjectToken, t.getAccessToken()))
+            .orElseThrow(() -> oauth("invalid_grant"));
+    Instant now = Instant.now();
+    if (!subject.getClient().getClientId().equals(client.getClientId())
+        || subject.isRevoked()
+        || subject.isReuseDetected()
+        || !subject.getUser().isEnabled()
+        || subject.getExpiresAt() == null
+        || !subject.getExpiresAt().isAfter(now)
+        || !GrantLifecycleService.active(subject, now)) throw oauth("invalid_grant");
+    String userId = subject.getUser().getUserId();
+    enforceUserSecurity(userId, client.getClientId());
+    if (!audienceRepository.findAudValuesByClientId(client.getClientId()).contains(target))
+      throw oauth("invalid_target");
+
+    Set<String> available = new java.util.LinkedHashSet<>(OAuthScopes.parse(subject.getScopes()));
+    available.remove("openid");
+    available.remove("offline_access");
+    available.retainAll(
+        client.getAllowedScopes().stream()
+            .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
+            .collect(java.util.stream.Collectors.toSet()));
+    Set<String> scopes = available;
+    if (requestedScope != null) {
+      if (!OAuthScopes.isValid(requestedScope)) throw oauth("invalid_scope");
+      scopes = OAuthScopes.parse(requestedScope);
+      if (!available.containsAll(scopes)) throw oauth("invalid_scope");
+    }
+    if (scopes.isEmpty()) throw oauth("invalid_scope");
+    String scope = String.join(" ", scopes);
+
+    var format = tokenPolicy.format(client);
+    long ttl =
+        Math.min(
+            tokenPolicy.lifetimeSeconds(client, format),
+            java.time.Duration.between(now, subject.getExpiresAt()).getSeconds());
+    if (ttl <= 0) throw oauth("invalid_grant");
+    Instant expiresAt = now.plusSeconds(ttl);
+    String subjectClaim = pairwiseSubjects.subjectForIssuance(client, userId);
+    String accessToken =
+        accessToken(client, userId, subjectClaim, scope, target, now, expiresAt, format);
+
+    Token issued = new Token();
+    issued.setCreatedAt(now);
+    issued.setAccessToken(TokenDigests.digest(accessToken));
+    issued.setClient(client);
+    issued.setUser(subject.getUser());
+    issued.setScopes(scope);
+    issued.setFamily(subject.getFamily());
+    issued.setAccessTokenFormat(format);
+    issued.setTokenType("Bearer");
+    issued.setExpiresAt(expiresAt);
+    issued.setRevoked(false);
+    issued.setAudience(target);
+    tokenRepo.save(issued);
+
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("access_token", accessToken);
+    body.put("issued_token_type", ACCESS_TOKEN_TYPE);
+    body.put("token_type", "Bearer");
+    body.put("expires_in", ttl);
+    body.put("scope", scope);
+    return body;
+  }
+
   @Transactional(
       isolation = Isolation.READ_COMMITTED,
       noRollbackFor = AuthorizationCodeReuseException.class)

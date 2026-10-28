@@ -371,6 +371,32 @@ public class AuthController {
 
   @PostMapping(
       value = Constants.AuthServer.TOKEN,
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE,
+      params = "grant_type=" + TokenService.TOKEN_EXCHANGE_GRANT)
+  public ResponseEntity<Map<String, Object>> tokenExchange(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      HttpServletRequest request) {
+    Map<String, String[]> parameters = request.getParameterMap();
+    Map<String, Object> body =
+        tokenService.exchangeToken(
+            authorization,
+            OAuthParameters.single(parameters, "client_id"),
+            OAuthParameters.single(parameters, "client_secret"),
+            OAuthParameters.single(parameters, "client_assertion_type"),
+            OAuthParameters.single(parameters, "client_assertion"),
+            OAuthParameters.single(parameters, "subject_token"),
+            OAuthParameters.single(parameters, "subject_token_type"),
+            OAuthParameters.single(parameters, "requested_token_type"),
+            OAuthParameters.single(parameters, "scope"),
+            OAuthParameters.single(parameters, "resource"),
+            OAuthParameters.single(parameters, "audience"));
+    es.construk.authserver.ops.AuthMetrics.tokenIssued("token_exchange");
+    return ResponseEntity.ok(body);
+  }
+
+  @PostMapping(
+      value = Constants.AuthServer.TOKEN,
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
   public ResponseEntity<Map<String, Object>> unsupportedGrant(
       @RequestParam(value = "grant_type", required = false) String grantType) {

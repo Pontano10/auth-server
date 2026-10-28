@@ -30,7 +30,11 @@ public class DiscoveryService {
     String basePath = jwtService.getIssuer();
     List<String> RESPONSE_TYPES_SUPPORTED = List.of("code");
     List<String> GRANT_TYPES_SUPPORTED =
-        List.of("authorization_code", "refresh_token", "client_credentials");
+        List.of(
+            "authorization_code",
+            "refresh_token",
+            "client_credentials",
+            TokenService.TOKEN_EXCHANGE_GRANT);
     List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "phone", "attributes", "offline_access");
     List<String> CODE_CHALLENGE_METHODS_SUPPORTED = List.of("S256");
     OpenIdConfigurationResponse openIdConfigurationResponse = new OpenIdConfigurationResponse();

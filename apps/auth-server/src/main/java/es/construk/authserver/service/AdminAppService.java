@@ -599,7 +599,12 @@ public class AdminAppService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type duplicado");
       ClientGrantType gt = new ClientGrantType();
       gt.setClient(client);
-      if (!Set.of("authorization_code", "refresh_token", "client_credentials").contains(grant))
+      if (!Set.of(
+              "authorization_code",
+              "refresh_token",
+              "client_credentials",
+              TokenService.TOKEN_EXCHANGE_GRANT)
+          .contains(grant))
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type no soportado");
       gt.setGrantType(grant);
       client.getAllowedGrantTypes().add(gt);
@@ -647,11 +652,14 @@ public class AdminAppService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "MFA requerido incompatible con NONE");
     if (client.getAllowedGrantTypes().stream()
-            .anyMatch(g -> "client_credentials".equals(g.getGrantType()))
+            .anyMatch(
+                g ->
+                    "client_credentials".equals(g.getGrantType())
+                        || TokenService.TOKEN_EXCHANGE_GRANT.equals(g.getGrantType()))
         && (!client.isConfidential() || !StringUtils.hasText(client.getClientSecretHash()))) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST,
-          "client_credentials requiere un cliente confidencial con secreto");
+          "client_credentials y el intercambio de tokens requieren un cliente confidencial con secreto");
     }
     if (client.getAllowedGrantTypes().stream()
             .anyMatch(g -> "authorization_code".equals(g.getGrantType()))

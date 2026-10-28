@@ -781,6 +781,11 @@ export class AppDetailClientsComponent implements OnChanges {
       note: 'Renovar tokens',
       help: 'Permite cambiar un refresh token por un access token nuevo sin pedir la contraseña otra vez. Pide solo lo que el cliente necesita: sin él, la sesión del cliente termina cuando caduca el access token.',
     },
+    {
+      value: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      note: 'Intercambio de tokens',
+      help: 'Permite que el cliente (confidencial) cambie el token de una persona por otro más limitado dirigido a otra de sus audiencias, para llamar a otra API en su nombre. No emite refresh ni ID token y el nuevo token nunca dura más que el original. Actívalo solo si el cliente llama a varias APIs.',
+    },
   ];
   clientAudienceIds: number[] = [];
 

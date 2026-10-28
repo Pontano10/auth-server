@@ -139,7 +139,12 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.response_modes_supported").value(contains("query")))
         .andExpect(
             jsonPath("$.grant_types_supported")
-                .value(contains("authorization_code", "refresh_token", "client_credentials")))
+                .value(
+                    contains(
+                        "authorization_code",
+                        "refresh_token",
+                        "client_credentials",
+                        "urn:ietf:params:oauth:grant-type:token-exchange")))
         .andExpect(jsonPath("$.code_challenge_methods_supported").value(contains("S256")))
         .andExpect(jsonPath("$.subject_types_supported").value(contains("public")))
         .andExpect(jsonPath("$.request_parameter_supported").value(false))
