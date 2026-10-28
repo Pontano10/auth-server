@@ -30,6 +30,7 @@ public class FactorRecoveryService {
   private final RecentIdentityAuthentication recent;
   private final AdminCoordinateCardService cards;
   private final CoordinateCardMetaRepository cardMetadata;
+  private final UserTotpRepository totps;
   private final AuthorizationRevocationService revocation;
   private final IdentityMailService mail;
   private final EmailIdentityService emails;
@@ -177,7 +178,13 @@ public class FactorRecoveryService {
     if (reference == null || !reference.matches("[A-Za-z0-9._:/-]{3,120}"))
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Referencia de evidencia requerida");
-    if (replacementEmail != null || "EMAIL_CODE".equalsIgnoreCase(user.getMfaMethod())) {
+    if (TotpService.METHOD.equals(user.getMfaMethod())) {
+      if (replacementEmail != null || !IdentityMailService.mailbox(user.getEmail()))
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "La app autenticadora se repone como código por correo: la cuenta necesita un correo"
+                + " válido y no admite correo nuevo en este paso");
+    } else if (replacementEmail != null || "EMAIL_CODE".equalsIgnoreCase(user.getMfaMethod())) {
       if (!EmailIdentityService.emailFactor(user))
         throw new ResponseStatusException(
             HttpStatus.CONFLICT, "No hay un factor de correo que reponer");
@@ -241,7 +248,18 @@ public class FactorRecoveryService {
     superadmin(requester);
     a.setConsumedAt(Instant.now());
     Replacement result;
-    if (a.getReplacementEmail() != null) {
+    if (TotpService.METHOD.equals(user.getMfaMethod())) {
+      if (!user.isEnabled() || !IdentityMailService.mailbox(user.getEmail())) throw forbidden();
+      totps.deleteById(id);
+      user.setMfaMethod("EMAIL_CODE");
+      user.setRequireMfa(true);
+      codes.deleteByUserId(id);
+      resetFailures(user);
+      revocation.revokeForFactorRecovery(id);
+      mail.factorChanged(user);
+      audit.record("TOTP_RESET", "USER", id, null, actor);
+      result = new Replacement(null, false, true);
+    } else if (a.getReplacementEmail() != null) {
       if (!user.isEnabled() || !EmailIdentityService.emailFactor(user)) throw forbidden();
       emails.recoverFactorEmailLocked(user, a.getReplacementEmail());
       codes.deleteByUserId(id);

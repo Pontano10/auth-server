@@ -12,6 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthLoginEventService {
   private final AuthLoginEventRepository eventsRepo;
   private final AuthSuccessLoginRepository successRepo;
+  private final es.construk.authserver.jpa.repository.UserRepository users;
+  private final es.construk.authserver.service.mail.IdentityMailService mail;
+
+  @Value("${identity.notifications.new-sign-in:true}")
+  private boolean newSignInAlerts = true;
 
   @Value("${app.pepper}")
   private String pepper; // para hash ip/ua/device
@@ -23,9 +28,14 @@ public class AuthLoginEventService {
   }
 
   public AuthLoginEventService(
-      AuthLoginEventRepository eventsRepo, AuthSuccessLoginRepository successRepo) {
+      AuthLoginEventRepository eventsRepo,
+      AuthSuccessLoginRepository successRepo,
+      es.construk.authserver.jpa.repository.UserRepository users,
+      es.construk.authserver.service.mail.IdentityMailService mail) {
     this.eventsRepo = eventsRepo;
     this.successRepo = successRepo;
+    this.users = users;
+    this.mail = mail;
   }
 
   @Transactional
@@ -50,14 +60,32 @@ public class AuthLoginEventService {
       String deviceId,
       String imei,
       String appVersion) {
+    byte[] uaHash = hash(ua);
+    // Only a user who has signed in before and now shows an unseen browser gets an alert; a
+    // first sign-in is the account being set up, not a surprise.
+    boolean unseen =
+        newSignInAlerts
+            && uaHash != null
+            && successRepo.existsByUserId(userId)
+            && !successRepo.existsByUserIdAndUaHash(userId, uaHash);
     successRepo.insertNative(
         userId,
         clientId,
         hash(ip),
-        hash(ua),
+        uaHash,
         hash(deviceId),
         hash(imei),
         appVersion == null ? null : appVersion.substring(0, Math.min(64, appVersion.length())));
+    if (unseen)
+      users
+          .findById(userId)
+          .ifPresent(
+              user ->
+                  mail.newSignIn(
+                      user,
+                      clientId,
+                      ua,
+                      java.time.Instant.now()));
   }
 
   private byte[] hash(String s) {

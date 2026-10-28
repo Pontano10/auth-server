@@ -6,6 +6,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface AuthSuccessLoginRepository extends JpaRepository<AuthSuccessLogin, Long> {
 
+    boolean existsByUserId(String userId);
+
+    boolean existsByUserIdAndUaHash(String userId, byte[] uaHash);
+
     /** INSERT nativo rápido (columna "at" entre comillas dobles, identificador estándar de SQL). */
     @Modifying
     @Query(value = """

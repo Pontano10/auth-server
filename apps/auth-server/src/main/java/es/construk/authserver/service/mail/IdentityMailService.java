@@ -30,6 +30,7 @@ public class IdentityMailService implements OutboxHandler {
   public static final String FACTOR_EMAIL_CHANGED = "FACTOR_EMAIL_CHANGED";
   public static final String FACTOR_CHANGED = "FACTOR_CHANGED";
   public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
+  public static final String NEW_SIGN_IN = "NEW_SIGN_IN";
   private static final String LOCK = "ACCOUNT_LOCK";
   private static final SecureRandom RANDOM = new SecureRandom();
   private final IdentityNotificationRepository notifications;
@@ -285,6 +286,38 @@ public class IdentityMailService implements OutboxHandler {
             + " contiene códigos ni credenciales.</p>");
   }
 
+  /** Tells the owner that a browser or device not seen before has just completed a sign-in. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void newSignIn(User user, String clientName, String userAgent, Instant at) {
+    if (!user.isEnabled() || !user.isEmailVerified() || !mailbox(user.getEmail())) return;
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            NEW_SIGN_IN,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    String agent =
+        userAgent == null || userAgent.isBlank()
+            ? "desconocido"
+            : HtmlUtils.htmlEscape(userAgent.strip().substring(0, Math.min(120, userAgent.strip().length())));
+    enqueue(
+        n,
+        user.getEmail(),
+        "Nuevo inicio de sesión en su cuenta",
+        "<p>Se ha iniciado sesión en su cuenta desde un navegador o dispositivo que no habíamos"
+            + " visto antes.</p><ul><li>Aplicación: "
+            + HtmlUtils.htmlEscape(clientName == null ? "—" : clientName)
+            + "</li><li>Fecha (UTC): "
+            + at.truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+            + "</li><li>Navegador: "
+            + agent
+            + "</li></ul><p>Si fue usted, no necesita hacer nada. Si no lo reconoce, cambie su"
+            + " contraseña y cierre todas sus sesiones desde Perfil → Sesiones. Este aviso no"
+            + " contiene credenciales.</p>");
+  }
+
   /** A preliminary read may precede the user lock; a locking query alone retains managed values. */
   private IdentityNotification lockedCredential(String id) {
     var notification = notifications.findForUpdate(id).orElse(null);
@@ -340,7 +373,9 @@ public class IdentityMailService implements OutboxHandler {
           && Objects.equals(n.getEmailVersion(), user.getEmailVersion())
           && Objects.equals(n.getRecipientDigest(), digest("recipient", user.getEmail()));
     if (FACTOR_EMAIL_CHANGED.equals(n.getPurpose())) return user.isEnabled();
-    if (PASSWORD_CHANGED.equals(n.getPurpose()) || FACTOR_CHANGED.equals(n.getPurpose()))
+    if (PASSWORD_CHANGED.equals(n.getPurpose())
+        || FACTOR_CHANGED.equals(n.getPurpose())
+        || NEW_SIGN_IN.equals(n.getPurpose()))
       return user.isEnabled()
           && user.isEmailVerified()
           && Objects.equals(n.getEmailVersion(), user.getEmailVersion())

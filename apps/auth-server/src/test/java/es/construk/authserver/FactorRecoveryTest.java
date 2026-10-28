@@ -35,6 +35,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
   @Autowired OutboxEventRepository events;
   @Autowired es.construk.authserver.security.SecretEnvelope envelope;
   @Autowired AdminCoordinateCardService cards;
+  @Autowired UserTotpRepository totpRows;
   @Autowired AdminUsersService editors;
   @Autowired AuthorizationRevocationService revoke;
 
@@ -777,5 +778,59 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
       }
     mvc.perform(a.auth(post("/admin/superadmin/keys/encrypt-existing")))
         .andExpect(status().isForbidden());
+  }
+
+  Login totpTarget(String email) throws Exception {
+    var target = login();
+    var u = users.findById(target.id()).orElseThrow();
+    u.setMfaMethod("TOTP");
+    u.setEmail(email);
+    u.setVerifiedEmailVersion(u.getEmailVersion());
+    u.setEmailVerifiedAt(Instant.now());
+    users.save(u);
+    var row = new UserTotp();
+    row.setUserId(target.id());
+    row.setSecret("sealed");
+    row.setCreatedAt(Instant.now());
+    row.setConfirmedAt(Instant.now());
+    totpRows.save(row);
+    return target;
+  }
+
+  @Test
+  void lostAuthenticatorIsResetToEmailCodesWithDualApprovalAndRevokesBackups() throws Exception {
+    var a = login();
+    var b = login();
+    var target = totpTarget("totp-" + UUID.randomUUID() + "@example.test");
+    generate(target);
+    var req = request(a, target);
+    mvc.perform(admin(b, target, "approve", Map.of("requestId", req.requestId())))
+        .andExpect(status().isOk());
+    var after = users.findById(target.id()).orElseThrow();
+    assertEquals("EMAIL_CODE", after.getMfaMethod());
+    assertTrue(after.isRequireMfa());
+    assertTrue(totpRows.findById(target.id()).isEmpty());
+    assertEquals(0, backups.countByUserIdAndConsumedAtIsNullAndExpiresAtAfter(target.id(), Instant.now()));
+    mvc.perform(admin(b, target, "approve", Map.of("requestId", req.requestId())))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void authenticatorResetNeedsAMailboxAndRefusesAReplacementAddress() throws Exception {
+    var a = login();
+    var noMail = totpTarget("totp-" + UUID.randomUUID() + "@example.test");
+    var u = users.findById(noMail.id()).orElseThrow();
+    u.setEmail(null);
+    users.save(u);
+    mvc.perform(admin(a, noMail, "request", Map.of("evidenceReference", "TICKET-TOTP")))
+        .andExpect(status().isConflict());
+    var withMail = totpTarget("totp-" + UUID.randomUUID() + "@example.test");
+    mvc.perform(
+            admin(
+                a,
+                withMail,
+                "request",
+                Map.of("evidenceReference", "TICKET-TOTP", "replacementEmail", "x@example.test")))
+        .andExpect(status().isConflict());
   }
 }

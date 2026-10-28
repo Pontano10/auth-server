@@ -34,7 +34,9 @@ import { recoveryError } from '../../utils/humanize-error';
     @if (admin) {
       <p>
         Verifica la identidad por un canal conocido antes de solicitar la recuperación. Otro
-        superadministrador distinto debe aprobarla. Ningún paso desactiva MFA.
+        superadministrador distinto debe aprobarla. Ningún paso desactiva MFA. Si la cuenta usa una
+        app autenticadora, se repone como código por correo (sin correo nuevo) y se cierran sus
+        sesiones.
       </p>
       <label
         >Referencia de evidencia

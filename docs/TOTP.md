@@ -34,11 +34,23 @@ Los respaldos de [FACTOR_RECOVERY.md](FACTOR_RECOVERY.md) siguen sirviendo si se
   `DELETE …/totp`. Tabla `oidc_user_totp` (migración `db/2026-10-28_totp.sql`).
 - Ajuste: `IDENTITY_TOTP_ISSUER` (nombre que ve el usuario en su app; por defecto «Auth Server»).
 
-### Límite conocido
+### Si se pierde el móvil
 
-Un administrador no puede quitar ni reponer el TOTP de otro usuario: modificar factores
-existentes exige su flujo protegido. Si alguien pierde el móvil y no tiene respaldos, la
-reposición queda como trabajo futuro.
+Sin móvil y sin códigos de respaldo, un superadministrador solicita la reposición desde la ficha
+del usuario (con referencia de evidencia) y **otro** superadministrador distinto la aprueba, igual
+que con la tarjeta de coordenadas. Al aprobarla se borra el TOTP, la cuenta pasa a código por
+correo, se invalidan los respaldos, se cierran todas sus sesiones y se avisa por correo. La cuenta
+necesita un correo válido; este paso no admite un correo nuevo. El usuario puede volver a
+activar TOTP después. Queda en la auditoría como `TOTP_RESET`.
+
+## Aviso de inicio de sesión desde un navegador nuevo
+
+Cuando una cuenta con correo verificado completa un inicio de sesión desde un navegador (huella
+del User-Agent) que no había usado antes, recibe un correo con la aplicación, la hora (UTC) y el
+navegador, y la indicación de cambiar la contraseña y cerrar sesiones si no lo reconoce. No se
+avisa del primer inicio de sesión de una cuenta ni se repite para el mismo navegador. Se
+desactiva con `IDENTITY_NOTIFICATIONS_NEW_SIGN_IN=false`. El correo no incluye IP ni credenciales
+y no lleva enlaces.
 
 ## Contraseñas filtradas
 

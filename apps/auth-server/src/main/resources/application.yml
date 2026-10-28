@@ -136,6 +136,8 @@ identity:
     enabled: ${IDENTITY_FACTOR_RECOVERY_ENABLED:true}
     code-count: ${IDENTITY_FACTOR_RECOVERY_CODE_COUNT:10}
     code-lifetime-days: ${IDENTITY_FACTOR_RECOVERY_CODE_LIFETIME_DAYS:365}
+  notifications:
+    new-sign-in: ${IDENTITY_NOTIFICATIONS_NEW_SIGN_IN:true}
   totp:
     issuer: ${IDENTITY_TOTP_ISSUER:Auth Server}
   password:
