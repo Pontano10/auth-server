@@ -10,9 +10,9 @@ public interface AuthLoginEventRepository extends JpaRepository<AuthLoginEvent, 
     @Modifying
     @Query(value = """
         INSERT INTO oidc_auth_login_event
-            (user_id, client_id, kind, success, reason, ip_hash, ua_hash, created_at)
+            (user_id, client_id, kind, success, reason, ip_hash, ua_hash, ip_address, user_agent, created_at)
         VALUES
-            (:userId, :clientId, :kind, :success, :reason, :ipHash, :uaHash, CURRENT_TIMESTAMP)
+            (:userId, :clientId, :kind, :success, :reason, :ipHash, :uaHash, :ipAddress, :userAgent, CURRENT_TIMESTAMP)
         """, nativeQuery = true)
     int insertNative(@Param("userId") String userId,
                      @Param("clientId") String clientId,
@@ -20,5 +20,7 @@ public interface AuthLoginEventRepository extends JpaRepository<AuthLoginEvent, 
                      @Param("success") boolean success,
                      @Param("reason") String reason,
                      @Param("ipHash") byte[] ipHash,
-                     @Param("uaHash") byte[] uaHash);
+                     @Param("uaHash") byte[] uaHash,
+                     @Param("ipAddress") String ipAddress,
+                     @Param("userAgent") String userAgent);
 }

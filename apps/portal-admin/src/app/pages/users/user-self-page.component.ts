@@ -19,12 +19,24 @@ import {
   UserProfileResponse,
 } from '../../services/admin-api.service';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
+import { PersonalDataComponent } from '../shared/personal-data.component';
+import { PrivacyActionsComponent } from '../shared/privacy-actions.component';
 import { humanizeError, recoveryError } from '../../utils/humanize-error';
+
+type SelfTab = 'summary' | 'personal' | 'email' | 'security' | 'sessions' | 'consents' | 'privacy';
 
 @Component({
   standalone: true,
   selector: 'app-user-self-page',
-  imports: [UserSessionsComponent, FormsModule, FactorRecoveryComponent, TotpComponent, DatePipe],
+  imports: [
+    UserSessionsComponent,
+    FormsModule,
+    FactorRecoveryComponent,
+    TotpComponent,
+    DatePipe,
+    PersonalDataComponent,
+    PrivacyActionsComponent,
+  ],
   template: `
     <section class="wrapper">
       <header class="page-head">
@@ -165,6 +177,17 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
             </div>
           }
         </div>
+      }
+
+      @if (tab() === 'personal' && auth.userId(); as id) {
+        <div class="card">
+          <h3>Datos personales</h3>
+          <app-personal-data [userId]="id" [editable]="true" [initial]="initial()" />
+        </div>
+      }
+
+      @if (tab() === 'privacy' && auth.userId(); as id) {
+        <app-privacy-actions [userId]="id" />
       }
 
       @if (tab() === 'email' && profile()) {
@@ -587,16 +610,18 @@ export class UserSelfPageComponent {
   private readonly router = inject(Router);
   readonly tabs = [
     { id: 'summary', label: 'Resumen' },
+    { id: 'personal', label: 'Datos personales' },
     { id: 'email', label: 'Correo' },
     { id: 'security', label: 'Seguridad' },
     { id: 'sessions', label: 'Sesiones' },
     { id: 'consents', label: 'Consentimientos' },
+    { id: 'privacy', label: 'Privacidad' },
   ] as const;
   readonly tab = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => this.tabs.find((t) => t.id === params.get('tab'))?.id ?? 'summary'),
     ),
-    { initialValue: 'summary' as 'summary' | 'email' | 'security' | 'sessions' | 'consents' },
+    { initialValue: 'summary' as SelfTab },
   );
   readonly auth = inject(AuthService);
   private readonly perms = inject(PermissionsService);
@@ -667,7 +692,7 @@ export class UserSelfPageComponent {
   readonly error = signal<string | null>(null);
 
   /** Each section has its own address so it can be shared and reached with "back". */
-  selectTab(tab: 'summary' | 'email' | 'security' | 'sessions' | 'consents'): void {
+  selectTab(tab: SelfTab): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'summary' ? null : tab },

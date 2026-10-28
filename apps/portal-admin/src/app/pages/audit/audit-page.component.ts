@@ -16,7 +16,38 @@ import { MultiOption, MultiSelectComponent } from '../shared/multi-select.compon
 import { UserNamesService } from '../../services/user-names.service';
 import { UserRefComponent } from '../shared/user-ref.component';
 
-type Period = '1' | '7' | '30';
+export type RangeMode = 'relative' | 'absolute';
+export type RangeUnit = 'minutes' | 'hours' | 'days' | 'weeks';
+const UNIT_MS: Record<RangeUnit, number> = {
+  minutes: 60_000,
+  hours: 3_600_000,
+  days: 86_400_000,
+  weeks: 604_800_000,
+};
+
+/** Resolves the chosen range to ISO instants, or an error message in Spanish. */
+export function resolveRange(
+  mode: RangeMode,
+  amount: number,
+  unit: RangeUnit,
+  fromLocal: string,
+  toLocal: string,
+  now: Date = new Date(),
+): { from: string; to: string } | { error: string } {
+  if (mode === 'relative') {
+    if (!Number.isFinite(amount) || amount < 1) return { error: 'Indica una cantidad de 1 o más.' };
+    return {
+      from: new Date(now.getTime() - Math.floor(amount) * UNIT_MS[unit]).toISOString(),
+      to: now.toISOString(),
+    };
+  }
+  const from = new Date(fromLocal);
+  const to = new Date(toLocal);
+  if (!fromLocal || !toLocal || isNaN(from.getTime()) || isNaN(to.getTime()))
+    return { error: 'Indica la fecha y hora de inicio y de fin.' };
+  if (from >= to) return { error: 'La fecha de inicio debe ser anterior a la de fin.' };
+  return { from: from.toISOString(), to: to.toISOString() };
+}
 
 @Component({
   standalone: true,
@@ -35,18 +66,64 @@ type Period = '1' | '7' | '30';
 
       <div class="card-surface toolbar">
         <label class="inline">
-          <span class="muted">Periodo</span>
+          <span class="muted">Rango</span>
           <select
             class="select"
-            aria-label="Periodo"
-            [value]="period()"
-            (change)="setPeriod($any($event.target).value)"
+            aria-label="Tipo de rango"
+            [value]="mode()"
+            (change)="mode.set($any($event.target).value)"
           >
-            <option value="1">Últimas 24 horas</option>
-            <option value="7">Últimos 7 días</option>
-            <option value="30">Últimos 30 días</option>
+            <option value="relative">Relativo</option>
+            <option value="absolute">Absoluto</option>
           </select>
         </label>
+        @if (mode() === 'relative') {
+          <label class="inline">
+            <span class="muted">Últimos</span>
+            <input
+              class="input amount"
+              type="number"
+              min="1"
+              step="1"
+              aria-label="Cantidad"
+              [value]="amount()"
+              (input)="amount.set($any($event.target).valueAsNumber)"
+            />
+            <select
+              class="select"
+              aria-label="Unidad"
+              [value]="unit()"
+              (change)="unit.set($any($event.target).value)"
+            >
+              <option value="minutes">minutos</option>
+              <option value="hours">horas</option>
+              <option value="days">días</option>
+              <option value="weeks">semanas</option>
+            </select>
+          </label>
+        } @else {
+          <label class="inline">
+            <span class="muted">Desde</span>
+            <input
+              class="input"
+              type="datetime-local"
+              aria-label="Desde"
+              [value]="fromLocal()"
+              (input)="fromLocal.set($any($event.target).value)"
+            />
+          </label>
+          <label class="inline">
+            <span class="muted">Hasta</span>
+            <input
+              class="input"
+              type="datetime-local"
+              aria-label="Hasta"
+              [value]="toLocal()"
+              (input)="toLocal.set($any($event.target).value)"
+            />
+          </label>
+        }
+        <button class="btn" type="button" (click)="load()" [disabled]="busy()">Buscar</button>
         <app-multi-select
           label="Tipo"
           [options]="categoryOptions()"
@@ -79,9 +156,6 @@ type Period = '1' | '7' | '30';
           [value]="text()"
           (input)="text.set($any($event.target).value)"
         />
-        <button class="btn secondary" type="button" (click)="load()" [disabled]="busy()">
-          Recargar
-        </button>
         <button
           class="btn secondary"
           type="button"
@@ -100,10 +174,12 @@ type Period = '1' | '7' | '30';
         <p class="muted count" role="status">
           @if (busy()) {
             Cargando…
+          } @else if (!searched()) {
+            Elige el rango y pulsa «Buscar». Cada consulta queda registrada.
           } @else {
             {{ filtered().length }} de {{ entries().length }} registros
             @if (entries().length >= limit) {
-              · se muestran los {{ limit }} más recientes; acota el periodo para ver más
+              · se muestran los {{ limit }} más recientes; acota el rango para ver más
             }
           }
         </p>
@@ -160,9 +236,9 @@ type Period = '1' | '7' | '30';
                   <td class="details" [title]="e.details || ''">{{ detail(e) }}</td>
                 </tr>
               } @empty {
-                @if (!busy()) {
+                @if (!busy() && searched()) {
                   <tr>
-                    <td colspan="6" class="muted">No hay registros en este periodo.</td>
+                    <td colspan="6" class="muted">No hay registros en este rango.</td>
                   </tr>
                 }
               }
@@ -181,6 +257,9 @@ type Period = '1' | '7' | '30';
         display: flex;
         align-items: center;
         gap: 8px;
+      }
+      .amount {
+        width: 80px;
       }
       .grow {
         flex: 1 1 220px;
@@ -206,7 +285,12 @@ export class AuditPageComponent {
   private readonly names = inject(UserNamesService);
   private request?: Subscription;
   readonly limit = 1000;
-  readonly period = signal<Period>('7');
+  readonly mode = signal<RangeMode>('relative');
+  readonly amount = signal(7);
+  readonly unit = signal<RangeUnit>('days');
+  readonly fromLocal = signal('');
+  readonly toLocal = signal('');
+  readonly searched = signal(false);
   readonly actions = signal<string[]>([]);
   readonly actors = signal<string[]>([]);
   readonly apps = signal<string[]>([]);
@@ -276,27 +360,28 @@ export class AuditPageComponent {
     );
   });
 
-  constructor() {
-    this.load();
-  }
-
-  setPeriod(value: Period): void {
-    this.period.set(value);
-    this.load();
-  }
-
   load(): void {
+    const range = resolveRange(
+      this.mode(),
+      this.amount(),
+      this.unit(),
+      this.fromLocal(),
+      this.toLocal(),
+    );
+    if ('error' in range) {
+      this.error.set(range.error);
+      return;
+    }
     this.request?.unsubscribe();
-    const to = new Date();
-    const from = new Date(to.getTime() - Number(this.period()) * 24 * 3600 * 1000);
     this.busy.set(true);
     this.error.set(null);
     this.request = this.api
-      .audit(from.toISOString(), to.toISOString(), this.limit)
+      .audit(range.from, range.to, this.limit)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => {
           this.entries.set(rows);
+          this.searched.set(true);
           rows.forEach((e) => e.actor && this.names.ensure(e.actor));
           this.busy.set(false);
         },

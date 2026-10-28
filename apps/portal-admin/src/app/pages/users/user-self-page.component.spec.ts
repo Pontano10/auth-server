@@ -116,10 +116,12 @@ describe('Pestañas de Mi perfil', () => {
     );
     expect(component.tabs.map((t) => t.id)).toEqual([
       'summary',
+      'personal',
       'email',
       'security',
       'sessions',
       'consents',
+      'privacy',
     ]);
     fixture.destroy();
   });

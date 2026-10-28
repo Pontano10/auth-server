@@ -11,6 +11,8 @@ describe('Historial de inicios de sesión', () => {
     success: false,
     reason: 'BAD_PASSWORD',
     clientId: 'portal-admin',
+    ipAddress: '203.0.113.7',
+    browser: 'Chrome en Windows',
   };
   beforeEach(() => {
     vi.resetAllMocks();
@@ -30,6 +32,8 @@ describe('Historial de inicios de sesión', () => {
     const f = setup();
     expect(api.userLogins).toHaveBeenCalledWith('u-1');
     expect(f.nativeElement.textContent).toContain('Contraseña incorrecta');
+    expect(f.nativeElement.textContent).toContain('203.0.113.7');
+    expect(f.nativeElement.textContent).toContain('Chrome en Windows');
     expect(f.componentInstance.kind(failed)).toBe('Contraseña');
     expect(f.componentInstance.reason({ ...failed, reason: 'OTHER' })).toBe('OTHER');
     expect(f.componentInstance.reason({ ...failed, reason: null })).toBe('Fallido');

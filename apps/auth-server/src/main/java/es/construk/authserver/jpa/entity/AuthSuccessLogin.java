@@ -43,4 +43,11 @@ public class AuthSuccessLogin {
 
     @Column(name="ua_hash", columnDefinition = "varbinary(32)")
     private byte[] uaHash;
+
+    /** In the clear on purpose; emptied after the login-event retention while the hashes stay. */
+    @Column(name="ip_address", length = 45)
+    private String ipAddress;
+
+    @Column(name="user_agent", length = 256)
+    private String userAgent;
 }

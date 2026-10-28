@@ -4,6 +4,7 @@ import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { humanizeError } from '../../utils/humanize-error';
 
+import { PersonalDataComponent } from '../shared/personal-data.component';
 import { DatePipe } from '@angular/common';
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
@@ -51,6 +52,7 @@ export function toUserTab(value: string | null): UserTab {
   standalone: true,
   selector: 'app-users-page',
   imports: [
+    PersonalDataComponent,
     DatePipe,
     FormsModule,
     CoordinateCardComponent,
@@ -273,6 +275,14 @@ export function toUserTab(value: string | null): UserTab {
                   }}
                   Los factores se reponen y generan desde la pestaña Seguridad.
                 </p>
+              </div>
+              <div class="card-surface panel">
+                <h2>Datos personales</h2>
+                <p class="muted">Los ha rellenado la propia persona; es opcional.</p>
+                <app-personal-data
+                  [userId]="d.profile.userId"
+                  [initial]="d.profile.username.charAt(0).toUpperCase()"
+                />
               </div>
             }
             @case ('roles') {

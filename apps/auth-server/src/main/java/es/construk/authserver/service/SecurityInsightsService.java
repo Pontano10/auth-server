@@ -44,8 +44,15 @@ public class SecurityInsightsService {
   public record FailedAttempt(
       Instant at, String userId, String username, String clientId, String kind, String reason) {}
 
+  /** The IP is in the clear on purpose: it is what a legal claim needs. Reading it is audited. */
   public record UserLogin(
-      Instant at, String kind, boolean success, String reason, String clientId) {}
+      Instant at,
+      String kind,
+      boolean success,
+      String reason,
+      String clientId,
+      String ipAddress,
+      String browser) {}
 
   public record LogoutDelivery(
       String id,
@@ -174,21 +181,29 @@ public class SecurityInsightsService {
   }
 
   /** Sign-in attempts of one user, newest first (the server keeps them for 180 days). */
-  @Transactional(readOnly = true)
+  @Transactional
   public List<UserLogin> userLogins(String userId, int limit) {
     @SuppressWarnings("unchecked")
     List<Object[]> rows =
         em.createQuery(
-                "select e.createdAt, e.kind, e.success, e.reason, e.clientId from AuthLoginEvent e"
+                "select e.createdAt, e.kind, e.success, e.reason, e.clientId, e.ipAddress, e.userAgent"
+                    + " from AuthLoginEvent e"
                     + " where e.userId = :u order by e.createdAt desc, e.id desc")
             .setParameter("u", userId)
             .setMaxResults(Math.min(Math.max(limit, 1), MAX_PAGE_SIZE))
             .getResultList();
+    audit.record("VIEW_LOGIN_HISTORY", "USER", userId, null, "limit=" + limit);
     return rows.stream()
         .map(
             r ->
                 new UserLogin(
-                    (Instant) r[0], String.valueOf(r[1]), (Boolean) r[2], (String) r[3], (String) r[4]))
+                    (Instant) r[0],
+                    String.valueOf(r[1]),
+                    (Boolean) r[2],
+                    (String) r[3],
+                    (String) r[4],
+                    (String) r[5],
+                    es.construk.authserver.web.BrowserLabel.of((String) r[6])))
         .toList();
   }
 

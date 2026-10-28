@@ -23,6 +23,10 @@ const REASONS: Record<string, string> = {
   imports: [DatePipe],
   template: `
     <h4>Historial de inicios de sesión</h4>
+    <p class="muted small">
+      La IP es un dato personal: solo la ves tú como superadministrador, cada consulta queda en la
+      auditoría y se borra a los 180 días.
+    </p>
     @if (error()) {
       <p class="muted" role="alert">No se pudo cargar el historial.</p>
     } @else if (events().length === 0) {
@@ -36,6 +40,8 @@ const REASONS: Record<string, string> = {
               <th scope="col">Resultado</th>
               <th scope="col">Paso</th>
               <th scope="col">Cliente</th>
+              <th scope="col">IP</th>
+              <th scope="col">Navegador</th>
             </tr>
           </thead>
           <tbody>
@@ -49,6 +55,8 @@ const REASONS: Record<string, string> = {
                 </td>
                 <td>{{ kind(e) }}</td>
                 <td>{{ e.clientId || '—' }}</td>
+                <td class="mono">{{ e.ipAddress || '—' }}</td>
+                <td>{{ e.browser }}</td>
               </tr>
             }
           </tbody>

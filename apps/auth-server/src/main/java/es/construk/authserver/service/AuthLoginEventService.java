@@ -47,7 +47,8 @@ public class AuthLoginEventService {
       String reason,
       String ip,
       String ua) {
-    eventsRepo.insertNative(userId, clientId, kind, ok, reason, hash(ip), hash(ua));
+    eventsRepo.insertNative(
+        userId, clientId, kind, ok, reason, hash(ip), hash(ua), clip(ip, 45), clip(ua, 256));
     es.construk.authserver.ops.AuthMetrics.factor(kind, ok, reason);
   }
 
@@ -75,7 +76,9 @@ public class AuthLoginEventService {
         uaHash,
         hash(deviceId),
         hash(imei),
-        appVersion == null ? null : appVersion.substring(0, Math.min(64, appVersion.length())));
+        clip(appVersion, 64),
+        clip(ip, 45),
+        clip(ua, 256));
     if (unseen)
       users
           .findById(userId)
@@ -86,6 +89,10 @@ public class AuthLoginEventService {
                       clientId,
                       ua,
                       java.time.Instant.now()));
+  }
+
+  private static String clip(String s, int max) {
+    return s == null ? null : s.substring(0, Math.min(max, s.length()));
   }
 
   private byte[] hash(String s) {

@@ -358,6 +358,36 @@ CREATE TABLE IF NOT EXISTS oidc_auth_success_login (
 CREATE INDEX IF NOT EXISTS idx_success_user_client_time ON oidc_auth_success_login (user_id, client_id, at);
 CREATE INDEX IF NOT EXISTS idx_success_at ON oidc_auth_success_login (at);
 
+ALTER TABLE oidc_auth_login_event ADD COLUMN IF NOT EXISTS ip_address varchar(45);
+ALTER TABLE oidc_auth_login_event ADD COLUMN IF NOT EXISTS user_agent varchar(256);
+ALTER TABLE oidc_auth_success_login ADD COLUMN IF NOT EXISTS ip_address varchar(45);
+ALTER TABLE oidc_auth_success_login ADD COLUMN IF NOT EXISTS user_agent varchar(256);
+COMMENT ON COLUMN oidc_auth_login_event.ip_address IS 'IP en claro (reclamaciones legales); se borra con la fila';
+COMMENT ON COLUMN oidc_auth_success_login.ip_address IS 'IP en claro; se vacía al pasar la retención de eventos (los hash se conservan)';
+
+CREATE TABLE IF NOT EXISTS oidc_user_profile (
+  user_id varchar(64) NOT NULL,
+  display_name varchar(100),
+  phone varchar(32),
+  job_title varchar(100),
+  locale varchar(16),
+  time_zone varchar(64),
+  updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  CONSTRAINT pk_oidc_user_profile PRIMARY KEY (user_id),
+  CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES oidc_user (user_id) ON DELETE CASCADE
+);
+COMMENT ON TABLE oidc_user_profile IS 'Datos personales opcionales que el propio usuario decide compartir';
+
+CREATE TABLE IF NOT EXISTS oidc_user_photo (
+  user_id varchar(64) NOT NULL,
+  content_type varchar(32) NOT NULL,
+  data bytea NOT NULL,
+  updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  CONSTRAINT pk_oidc_user_photo PRIMARY KEY (user_id),
+  CONSTRAINT fk_user_photo_user FOREIGN KEY (user_id) REFERENCES oidc_user (user_id) ON DELETE CASCADE,
+  CONSTRAINT ck_user_photo_size CHECK (octet_length(data) <= 40960)
+);
+
 CREATE TABLE IF NOT EXISTS oidc_client_audience (
   client_id varchar(100) NOT NULL,
   aud_id bigint NOT NULL,

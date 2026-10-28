@@ -528,6 +528,27 @@ export interface UserLogin {
   success: boolean;
   reason: string | null;
   clientId: string | null;
+  /** In the clear on purpose; the server audits every read. */
+  ipAddress: string | null;
+  browser: string;
+}
+
+export interface PersonalData {
+  displayName: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+  locale: string | null;
+  timeZone: string | null;
+  hasPhoto: boolean;
+  updatedAt: string | null;
+}
+
+export type PersonalDataUpdate = Omit<PersonalData, 'hasPhoto' | 'updatedAt'>;
+
+export interface Photo {
+  contentType: string;
+  /** Base64, ready for a `data:` URL. */
+  data: string;
 }
 
 export type DeliveryState = 'DELIVERED' | 'RETRYING' | 'DEAD';
@@ -741,6 +762,40 @@ export class AdminApiService {
   searchAdminUsers(q: string, size = 20): Observable<UserProfileResponse[]> {
     const params = new HttpParams().set('q', q ?? '').set('size', String(size));
     return this.http.get<UserProfileResponse[]>(`/superadmin/admin-users`, { params });
+  }
+
+  personalData(userId: string): Observable<PersonalData> {
+    return this.http.get<PersonalData>(`/user/${encodeURIComponent(userId)}/personal-data`);
+  }
+
+  updatePersonalData(userId: string, data: PersonalDataUpdate): Observable<PersonalData> {
+    return this.http.put<PersonalData>(`/user/${encodeURIComponent(userId)}/personal-data`, data);
+  }
+
+  photo(userId: string): Observable<Photo> {
+    return this.http.get<Photo>(`/user/${encodeURIComponent(userId)}/photo`);
+  }
+
+  setPhoto(userId: string, base64: string): Observable<PersonalData> {
+    return this.http.put<PersonalData>(`/user/${encodeURIComponent(userId)}/photo`, {
+      data: base64,
+    });
+  }
+
+  deletePhoto(userId: string): Observable<PersonalData> {
+    return this.http.delete<PersonalData>(`/user/${encodeURIComponent(userId)}/photo`);
+  }
+
+  /** A copy of everything the server holds about the person (GDPR access and portability). */
+  dataExport(userId: string): Observable<Record<string, unknown>> {
+    return this.http.get<Record<string, unknown>>(
+      `/user/${encodeURIComponent(userId)}/data-export`,
+    );
+  }
+
+  /** Anonymizes the account; the server asks for a recent sign-in. */
+  eraseAccount(userId: string): Observable<{ erased: boolean }> {
+    return this.http.post<{ erased: boolean }>(`/user/${encodeURIComponent(userId)}/erase`, {});
   }
 
   exportConfig(): Observable<ConfigDocument> {

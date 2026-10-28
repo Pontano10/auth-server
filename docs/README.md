@@ -18,6 +18,7 @@ es el punto de reanudación vigente.
 | [RECOVERY_UX.md](RECOVERY_UX.md) | Experiencia y aceptación de la recuperación |
 | [WEBAUTHN.md](WEBAUTHN.md) | Passkeys (WebAuthn) |
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |
+| [PRIVACIDAD.md](PRIVACIDAD.md) | Privacidad y datos personales (RGPD): qué se guarda, plazos, quién lo ve y derechos de las personas |
 | [MFA_MANUAL_MATRIX.md](MFA_MANUAL_MATRIX.md) | Matriz de pruebas manuales de MFA |
 | [PORTAL_REDISENO.md](PORTAL_REDISENO.md) | Rediseño del portal de administración |
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel (global, aplicación, cliente) y nivel L1 a L3 |

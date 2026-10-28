@@ -160,6 +160,13 @@ public class RetentionService {
         "DELETE FROM oidc_auth_login_event WHERE id IN (SELECT id FROM oidc_auth_login_event"
             + " WHERE created_at < ? ORDER BY created_at LIMIT ?)",
         now.minus(props.loginEvents()));
+    // The IP and browser text of successful logins go with the events; the hashes that detect a
+    // new browser stay.
+    batched(deleted, "oidc_auth_success_login.ip",
+        "UPDATE oidc_auth_success_login SET ip_address = NULL, user_agent = NULL WHERE id IN"
+            + " (SELECT id FROM oidc_auth_success_login WHERE \"at\" < ? AND (ip_address IS NOT NULL"
+            + " OR user_agent IS NOT NULL) ORDER BY \"at\" LIMIT ?)",
+        now.minus(props.loginEvents()));
     auditLog(deleted, now.minus(props.auditLog()));
 
     deleted.forEach(

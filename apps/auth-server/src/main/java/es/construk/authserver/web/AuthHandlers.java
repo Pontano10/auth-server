@@ -35,6 +35,7 @@ public class AuthHandlers implements AuthenticationSuccessHandler, Authenticatio
     boolean passwordExpired = false;
     try {
       accSec.onPwdSuccess(userId, flow.getClientId(), ip(req), ua(req));
+      req.getSession().setAttribute(BrowserLabel.ATTRIBUTE, BrowserLabel.of(ua(req)));
       try {
         accSec.enforcePasswordAgeOrThrow(userId, flow.getClientId());
       } catch (PasswordExpiredException e) {

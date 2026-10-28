@@ -41,6 +41,13 @@ public class AuthLoginEvent {
     @Column(name="ua_hash", columnDefinition = "varbinary(32)")
     private byte[] uaHash;
 
+    /** In the clear on purpose (legal claims, security review); removed with the row. */
+    @Column(name="ip_address", length = 45)
+    private String ipAddress;
+
+    @Column(name="user_agent", length = 256)
+    private String userAgent;
+
     @CreationTimestamp
     @Column(name="created_at", nullable = false, updatable = false)
     private Instant createdAt;

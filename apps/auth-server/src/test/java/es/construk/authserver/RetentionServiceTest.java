@@ -150,6 +150,31 @@ class RetentionServiceTest extends BrowserSessionTestSupport {
   }
 
   @Test
+  void theIpOfOldSuccessfulLoginsIsEmptiedButTheHashesStay() {
+    String user = "ret-" + UUID.randomUUID();
+    Timestamp ancient = Timestamp.from(Instant.now().minus(Duration.ofDays(400)));
+    jdbc.update(
+        "insert into oidc_auth_success_login (user_id, client_id, ip_hash, ua_hash, ip_address,"
+            + " user_agent, \"at\") values (?, 'web', ?, ?, '203.0.113.9', 'Firefox/130', ?)",
+        user, new byte[] {1}, new byte[] {2}, ancient);
+    jdbc.update(
+        "insert into oidc_auth_success_login (user_id, client_id, ip_address, \"at\")"
+            + " values (?, 'web', '203.0.113.10', CURRENT_TIMESTAMP)",
+        user);
+
+    retention.run();
+
+    assertEquals(
+        1,
+        count("select count(*) from oidc_auth_success_login where user_id=? and ip_address is null"
+            + " and user_agent is null and ua_hash is not null", user));
+    assertEquals(
+        1,
+        count("select count(*) from oidc_auth_success_login where user_id=?"
+            + " and ip_address='203.0.113.10'", user));
+  }
+
+  @Test
   void rejectsUnsafeWindows() {
     assertThrows(
         IllegalArgumentException.class,

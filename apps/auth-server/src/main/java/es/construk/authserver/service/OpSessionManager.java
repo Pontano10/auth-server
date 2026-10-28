@@ -54,6 +54,8 @@ public class OpSessionManager {
       op = new OpSession();
       op.setUser(currentUser);
       op.setSecurityEpoch(currentUser.getSecurityEpoch());
+      if (browser.getAttribute(es.construk.authserver.web.BrowserLabel.ATTRIBUTE)
+          instanceof String label) op.setDeviceLabel(label);
     }
     if (fresh) {
       Instant absolute =

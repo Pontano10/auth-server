@@ -33,3 +33,5 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - CI: Image solo comprueba que las imágenes se construyen (PR y release) y deja de publicar en GHCR.
 - CI: se elimina el workflow reutilizable `e2e.yml` que Image lanzaba en cada PR; repetía `verify_browser.sh`, que ya cubre el job `browser` de Verify.
 - Documentación: índice único en `docs/README.md` y del histórico en `docs/history/README.md`; el README deja de acumular párrafos de avance y enlaza a la hoja de ruta.
+- Privacidad y perfil: el navegador de cada sesión se muestra con nombre real («Chrome en Windows»); los accesos guardan IP y navegador durante 180 días (solo la ve un superadmin y cada consulta queda en la auditoría; después se borran y quedan solo los hashes); datos personales opcionales y foto de perfil (máx. 40 KiB); descarga de mis datos y eliminación de la cuenta con anonimización. Ver `docs/PRIVACIDAD.md`.
+- Portal: la Auditoría ya no consulta al entrar sino al pulsar «Buscar» (así no se registra una consulta por cada visita) y admite rangos relativos (minutos, horas, días, semanas) y absolutos con fecha y hora de inicio y fin.
