@@ -27,8 +27,8 @@ java_image='eclipse-temurin:25-jre-noble@sha256:3f2223fe04b750aa5a8179e29b5c9a1d
 cluster_node_memory='8g'
 db_password="$(random_hex 32)"
 pepper="$(random_hex 32)"
-key_v1="$(openssl rand -base64 32 | tr -d '\n')"
-key_v2="$(openssl rand -base64 32 | tr -d '\n')"
+key_v1="$(openssl rand -base64 32 | tr -d '\r\n')"
+key_v2="$(openssl rand -base64 32 | tr -d '\r\n')"
 docker_host_address="$(docker_host)"
 gateway_port=''
 gateway_publish=''
@@ -90,7 +90,8 @@ fi
 certificate_sans="$certificate_host"
 [[ "$certificate_host" == 'IP:127.0.0.1' ]] || certificate_sans+=',IP:127.0.0.1'
 [[ "$certificate_host" == 'DNS:localhost' ]] || certificate_sans+=',DNS:localhost'
-openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+# MSYS treats the slash-prefixed distinguished name as a filesystem path.
+MSYS2_ARG_CONV_EXCL='/CN=' openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
   -keyout "$tls_dir/tls.key" -out "$tls_dir/tls.crt" \
   -subj '/CN=auth-cluster-test' \
   -addext 'basicConstraints=critical,CA:TRUE' \
@@ -102,7 +103,7 @@ chmod 0644 "$tls_dir/tls.key" "$tls_dir/tls.crt"
   -DincludeScope=test "-DoutputDirectory=$AUTH_SERVER_TARGET/cluster-e2e-deps"
 docker build --pull --file "$AUTH_SERVER_E2E/cluster/Dockerfile" --tag "$cluster_image" "$AUTH_SERVER_ROOT"
 docker network create "$network" >/dev/null
-docker run -d --name "$database" --network "$network" --network-alias auth-cluster-db \
+MSYS2_ARG_CONV_EXCL='*' docker run -d --name "$database" --network "$network" --network-alias auth-cluster-db \
   --memory=512m --memory-swap=512m --cpus=1 --pids-limit=128 \
   -e "POSTGRES_PASSWORD=$db_password" -e POSTGRES_DB=postgres "$postgres_image" >/dev/null
 
@@ -119,13 +120,14 @@ docker exec "$database" psql -U postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE ROLE authserver LOGIN PASSWORD '$db_password'" \
   -c 'CREATE DATABASE auth OWNER authserver'
 docker cp "$AUTH_SERVER_ROOT/db/schema.sql" "$database:/tmp/schema.sql" >/dev/null
-docker exec -e "PGPASSWORD=$db_password" "$database" \
+# MSYS must leave the in-container /tmp path untouched when invoking docker.exe.
+MSYS2_ARG_CONV_EXCL='/tmp/' docker exec -e "PGPASSWORD=$db_password" "$database" \
   psql -h localhost -U authserver -d auth -v ON_ERROR_STOP=1 -q -f /tmp/schema.sql
 
 start_node() {
   local name="$1" alias="$2" key="$3" key_id="$4" previous="$5" skip_seed="$6"
   docker rm -f "$name" >/dev/null 2>&1 || true
-  docker run -d --name "$name" --network "$network" --network-alias "$alias" \
+  MSYS2_ARG_CONV_EXCL='*' docker run -d --name "$name" --network "$network" --network-alias "$alias" \
     --memory="$cluster_node_memory" --memory-swap="$cluster_node_memory" --cpus=1.5 --pids-limit=256 \
     --health-cmd="bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q \" 200\"'" \
     --health-interval=5s --health-timeout=3s --health-retries=30 \

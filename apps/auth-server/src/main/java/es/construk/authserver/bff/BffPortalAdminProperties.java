@@ -22,6 +22,8 @@ public class BffPortalAdminProperties {
   private String clientId = "portal-admin-bff";
   private String clientSecret;
   private String origin;
+  /** Optional internal origin for OP requests; protocol URLs continue to use {@code issuer}. */
+  private String backchannelOrigin;
   private long idleTimeoutSeconds = 1_800;
   private long absoluteTimeoutSeconds = 28_800;
 
@@ -64,6 +66,17 @@ public class BffPortalAdminProperties {
         || uri.getRawFragment() != null)
       throw new IllegalArgumentException(
           "bff.portal-admin.origin must contain only scheme, host and port");
+    if (backchannelOrigin != null && !backchannelOrigin.isBlank()) {
+      URI backchannel = URI.create(backchannelOrigin);
+      if ((!"https".equals(backchannel.getScheme()) && !"http".equals(backchannel.getScheme()))
+          || backchannel.getHost() == null
+          || backchannel.getRawUserInfo() != null
+          || (backchannel.getRawPath() != null && !backchannel.getRawPath().isEmpty())
+          || backchannel.getRawQuery() != null
+          || backchannel.getRawFragment() != null)
+        throw new IllegalArgumentException(
+            "bff.portal-admin.backchannel-origin must contain only scheme, host and port");
+    }
     if (idleTimeoutSeconds < 60 || idleTimeoutSeconds > 86_400)
       throw new IllegalArgumentException(
           "bff.portal-admin.idle-timeout-seconds must be between 60 and 86400");

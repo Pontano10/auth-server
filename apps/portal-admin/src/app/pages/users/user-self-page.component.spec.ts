@@ -119,6 +119,7 @@ describe('Pestañas de Mi perfil', () => {
       'personal',
       'email',
       'security',
+      'passkeys',
       'sessions',
       'consents',
       'privacy',

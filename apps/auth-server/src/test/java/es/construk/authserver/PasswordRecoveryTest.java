@@ -99,7 +99,11 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
         d,
         () -> "Unclaimable fixture event: " + events.findById(e.getId()).orElseThrow().getStatus());
     store.complete(d, requests.deliver(d));
-    assertEquals("DELIVERED", events.findById(e.getId()).orElseThrow().getStatus());
+    var completed = events.findById(e.getId()).orElseThrow();
+    assertEquals(
+        "DELIVERED",
+        completed.getStatus(),
+        () -> "Unexpected recovery outbox result: " + completed.getLastError());
     return id(e);
   }
 

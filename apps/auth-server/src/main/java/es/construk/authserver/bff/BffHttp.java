@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class BffHttp {
   static final int MAX_BODY_BYTES = 64 * 1024;
   static final Duration TIMEOUT = Duration.ofSeconds(15);
+  static final Duration COORDINATE_CARD_TIMEOUT = Duration.ofSeconds(60);
 
   /** Status and body of an OP response; bodies over {@link #MAX_BODY_BYTES} are rejected. */
   public record Response(int status, String body, Map<String, java.util.List<String>> headers) {}
@@ -53,9 +54,14 @@ public class BffHttp {
 
   /** Arbitrary request built by the caller (the bounded API proxy). */
   public Response send(HttpRequest.Builder request) throws IOException {
+    return send(request, TIMEOUT);
+  }
+
+  /** Bounded override for the memory-hard, one-time coordinate-card issuance operation. */
+  public Response send(HttpRequest.Builder request, Duration timeout) throws IOException {
     try {
       HttpResponse<byte[]> response =
-          client.send(request.timeout(TIMEOUT).build(), HttpResponse.BodyHandlers.ofByteArray());
+          client.send(request.timeout(timeout).build(), HttpResponse.BodyHandlers.ofByteArray());
       byte[] body = response.body();
       if (body != null && body.length > MAX_BODY_BYTES)
         throw new IOException("OP response too large");

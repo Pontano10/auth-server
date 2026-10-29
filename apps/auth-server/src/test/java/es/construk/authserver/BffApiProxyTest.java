@@ -24,7 +24,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     properties = {
       "bff.portal-admin.issuer=https://auth.test/auth-server",
       "bff.portal-admin.client-secret=bff-test-only-secret-with-32-characters",
-      "bff.portal-admin.origin=https://auth.test"
+      "bff.portal-admin.origin=https://auth.test",
+      "bff.portal-admin.backchannel-origin=http://gateway:8080"
     })
 class BffApiProxyTest extends SecurityFlowTestSupport {
   static final String ISSUER = "https://auth.test/auth-server";
@@ -40,7 +41,7 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
 
   @BeforeEach
   void op() throws Exception {
-    when(http.get(URI.create(ISSUER + "/.well-known/openid-configuration")))
+    when(http.get(URI.create("http://gateway:8080/auth-server/.well-known/openid-configuration")))
         .thenReturn(new BffHttp.Response(200, DISCOVERY, Map.of()));
   }
 
@@ -78,11 +79,35 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(header().doesNotExist("Set-Cookie"));
     HttpRequest request = sent().get(0);
-    assertEquals(URI.create(ISSUER + "/admin/apps?page=1&size=20"), request.uri());
+    assertEquals(URI.create("http://gateway:8080/auth-server/admin/apps?page=1&size=20"), request.uri());
     assertEquals(List.of("Bearer at-1"), request.headers().allValues("Authorization"));
     assertTrue(request.headers().firstValue("Cookie").isEmpty());
     assertTrue(request.headers().firstValue("X-Forwarded-Host").isEmpty());
     assertEquals("application/json", request.headers().firstValue("Accept").orElseThrow());
+  }
+
+  @Test
+  void coordinateCardIssuanceGetsAnExtendedButBoundedUpstreamTimeout() throws Exception {
+    var coordinateCardTimeout = java.time.Duration.ofSeconds(60);
+    when(http.send(any(HttpRequest.Builder.class), eq(coordinateCardTimeout)))
+        .thenReturn(ok("{\"version\":1}"));
+    String id = session(Instant.now().plusSeconds(300));
+
+    mvc.perform(
+            post("/bff/portal-admin/api/superadmin/users/user-1/coordinate-card")
+                .cookie(new Cookie(BffCookies.SESSION, id))
+                .header("X-CSRF-Token", "csrf-1")
+                .header("Origin", "https://auth.test")
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isOk())
+        .andExpect(content().string("{\"version\":1}"));
+
+    var request = ArgumentCaptor.forClass(HttpRequest.Builder.class);
+    verify(http).send(request.capture(), eq(coordinateCardTimeout));
+    assertEquals(
+        URI.create("http://gateway:8080/auth-server/admin/superadmin/users/user-1/coordinate-card"),
+        request.getValue().build().uri());
   }
 
   @Test
@@ -138,7 +163,7 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   void anExpiringTokenIsRefreshedOnceForConcurrentRequests() throws Exception {
     when(http.send(any())).thenReturn(ok("{}"));
     CountDownLatch inRefresh = new CountDownLatch(1);
-    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+    when(http.postForm(eq(URI.create("http://gateway:8080/auth-server/token")), anyString(), anyString()))
         .thenAnswer(
             inv -> {
               inRefresh.countDown();
@@ -165,7 +190,7 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   @Test
   void aRefreshThatFinishesAfterLogoutDoesNotRestoreTheSession() throws Exception {
     String id = session(Instant.now().minusSeconds(1));
-    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+    when(http.postForm(eq(URI.create("http://gateway:8080/auth-server/token")), anyString(), anyString()))
         .thenAnswer(
             inv -> {
               store.delete(id); // logout lands while the refresh is in flight
@@ -177,12 +202,12 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
         .andExpect(status().isUnauthorized());
     assertTrue(store.find(id).isEmpty());
     verify(http, never()).send(any());
-    verify(http).postForm(eq(URI.create(ISSUER + "/revoke")), anyString(), contains("token=rt-2"));
+    verify(http).postForm(eq(URI.create("http://gateway:8080/auth-server/revoke")), anyString(), contains("token=rt-2"));
   }
 
   @Test
   void aRejectedRefreshEndsTheSession() throws Exception {
-    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+    when(http.postForm(eq(URI.create("http://gateway:8080/auth-server/token")), anyString(), anyString()))
         .thenReturn(new BffHttp.Response(400, "{\"error\":\"invalid_grant\"}", Map.of()));
     String id = session(Instant.now().minusSeconds(1));
     mvc.perform(get("/bff/portal-admin/api/apps").cookie(new Cookie(BffCookies.SESSION, id)))
@@ -196,7 +221,7 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
     when(http.send(any()))
         .thenReturn(new BffHttp.Response(401, "", Map.of()))
         .thenReturn(ok("{\"ok\":true}"));
-    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+    when(http.postForm(eq(URI.create("http://gateway:8080/auth-server/token")), anyString(), anyString()))
         .thenReturn(new BffHttp.Response(200,
             "{\"token_type\":\"Bearer\",\"access_token\":\"at-3\",\"expires_in\":300}", Map.of()));
     String id = session(Instant.now().plusSeconds(300));

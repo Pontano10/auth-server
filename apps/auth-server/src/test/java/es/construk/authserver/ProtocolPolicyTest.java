@@ -14,6 +14,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.SignedJWT;
 import es.construk.authserver.data.internal.AccessTokenFormat;
 import es.construk.authserver.exception.OAuthJsonException;
+import es.construk.authserver.config.OidcProperties;
 import es.construk.authserver.jpa.entity.Token;
 import es.construk.authserver.service.AdminSessionService;
 import es.construk.authserver.service.JwtService;
@@ -28,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class ProtocolPolicyTest extends SecurityFlowTestSupport {
   @Autowired AdminSessionService sessions;
   @Autowired JwtService jwtService;
+  @Autowired OidcProperties oidcProperties;
 
   Token stored(Map<String, Object> issued) {
     return tokens
@@ -132,6 +134,10 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
   @Test
       void discoveryDeclaresImplementedAuthorizationAndClientCredentialGrants()
       throws Exception {
+    var subjectTypes =
+        oidcProperties.supportsPairwiseSubjects()
+            ? contains("public", "pairwise")
+            : contains("public");
     mvc.perform(get("/.well-known/openid-configuration"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.issuer").value("https://auth.test/auth-server"))
@@ -146,7 +152,7 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
                         "client_credentials",
                         "urn:ietf:params:oauth:grant-type:token-exchange")))
         .andExpect(jsonPath("$.code_challenge_methods_supported").value(contains("S256")))
-        .andExpect(jsonPath("$.subject_types_supported").value(contains("public")))
+        .andExpect(jsonPath("$.subject_types_supported").value(subjectTypes))
         .andExpect(jsonPath("$.request_parameter_supported").value(false))
         .andExpect(jsonPath("$.request_uri_parameter_supported").value(false))
         .andExpect(jsonPath("$.claims_parameter_supported").value(true))

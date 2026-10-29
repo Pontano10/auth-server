@@ -22,6 +22,8 @@
   },
   "scripts": {
     "doctor": "node scripts/monorepo.mjs doctor",
+    "verify:capabilities": "node scripts/verify-capabilities.mjs",
+    "verify:contracts": "npm run contract --workspace apps/portal-admin",
     "build": "node scripts/monorepo.mjs build",
     "verify:fast": "node scripts/monorepo.mjs verify:fast",
     "dev": "node scripts/monorepo.mjs dev",

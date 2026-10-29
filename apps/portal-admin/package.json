@@ -16,11 +16,12 @@
     "e2e": "node ../../scripts/monorepo.mjs e2e:ui",
     "e2e:dev": "node ../../scripts/monorepo.mjs e2e:dev",
     "contract": "node scripts/check-contract.mjs",
+    "verify:capabilities": "node ../../scripts/verify-capabilities.mjs",
     "lint": "eslint src scripts *.mjs --max-warnings=0",
     "format": "prettier --write src scripts docs *.json *.mjs *.md",
     "format:check": "prettier --check src scripts docs *.json *.mjs *.md",
     "audit": "npm audit --audit-level=low",
-    "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e && npm run audit"
+    "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e && npm run contract && npm run verify:capabilities && npm run audit"
   },
   "dependencies": {
     "@angular/common": "22.2.3",
