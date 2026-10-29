@@ -38,8 +38,9 @@ services:
       OIDC_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server
       OIDC_ALLOWED_ORIGINS: ${E2E_ORIGIN:-http://localhost:8080}
       BFF_PORTAL_ADMIN_BACKCHANNEL_ORIGIN: http://gateway:8080
-      # The isolated E2E network trusts only its private Docker proxy address range.
-      AUTH_TRUSTED_PROXIES: '172\.\d+\.\d+\.\d+'
+      # Docker may allocate the isolated E2E network from any RFC1918 range. Only the gateway
+      # reaches auth-server, and it overwrites forwarded headers before proxying each request.
+      AUTH_TRUSTED_PROXIES: '^(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$'
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
       # Passkeys are enabled only in the disposable, HTTPS E2E stack.
       IDENTITY_PASSKEYS_ENABLED: ${E2E_PASSKEYS_ENABLED:-false}
