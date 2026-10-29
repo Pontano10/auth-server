@@ -59,6 +59,8 @@ Para un cliente OpenClaw MCP, registra callback exacto `https://<gateway-publicO
 
 La capacidad queda apagada por defecto mientras la variable no incluya una URL. Aún hace falta publicar el documento del cliente, registrar la ficha y audiencia del entorno, desplegar la configuración y validar el recorrido real con OpenClaw.
 
+**Estado de producción (29/10/2026):** `auth-server` está desplegado en `02643a5` y su allowlist contiene la URL exacta de metadatos de OpenClaw; Discovery responde HTTP 200 y anuncia `client_id_metadata_document_supported: true`. La ficha OAuth de ese `client_id` todavía no está preinscrita en la base de datos. Cloudflare Access aún devuelve HTTP 302 para el documento y el callback públicos; no se ha completado un flujo OAuth real.
+
 ## Subjects OIDC por sector
 
 El tipo de `sub` se configura por **cliente** en `subjectType`: `public` es el valor predeterminado y conserva el mismo identificador entre clientes; `pairwise` asigna un identificador opaco diferente por sector. Las emisiones, refresh, access JWT, introspección, UserInfo y los mensajes de back-channel logout mantienen el mismo `sub` pairwise. Discovery anuncia `pairwise` solo cuando hay una clave de servidor utilizable; si falta, anuncia únicamente `public` y la API administrativa no permite crear o conservar clientes pairwise.
