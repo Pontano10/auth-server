@@ -37,6 +37,7 @@ services:
     environment:
       OIDC_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server
       OIDC_ALLOWED_ORIGINS: ${E2E_ORIGIN:-http://localhost:8080}
+      BFF_PORTAL_ADMIN_BACKCHANNEL_ORIGIN: http://gateway:${E2E_PORT:-8080}
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
       # Plain HTTP on loopback only: the browser reaches this isolated stack on E2E_ORIGIN.
       SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'

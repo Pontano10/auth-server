@@ -41,6 +41,7 @@ const E2E_PACKAGE = join(ROOT, 'tests', 'e2e', 'package.json');
 const COMPOSE_BASE = join(ROOT, 'deploy', 'test', 'compose.yml');
 const WINDOWS_POWERSHELL = process.env.AUTH_MONO_POWERSHELL || 'powershell.exe';
 const OPENSSL_COMMAND = process.env.AUTH_MONO_OPENSSL_BIN || 'openssl';
+const TARGET_LOCK_TOKEN = 'AUTH_MONO_TARGET_LOCK_TOKEN';
 const dockerPortForwarders = new Map();
 
 function publishedHttpOrigin(port) {
@@ -324,6 +325,15 @@ function processAlive(pid) {
 
 async function withTargetLock(action, callback) {
   await mkdir(dirname(LOCK_PATH), { recursive: true });
+  const inheritedToken = process.env[TARGET_LOCK_TOKEN];
+  if (action === 'e2e:ui' && inheritedToken) {
+    let owner;
+    try { owner = JSON.parse(await readFile(LOCK_PATH, 'utf8')); }
+    catch { owner = null; }
+    if (owner?.action === 'verify' && owner.token === inheritedToken && processAlive(owner.pid))
+      return callback();
+  }
+
   const token = randomBytes(16).toString('hex');
   let handle;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -341,8 +351,12 @@ async function withTargetLock(action, callback) {
       await rm(LOCK_PATH, { force: true });
     }
   }
+  const previousToken = process.env[TARGET_LOCK_TOKEN];
+  process.env[TARGET_LOCK_TOKEN] = token;
   try { return await callback(); }
   finally {
+    if (previousToken === undefined) delete process.env[TARGET_LOCK_TOKEN];
+    else process.env[TARGET_LOCK_TOKEN] = previousToken;
     try {
       const owner = JSON.parse(await readFile(LOCK_PATH, 'utf8'));
       if (owner.token === token) await rm(LOCK_PATH, { force: true });
@@ -1073,13 +1087,20 @@ async function uiE2e() {
 }
 
 async function runPlatformScript(name, args = []) {
+  const java25Scripts = new Set(['verify_postgresql', 'verify_browser', 'verify_oidc_interop', 'verify_security']);
+  let options = {};
+  if (java25Scripts.has(name)) {
+    const jdk = await discoverJdk(25);
+    if (!jdk) throw new Error(`Se requiere JDK 25 para ${name}; configura AUTH_MONO_JAVA25_HOME.`);
+    options = { env: environmentForJdk(jdk) };
+  }
   const ps = join(ROOT, 'scripts', `${name}.ps1`);
   const sh = join(ROOT, 'scripts', `${name}.sh`);
   if (IS_WINDOWS && await exists(ps)) {
     const switches = args.map((arg) => arg.startsWith('--') ? `-${arg.slice(2).split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join('')}` : arg);
-    return run(WINDOWS_POWERSHELL, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, ...switches]);
+    return run(WINDOWS_POWERSHELL, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps, ...switches], options);
   }
-  if (await exists(sh)) return run(IS_WINDOWS ? 'bash.exe' : 'bash', [sh, ...args]);
+  if (await exists(sh)) return run(IS_WINDOWS ? 'bash.exe' : 'bash', [sh, ...args], options);
   throw new Error(`No existe una implementación compatible para ${name} en ${process.platform}.`);
 }
 

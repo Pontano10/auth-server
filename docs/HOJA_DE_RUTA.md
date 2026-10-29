@@ -1,13 +1,13 @@
 # Hoja de ruta vigente
 
-Fecha: **26 de octubre de 2026**. Sustituye a [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) como guía de «qué toca ahora». El [plan de acción del 15-10](PLAN_ACCION_IDENTIDAD_2026-10-15.md) y su [backlog](plan/identity-action-backlog-2026-10-15.json) pasan a ser el registro de lo ya entregado; el estado vivo conserva la evidencia técnica detallada.
+Fecha: **29 de octubre de 2026**. Sustituye a [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) como guía de «qué toca ahora». El [plan de acción del 15-10](PLAN_ACCION_IDENTIDAD_2026-10-15.md) y su [backlog](plan/identity-action-backlog-2026-10-15.json) pasan a ser el registro de lo ya entregado; el estado vivo conserva la evidencia técnica detallada.
 
 ## 1. Retrospectiva: qué se logró
 
 El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en claro:
 
 - **El núcleo de identidad está construido**: sesiones y revocación coherentes, Back-Channel Logout, verificación de correo, recuperación de contraseña y de factores, passkeys, reautenticación para acciones privilegiadas, portal con BFF, SDK para APIs, `client_credentials`, `private_key_jwt`, PAR, pairwise, Resource Indicators, algoritmo y claims por cliente.
-- **Calidad automatizada**: verificación en cada PR (tests, cobertura ≥90 % de líneas y ramas, SpotBugs, PostgreSQL, navegador, escaneo de secretos y vulnerabilidades, SBOM) y la suite oficial de OpenID en verde (lunes y cambios del área; última pasada del 26-10 correcta).
+- **Calidad automatizada**: verificación en cada PR (tests, cobertura ≥90 % de líneas y ramas, SpotBugs, PostgreSQL, navegador, escaneo de secretos y vulnerabilidades, SBOM). La suite oficial de OpenID se ejecutó localmente el 29-10 en ambos formatos; conserva avisos, omisiones y casos que requieren revisión manual, y no equivale a certificación.
 - **Operación probada en un entorno de pruebas**: métricas, alertas, rotación de claves, retención, copia externa y restauración (22 s en datos pequeños), carga válida, dos nodos en CI.
 - **Un solo repositorio**: servidor, portal, SDK y pruebas e2e viven en el monorepo; `auth-e2e`, `portal-admin` y `auth-rs-lib` están obsoletos; ya no se publica en GHCR; el CI se divide en jobs paralelos.
 
@@ -22,7 +22,7 @@ El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en 
 | Aceptación de seguridad: ASVS con 333 controles «por determinar», 176 observaciones SAST con revisión diferida, revisión de código independiente aplazada, sin pentest, sin certificación OIDC. El margen de cobertura de ramas es de 0,07 puntos. | Es lo que separa «funciona» de «se puede confiar en producción». |
 | Una sola instancia en staging; el RTO nunca se cronometró de principio a fin. | La promesa de RTO ≤ 30 min no está medida de forma completa. |
 | Ningún consumidor real usa todavía el servidor como proveedor en serio. Las ampliaciones F9 se hicieron por estándar, no por necesidad. | Construir sin un usuario real arriesga acabar con funciones que nadie necesita. |
-| El test e2e de login del portal falla de forma intermitente. | Erosiona la confianza en el CI. |
+| ~~El test e2e de login del portal falla de forma intermitente.~~ Resuelto el 29-10: el BFF en Docker usaba el origen público para su backchannel; el presupuesto de login del test se perdía al reiniciar un worker de Playwright; y dos comprobaciones de sesión dependían de texto/URL inestables. | La causa quedó cubierta con configuración interna explícita y pruebas deterministas entre workers. |
 
 **Conclusión**: la dirección era buena y el alcance técnico del plan está esencialmente entregado. Lo que falta no es «más funciones de identidad», sino **completar el producto visible, ganar confianza (seguridad y pruebas) y ponerlo a prueba con un consumidor real**. Las ampliaciones F9 restantes se aparcan.
 
@@ -47,7 +47,11 @@ El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en 
 | R0-5 | Consolidar `docs/`: índice único ([docs/README.md](README.md)), índice del histórico ([history/README.md](history/README.md)) y README sin párrafos de «avance» (hecho) | Claude |
 | R0-6 | Marcar `monorepo-backlog.json` como histórico y pasar lo vigente (MONO-06…09) a R1 | Claude (este PR, nota en el JSON) |
 | R0-8 | Script de despliegue de auth-server y portal desde el monorepo, separado del de gestión: `deploy/vps/desplegar-auth.sh` (hecho en el PR de despliegue) | Claude |
-| R0-7 | Estabilizar el test e2e intermitente del portal (causa, no reintento) | Claude |
+| R0-7 | **Hecho (29-10-2026):** estabilizar el test e2e intermitente del portal; causas corregidas y cubiertas con pruebas (evidencia abajo) | Claude |
+
+**Evidencia de R0-7.** El BFF usa un origen interno configurable para discovery, token y proxy de administración en Docker y mantiene el emisor público para el navegador. El presupuesto de login del E2E se persiste entre workers de Playwright; las pruebas de sesiones seleccionan el elemento por su ID de API y validan el parámetro `code` de la URL.
+
+Validación local por gates: servidor 1.026 tests (0 fallos, 5 omitidos), SDK 48/48, portal 147/147 unitarios, UI mock 17 pasados y 7 omitidos, PostgreSQL 403/403, E2E real OPAQUE y JWT 25 pasados cada uno (9 omitidos por formato), SMTP 4/4, passkeys 4/4 por formato, clúster recuperado dentro del límite de 30 s e interoperabilidad OIDC 70/70. Seguridad: 40 pruebas de scripts, 0 coincidencias OSV y ningún secreto detectado. La suite oficial OIDC tuvo dos ejecuciones locales con avisos/omisiones/revisión manual, sin afirmar certificación.
 
 ### R1. Producto completo y usable
 

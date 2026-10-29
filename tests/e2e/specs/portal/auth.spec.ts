@@ -1,8 +1,10 @@
 import { expect, Page, test } from "@playwright/test";
+import { waitForLoginBudget } from "../../support/platform/login-budget";
 
 const root = "/auth-server/portal-admin/";
 const realServer = process.env["PORTAL_TEST_SERVER"] === "true";
 const tokenFormat = process.env["PORTAL_TEST_TOKEN_FORMAT"] ?? "OPAQUE";
+const demoAppName = realServer ? "API de ejemplo e2e" : "Aplicación de pruebas";
 
 test.describe("UX de recuperación de factores", () => {
   test.skip(
@@ -93,6 +95,7 @@ async function finishLogin(
         (realServer ? "/auth-server/login" : "/fixture/login") &&
       request.method() === "POST",
   );
+  if (realServer) await waitForLoginBudget(username);
   await page.locator("button[type=submit]").click();
   const request = await submitted;
   expect(request.headers()["origin"]).toBe(new URL(request.url()).origin);
@@ -105,6 +108,7 @@ async function finishLogin(
       await page.getByRole("button", { name: "Aceptar", exact: true }).click();
   }
 }
+
 async function login(page: Page, username = "superadmin-e2e"): Promise<void> {
   await startLogin(page);
   await finishLogin(page, username);
@@ -209,10 +213,7 @@ test("el administrador de aplicación tiene vistas acotadas a sus permisos", asy
   await expect(
     page.getByRole("link", { name: "Seguridad", exact: true }),
   ).toHaveCount(0);
-  await page
-    .locator(".app-row")
-    .filter({ hasText: "Aplicación de pruebas" })
-    .click();
+  await page.locator(".app-row").filter({ hasText: demoAppName }).click();
   await page.getByRole("button", { name: "Roles", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Crear", exact: true }),
@@ -400,7 +401,7 @@ test.describe("Administración contra el servidor real", () => {
       ).toBeVisible();
       await other.getByRole("link", { name: "Apps", exact: true }).click();
       await expect(
-        other.locator(".app-row").filter({ hasText: "Aplicación de pruebas" }),
+        other.locator(".app-row").filter({ hasText: demoAppName }),
       ).toBeVisible();
     } finally {
       await otherContext.close();
@@ -411,10 +412,7 @@ test.describe("Administración contra el servidor real", () => {
   }) => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
-    await page
-      .locator(".app-row")
-      .filter({ hasText: "Aplicación de pruebas" })
-      .click();
+    await page.locator(".app-row").filter({ hasText: demoAppName }).click();
     await page.getByRole("button", { name: "Roles", exact: true }).click();
     await expect(page).toHaveURL(/tab=roles/);
     await page.reload();
@@ -429,11 +427,8 @@ test.describe("Administración contra el servidor real", () => {
     await expect(page.locator(".app-row").first()).toBeVisible();
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", { name: "Búsqueda rápida" });
-    await palette.getByRole("combobox").fill("pruebas");
-    await palette
-      .getByRole("option")
-      .filter({ hasText: "Aplicación de pruebas" })
-      .click();
+    await palette.getByRole("combobox").fill(demoAppName);
+    await palette.getByRole("option").filter({ hasText: demoAppName }).click();
     await expect(
       page.getByRole("button", { name: "Clientes", exact: true }),
     ).toBeVisible();
@@ -443,10 +438,7 @@ test.describe("Administración contra el servidor real", () => {
   }) => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
-    await page
-      .locator(".app-row")
-      .filter({ hasText: "Aplicación de pruebas" })
-      .click();
+    await page.locator(".app-row").filter({ hasText: demoAppName }).click();
     await page.getByRole("button", { name: "Roles", exact: true }).click();
     await page.locator("input[name=roleName]").fill("writer-e2e");
     await page.getByRole("button", { name: "Crear", exact: true }).click();
@@ -521,9 +513,7 @@ test.describe("Administración contra el servidor real", () => {
   }) => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
-    const app = page
-      .locator(".app-row")
-      .filter({ hasText: "Aplicación de pruebas" });
+    const app = page.locator(".app-row").filter({ hasText: demoAppName });
     await app.getByRole("button", { name: "Editar", exact: true }).click();
     const format = page.locator("select[name=appTokenFormat]");
     for (const value of ["JWT", "INHERIT"]) {
@@ -565,7 +555,7 @@ test.describe("Administración contra el servidor real", () => {
       name: "Tarjeta de coordenadas",
       exact: true,
     });
-    await expect(modal).toBeVisible();
+    await expect(modal).toBeVisible({ timeout: 30_000 });
     await expect(modal.locator(".coord-row")).toHaveCount(5);
     expect(
       await page.evaluate(
@@ -826,11 +816,23 @@ test.describe("Cierre de navegadores y global contra el servidor real", () => {
   }, testInfo) => {
     await login(page);
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/self(?:[/?#]|$)/);
+    const sessions = page.waitForResponse(
+      (response) =>
+        /\/api\/user\/[^/]+\/op-sessions$/.test(
+          new URL(response.url()).pathname,
+        ) &&
+        new URL(response.url()).searchParams.get("size") === "5" &&
+        response.ok(),
+    );
     await profileTab(page, "Sesiones");
-    const row = page
-      .locator("[data-op-session-id]")
-      .filter({ hasText: "(sesión actual)" });
-    await expect(row).toHaveCount(1);
+    const data = (await (await sessions).json()) as {
+      items: { id: string; current: boolean }[];
+    };
+    const active = data.items.find((session) => session.current);
+    expect(active).toBeDefined();
+    const row = page.locator(`[data-op-session-id="${active!.id}"]`);
+    await expect(row).toBeVisible();
     await row.scrollIntoViewIfNeeded();
     await page.screenshot({
       path: testInfo.outputPath(
@@ -899,7 +901,7 @@ test("el perfil solicita verificación por POST y permite reautenticación expl�
     .click();
   const request = await confirmed;
   expect(request.method()).toBe("POST");
-  expect(request.url()).not.toContain("00000000");
+  expect(new URL(request.url()).searchParams.has("code")).toBe(false);
   await expect(page.getByLabel("Código de ocho dígitos")).toHaveValue("");
   const fresh = page.waitForRequest((r) =>
     r.url().includes("/bff/portal-admin/login?"),

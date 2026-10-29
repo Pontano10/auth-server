@@ -129,7 +129,14 @@ export class AuthService {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { logoutUrl } = (await response.json()) as { logoutUrl?: unknown };
-      if (typeof logoutUrl !== 'string' || new URL(logoutUrl).origin !== window.location.origin)
+      if (typeof logoutUrl !== 'string') throw new Error('Unexpected logout URL');
+      const target = new URL(logoutUrl);
+      const authServerOrigin = new URL(this.config.authServerBase).origin;
+      if (
+        target.username ||
+        target.password ||
+        (target.origin !== window.location.origin && target.origin !== authServerOrigin)
+      )
         throw new Error('Unexpected logout URL');
       window.location.assign(logoutUrl);
     } catch {

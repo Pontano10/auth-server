@@ -17,8 +17,17 @@ try {
     $ready = $false
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
         # pg_isready answers before the init scripts finish; execute a real TCP query with auth.
-        & docker exec -e "PGPASSWORD=$auditPassword" $auditContainer psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+        # A refused connection is expected while PostgreSQL initializes. Keep native stderr from
+        # becoming a terminating PowerShell error so the readiness loop can retry it.
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            & docker exec -e "PGPASSWORD=$auditPassword" $auditContainer psql -h 127.0.0.1 -U postgres -Atc 'SELECT 1' 2>$null | Out-Null
+            $probeExitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
+        if ($probeExitCode -eq 0) { $ready = $true; break }
         Start-Sleep -Seconds 1
     }
     if (!$ready) { throw 'The isolated PostgreSQL did not become ready' }
@@ -31,7 +40,13 @@ try {
     $auditJdbc = 'jdbc:postgresql://' + $auditPort + '/auth'
     # Preserve the coverage and reports from clean verify; this is an additional database run.
     # The project has no production data: validate the final schema directly, without migrations.
-    Invoke-AuditNative (Join-Path $auditRoot 'mvnw.cmd') @('-f',(Join-Path $serverRoot 'pom.xml'),'-B','-ntp','-Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest,ClientAssertionReplayIntegrationTest','-Djacoco.skip=true',('-Dtest.reports.directory=' + (Join-Path $serverRoot 'target/postgresql-reports')),"-Daudit.jdbc.url=$auditJdbc",'-Daudit.jdbc.driver=org.postgresql.Driver','-Daudit.jdbc.username=authserver',"-Daudit.jdbc.password=$auditPassword",'-Daudit.jdbc.ddl=validate','test')
+    $previousPairwiseSecret = $env:OIDC_PAIRWISE_SUBJECT_SECRET
+    $env:OIDC_PAIRWISE_SUBJECT_SECRET = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+    try {
+        Invoke-AuditNative (Join-Path $auditRoot 'mvnw.cmd') @('-f',(Join-Path $serverRoot 'pom.xml'),'-B','-ntp','-Dtest=SecurityFlowTest,AdminApiIntegrationTest,OidcComplianceTest,OidcRobustnessTest,SessionLifecycleTest,PersistentSessionModelTest,ProtocolPolicyTest,RevocationBarrierTest,SessionManagementApiTest,AuthorizationCodeReplayTest,BackchannelLogoutTest,IdentityNotificationTest,EmailVerificationTest,PasswordRecoveryTest,FactorRecoveryTest,PasskeyFlowTest,SharedStateJdbcTest,ClientCredentialsFlowTest,ClientAssertionReplayIntegrationTest','-Djacoco.skip=true',('-Dtest.reports.directory=' + (Join-Path $serverRoot 'target/postgresql-reports')),"-Daudit.jdbc.url=$auditJdbc",'-Daudit.jdbc.driver=org.postgresql.Driver','-Daudit.jdbc.username=authserver',"-Daudit.jdbc.password=$auditPassword",'-Daudit.jdbc.ddl=validate','test')
+    } finally {
+        $env:OIDC_PAIRWISE_SUBJECT_SECRET = $previousPairwiseSecret
+    }
 } finally {
     # Remove only the exact, randomly named container created for this invocation.
     & docker rm -f $auditContainer 2>$null | Out-Null

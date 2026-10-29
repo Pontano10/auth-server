@@ -46,6 +46,32 @@ class BffOidcClientTest {
   }
 
   @Test
+  void internalBackchannelKeepsPublicDiscoveryUrlsForTheBrowser() throws Exception {
+    var internal = URI.create("http://gateway:8080");
+    var configured = properties();
+    configured.setBackchannelOrigin(internal.toString());
+    var backchannelClient = new BffOidcClient(configured, http);
+    URI internalDiscovery = URI.create(internal + "/auth-server/.well-known/openid-configuration");
+    when(http.get(internalDiscovery))
+        .thenReturn(new BffHttp.Response(200, doc(ISSUER, ISSUER + "/token"), Map.of()));
+
+    var metadata = backchannelClient.discovery();
+
+    assertEquals(URI.create(ISSUER + "/authorize"), metadata.authorization());
+    assertEquals(URI.create(ISSUER + "/token"), metadata.token());
+    when(http.postForm(eq(URI.create(internal + "/auth-server/token")), anyString(), anyString()))
+        .thenReturn(
+            new BffHttp.Response(
+                200,
+                "{\"token_type\":\"Bearer\",\"access_token\":\"a\",\"expires_in\":60}",
+                Map.of()));
+
+    assertEquals("a", backchannelClient.refresh("r").accessToken());
+    verify(http).get(internalDiscovery);
+    verify(http).postForm(eq(URI.create(internal + "/auth-server/token")), anyString(), anyString());
+  }
+
+  @Test
   void foreignOrBrokenDiscoveryFailsClosed() throws Exception {
     for (String json :
         new String[] {

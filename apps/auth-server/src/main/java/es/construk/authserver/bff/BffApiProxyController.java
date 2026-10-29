@@ -100,11 +100,12 @@ public class BffApiProxyController {
     URI target =
         URI.create(properties.getIssuer() + "/admin/" + route + (query == null ? "" : "?" + query));
     try {
+      URI upstream = oidc.backchannelUri(target);
       BffSession current = fresh(rawId.get(), session.get(), false);
-      BffHttp.Response answer = forward(request, method, target, body, current);
+      BffHttp.Response answer = forward(request, method, upstream, body, current);
       if (answer.status() == 401 && !unsafe) {
         current = fresh(rawId.get(), current, true);
-        answer = forward(request, method, target, body, current);
+        answer = forward(request, method, upstream, body, current);
         if (answer.status() == 401) {
           endSession(rawId.get(), response);
           response.sendError(HttpStatus.UNAUTHORIZED.value());
