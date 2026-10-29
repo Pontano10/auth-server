@@ -117,6 +117,41 @@ async function login(page: Page, username = "superadmin-e2e"): Promise<void> {
   ).toBeVisible();
 }
 
+test("la pantalla de claves confirma el rewrap y muestra el resultado", async ({
+  page,
+}) => {
+  test.skip(
+    realServer,
+    "La operación real exige step-up y se valida en el backend.",
+  );
+  let requests = 0;
+  await page.route("**/api/superadmin/keys/encrypt-existing", async (route) => {
+    requests++;
+    expect(route.request().method()).toBe("POST");
+    await route.fulfill({ json: { encrypted: 2 } });
+  });
+  await login(page);
+  await page.getByRole("link", { name: "Seguridad", exact: true }).click();
+  const navigation = page.getByRole("navigation", {
+    name: "Secciones de seguridad",
+  });
+  await navigation.getByRole("button", { name: "Claves de firma" }).click();
+  const button = page.getByRole("button", {
+    name: "Reenvolver claves privadas",
+  });
+  await expect(button).toBeVisible();
+  page.once("dialog", async (dialog) => {
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toContain("KEK actual");
+    await dialog.accept();
+  });
+  await button.click();
+
+  await expect(page.getByRole("status")).toContainText("2 claves recifradas");
+  await expect(page.getByRole("status")).toContainText("outbox quede vacío");
+  expect(requests).toBe(1);
+});
+
 /** Opens a section of "Mi perfil"; each one has its own tab. */
 async function profileTab(page: Page, name: string) {
   await page

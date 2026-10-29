@@ -201,7 +201,9 @@
       "roles": ["ROLE_GLOBAL_superadmin"],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
-        "apps/portal-admin/src/app/pages/audit/audit-range.spec.ts"
+        "apps/portal-admin/src/app/pages/audit/audit-range.spec.ts",
+        "apps/portal-admin/src/app/pages/audit/audit-page.component.spec.ts",
+        "apps/portal-admin/src/app/core/role-guards.spec.ts"
       ],
       "documents": ["docs/HOJA_DE_RUTA.md", "docs/security/SECURITY_PROGRAM.md"]
     },
@@ -235,8 +237,7 @@
       "id": "signing-keys-and-coordinate-cards",
       "title": "Claves de firma y tarjetas de coordenadas",
       "controllers": ["AdminCoordinateCardController", "AdminKeyController"],
-      "portalCoverage": "partial",
-      "gap": "La UI de claves no permite reenvolver claves privadas tras rotar el KEK; el endpoint existe, pero falta incorporarlo con confirmación, permisos y resultado visible (R1-3 / MONO-07).",
+      "portalCoverage": "portal",
       "uiRoutes": [
         {
           "path": "/app/security",
@@ -250,7 +251,9 @@
       "roles": ["ROLE_GLOBAL_superadmin"],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
-        "apps/portal-admin/src/app/pages/shared/coordinate-card.component.spec.ts"
+        "apps/portal-admin/src/app/pages/shared/coordinate-card.component.spec.ts",
+        "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
+        "apps/portal-admin/src/app/core/role-guards.spec.ts"
       ],
       "documents": ["docs/HOJA_DE_RUTA.md", "docs/OPERATIONS.md"]
     },
@@ -506,20 +509,12 @@
     },
     {
       "method": "POST",
-      "path": "/admin/superadmin/keys/encrypt-existing",
-      "controller": "AdminKeyController",
-      "capability": "signing-keys-and-coordinate-cards",
-      "status": "gap",
-      "reason": "La operación de rewrap está implementada en el servidor, pero todavía no está conectada a una acción de la pantalla de seguridad; seguimiento en R1-3 / MONO-07."
-    },
-    {
-      "method": "POST",
       "path": "/admin/superadmin/keys/rewrap",
       "controller": "AdminKeyController",
       "capability": "signing-keys-and-coordinate-cards",
       "status": "alias",
       "canonicalEndpoint": "/admin/superadmin/keys/encrypt-existing",
-      "reason": "Alias de compatibilidad del endpoint encrypt-existing; ambos nombres invocan la misma operación de rewrap aún pendiente de UI."
+      "reason": "Alias de compatibilidad del endpoint encrypt-existing; el portal utiliza la ruta canónica."
     }
   ],
   "endpoints": [

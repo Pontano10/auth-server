@@ -42,6 +42,12 @@ describe('Contrato de administración', () => {
     const request = http.expectOne('/superadmin/apps/app%20one/roles/admin%3Fall');
     request.flush({});
   });
+  it('solicita el rewrap por la ruta canónica de superadmin', () => {
+    api.rewrapExistingSigningKeys().subscribe((result) => expect(result.encrypted).toBe(2));
+    const request = http.expectOne('/superadmin/keys/encrypt-existing');
+    expect(request.request.method).toBe('POST');
+    request.flush({ encrypted: 2 });
+  });
   it('manda la búsqueda en parámetros y conserva las contraseñas exactas', () => {
     api.listUsersPage('a&enabled=true', 0, 20).subscribe();
     const search = http.expectOne((request) => request.url === '/users/page');

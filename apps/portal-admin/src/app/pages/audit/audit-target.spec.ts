@@ -38,6 +38,7 @@ describe('Enlaces de auditoría', () => {
 
   it('traduce acciones conocidas y conserva las desconocidas', () => {
     expect(actionLabel('BLOCK_USER')).toBe('Bloquea a un usuario');
+    expect(actionLabel('ENCRYPT_SIGNING_KEYS')).toBe('Recifra las claves privadas');
     expect(actionLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW');
   });
 });
@@ -53,6 +54,9 @@ describe('Textos de auditoría', () => {
     expect(auditDetail(exported)).toContain('8 registros');
     expect(auditHasObject(exported)).toBe(false);
     expect(auditDetail(entry({ action: 'CREATE_USER', details: 'ana' }))).toBe('Usuario «ana»');
+    expect(
+      auditDetail(entry({ action: 'ENCRYPT_SIGNING_KEYS', details: 'count=2 kek=next' })),
+    ).toBe('2 claves recifradas');
     expect(auditDetail(entry({ action: 'UPDATE_ROLE', details: 'from=a,to=b' }))).toBe(
       '«a» pasa a «b»',
     );
@@ -61,6 +65,11 @@ describe('Textos de auditoría', () => {
     expect(
       auditDetail(entry({ action: 'STEP_UP', targetType: 'ACTION', targetId: 'USER_CREATE' })),
     ).toBe('Para crear un usuario');
+    expect(
+      auditDetail(
+        entry({ action: 'STEP_UP', targetType: 'ACTION', targetId: 'KEY_ENCRYPT_EXISTING' }),
+      ),
+    ).toBe('Para recifrar las claves privadas');
   });
 
   it('agrupa por familias y conserva los códigos desconocidos', () => {
