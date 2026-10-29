@@ -147,12 +147,20 @@ export default defineConfig({
     {
       name: 'platform-opaque',
       testMatch: platformSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: platformOrigin },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
+      },
     },
     {
       name: 'platform-jwt',
       testMatch: platformSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: platformOrigin },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
+      },
     },
     {
       name: 'email-smtp',
@@ -160,6 +168,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
         trace: 'off',
         screenshot: 'off',
       },

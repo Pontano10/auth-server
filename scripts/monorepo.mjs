@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { access, chmod, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
+import { get as httpsGet } from 'node:https';
 import os from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -46,6 +47,11 @@ const dockerPortForwarders = new Map();
 
 function publishedHttpOrigin(port) {
   return `http://127.0.0.1:${port}`;
+}
+
+function publishedE2eOrigin(port, secure = false) {
+  // WebAuthn is exercised by the real E2E stack and requires a secure origin.
+  return `${secure ? 'https://localhost' : 'http://127.0.0.1'}:${port}`;
 }
 
 class CommandFailure extends Error {
@@ -510,7 +516,7 @@ async function createRun(mode) {
     portLock: reservation.lockPath,
     mailpitApiPort: mailpitReservation.port,
     mailpitApiPortLock: mailpitReservation.lockPath,
-    origin: publishedHttpOrigin(reservation.port),
+    origin: publishedE2eOrigin(reservation.port, mode === 'e2e'),
     serverImage: `ghcr.io/construk/auth-server:local-${runId}`,
     portalImage: `ghcr.io/construk/portal-admin:local-${runId}`,
     resourceImage: `auth-e2e/demo-resource-server:local-${runId}`,
@@ -562,6 +568,8 @@ function composeEnvironment(manifest, versions, engine = 'postgresql') {
     MAILPIT_API_BIND: dockerHostBindAddress(process.env.DOCKER_HOST, process.env.AUTH_MONO_E2E_BIND),
     E2E_ORIGIN: manifest.origin,
     E2E_HOST: 'localhost',
+    E2E_TLS: manifest.mode === 'e2e' ? 'true' : 'false',
+    E2E_PASSKEYS_ENABLED: manifest.mode === 'e2e' ? 'true' : 'false',
     AUTH_TOKEN_FORMAT: process.env.AUTH_TOKEN_FORMAT || 'OPAQUE',
     AUTH_MONO_ENGINE: engine,
   };
@@ -585,7 +593,10 @@ async function prepareSeed(manifest, versions, env) {
   const initDirectory = join(manifest.workDirectory, 'initdb');
   await mkdir(initDirectory, { recursive: true });
   const nginxTemplate = await readFile(join(ROOT, 'deploy', 'test', 'gateway', 'nginx.conf'), 'utf8');
-  const nginxConfig = nginxTemplate.replace(/listen\s+8080\s*;/, `listen ${manifest.port};`);
+  const tlsListener = manifest.port === 8080
+    ? ''
+    : `  listen ${manifest.port}${manifest.mode === 'e2e' ? ' ssl' : ''};`;
+  const nginxConfig = nginxTemplate.replace('  listen 8443 ssl;', tlsListener);
   await writeFile(join(manifest.workDirectory, 'nginx.conf'), nginxConfig);
   const container = await capture('docker', ['create', manifest.serverImage]);
   if (container.code !== 0) throw new Error(container.stderr.trim() || 'No se pudo crear el contenedor temporal para leer el esquema.');
@@ -601,6 +612,17 @@ async function prepareSeed(manifest, versions, env) {
   const seed = await capture(process.execPath, [join(ROOT, 'tests', 'e2e', 'scripts', 'seed.mjs'), manifest.workDirectory, engine], { env });
   if (seed.code !== 0) throw new Error(seed.stderr.trim() || 'Falló la generación de datos sintéticos E2E.');
   const mailpit = await prepareMailpit(manifest);
+  const resourceServerEnv = join(manifest.workDirectory, 'resource-server.env');
+  const previousResourceServerEnv = await readFile(resourceServerEnv, 'utf8');
+  const resourceServerJavaOptions = [
+    '-Djavax.net.ssl.trustStore=/run/mailpit-truststore.p12',
+    '-Djavax.net.ssl.trustStoreType=PKCS12',
+    `-Djavax.net.ssl.trustStorePassword=${mailpit.truststorePassword}`,
+  ].join(' ');
+  await writePrivateFile(
+    resourceServerEnv,
+    `${previousResourceServerEnv.trimEnd()}\nJAVA_TOOL_OPTIONS="${resourceServerJavaOptions}"\n`,
+  );
   const authServerEnv = join(manifest.workDirectory, 'auth-server.env');
   const previous = await readFile(authServerEnv, 'utf8');
   const javaOptions = [
@@ -638,11 +660,16 @@ async function prepareMailpit(manifest) {
   await mkdir(directory, { recursive: true });
   const caKey = join(directory, 'ca.key');
   const caCertificate = join(directory, 'ca.pem');
+  const caSerial = join(directory, 'ca.srl');
   const caConfig = join(directory, 'ca.cnf');
   const serverKey = join(directory, 'server.key');
   const serverCsr = join(directory, 'server.csr');
   const serverCertificate = join(directory, 'server.pem');
   const serverExtensions = join(directory, 'server.ext');
+  const gatewayKey = join(directory, 'gateway.key');
+  const gatewayCsr = join(directory, 'gateway.csr');
+  const gatewayCertificate = join(directory, 'gateway.pem');
+  const gatewayExtensions = join(directory, 'gateway.ext');
   const truststore = join(directory, 'truststore.p12');
   const truststorePasswordFile = join(directory, 'truststore.pass');
   const smtpUsername = 'mailpit-e2e';
@@ -663,6 +690,12 @@ async function prepareMailpit(manifest) {
     'extendedKeyUsage = serverAuth',
     'subjectAltName = DNS:mailpit', '',
   ].join('\n'));
+  await writeFile(gatewayExtensions, [
+    'basicConstraints = critical,CA:FALSE',
+    'keyUsage = critical,digitalSignature,keyEncipherment',
+    'extendedKeyUsage = serverAuth',
+    'subjectAltName = DNS:localhost', '',
+  ].join('\n'));
   await captureTool(opensslCommand, [
     'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30',
     '-keyout', caKey, '-out', caCertificate, '-config', caConfig,
@@ -676,6 +709,15 @@ async function prepareMailpit(manifest) {
     '-CAcreateserial', '-out', serverCertificate, '-days', '30', '-sha256',
     '-extfile', serverExtensions,
   ], 'firmar el certificado TLS de Mailpit');
+  await captureTool(opensslCommand, [
+    'req', '-newkey', 'rsa:2048', '-nodes', '-keyout', gatewayKey,
+    '-out', gatewayCsr, '-subj', '/CN=localhost',
+  ], 'generar la solicitud TLS del gateway E2E');
+  await captureTool(opensslCommand, [
+    'x509', '-req', '-in', gatewayCsr, '-CA', caCertificate, '-CAkey', caKey,
+    '-CAcreateserial', '-out', gatewayCertificate, '-days', '30', '-sha256',
+    '-extfile', gatewayExtensions,
+  ], 'firmar el certificado TLS del gateway E2E');
 
   const jdk = await discoverJdk(25);
   if (!jdk) throw new Error('Se requiere JDK 25 para preparar el truststore de Mailpit.');
@@ -689,10 +731,13 @@ async function prepareMailpit(manifest) {
   await writePrivateFile(join(directory, 'smtp-auth'), `${smtpUsername}:${smtpPassword}\n`);
   await writePrivateFile(join(directory, 'api-auth'), `${apiUsername}:${apiPassword}\n`);
   await writePrivateFile(serverKey, await readFile(serverKey));
+  await writePrivateFile(gatewayKey, await readFile(gatewayKey));
   await writePrivateFile(truststore, await readFile(truststore));
+  await chmod(gatewayKey, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
   await chmod(truststore, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
   await chmod(caCertificate, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
-  for (const temporary of [caKey, caConfig, serverCsr, serverExtensions, truststorePasswordFile, `${caCertificate}.srl`]) {
+  await chmod(gatewayCertificate, 0o644).catch((error) => { if (!IS_WINDOWS) throw error; });
+  for (const temporary of [caKey, caConfig, serverCsr, serverExtensions, gatewayCsr, gatewayExtensions, truststorePasswordFile, caSerial, `${caCertificate}.srl`]) {
     await rm(temporary, { force: true });
   }
   return { smtpUsername, smtpPassword, apiUsername, apiPassword, truststorePassword, apiOrigin: publishedHttpOrigin(manifest.mailpitApiPort) };
@@ -716,11 +761,26 @@ async function composeRun(manifest, engine, versions, args, options = {}) {
 
 async function waitApi(manifest) {
   const endpoint = `${manifest.origin}/api/health`;
+  const ca = endpoint.startsWith('https:')
+    ? await readFile(join(manifest.workDirectory, 'mailpit', 'ca.pem'))
+    : undefined;
   const deadline = Date.now() + 240_000;
   let lastError = 'sin respuesta';
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
+      const response = endpoint.startsWith('https:')
+        ? await new Promise((resolveResponse, rejectResponse) => {
+            const request = httpsGet(endpoint, { ca }, (incoming) => {
+              incoming.resume();
+              incoming.on('end', () => {
+                const status = incoming.statusCode ?? 0;
+                resolveResponse({ ok: status >= 200 && status < 300, status });
+              });
+            });
+            request.setTimeout(3000, () => request.destroy(new Error('HTTPS health request timed out')));
+            request.on('error', rejectResponse);
+          })
+        : await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
       if (response.ok) return;
       lastError = `HTTP ${response.status}`;
     } catch (error) {

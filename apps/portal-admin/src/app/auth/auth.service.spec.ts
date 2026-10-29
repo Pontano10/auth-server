@@ -205,4 +205,12 @@ describe('Sesión del portal a través del BFF', () => {
     expect(navigate).toHaveBeenCalledWith('/login');
     expect(() => auth.sessionRevoked()).not.toThrow();
   });
+
+  it('conserva en login el motivo de una revocación de sesión', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.sessionRevoked('Passkey inscrita. Vuelve a autenticarte.');
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.error()).toBe('Passkey inscrita. Vuelve a autenticarte.');
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
 });

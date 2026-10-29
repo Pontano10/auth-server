@@ -117,6 +117,27 @@ async function login(page: Page, username = "superadmin-e2e"): Promise<void> {
   ).toBeVisible();
 }
 
+async function addVirtualPasskeyAuthenticator(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send(
+    "WebAuthn.addVirtualAuthenticator",
+    {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+        defaultBackupEligibility: true,
+        defaultBackupState: true,
+      },
+    },
+  );
+  return { cdp, authenticatorId };
+}
+
 test("la pantalla de claves confirma el rewrap y muestra el resultado", async ({
   page,
 }) => {
@@ -168,6 +189,102 @@ test("una ruta protegida no acepta una sesión inexistente", async ({
     page.getByRole("button", { name: "Entrar con SSO" }),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${root}login$`));
+});
+
+test("Mi perfil gestiona passkeys con WebAuthn, step-up y revocación de sesión", async ({
+  page,
+}) => {
+  test.skip(
+    !realServer,
+    "Requiere el servidor real y sus endpoints de passkeys.",
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const authenticator = await addVirtualPasskeyAuthenticator(page);
+  try {
+    await login(page, "reader-e2e");
+    await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Passkeys");
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({
+          hasText: "Las passkeys no están habilitadas en este servidor.",
+        }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Todavía no tienes passkeys inscritas."),
+    ).toBeVisible();
+
+    await page.getByLabel("Nombre").fill("Portal E2E");
+    await page
+      .getByLabel("Exigir passkeys como segundo factor de mi cuenta")
+      .uncheck();
+    const registered = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith("/passkeys/register/verify"),
+    );
+    await page
+      .getByRole("button", { name: "Inscribir passkey", exact: true })
+      .click();
+    const registration = await registered;
+    expect(registration.status()).toBe(200);
+    expect(await registration.json()).toEqual({
+      reauthenticationRequired: true,
+    });
+    await expect(
+      page.getByRole("button", { name: "Entrar con SSO", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("Passkey inscrita");
+
+    await login(page, "reader-e2e");
+    await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+    await profileTab(page, "Passkeys");
+    await expect(page.getByText("Portal E2E", { exact: true })).toBeVisible();
+    // Passkey ceremonies share the server's five-second request budget.
+    await page.waitForTimeout(5200);
+    const verified = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(
+        "/passkeys/authenticate/verify",
+      ),
+    );
+    await page
+      .getByRole("button", { name: "Verificar con una passkey", exact: true })
+      .click();
+    expect((await verified).status()).toBe(200);
+    await expect(page.getByRole("status")).toContainText("Passkey verificada");
+
+    page.once("dialog", async (dialog) => {
+      expect(dialog.type()).toBe("confirm");
+      expect(dialog.message()).toContain("Portal E2E");
+      await dialog.accept();
+    });
+    const removed = page.waitForResponse((response) =>
+      /\/passkeys\/[^/]+\/remove$/.test(new URL(response.url()).pathname),
+    );
+    await page
+      .getByRole("button", { name: "Retirar Portal E2E", exact: true })
+      .click();
+    const removal = await removed;
+    expect(removal.status()).toBe(200);
+    expect(await removal.json()).toEqual({ reauthenticationRequired: true });
+    await expect(
+      page.getByRole("button", { name: "Entrar con SSO", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("Passkey retirada");
+    expect(errors).toEqual([]);
+  } finally {
+    try {
+      if (!page.isClosed()) {
+        await authenticator.cdp.send("WebAuthn.removeVirtualAuthenticator", {
+          authenticatorId: authenticator.authenticatorId,
+        });
+      }
+    } catch {
+      // A Playwright timeout may already have closed the browser context.
+    } finally {
+      await authenticator.cdp.detach().catch(() => undefined);
+    }
+  }
 });
 
 test("login por el BFF: S256, sesión en cookie HttpOnly y ningún token en el navegador ni fallos CSP", async ({

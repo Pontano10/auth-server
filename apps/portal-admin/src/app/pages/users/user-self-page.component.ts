@@ -21,9 +21,11 @@ import {
 import { UserSessionsComponent } from '../shared/user-sessions.component';
 import { PersonalDataComponent } from '../shared/personal-data.component';
 import { PrivacyActionsComponent } from '../shared/privacy-actions.component';
+import { PasskeyManagementComponent } from '../shared/passkey-management.component';
 import { humanizeError, recoveryError } from '../../utils/humanize-error';
 
-type SelfTab = 'summary' | 'personal' | 'email' | 'security' | 'sessions' | 'consents' | 'privacy';
+type SelfTab =
+  'summary' | 'personal' | 'email' | 'security' | 'passkeys' | 'sessions' | 'consents' | 'privacy';
 
 @Component({
   standalone: true,
@@ -36,6 +38,7 @@ type SelfTab = 'summary' | 'personal' | 'email' | 'security' | 'sessions' | 'con
     DatePipe,
     PersonalDataComponent,
     PrivacyActionsComponent,
+    PasskeyManagementComponent,
   ],
   template: `
     <section class="wrapper">
@@ -139,13 +142,9 @@ type SelfTab = 'summary' | 'personal' | 'email' | 'security' | 'sessions' | 'con
               <button class="btn secondary" type="button" (click)="selectTab('security')">
                 Seguridad
               </button>
-              <a
-                class="btn secondary"
-                [href]="auth.passkeyManagementUrl()"
-                target="_blank"
-                rel="noopener"
-                >Gestionar passkeys</a
-              >
+              <button class="btn secondary" type="button" (click)="selectTab('passkeys')">
+                Gestionar passkeys
+              </button>
             </div>
           </div>
           <div class="card">
@@ -300,6 +299,10 @@ type SelfTab = 'summary' | 'personal' | 'email' | 'security' | 'sessions' | 'con
       @if (tab() === 'security' && auth.userId(); as id) {
         <app-totp [userId]="id" />
         <app-factor-recovery [userId]="id" />
+      }
+
+      @if (tab() === 'passkeys') {
+        <app-passkey-management />
       }
 
       @if (tab() === 'sessions' && auth.userId(); as userId) {
@@ -613,6 +616,7 @@ export class UserSelfPageComponent {
     { id: 'personal', label: 'Datos personales' },
     { id: 'email', label: 'Correo' },
     { id: 'security', label: 'Seguridad' },
+    { id: 'passkeys', label: 'Passkeys' },
     { id: 'sessions', label: 'Sesiones' },
     { id: 'consents', label: 'Consentimientos' },
     { id: 'privacy', label: 'Privacidad' },

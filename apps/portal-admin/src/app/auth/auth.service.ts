@@ -103,7 +103,8 @@ export class AuthService {
     void this.navigateToLogin();
   }
 
-  sessionRevoked(): void {
+  sessionRevoked(message?: string): void {
+    if (message) this.error.set(message);
     this.invalidate();
     try {
       this.channel?.postMessage('logout');

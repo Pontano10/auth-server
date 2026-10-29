@@ -279,48 +279,24 @@
       "id": "passkeys",
       "title": "Autenticación y gestión de passkeys",
       "controllers": ["PasskeyController", "PasskeyLoginController"],
-      "portalCoverage": "partial",
+      "portalCoverage": "portal",
       "uiRoutes": [
         {
-          "path": "/login",
-          "guard": "public"
+          "path": "/app/self",
+          "guard": "authenticated"
         }
       ],
       "screenFiles": [
+        "apps/portal-admin/src/app/pages/shared/passkey-management.component.ts",
         "apps/auth-server/src/main/resources/static/passkeys.html",
         "apps/auth-server/src/main/resources/static/passkey-login.html",
         "apps/auth-server/src/main/resources/static/passkey-recovery.html"
       ],
-      "gap": "El servidor ofrece gestión autenticada de passkeys en la interfaz alojada; el portal Angular todavía no ofrece esas acciones en /app/self (pendiente de R1-4).",
-      "apiOnlyEndpoints": [
-        {
-          "method": "GET",
-          "path": "/passkeys/list"
-        },
-        {
-          "method": "POST",
-          "path": "/passkeys/register/options"
-        },
-        {
-          "method": "POST",
-          "path": "/passkeys/register/verify"
-        },
-        {
-          "method": "POST",
-          "path": "/passkeys/{id}/remove"
-        },
-        {
-          "method": "POST",
-          "path": "/passkeys/authenticate/options"
-        },
-        {
-          "method": "POST",
-          "path": "/passkeys/authenticate/verify"
-        }
-      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/PasskeyFlowTest.java",
-        "tests/e2e/specs/passkeys/passkeys.spec.cjs"
+        "apps/portal-admin/src/app/pages/shared/passkey-management.component.spec.ts",
+        "tests/e2e/specs/passkeys/passkeys.spec.cjs",
+        "tests/e2e/specs/portal/auth.spec.ts"
       ],
       "documents": ["docs/HOJA_DE_RUTA.md", "docs/WEBAUTHN.md"]
     },
