@@ -46,7 +46,7 @@ class ClientIdMetadataDocumentFlowTest extends SecurityFlowTestSupport {
       grant.setGrantType(name);
       client.getAllowedGrantTypes().add(grant);
     }
-    for (String name : List.of("openid", "mcp.read")) {
+    for (String name : List.of("openid", "mcp.read", "mcp.capture")) {
       ClientScope scope = new ClientScope();
       scope.setClient(client);
       scope.setScope(name);
@@ -78,7 +78,7 @@ class ClientIdMetadataDocumentFlowTest extends SecurityFlowTestSupport {
             .responseType("code")
             .clientId(CLIENT_ID)
             .redirectUri(REDIRECT_URI)
-            .scope("openid mcp.read")
+            .scope("openid mcp.read mcp.capture")
             .state("client-id-metadata-state")
             .nonce("client-id-metadata-nonce")
             .codeChallenge(challenge)
@@ -90,7 +90,8 @@ class ClientIdMetadataDocumentFlowTest extends SecurityFlowTestSupport {
                 .contextPath("/auth-server"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.client_id_metadata_document_supported").value(true))
-        .andExpect(jsonPath("$.scopes_supported").value(org.hamcrest.Matchers.hasItem("mcp.read")));
+        .andExpect(jsonPath("$.scopes_supported").value(org.hamcrest.Matchers.hasItem("mcp.read")))
+        .andExpect(jsonPath("$.scopes_supported").value(org.hamcrest.Matchers.hasItem("mcp.capture")));
     authorizationService.validateAuthorizeParams(request);
     String code = authorizationService.issueAuthorizationCode(request, user.getUserId());
     assertNotNull(code);
@@ -106,6 +107,6 @@ class ClientIdMetadataDocumentFlowTest extends SecurityFlowTestSupport {
                 .param("code_verifier", verifier))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.access_token").isString())
-        .andExpect(jsonPath("$.scope").value("openid mcp.read"));
+        .andExpect(jsonPath("$.scope").value("openid mcp.read mcp.capture"));
   }
 }

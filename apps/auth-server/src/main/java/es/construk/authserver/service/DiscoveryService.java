@@ -36,7 +36,15 @@ public class DiscoveryService {
             "client_credentials",
             TokenService.TOKEN_EXCHANGE_GRANT);
     List<String> SCOPES_SUPPORTED =
-        List.of("openid", "profile", "email", "phone", "attributes", "offline_access", "mcp.read");
+        List.of(
+            "openid",
+            "profile",
+            "email",
+            "phone",
+            "attributes",
+            "offline_access",
+            "mcp.read",
+            "mcp.capture");
     List<String> CODE_CHALLENGE_METHODS_SUPPORTED = List.of("S256");
     OpenIdConfigurationResponse openIdConfigurationResponse = new OpenIdConfigurationResponse();
     openIdConfigurationResponse.setIssuer(basePath);
