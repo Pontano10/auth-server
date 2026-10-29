@@ -80,7 +80,7 @@ Cierra con: las pantallas antes simuladas alimentadas por datos reales (hecho), 
 | R2-1 | **Objetivo de seguridad decidido el 26-10: ASVS L2 primero**; L3 solo cuando L2 esté comprobado e implementado                   |
 | R2-2 | Clasificar la matriz ASVS (aplica / no aplica / cumplido con evidencia) para el nivel elegido                                    |
 | R2-3 | Revisión de código de las zonas sensibles (tokens, sesiones, recuperación, BFF) y triage de las 176 observaciones SAST diferidas |
-| R2-4 | Subir el margen de cobertura de ramas (hoy 0,07 puntos sobre el umbral) para que un cambio pequeño no rompa el gate              |
+| R2-4 | **Mejorado (29-10-2026):** cobertura de ramas en 91,168 %, 1,168 puntos sobre el umbral del 90 % (sube 0,405 puntos desde 90,763 %); pruebas de `AdminEndpointPolicyAudit` amplían la cobertura de caminos de la auditoría sin alterar producción. |
 | R2-5 | Opcional y decisión de Cons: pentest independiente o certificación OIDC oficial                                                  |
 
 ### R3. Primer consumidor real y candidata a release
