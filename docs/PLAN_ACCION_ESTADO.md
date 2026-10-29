@@ -1,6 +1,6 @@
 # Registro histórico de evidencia del plan de acción de identidad
 
-Este archivo conserva cierres, resultados y evidencia técnica del plan inicial del 15-10. No es el backlog vigente ni un punto de reanudación; el trabajo pendiente y su orden están en la [hoja de ruta vigente](HOJA_DE_RUTA.md). El backlog histórico detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); los cierres enlazan a informes fechados en `docs/history/`.
+Este archivo conserva cierres, resultados y evidencia técnica fechados del plan inicial del 15-10. Es un registro histórico, no el backlog vigente ni un punto de reanudación. Las capacidades ya implementadas se describen en el [catálogo funcional](CAPACIDADES_IMPLEMENTADAS.md) y sus guías; las tareas abiertas y sus prioridades están únicamente en la [hoja de ruta vigente](HOJA_DE_RUTA.md). El backlog histórico detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); los cierres enlazan a informes fechados en docs/history/.
 
 > **Nota del 29-10-2026:** desde el 25-10 el proyecto es un monorepo: las referencias de este registro a repositorios separados, GHCR, MariaDB y workflows anteriores describen el contexto de cada evidencia. Para el estado actual del repositorio, ver la [hoja de ruta](HOJA_DE_RUTA.md) y el índice de [documentación](README.md).
 
@@ -57,17 +57,9 @@ La contraseña Restic no se guarda en Git: el job la lee desde el archivo proteg
 
 Límites conocidos: los tiempos corresponden a datos de staging pequeños, no garantizan el RTO de producción ni HA. Un JWT validado localmente puede seguir siendo aceptado hasta su expiración (techo actual 300 s más el margen de reloj del consumidor); el guard no cierra sesiones locales que mantengan los RP. La recuperación debe mantener los servicios sensibles en mantenimiento durante esa ventana o exigir introspección online.
 
-## Pendientes del propietario
+## Uso del estado pendiente en este registro
 
-- Sincronizar en el repositorio consgest los cambios locales de despliegue/ y retirar despliegue/alta/credenciales.txt después de guardar sus secretos, como acordó el propietario.
-- Confirmar desde la organización si private vulnerability reporting está disponible para estos repositorios privados y activarlo si corresponde (GOV-01).
-- Publicar 0.1.0 solo cuando el propietario lo solicite (REL-01).
-
-## Cómo continuar
-
-Una tarea por PR, rama nueva desde origin/main, checks requeridos en verde antes de fusionar y sin publicar releases. Para pruebas locales se usa JDK 25; el gate de cobertura del servidor conserva el 90 % de líneas y ramas. La revisión de código se mantiene aparte y aplazada.
-
-Siguiente trabajo: **fase R0 de la [hoja de ruta](HOJA_DE_RUTA.md)**. EXT-07/08/09 quedan aparcadas hasta que exista un consumidor. GOV-01 sigue pendiente de la comprobación de Cons en la organización. REL-01 se mantiene aparcada: no se publicará una release mientras Cons quiera seguir iterando. Staging conserva una sola instancia; no se ha desplegado el clúster de CI.
+Las tareas que aparecían abiertas en esta captura pueden haber cambiado de estado. No se copian aquí como backlog ni se usan para decidir el siguiente trabajo. Consulta la [hoja de ruta vigente](HOJA_DE_RUTA.md) para el estado actual; las capacidades cerradas se describen en el [catálogo de implementaciones](CAPACIDADES_IMPLEMENTADAS.md).
 
 ## Integración ConsGest / OpenClaw (29/10/2026)
 

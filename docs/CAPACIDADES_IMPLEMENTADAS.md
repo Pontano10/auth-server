@@ -1,0 +1,61 @@
+# Capacidades implementadas
+
+Este catálogo describe capacidades presentes en main (base revisada: 98984ff, 29-10-2026) y dirige a la guía que explica su comportamiento. Su presencia en el código no significa que estén desplegadas en producción, certificadas por OpenID ni aceptadas por un consumidor. Los resultados de CI, staging y producción se conservan en sus evidencias correspondientes.
+
+La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas. Al cerrar una tarea, se actualiza esta documentación y la guía técnica correspondiente antes de retirarla de la hoja.
+
+## Autenticación, OAuth y OpenID Connect
+
+- **Authorization Code con PKCE y perfil OIDC.** Transacciones de login, validación de redirecciones, sesiones, cookies y controles de emisión. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
+- **Refresh tokens por familias, revocación, introspección y logout.** El ciclo de vida de tokens y la coordinación de sesiones se complementan con [Back-Channel Logout](BACKCHANNEL_LOGOUT.md).
+- **Back-Channel Logout con outbox.** Notificación persistente a clientes compatibles al cerrar sesiones.
+- **Credenciales de servicio con client_credentials.** Emisión y aplicación de scopes, audiencias y políticas para clientes de máquina. Véase [Client Credentials](CLIENT_CREDENTIALS.md).
+- **Autenticación de clientes con private_key_jwt y PAR.** Se admiten solicitudes de autorización empujadas y autenticación de cliente mediante clave privada, según la configuración del cliente.
+- **Subjects pairwise y Resource Indicators.** El subject puede configurarse por cliente/sector; el token puede vincularse a una URI de recurso previamente asignada.
+- **Algoritmo de firma y claims permitidas por cliente.** No se usa un fallback silencioso a otro algoritmo cuando la configuración exige uno.
+- **Token Exchange, RFC 8693.** Intercambio de un token por otro con el perfil soportado y restricciones de audiencia documentadas en [Token Exchange](TOKEN_EXCHANGE.md).
+- **Suite oficial de conformidad OpenID ejecutable en local.** La guía [OIDC Conformance](OIDC_CONFORMANCE.md) explica cómo ejecutarla. Sus resultados locales no equivalen a certificación oficial.
+
+## Cuentas, factores y recuperación
+
+- **Factores de acceso:** código por correo, tarjeta de coordenadas, TOTP con aplicaciones autenticadoras y passkeys/WebAuthn. Los códigos de respaldo permiten recuperar factores según sus restricciones de uso y consumo. Véanse [TOTP y contraseñas filtradas](TOTP.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [Passkeys](WEBAUTHN.md).
+- **Recuperación administrativa de TOTP:** reposición aprobada por dos superadministradores, con evidencia de auditoría.
+- **Contraseñas filtradas:** comprobación con HIBP usando k-anonimato en los flujos de creación o cambio de contraseña.
+- **Verificación y cambio de correo:** véase [Verificación de correo](EMAIL_VERIFICATION.md).
+- **Recuperación de contraseña y de factores:** enlaces de uso controlado, comprobaciones de seguridad y flujos separados para cada finalidad. Véanse [Recuperación de contraseña](PASSWORD_RECOVERY.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [UX de recuperación](RECOVERY_UX.md).
+- **Reautenticación y step-up:** operaciones privilegiadas requieren el nivel de autenticación aplicable; el acceso inusual puede provocar step-up.
+- **Avisos de identidad:** notificación de nuevo acceso y eventos relevantes con manejo de datos y entrega documentados en [Notificaciones de identidad](IDENTITY_NOTIFICATIONS.md).
+
+## Sesiones, autoservicio y privacidad
+
+- **Niveles de seguridad L1–L3** y reglas de sesión por ámbito global, aplicación y cliente. El comportamiento implementado se describe en [Seguridad de sesión](SESSION_SECURITY.md); la decisión pendiente sobre los techos efectivos y su configurabilidad se mantiene en la hoja de ruta.
+- **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
+- **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
+- **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
+- **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).
+
+## Administración y Portal Admin
+
+- **Gestión de aplicaciones, usuarios, clientes, roles, audiencias y políticas de endpoint** sobre datos reales del servidor.
+- **Accesos, bloqueos, auditoría legible, gestión de claves y notificaciones** desde el portal, sujetos a los permisos del usuario administrador.
+- **Catálogo automático de capacidades y contratos** para detectar relaciones entre endpoints del servidor y pantallas; véase [capabilities.json](capabilities.json) y sus validadores.
+- **Rewrap de claves con step-up**, visor de auditoría y herramientas de navegación del portal para las áreas administrativas y de autoservicio. El detalle operativo del rewrap está en [Operación](OPERATIONS.md).
+- **Importación y exportación de configuración de aplicaciones** con vista previa, transacción, step-up y secretos separados. El alcance y los límites están en [Transferencia de configuración](TRANSFERENCIA_CONFIGURACION.md).
+
+## Operación, seguridad y calidad
+
+- **PostgreSQL y estado compartido** para los componentes distribuidos que necesitan coordinar sesiones, límites y tareas persistentes.
+- **Métricas, alertas, auditoría append-only, rotación de claves y retención** según [Operación](OPERATIONS.md).
+- **Copias cifradas y restauración verificada en staging.** El ensayo previo midió restauración aislada, pero el tiempo extremo a extremo hasta healthy sigue pendiente.
+- **Despliegue del servidor y del portal** mediante el flujo automatizado del monorepo, con configuración de staging bajo deploy/.
+- **Gates de CI y análisis automatizado:** pruebas unitarias/integración, navegador, PostgreSQL, imagen, E2E, cobertura mínima de 90 % de líneas y ramas, análisis estático, detección de secretos, vulnerabilidades y SBOM. Los checks de main y los límites de evidencia se mantienen en la [hoja de ruta](HOJA_DE_RUTA.md).
+- **Ejecución local de la suite oficial OpenID**, con advertencias, omisiones y revisión manual; no se presenta como certificación.
+- **Estabilización del E2E de login del portal.** El caso intermitente identificado en el corte de octubre se corrigió; el E2E sigue siendo un gate de CI.
+
+## SDK Java
+
+Existen el SDK Java moderno y el módulo Java 8 para consumidores que necesitan esa compatibilidad. La existencia del código no cierra la validación desde un consumidor independiente, la versión candidata ni la publicación; esos pasos continúan pendientes en la hoja de ruta.
+
+## Documentos de cierre y evidencias
+
+Las guías funcionales de cada sección son la documentación de referencia para usuarios técnicos y mantenedores. Los informes fechados de [history](history/README.md), el [dossier de seguridad](security/ACCEPTANCE_DOSSIER_2026-10-22.md), los [ADR](adr/) y los checks de CI conservan el contexto y la evidencia de implementación. No se resumen aquí resultados históricos como si fueran mediciones actuales.
