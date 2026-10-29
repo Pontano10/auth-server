@@ -148,6 +148,21 @@ TRIAGE = {
     ),
 }
 
+TRIAGE_BY_FINDING = {
+    (
+        "EI_EXPOSE_REP",
+        "es.construk.authserver.bff.BffHttp$Response",
+        "headers",
+    ): (
+        "COPIA_INMUTABLE_VERIFICADA",
+        "REVISADO_CON_INMUTABILIDAD",
+        "Backend/BFF",
+        "El constructor copia el mapa con Collectors.toUnmodifiableMap y sus valores con "
+        "List.copyOf. BffHttpTest verifica que mutar mapa/listas de origen no afecta al resultado "
+        "y que el accessor no permite mutaciones. SpotBugs marca el accessor generado del record.",
+    ),
+}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -165,10 +180,19 @@ def main() -> int:
         for bug in root.findall("BugInstance"):
             source_line = bug.find("SourceLine")
             class_node = bug.find("Class")
-            disposition, status, owner, rationale = TRIAGE.get(
+            method_node = bug.find("Method")
+            finding_triage = TRIAGE.get(
                 bug.get("type"),
                 ("PENDIENTE_TRIAGE", "REVISION_DIFERIDA", "Backend",
                  "Regla nueva o sin decisión documentada; revisar manualmente antes de release."),
+            )
+            finding_key = (
+                bug.get("type", ""),
+                class_node.get("classname", "") if class_node is not None else "",
+                method_node.get("name", "") if method_node is not None else "",
+            )
+            disposition, status, owner, rationale = TRIAGE_BY_FINDING.get(
+                finding_key, finding_triage
             )
             writer.writerow({
                 "type": bug.get("type", ""),

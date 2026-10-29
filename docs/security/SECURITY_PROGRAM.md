@@ -1,6 +1,6 @@
 # Programa vigente de seguridad y aceptación
 
-Estado actualizado el 22 de octubre de 2026. El alcance de este programa es `auth-server`,
+Estado actualizado el 30 de octubre de 2026. El alcance de este programa es `auth-server`,
 `auth-rs-lib` y el proyecto extraído `portal-admin`. Los resultados describen los árboles y
 entornos indicados; no certifican un despliegue ni una conformidad completa.
 
@@ -14,14 +14,15 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   como verificado completo. No se declara conformidad L3.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
-- **auth-server:** con JDK 25, `clean verify spotbugs:spotbugs` ejecutó 771 pruebas, 0 fallos,
-  0 errores y 1 omitida; cobertura JaCoCo de 96,47 % de líneas y 90,07 % de ramas. El gate de
-  90 % en ambas métricas pasó. SpotBugs encontró 334 observaciones (103 prioridad 2 y 231
-  prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
+- **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
+  spotbugs:spotbugs` ejecutó 1.035 pruebas, 0 fallos, 0 errores y 5 omitidas; cobertura JaCoCo
+  de 95,66 % de líneas y 90,97 % de ramas. El gate de 90 % en ambas métricas pasó. SpotBugs
+  encontró 492 observaciones (181 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero
+  clases ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 130 filas son marcadores de inventario de endpoints; 176 quedan con
-  revisión de código diferida; 28 tienen controles, alcance o ausencia de impacto de seguridad
-  documentados. Las 176 no se presentan como falsos positivos. Los cambios de esta campaña
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 282 quedan con
+  revisión de código diferida; 38 tienen controles, alcance o ausencia de impacto de seguridad
+  documentados. Las 282 no se presentan como falsos positivos. Los cambios de esta campaña
   reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -37,8 +38,8 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 El CSV vigente se regenera a partir del informe XML de SpotBugs:
 
 ```powershell
-python scripts/export_static_findings.py target/spotbugsXml.xml
-python scripts/check_static_analysis.py target/spotbugsXml.xml
+python scripts/export_static_findings.py apps/auth-server/target/spotbugsXml.xml
+python scripts/check_static_analysis.py apps/auth-server/target/spotbugsXml.xml
 ```
 
 La primera orden aplica decisiones conservadoras por regla y deja cualquier regla desconocida
@@ -48,6 +49,17 @@ revisión contextual de código, acordada para una etapa posterior. Los marcador
 los controles documentados están SQL fijo con parámetros, longitudes máximas para las expresiones
 regulares examinadas, allowlist para el identificador de correlación, cookies BFF seguras y
 comparación de digests con `MessageDigest.isEqual`.
+
+El retest del 30-10-2026 confirmó que `BffHttp.Response` copia el mapa de cabeceras y cada lista
+de valores a colecciones inmutables. `BffHttpTest.responseHeadersAreDefensivelyCopiedAndUnmodifiable`
+comprueba que las mutaciones del mapa/listas de origen no alteran la respuesta y que el accessor no
+permite mutaciones. La observación `EI_EXPOSE_REP` restante en el accessor generado se marca como
+revisada con esa evidencia; su constructor ya no retiene la referencia mutable. Las otras 282 filas
+de revisión diferida siguen abiertas. El stack `deploy/test` se levantó localmente con las imágenes
+candidatas; las comprobaciones de salud de la base, Auth Server, portal, gateway y Mailpit pasaron.
+El perfil E2E `platform-opaque` pasó 26 casos y omitió 10 por condiciones del perfil; el stack,
+volúmenes e imágenes temporales se retiraron al terminar. Esto acredita el despliegue y los flujos
+en el entorno local aislado, no en staging ni en producción.
 
 El gate actual detiene prioridad 1 y análisis incompleto; su éxito no equivale a ausencia de
 vulnerabilidades. Antes de una release deben resolverse o aceptarse explícitamente los riesgos
