@@ -243,7 +243,7 @@
 				<version>3.6.3</version>
 				<executions><execution><id>build-requirements</id><goals><goal>enforce</goal></goals>
 					<configuration><rules>
-						<requireJavaVersion><version>[21,)</version></requireJavaVersion>
+						<requireJavaVersion><version>[25,26)</version></requireJavaVersion>
 						<requireMavenVersion><version>[3.9.9,)</version></requireMavenVersion>
 					</rules></configuration>
 				</execution></executions>
