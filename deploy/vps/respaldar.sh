@@ -40,6 +40,8 @@ volcar() {
     ls -1t "$db_home/copias/$base"-2*.dump | tail -n +$((retencion + 1)) | xargs -r rm --
   done
   date -u +%Y-%m-%dT%H:%M:%SZ >"$db_home/copias/ULTIMA_OK"
+  # ConsGest (UID 10002) solo necesita leer esta fecha; los volcados siguen privados.
+  chmod 0644 "$db_home/copias/ULTIMA_OK"
 }
 
 ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1; }

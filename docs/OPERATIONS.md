@@ -57,7 +57,7 @@ Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y do
 
 | Orden | Qué hace |
 | --- | --- |
-| `respaldar.sh db` | Volcado de `auth` y `consgest` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien. |
+| `respaldar.sh db` | Volcado de `auth` y `consgest` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
 | `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server y Gestión. |
 | `respaldar.sh estado` | Falla si el último volcado verificado tiene más de 26 h. Lo usa la monitorización. |
 
