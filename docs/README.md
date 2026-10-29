@@ -61,8 +61,8 @@ Los ADR de [adr/](adr/) registran cada decisión con su contexto y límites, del
 | Documento                                                                  | Estado                                                                     |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md)                                         | **Vigente**: único backlog                                                 |
-| [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md)                             | Histórico: evidencia técnica por tarea del plan del 15-10                  |
-| [PLAN_ACCION_IDENTIDAD_2026-10-15.md](PLAN_ACCION_IDENTIDAD_2026-10-15.md) | Histórico: plan de acción de identidad (51/56 tareas)                      |
+| [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md)                             | Histórico: cierres y evidencia técnica por tarea                           |
+| [PLAN_ACCION_IDENTIDAD_2026-10-15.md](PLAN_ACCION_IDENTIDAD_2026-10-15.md) | Histórico: diseño, secuencia y aceptación del plan inicial del 15-10       |
 | [plan/](plan/)                                                             | Histórico: backlogs JSON del plan de identidad y del monorepo              |
 | [history/](history/README.md)                                              | Informes de avance, revisiones y análisis fechados                         |
 | [audit/](audit/)                                                           | Resultados en bruto (JSON) y sondas usadas como evidencia de esos informes |

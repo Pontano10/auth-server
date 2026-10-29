@@ -1,112 +1,144 @@
-# Hoja de ruta vigente
+# Hoja de ruta de Auth Server
 
-Fecha: **29 de octubre de 2026**. Sustituye a [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) como guía de «qué toca ahora». El [plan de acción del 15-10](PLAN_ACCION_IDENTIDAD_2026-10-15.md) y su [backlog](plan/identity-action-backlog-2026-10-15.json) pasan a ser el registro de lo ya entregado; el estado vivo conserva la evidencia técnica detallada.
+- **Estado:** vigente y única fuente de prioridades.
+- **Revisión:** 29 de octubre de 2026.
+- **Base revisada:** `main` en `48be06d`.
 
-## 1. Retrospectiva: qué se logró
+Este documento consolida el estado del producto, las tareas aún abiertas del plan de identidad, las propuestas válidas del informe *Propuestas Auth Server* (28-10-2026) y las brechas de capacidades que ese informe compara con otros proveedores. El HTML se trata como entrada de propuestas: sus estados y comparaciones son una instantánea, no evidencia del estado actual del código ni una orden de implementar todas sus ideas.
 
-El plan original tenía 56 tareas; **51 están completadas**. Lo importante, en claro:
+Es el único backlog vigente. El [plan de identidad del 15-10](PLAN_ACCION_IDENTIDAD_2026-10-15.md), su JSON y [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) conservan el diseño y las evidencias históricas; no se usan para decidir el siguiente trabajo.
 
-- **El núcleo de identidad está construido**: sesiones y revocación coherentes, Back-Channel Logout, verificación de correo, recuperación de contraseña y de factores, passkeys, reautenticación para acciones privilegiadas, portal con BFF, SDK para APIs, `client_credentials`, `private_key_jwt`, PAR, pairwise, Resource Indicators, algoritmo y claims por cliente.
-- **Calidad automatizada**: verificación en cada PR (tests, cobertura ≥90 % de líneas y ramas, SpotBugs, PostgreSQL, navegador, escaneo de secretos y vulnerabilidades, SBOM). La suite oficial de OpenID se ejecutó localmente el 29-10 en ambos formatos; conserva avisos, omisiones y casos que requieren revisión manual, y no equivale a certificación.
-- **Operación probada en un entorno de pruebas**: métricas, alertas, rotación de claves, retención, copia externa y restauración (22 s en datos pequeños), carga válida, dos nodos en CI.
-- **Un solo repositorio**: servidor, portal, SDK y pruebas e2e viven en el monorepo; `auth-e2e`, `portal-admin` y `auth-rs-lib` están obsoletos; ya no se publica en GHCR; el CI se divide en jobs paralelos.
+## 1. Criterios y estados
 
-### Qué se desvió o quedó sin cerrar
+- **Hecho:** está en `main` y tiene evidencia técnica enlazada o comprobable. No implica despliegue ni certificación.
+- **Pendiente:** trabajo aprobado para cerrar producto, seguridad u operación.
+- **Decisión pendiente:** requiere una decisión de Cons antes de cambiar configuración, publicar o ampliar el alcance.
+- **Candidato:** propuesta válida, aún sin compromiso ni fecha; solo pasa a pendiente al existir consumidor, necesidad y aceptación acordada.
+- **Aparcado:** no se inicia hasta que un consumidor lo solicite explícitamente.
+- **Opcional:** evaluación externa que requiere decisión y presupuesto de Cons.
 
-| Observación                                                                                                                                                                                                                                                                                          | Por qué importa                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| El plan se midió por **tareas hechas**, no por **producto utilizable**. 51/56 suena a casi terminado, pero las 5 restantes son dos acciones tuyas (GOV-01, REL-01) y tres ampliaciones sin consumidor (EXT-07/08/09).                                                                                | El plan dejó de decir qué falta para que el proyecto esté listo.                                   |
-| El plan y el estado hablan de **cuatro repositorios**, `auth-e2e`, GHCR, runners Windows y MariaDB.                                                                                                                                                                                                  | Documentación desfasada que despista a quien la lea (incluidas futuras sesiones de Claude).        |
-| Hay **dos backlogs paralelos**: el del plan de identidad y `monorepo-backlog.json` (MONO-00…11). Este último marca como «pendiente» trabajo que ya se hizo (CI unificado, docs) y otro que sigue siendo válido (catálogo de capacidades, portal completo, autoservicio).                             | Nadie sabe cuál es la fuente de verdad.                                                            |
-| ~~Tres pantallas del portal mostraban **datos simulados** (actividad, historial de logins por usuario, entregas de back-channel)~~ Resuelto: las tres leen datos reales del servidor y el aviso «Datos simulados» se eliminó.                                                                        | —                                                                                                  |
-| Aceptación de seguridad: ASVS con 333 controles «por determinar», 176 observaciones SAST con revisión diferida, revisión de código independiente aplazada, sin pentest, sin certificación OIDC. El margen de cobertura de ramas es de 0,07 puntos.                                                   | Es lo que separa «funciona» de «se puede confiar en producción».                                   |
-| Una sola instancia en staging; el RTO nunca se cronometró de principio a fin.                                                                                                                                                                                                                        | La promesa de RTO ≤ 30 min no está medida de forma completa.                                       |
-| Ningún consumidor real usa todavía el servidor como proveedor en serio. Las ampliaciones F9 se hicieron por estándar, no por necesidad.                                                                                                                                                              | Construir sin un usuario real arriesga acabar con funciones que nadie necesita.                    |
-| ~~El test e2e de login del portal falla de forma intermitente.~~ Resuelto el 29-10: el BFF en Docker usaba el origen público para su backchannel; el presupuesto de login del test se perdía al reiniciar un worker de Playwright; y dos comprobaciones de sesión dependían de texto/URL inestables. | La causa quedó cubierta con configuración interna explícita y pruebas deterministas entre workers. |
+La prioridad se decide por necesidad de un consumidor real, reducción de riesgo, impacto operativo y coste. La paridad con un proveedor comercial no basta por sí sola. Todo cambio de protocolo debe tener perfil, amenazas, pruebas de interoperabilidad y documentación; toda función administrativa debe tener permisos, auditoría y pruebas de abuso.
 
-**Conclusión**: la dirección era buena y el alcance técnico del plan está esencialmente entregado. Lo que falta no es «más funciones de identidad», sino **completar el producto visible, ganar confianza (seguridad y pruebas) y ponerlo a prueba con un consumidor real**. Las ampliaciones F9 restantes se aparcan.
+## 2. Estado del producto en `main`
 
-## 2. Principios para lo que viene
+| Área | Entregado |
+| --- | --- |
+| OAuth/OIDC | Código + PKCE, refresh por familias, revocación, introspección, logout y Back-Channel Logout con outbox; `client_credentials`, `private_key_jwt`, PAR, pairwise, Resource Indicators, algoritmo y claims por cliente, y **Token Exchange RFC 8693** ([guía](TOKEN_EXCHANGE.md)). El HTML del 28-10 todavía lo marcaba como ausente. |
+| Identidad y acceso | Verificación y recuperación de correo/contraseña/factores, correo y tarjeta como factores, passkeys, TOTP, reposición administrativa de TOTP con dos superadmins, comprobación de contraseñas filtradas, aviso de acceso nuevo y step-up por acceso inusual. |
+| Autoservicio y administración | Datos reales del portal, actividad y auditoría, gestión de passkeys, atributos y claims por aplicación, invitaciones de registro, importación/exportación de configuración y descarga/anonimización de datos personales. Véanse [TOTP](TOTP.md), [atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md), [notificaciones](IDENTITY_NOTIFICATIONS.md) y [privacidad](PRIVACIDAD.md). |
+| Portal y contratos | Catálogo automático de capacidades, BFF, rewrap de claves con step-up y flujos de autoservicio. R1-1 a R1-4 y R1-7 a R1-8 se consideran completados según la evidencia de esta rama. |
+| Calidad | CI con tests, cobertura mínima del 90 % en líneas y ramas, SpotBugs, PostgreSQL, navegador, secretos, vulnerabilidades y SBOM. El E2E intermitente del login del portal se estabilizó el 29-10 (R0-7). La suite oficial de OpenID se ejecutó localmente con avisos/omisiones y revisión manual; no acredita certificación. |
+| Operación | Script del monorepo para despliegue de auth-server y portal, métricas, alertas, rotación de claves, retención, copia externa y restauración probada en staging. La recuperación completa hasta `healthy` aún no tiene cronometraje RTO de extremo a extremo; staging sigue siendo entorno de pruebas. |
 
-1. **Un único backlog** (el de este documento) y una única fuente de estado. Los backlogs anteriores quedan como histórico.
-2. **Producto antes que ampliaciones**: nada de DPoP, federación o SCIM sin un consumidor concreto que lo pida.
-3. **Un consumidor real primero**: consgest (`gestion.construk.es`) es el primero, decidido el 26-10. Sigue en desarrollo y es entorno de pruebas, no producción; ya está conectado a `auth.construk.es`.
-4. **Confianza medible**: cada fase termina con evidencia (CI, mediciones), no con «tarea marcada».
-5. **Decisiones tuyas, no de Claude**: publicar 0.1.0, cambios en la configuración de GitHub, acciones en el servidor, objetivo ASVS.
+**Corrección de estado:** R1-9 no está “empezado” en conjunto. TOTP, recuperación administrativa, HIBP, avisos de acceso nuevo, transferencia de configuración y atributos/claims ya aparecen implementados. Las invitaciones y los derechos de acceso/borrado RGPD también están en el código, aunque no figuraban como entregas explícitas en la hoja anterior. No se vuelve a planificar ese trabajo; se actualizan sus referencias y evidencia en este documento.
 
-## 3. Fases
+### Trazabilidad de las 24 propuestas del HTML
 
-### R0. Ordenar la casa (corto, sin riesgo)
+| Propuestas | Resultado en esta hoja |
+| --- | --- |
+| 1–4: TOTP, reposición de TOTP, HIBP y aviso de nuevo acceso | Implementadas; quedan registradas como entregadas en R1-9. |
+| 5: recordar dispositivo saltando MFA | Candidato en el apartado 4; el selector de cuentas recordadas no lo implementa. |
+| 6: revisión de seguridad en Mi perfil | Parcial: el autoservicio está hecho (R1-4); el checklist sigue como candidato. |
+| 7–8: marca/idiomas y política de contraseña por aplicación | Candidatos del apartado 4. |
+| 9: tablero ASVS del portal | Parcial: R2-2 cubre la matriz y evidencia; la interfaz del tablero sigue como candidato. |
+| 10: catálogo de capacidades | Implementado en R1-1. |
+| 11: exportar/importar configuración | Implementado y registrado en R1-9. |
+| 12: envío de auditoría a SIEM/syslog/HTTP | Candidato del apartado 4. |
+| 13: atributos y claims personalizados | Implementados y registrados en R1-9; el texto previo decía erróneamente que eran lo siguiente. |
+| 14–15: invitaciones y derechos RGPD | Implementados en `main`; se añaden aquí como entregas para que no se pierda su trazabilidad. |
+| 16: Token Exchange | Implementado (RFC 8693); el HTML es anterior a su integración. |
+| 17–18: Device Authorization Grant y login por enlace/código | Candidatos del apartado 4. |
+| 19: detección de riesgo | Parcial: hay step-up por acceso inusual; la puntuación ampliada propuesta sigue siendo candidata. |
+| 20–23: suplantación, grupos/organizaciones, hooks y registro dinámico de clientes | Candidatos del apartado 4, sujetos a consumidor y análisis de riesgo. |
+| 24: DPoP, federación, SCIM y SAML | DPoP/federación/SCIM aparcados en R4; SAML se añade solo si un consumidor lo necesita. |
 
-| Id   | Trabajo                                                                                                                                                                 | Quién                             |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| R0-1 | Esta revisión: documentar la hoja de ruta, corregir el estado y marcar obsoleto lo que ya no aplica                                                                     | Claude (este PR)                  |
-| R0-2 | [PR #76](https://github.com/construk/auth-server/pull/76) (SDK Java 8, se mantiene para clientes antiguos): llevarlo a verde y fusionarlo                               | Claude fusiona si está en verde   |
-| R0-3 | Cerrar GOV-01: confirmar si «private vulnerability reporting» está disponible y activarlo                                                                               | Cons (ajuste en GitHub)           |
-| R0-4 | Registrar que los requisitos de G1, G2 y G4 están completos y que G3 solo espera a REL-01 y GOV-01                                                                      | Claude (este PR)                  |
-| R0-5 | Consolidar `docs/`: índice único ([docs/README.md](README.md)), índice del histórico ([history/README.md](history/README.md)) y README sin párrafos de «avance» (hecho) | Claude                            |
-| R0-6 | Marcar `monorepo-backlog.json` como histórico y pasar lo vigente (MONO-06…09) a R1                                                                                      | Claude (este PR, nota en el JSON) |
-| R0-8 | Script de despliegue de auth-server y portal desde el monorepo, separado del de gestión: `deploy/vps/desplegar-auth.sh` (hecho en el PR de despliegue)                  | Claude                            |
-| R0-7 | **Hecho (29-10-2026):** estabilizar el test e2e intermitente del portal; causas corregidas y cubiertas con pruebas (evidencia abajo)                                    | Claude                            |
+## 3. Trabajo comprometido
 
-**Evidencia de R0-7.** El BFF usa un origen interno configurable para discovery, token y proxy de administración en Docker y mantiene el emisor público para el navegador. El presupuesto de login del E2E se persiste entre workers de Playwright; las pruebas de sesiones seleccionan el elemento por su ID de API y validan el parámetro `code` de la URL.
+### R0. Cerrar decisiones de gobierno
 
-Validación local por gates: servidor 1.026 tests (0 fallos, 5 omitidos), SDK 48/48, portal 147/147 unitarios, UI mock 17 pasados y 7 omitidos, PostgreSQL 403/403, E2E real OPAQUE y JWT 25 pasados cada uno (9 omitidos por formato), SMTP 4/4, passkeys 4/4 por formato, clúster recuperado dentro del límite de 30 s e interoperabilidad OIDC 70/70. Seguridad: 40 pruebas de scripts, 0 coincidencias OSV y ningún secreto detectado. La suite oficial OIDC tuvo dos ejecuciones locales con avisos/omisiones/revisión manual, sin afirmar certificación.
+| Id | Prioridad | Trabajo | Criterio de cierre | Estado |
+| --- | --- | --- | --- | --- |
+| GOV-01 | P1 | Confirmar si GitHub permite activar *private vulnerability reporting* en el repositorio privado y activarlo si está disponible. | Configuración comprobada; si la función no está disponible, dejar registrada la limitación y el canal alternativo. | Decisión/acción de Cons pendiente |
 
-### R1. Producto completo y usable
+### R1. Producto listo para un consumidor
 
-Antes llamado MONO-06…09. Objetivo: que un administrador y un usuario final puedan hacer **todo** lo que el servidor permite desde el portal, y que las pantallas con datos simulados pasen a datos reales.
+| Id | Prioridad | Trabajo | Criterio de cierre | Estado |
+| --- | --- | --- | --- | --- |
+| R1-5 | P1 | Validar `auth-rs-lib` desde un consumidor independiente y completar el flujo de versión candidata/publicada del monorepo. Se mantiene el módulo Java 8 para clientes antiguos. | Consumidor externo compila e integra la versión candidata con la matriz de compatibilidad documentada; credenciales y publicación se ejecutan por el proceso autorizado. | Pendiente; la decisión sobre Java 8 está tomada |
+| R1-6 | P1 | Cerrar la decisión sobre los techos globales de sesión: configurables o límites fijos documentados. Revisar la guía y el comportamiento actual para eliminar contradicciones entre servidor y portal. | Decisión de Cons registrada; valores efectivos y precedencia global/aplicación/cliente documentados y cubiertos por pruebas. No añadir configuración hasta acordarla. | Decisión pendiente; revisar [SESSION_SECURITY.md](SESSION_SECURITY.md) y el [PR #103](https://github.com/construk/auth-server/pull/103) |
 
-| Id   | Trabajo                                                                                                                                                                                                                                                                                                                                 |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1-1 | **Hecho (29-10-2026):** catálogo automático de mappings Spring, capacidades, rutas Angular, permisos, contratos y evidencias en [capabilities.json](capabilities.json); comprobación con `npm run verify:capabilities` y `npm run verify:contracts` (MONO-06)                                                                           |
-| R1-2 | **Hecho (27-10):** Resumen, Notificaciones e historial de accesos muestran actividad, accesos por usuario y entregas de back-channel con datos reales (`/admin/superadmin/insights/activity`, `/users/{id}/logins`, `/logout-deliveries`); aviso «Datos simulados» eliminado (MONO-07)                                                  |
-| R1-3 | **Hecho (29-10-2026):** rewrap desde Claves de firma con confirmación, step-up del servidor y resultado visible; visor de auditoría con errores y acceso superadmin comprobados (MONO-07). El outbox conserva la KEK anterior hasta vaciarse.                                                                                           |
-| R1-4 | **Hecho (29-10-2026):** autoservicio completo en `/app/self`, incluida gestión de passkeys (alta, listado y retirada con WebAuthn, step-up y CSRF); perfiles, correo, factores, sesiones y consentimientos. Verificado con autenticador virtual y SMTP en E2E (MONO-08)                                                                 |
-| R1-5 | SDK: consumidores independientes con versión candidata y publicada; decidir el destino del SDK Java 8 (MONO-09)                                                                                                                                                                                                                         |
-| R1-6 | **Pedido el 27-10:** seguridad de sesión por niveles. Los ajustes global, aplicación y cliente con el nivel L1 a L3 ya están (parte 1) y `/authorize` los aplica (parte 2); falta decidir si los techos del servidor pasan a configuración. Guía en [SESSION_SECURITY.md](SESSION_SECURITY.md)                                          | Claude |
-| R1-7 | **Hecho el 27-10:** historial de accesos por usuario y avisos de cierre de sesión con datos reales (`/admin/superadmin/insights/users/{id}/logins` y `/logout-deliveries`); pantalla «Sesión cerrada» y confirmación de cierre con el estilo del login; selector de cuentas recordadas en el login (hasta 5 nombres, nunca contraseñas) | Claude |
-| R1-8 | **Hecho el 27-10:** revisión de la interfaz del portal (Apps en tabla con vistas aparte, clientes y usuarios de aplicación en vista propia, pestañas unificadas, Auditoría legible y filtrable, sesiones sin techos que contradigan el panel)                                                                                           | Claude |
-| R1-9 | **Propuesto el 28-10 y empezado:** TOTP como segundo factor y rechazo de contraseñas filtradas ([TOTP.md](TOTP.md)). Hecho: avisos de acceso nuevo y exportar/importar configuración. Siguientes de la lista: atributos y claims personalizados                                                                                         | Claude |
+R1-1 a R1-4 y R1-7 a R1-9 se registran como entregados en la sección anterior. Las funciones del HTML ya implementadas no son tareas futuras.
 
-**Evidencia de R1-1.** El verificador encontró 41 controladores y 177 mappings; relacionó 114 llamadas HTTP del portal con endpoints administrativos, clasificó 23 mappings sin pantalla directa en Portal Admin (API-only o parte de flujos alojados) y justificó 3 aliases. El rewrap detectado como hueco ya está conectado a Claves de firma con confirmación y step-up (R1-3). Los mappings de `/token` conservan sus restricciones `grant_type`; roles, guards, referencias DTO, pruebas y documentos también se comprueban. La gestión de passkeys está integrada en `/app/self`: alta/listado/retirada, autenticación WebAuthn para step-up y protección CSRF. El E2E de portal ejercita la operación contra el servidor real y los proyectos de navegador validan el ciclo de passkeys con OPAQUE y JWT; SMTP se comprueba por separado.
+### R2. Evidencia de seguridad y revisión independiente
 
-Cierra con: las pantallas antes simuladas alimentadas por datos reales (hecho), y cada capacidad del servidor alcanzable desde la UI o documentada como solo API.
+| Id | Prioridad | Trabajo | Criterio de cierre | Estado |
+| --- | --- | --- | --- | --- |
+| R2-1 | — | Mantener ASVS L2 como objetivo inicial; L3 solo después de cerrar L2. | Decisión documentada. | Hecho |
+| R2-2 | P1 | Clasificar los 333 controles ASVS 5.0.0: aplica/no aplica/cumple/no cumple/no verificado, con justificación y evidencia por control aplicable. | No quedan controles “por determinar”; cada afirmación de cumplimiento enlaza a una prueba, configuración o revisión reproducible. | Pendiente |
+| R2-3 | P1 | Revisar código sensible (tokens, sesiones, recuperación, BFF y MFA) y hacer triage de las 176 observaciones SAST diferidas. | Cada hallazgo tiene decisión trazable: corregido con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. | Pendiente |
+| R2-4 | — | Mantener cobertura de ramas y líneas por encima del 90 %. | Los gates obligatorios siguen verdes; el último resultado registrado es 91,168 % de ramas. | Hecho; mantener como gate |
+| R2-5 | P3 | Evaluar pentest independiente o certificación oficial de OpenID. | Cons elige alcance, proveedor y presupuesto; los resultados y límites se documentan por separado. | Opcional, decisión de Cons |
 
-### R2. Confianza y seguridad
+El panel ASVS del HTML (#9) no forma parte de R2-2: primero se estabiliza la matriz y su evidencia. Mostrar porcentajes sin el detalle de aplicabilidad no cierra este control.
 
-| Id   | Trabajo                                                                                                                          |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- |
-| R2-1 | **Objetivo de seguridad decidido el 26-10: ASVS L2 primero**; L3 solo cuando L2 esté comprobado e implementado                   |
-| R2-2 | Clasificar la matriz ASVS (aplica / no aplica / cumplido con evidencia) para el nivel elegido                                    |
-| R2-3 | Revisión de código de las zonas sensibles (tokens, sesiones, recuperación, BFF) y triage de las 176 observaciones SAST diferidas |
-| R2-4 | **Mejorado (29-10-2026):** cobertura de ramas en 91,168 %, 1,168 puntos sobre el umbral del 90 % (sube 0,405 puntos desde 90,763 %); pruebas de `AdminEndpointPolicyAudit` amplían la cobertura de caminos de la auditoría sin alterar producción. |
-| R2-5 | Opcional y decisión de Cons: pentest independiente o certificación OIDC oficial                                                  |
+### R3. Validar ConsGest y preparar una candidata de release
 
-### R3. Primer consumidor real y candidata a release
+| Id | Prioridad | Trabajo | Criterio de cierre | Estado |
+| --- | --- | --- | --- | --- |
+| R3-1 | P1 | Probar en el entorno de pruebas de ConsGest los flujos reales contra `auth.construk.es`: login, MFA, logout, renovación/caducidad y revocación. | Informe reproducible con versiones, configuración, casos y fallos; sin secretos. Diferenciar CI/local de staging y de producción. | Pendiente de aceptación del consumidor |
+| R3-2 | P1 | Cronometrar una recuperación completa desde la indisponibilidad hasta `healthy`. | Evidencia de inicio/fin, pasos, datos restaurados y resultado; cumplir RTO ≤ 30 min o registrar un objetivo revisado por Cons. | Pendiente |
+| R3-3 | P1 | Ensayar actualización entre versiones con datos representativos. | Migraciones y rollback documentados; sesiones válidas se conservan y las revocadas no reaparecen. | Pendiente |
+| R3-4 | P2 | Proponer fecha de `0.1.0` cuando R1–R3 estén aceptadas. | Decisión explícita de Cons y checklist de release en verde. Claude no publica la release. | Aplazado hasta cerrar R3 |
 
-| Id   | Trabajo                                                                                                                                                    |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R3-1 | consgest ya está conectado: probar sus flujos reales (login, MFA, logout, caducidad, revocación) contra `auth.construk.es`; registrar lo que falle o falte |
-| R3-2 | Cronometrar la recuperación completa hasta `healthy` y comprobar el objetivo RTO ≤ 30 min                                                                  |
-| R3-3 | Ensayo de actualización: pasar de una versión a otra con datos, sin perder sesiones válidas ni resucitar revocadas                                         |
-| R3-4 | Si R1–R3 salen bien, proponer a Cons la fecha de **0.1.0** (REL-01). Claude no publica releases                                                            |
+## 4. Candidatos de producto y brechas de ecosistema
 
-### R4. Bajo demanda (aparcado)
+Son propuestas sintetizadas del HTML y de su comparación de capacidades. **No son una promesa de paridad** ni se ordenan por el número de proveedores que las ofrezcan. Se promueven a trabajo comprometido cuando haya consumidor, caso de uso, responsable y criterios de aceptación.
 
-EXT-07 (DPoP), EXT-08 (federación) y EXT-09 (SCIM) solo se activan cuando exista un consumidor que los necesite. La puesta en marcha de varias instancias (G4) se retoma si consgest o un segundo consumidor exige alta disponibilidad; el ensayo de CI ya existe.
+| Área | Capacidad candidata | Estado/condición para activarla |
+| --- | --- | --- |
+| Seguridad de cuenta | Dispositivo de confianza para omitir MFA durante un periodo | Candidato de alto riesgo: requiere modelo de amenazas, revocación y recuperación; decidir si la reducción de garantía es aceptable. El selector de cuentas recordadas no equivale a confiar en un dispositivo. |
+| Seguridad de cuenta | Revisión de seguridad en “Mi cuenta” | Candidato. R1-4 ya ofrece autoservicio, pero no el checklist consolidado de correo, factores, passkeys, sesiones y accesos de la propuesta. Activar si los usuarios necesitan guía accionable. |
+| Seguridad de cuenta | Detección de riesgo avanzada | Candidato. Ya existe step-up por acceso inusual; puntuación por IP/país, viaje imposible o automatización sería una ampliación que exige señales fiables, privacidad, umbrales y estrategia frente a falsos positivos. |
+| Experiencia | Marca y textos por aplicación e idiomas | Candidato si varias aplicaciones necesitan identidad visual o traducciones propias; especificar login, correos, consentimiento y fallbacks. |
+| Experiencia | Inicio por enlace/código de correo | Candidato si ConsGest tiene usuarios ocasionales que lo requieran. No confundir con passkeys ni debilitar MFA/políticas de nivel. |
+| Políticas | Política de contraseña por aplicación | Candidato si hay requisitos distintos por aplicación; definir precedencia, migración, efectos sobre cambio/recuperación y compatibilidad con la política global. |
+| Administración | Envío de auditoría a SIEM/syslog/HTTP | Candidato si hay requisito de respuesta a incidentes. Acordar autenticación, reintentos, orden, retención, privacidad y comportamiento cuando el destino falla; la tabla local sigue siendo evidencia primaria. |
+| Administración | Panel de cumplimiento ASVS | Candidato posterior a R2-2. Debe mostrar estado y vínculo a evidencia, no sustituir la matriz versionada ni declarar certificación. |
+| OAuth | Device Authorization Grant, [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628) | Candidato si hay CLI, TV o dispositivo sin navegador/teclado adecuados. Definir límites de polling, caducidad, aprobación explícita y abuso de códigos. |
+| OAuth | Dynamic Client Registration y gestión, [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591) / [RFC 7592](https://www.rfc-editor.org/rfc/rfc7592) (Experimental) | Candidato solo si clientes de terceros deben registrarse por API. El alta administrativa estática es la opción actual; no abrir registro sin controles de confianza y abuso. |
+| OAuth/OIDC | DPoP, [RFC 9449](https://www.rfc-editor.org/rfc/rfc9449) | **Aparcado (R4)** hasta que un consumidor necesite tokens ligados a clave y se pueda validar también el soporte del resource server/SDK. |
+| Federación de login | Conectar auth-server como RP con IdP externos OIDC o SAML 2.0 ([referencia SAML de OASIS](https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html)) | **Aparcado (R4)** hasta identificar proveedor y flujo empresarial; decidir mapeo de identidades, alta, MFA, logout y aprovisionamiento. SAML se añade solo si ese proveedor lo requiere. |
+| Federación de confianza | [OpenID Federation 1.1](https://openid.net/specs/openid-federation-1_1.html) para establecer confianza y resolver metadatos entre entidades | Candidato distinto del login social/empresarial; solo si hay una federación multi-organización concreta ([catálogo de especificaciones finales OIDF](https://openid.net/developers/specs/)). |
+| Aprovisionamiento | SCIM 2.0 ([RFC 7643](https://www.rfc-editor.org/rfc/rfc7643) / [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644)) | **Aparcado (R4)** hasta que un directorio consumidor exija ciclo de vida automatizado; revisar erratas/extensiones vigentes y decidir tenant, propiedad de atributos, conflictos y borrado. |
+| Organización | Organizaciones, grupos y roles heredados | Candidato cuando exista un escenario multiempresa; requiere modelo de tenant, aislamiento de datos y autorización en cada API. SCIM por sí solo no crea este modelo. |
+| Soporte | Suplantación de usuario con auditoría | Candidato de alto riesgo solo ante necesidad de soporte; requerir step-up, duración corta, aviso visible, alcance limitado y auditoría inmutable. |
+| Extensibilidad | Hooks/acciones en login o emisión de token | Candidato de baja prioridad. Requiere decidir configuración declarativa frente a código ejecutable, aislamiento, límites, fallos y protección de claims/controles OIDC. |
+| Señales | CAEP 1.0 y OpenID Shared Signals Framework (SSF) 1.0 ([especificaciones finales OIDF](https://openid.net/wg/sharedsignals/specifications/)) | Candidato cuando un segundo sistema necesite intercambiar eventos de sesión/riesgo en tiempo casi real. No duplicar la revocación y el logout ya existentes sin un perfil de interoperabilidad. |
+| Escala | Varias instancias desplegadas en staging | Condicionado a que ConsGest o un segundo consumidor necesite HA. El ensayo de clúster en CI no equivale a despliegue multi-instancia en staging. |
 
-## 4. Orden recomendado
+**Ya cubierto frente a la comparación del HTML:** Token Exchange RFC 8693 está implementado ([TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md)); no debe volver a aparecer como gap. TOTP, HIBP, aviso de acceso nuevo, atributos/claims, invitaciones y transferencia de configuración también están en `main`. Los derechos de descarga y anonimización RGPD están implementados; mantener sus pruebas y documentación, sin reabrirlos como propuesta nueva.
 
-`R0` ahora → `R1` y `R2-1/R2-2` en paralelo (la decisión del objetivo de seguridad es barata y desbloquea trabajo) → `R2-3/R2-4` → `R3` → release 0.1.0 si Cons lo decide. R4 se queda pendiente hasta que termine toda la hoja de ruta (decisión de Cons, 26-10).
+## 5. Orden recomendado
 
-## 5. Decisiones que necesitan a Cons
+1. **Sincronizar evidencia y decisiones:** esta hoja sustituye los estados contradictorios del corte anterior; Cons cierra GOV-01 y decide R1-6.
+2. **En paralelo:** R1-5 (consumidor independiente del SDK) y R2-2 (matriz ASVS L2).
+3. **Cerrar seguridad:** R2-3, triage individual y revisión de zonas sensibles; mantener los gates R2-4.
+4. **Aceptar el consumidor y la operación:** R3-1, R3-2 y R3-3 con evidencia de staging.
+5. **Release:** llevar a Cons la decisión R3-4 solo después de las puertas anteriores.
+6. **Candidatos del apartado 4:** no empiezan por defecto; cada uno se incorpora con una petición real, decisión de alcance, aceptación y pruebas.
 
-1. ~~#76 (SDK Java 8)~~: **decidido el 26-10**: se mantiene para clientes antiguos.
-2. ~~Objetivo ASVS~~: **decidido el 26-10**: L2 primero, L3 después.
-3. **GOV-01**: el repo es privado y debe seguir siéndolo. El aviso privado de fallos se activa en GitHub si está disponible para repos privados; `SECURITY.md` ya lo indica.
-4. **0.1.0**: sigue aplazada; se revisa al terminar R3.
+## 6. Decisiones reservadas a Cons
 
-## 6. Reglas de trabajo (sin cambios)
+1. Activar *private vulnerability reporting* (GOV-01), si está disponible.
+2. Definir si los techos de sesión son configurables (R1-6).
+3. Proporcionar/autorizar credenciales y proceso para publicación candidata del SDK; mantener Java 8 para clientes antiguos.
+4. Elegir pentest o certificación OpenID oficial y aprobar su alcance/coste (R2-5).
+5. Aprobar fecha de `0.1.0` después de R3.
+6. Convertir cualquier candidato de R4 en trabajo solo tras concretar consumidor y necesidad.
 
-Una tarea por PR, rama nueva desde `origin/main`, checks obligatorios en verde antes de fusionar, nada de releases publicadas por Claude, imágenes construidas en el host desde el tag (sin GHCR).
+## 7. Evidencia y reglas de entrega
+
+- Cada cierre enlaza PR, commit, informe o ejecución verificable. Una afirmación de CI no se presenta como despliegue; staging no se presenta como producción.
+- Antes de fusionar cambios de código se exigen los checks obligatorios de `main`: `verify`, `browser`, `security`, `postgresql`, `image` y `e2e / e2e`.
+- Una release publicada, un cambio en GitHub que requiera decisión de Cons o un cambio en el entorno del VPS necesita su autorización correspondiente.
+- El material fechado de [history/](history/README.md), auditorías, el [dossier de seguridad](security/ACCEPTANCE_DOSSIER_2026-10-22.md) y los [ADR](adr/) conservan evidencia y decisiones; no son backlogs paralelos.

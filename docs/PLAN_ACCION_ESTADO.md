@@ -1,8 +1,8 @@
-# Estado vivo del plan de acción de identidad
+# Registro histórico de evidencia del plan de acción de identidad
 
-Punto de reanudación único del [plan](PLAN_ACCION_IDENTIDAD_2026-10-15.md). El backlog detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); cada cierre tiene su informe fechado en docs/history/.
+Este archivo conserva cierres, resultados y evidencia técnica del plan inicial del 15-10. No es el backlog vigente ni un punto de reanudación; el trabajo pendiente y su orden están en la [hoja de ruta vigente](HOJA_DE_RUTA.md). El backlog histórico detallado está en [JSON](plan/identity-action-backlog-2026-10-15.json); los cierres enlazan a informes fechados en `docs/history/`.
 
-> **26-10-2026:** el punto de reanudación vigente es la [hoja de ruta](HOJA_DE_RUTA.md). Este documento conserva la evidencia técnica por tarea. Desde el 25-10 es un monorepo: `auth-e2e`, `portal-admin` y `auth-rs-lib` están obsoletos, ya no se publica en GHCR y los checks obligatorios de `main` son los de `verify.yml` (el workflow E2E se eliminó).
+> **Nota del 29-10-2026:** desde el 25-10 el proyecto es un monorepo: las referencias de este registro a repositorios separados, GHCR, MariaDB y workflows anteriores describen el contexto de cada evidencia. Para el estado actual del repositorio, ver la [hoja de ruta](HOJA_DE_RUTA.md) y el índice de [documentación](README.md).
 
 ## Situación (23 de octubre de 2026)
 

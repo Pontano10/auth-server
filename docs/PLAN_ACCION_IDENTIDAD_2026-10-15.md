@@ -1,11 +1,11 @@
 # Plan de acción de identidad y autorización
-Fecha: **15 de octubre de 2026**, Europe/Madrid. Estado: **alcance técnico entregado (51 de 56 tareas); la hoja de ruta vigente es [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md)**.
+Fecha del documento: **15 de octubre de 2026**, Europe/Madrid. Estado: **registro histórico de diseño y aceptación**. El estado actual, el trabajo pendiente y el backlog de propuestas están en la [hoja de ruta vigente](HOJA_DE_RUTA.md).
 
-> **Revisión del 26-10-2026.** Este documento queda como registro de diseño y de lo entregado. Desde el 25-10 el proyecto es un monorepo: las menciones a `auth-e2e`, `portal-admin` y `auth-rs-lib` como repositorios, a GHCR, a MariaDB y a runners Windows describen el contexto de entonces. Lo que falta por hacer, y el motivo de reorientar el trabajo hacia producto, confianza y un consumidor real, está en la [hoja de ruta](HOJA_DE_RUTA.md). EXT-07/08/09 quedan aparcadas hasta que exista un consumidor.
+> **Nota vigente del 29-10-2026.** Este plan conserva el alcance inicial, el diseño y sus criterios de aceptación; los recuentos de tareas completadas pertenecen a cortes anteriores y no describen el estado actual. Las propuestas válidas del HTML que siguen sin implementar se consolidan en la [hoja de ruta vigente](HOJA_DE_RUTA.md), junto con las brechas de ecosistema y las condiciones para activarlas. Desde el 25-10 el proyecto es un monorepo: las menciones a `auth-e2e`, `portal-admin` y `auth-rs-lib` como repositorios, a GHCR, a MariaDB y a runners Windows describen el contexto de entonces.
 
 El objetivo es completar auth-server como proveedor de identidad, portal administrativo y plataforma de integración de APIs. El plan cubre sesiones/revocación, conformidad independiente, recuperación, passkeys, BFF, biblioteca consumidora, operación, varias instancias y ampliaciones empresariales. Cada incremento debe producir un cambio utilizable y verificable.
 
-El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) contiene **56 tareas** con prioridad, dependencias, componentes, entregables y criterios de aceptación, incluidas las ampliaciones aprobadas durante la ejecución. Es la fuente de detalle de ejecución. Este documento fija la secuencia, contratos y puertas de aceptación; el [estado vivo](PLAN_ACCION_ESTADO.md) es el punto actual de reanudación.
+El [backlog estructurado](plan/identity-action-backlog-2026-10-15.json) conserva las **56 tareas** con prioridad, dependencias, componentes, entregables y criterios de aceptación del plan inicial. Es material histórico, no una lista de trabajo vigente. Este documento conserva la secuencia y los contratos originales; el [registro de evidencia](PLAN_ACCION_ESTADO.md) conserva cierres y resultados fechados.
 
 ## 1. Alcance y punto de partida
 
@@ -106,7 +106,7 @@ flowchart TD
 
 ### 3.1. Modelo de sesión y concesión
 
-El código actual de [AdminSessionService](../src/main/java/es/construk/authserver/service/AdminSessionService.java) lista filas de token filtrando la expiración del access token y revoca una fila. El [modelo Token](../src/main/java/es/construk/authserver/jpa/entity/Token.java) contiene además una expiración de refresh y un identificador de familia. SES-01 transforma esta diferencia en regresiones reproducibles, sin dar por demostrados efectos que aún no se han probado.
+El código actual de [AdminSessionService](../apps/auth-server/src/main/java/es/construk/authserver/service/AdminSessionService.java) lista filas de token filtrando la expiración del access token y revoca una fila. El [modelo Token](../apps/auth-server/src/main/java/es/construk/authserver/jpa/entity/Token.java) contiene además una expiración de refresh y un identificador de familia. SES-01 transforma esta diferencia en regresiones reproducibles, sin dar por demostrados efectos que aún no se han probado.
 
 Modelo propuesto:
 
