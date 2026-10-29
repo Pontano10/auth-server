@@ -59,7 +59,9 @@ Para un cliente OpenClaw MCP, registra callback exacto `https://<gateway-publicO
 
 La capacidad queda apagada por defecto mientras la variable no incluya una URL. Aún hace falta publicar el documento del cliente, registrar la ficha y audiencia del entorno, desplegar la configuración y validar el recorrido real con OpenClaw.
 
-**Estado de producción (29/10/2026):** `auth-server` está desplegado en `02643a5` y su allowlist contiene la URL exacta de metadatos de OpenClaw; Discovery responde HTTP 200 y anuncia `client_id_metadata_document_supported: true`. La ficha OAuth de ese `client_id` todavía no está preinscrita en la base de datos. Cloudflare Access aún devuelve HTTP 302 para el documento y el callback públicos; no se ha completado un flujo OAuth real.
+**Estado de producción (29/10/2026):** Discovery de `auth-server` responde HTTP 200 y anuncia `client_id_metadata_document_supported: true`; la allowlist CIMD contiene la URL exacta de OpenClaw. Cloudflare tiene excepciones Bypass independientes y sin comodines para `openclaw.construk.es/oauth/mcp-client.json`, `openclaw.construk.es/oauth/mcp/callback`, `gestion.construk.es/.well-known/oauth-protected-resource/mcp` y `gestion.construk.es/mcp`. Las aplicaciones raíz de Gestión y OpenClaw siguen protegidas por Access. El documento público de OpenClaw devuelve HTTP 200 con los metadatos esperados; la ruta de callback llega al Gateway, pero no se ha probado un callback OAuth válido.
+
+ConsGest está desplegado desde `master` en `b91ea28` y saludable, con `CONSGEST_MCP_HABILITADO=false`. Por ello, sus metadatos de recurso devuelven HTTP 404 y `POST /mcp` sin credenciales devuelve HTTP 403. En OpenClaw siguen sin configurarse `gateway.publicOrigin` y `mcp.servers.consgest`. La ficha del cliente `https://openclaw.construk.es/oauth/mcp-client.json` no está preinscrita en la base de datos y no se ha asignado la audiencia `https://gestion.construk.es/mcp`. El alta protegida de cliente/audiencia y el flujo OAuth completo desde un DM permitido de Telegram siguen pendientes.
 
 ## Subjects OIDC por sector
 
