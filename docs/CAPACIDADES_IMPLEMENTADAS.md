@@ -1,6 +1,6 @@
 # Capacidades implementadas
 
-Este catálogo describe capacidades presentes en main (base revisada: 98984ff, 29-10-2026) y dirige a la guía que explica su comportamiento. Su presencia en el código no significa que estén desplegadas en producción, certificadas por OpenID ni aceptadas por un consumidor. Los resultados de CI, staging y producción se conservan en sus evidencias correspondientes.
+Este catálogo describe capacidades presentes en main (base revisada: 43e4ec9, 30-10-2026) y dirige a la guía que explica su comportamiento. Su presencia en el código no significa que estén desplegadas en producción, certificadas por OpenID ni aceptadas por un consumidor. Los resultados de CI, staging y producción se conservan en sus evidencias correspondientes.
 
 La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas. Al cerrar una tarea, se actualiza esta documentación y la guía técnica correspondiente antes de retirarla de la hoja.
 

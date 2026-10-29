@@ -2,7 +2,7 @@
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
 - Revisión: 29 de octubre de 2026.
-- Base comprobada: main, commit 98984ff.
+- Base comprobada: main, commit 43e4ec9.
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -61,9 +61,9 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Qué debe hacerse:** ejecutar con el consumidor real, en su entorno de pruebas, los flujos de login, MFA, logout, renovación, caducidad y revocación contra Auth Server. Registrar versiones, configuración sin secretos, casos y resultados.
 
-**Pendiente:** realizar y documentar las pruebas desde ConsGest. La suite local o de CI no sustituye esta validación, y el resultado de staging no se debe presentar como producción. La evidencia más reciente registrada (29-10-2026) dejó los metadatos públicos detrás de Cloudflare Access con respuesta HTTP 302 y el endpoint MCP de ConsGest apagado. Hay que confirmar si ese estado sigue vigente, habilitar las rutas públicas de metadatos si corresponde, registrar el cliente y recurso OAuth con sus scopes asignados explícitamente y ejecutar el flujo MCP real.
+**Pendiente:** realizar y documentar las pruebas desde ConsGest. La suite local o de CI no sustituye esta validación, y el resultado de staging no se debe presentar como producción. El estado de producción documentado el 29-10-2026 en [OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md) indica Discovery HTTP 200, excepciones Cloudflare específicas ya creadas y documento CIMD HTTP 200; el callback llega al Gateway pero no se ha completado un OAuth válido. ConsGest está saludable, pero MCP sigue deshabilitado: la metadata de recurso devuelve 404 y POST /mcp sin credenciales devuelve 403. Faltan la configuración de gateway.publicOrigin y mcp.servers.consgest, el registro de la ficha OAuth del cliente y la asignación de la audiencia. Confirmar primero que el estado sigue vigente; después, con autorización de Cons, habilitar MCP, registrar cliente/audiencia y verificar el flujo desde un DM permitido de Telegram, incluyendo autorización de la herramienta y respuesta del recurso.
 
-**Cierre:** ConsGest acepta el informe reproducible y no quedan defectos bloqueantes en los flujos acordados.
+**Cierre:** ConsGest acepta el informe reproducible; el flujo OAuth completo de OpenClaw llega a ConsGest con los permisos acordados, ejecuta las acciones autorizadas y conserva evidencia de errores, logout y revocación.
 
 ### P1.7. CONS-02 — Sincronizar el despliegue de ConsGest y sanear credenciales
 
@@ -75,7 +75,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.8. OPS-01 — Medir la recuperación completa y confirmar RTO/RPO
 
-**Qué debe hacerse:** cronometrar una recuperación completa desde la declaración de indisponibilidad hasta que el servicio restaurado está healthy, incluyendo base de datos, secretos, configuración y comprobaciones funcionales. Comprobar que la copia recuperada satisface el RPO aprobado de 24 horas. Comprobar que la copia recuperada satisface el RPO aprobado de 24 horas.
+**Qué debe hacerse:** cronometrar una recuperación completa desde la declaración de indisponibilidad hasta que el servicio restaurado está healthy, incluyendo base de datos, secretos, configuración y comprobaciones funcionales. Comprobar que la copia recuperada satisface el RPO aprobado de 24 horas.
 
 **Pendiente:** realizar el ensayo con datos representativos y conservar hora de inicio y fin, pasos, dependencias, resultado y desviaciones. La restauración aislada de una copia en 22 segundos no mide por sí sola el RTO completo. Confirmar antigüedad de la copia y demostrar RPO ≤24 horas.
 
@@ -134,12 +134,13 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 2. **AUTH-01:** elegir límites fijos o configurables para la duración de sesión y aprobar valores y precedencia.
 3. **SDK-01:** autorizar el proceso de candidato/publicación, elegir repositorio y artefactos de distribución y proporcionar las credenciales por un mecanismo seguro.
 4. **SEC-01:** confirmar si el nivel objetivo ASVS es L2 o L3; hoy SECURITY_PROGRAM.md y la hoja anterior discrepan.
-5. **OPS-01:** mantener el RTO de 30 minutos o aprobar un objetivo revisado si el ensayo demuestra que no es alcanzable.
-6. **CONS-02:** confirmar si el cambio del repositorio de ConsGest y la retirada/saneamiento del fichero de credenciales siguen pendientes; validar antes que no se pierdan secretos necesarios.
-7. **P3.8:** mantener o cambiar la regla de rama actualizada antes de integrar. Recomendación inicial: mantenerla hasta que un análisis demuestre que otra opción conserva la protección.
-8. **P3.9:** elegir evaluación independiente y aprobar presupuesto y alcance.
-9. **RELEASE-01:** aprobar o aplazar la primera publicación 0.1.0 una vez presentada la evidencia.
-10. **P2/P3:** promover cada capacidad candidata solo tras identificar consumidor, necesidad, responsable, alcance, prioridad y criterios de aceptación. No hace falta decidir ahora todas las propuestas.
+5. **OPS-01:** mantener el RTO de 30 minutos/RPO de 24 horas o aprobar objetivos revisados si el ensayo demuestra que no son alcanzables.
+6. **CONS-01:** autorizar la activación de MCP en ConsGest, el alta del cliente/audiencia y la configuración del Gateway; conservar las excepciones Cloudflare específicas y sin comodines.
+7. **CONS-02:** confirmar si el cambio del repositorio de ConsGest y la retirada/saneamiento del fichero de credenciales siguen pendientes; validar antes que no se pierdan secretos necesarios.
+8. **P3.8:** mantener o cambiar la regla de rama actualizada antes de integrar. Recomendación inicial: mantenerla hasta que un análisis demuestre que otra opción conserva la protección.
+9. **P3.9:** elegir evaluación independiente y aprobar presupuesto y alcance.
+10. **RELEASE-01:** aprobar o aplazar la primera publicación 0.1.0 una vez presentada la evidencia.
+11. **P2/P3:** promover cada capacidad candidata solo tras identificar consumidor, necesidad, responsable, alcance, prioridad y criterios de aceptación. No hace falta decidir ahora todas las propuestas.
 
 ## Instrucciones para ejecutar esta hoja
 
