@@ -27,6 +27,9 @@ public class OpenIdConfigurationResponse implements Serializable {
   @JsonProperty("claims_parameter_supported")
   private boolean claimsParameterSupported;
 
+  @JsonProperty("client_id_metadata_document_supported")
+  private boolean clientIdMetadataDocumentSupported;
+
   @JsonProperty("claims_supported")
   private List<String> claimsSupported;
 
@@ -82,9 +85,6 @@ public class OpenIdConfigurationResponse implements Serializable {
 
   @JsonProperty("token_endpoint_auth_methods_supported")
   private List<String> tokenEndpointAuthMethodsSupported;
-
-  @JsonProperty("client_id_metadata_document_supported")
-  private boolean clientIdMetadataDocumentSupported;
 
   @JsonProperty("token_endpoint_auth_signing_alg_values_supported")
   private List<String> tokenEndpointAuthSigningAlgValuesSupported;

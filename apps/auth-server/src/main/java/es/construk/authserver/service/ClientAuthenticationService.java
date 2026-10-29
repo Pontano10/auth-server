@@ -44,6 +44,7 @@ public class ClientAuthenticationService {
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
   private final ClientAssertionReplayService replayService;
+  private final ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
 
   public Client authenticate(
       String authorization,
@@ -87,6 +88,7 @@ public class ClientAuthenticationService {
     String clientId = basicId == null ? requestedId : basicId;
     if (clientId == null || clientId.isBlank() || clientId.length() > 100) throw invalidClient();
     Client client = clients.findById(clientId).orElseThrow(ClientAuthenticationService::invalidClient);
+    if (!clientIdMetadataPolicy.accepts(client)) throw invalidClient();
     ClientAuthMethod method = registeredMethod(client);
 
     return switch (method) {

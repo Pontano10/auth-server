@@ -40,7 +40,7 @@ public class AuthorizationService {
   private final UserRepository userRepo;
   private final ConsentService consentService;
   private final PairwiseSubjectService pairwiseSubjects;
-  private final ClientIdMetadataDocumentService clientIdMetadataDocuments;
+  private final ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
 
   @org.springframework.beans.factory.annotation.Autowired
   private es.construk.authserver.jpa.repository.AudienceRepository audiences;
@@ -127,13 +127,13 @@ public class AuthorizationService {
     if (clientId == null || clientId.isBlank()) throw new OAuthJsonException("invalid_request");
     Client client =
         clientRepo.findById(clientId).orElseThrow(() -> new OAuthJsonException("invalid_request"));
-    if (!OAuthUris.isSafeRedirect(redirectUri)
+    if (!clientIdMetadataPolicy.accepts(client)
+        || !OAuthUris.isSafeRedirect(redirectUri)
         || client.getRedirectUris().stream()
             .map(ClientRedirectUri::getUri)
             .noneMatch(redirectUri::equals)) {
       throw new OAuthJsonException("invalid_request");
     }
-    clientIdMetadataDocuments.validate(client, redirectUri);
     return client;
   }
 

@@ -24,7 +24,12 @@ class TokenVisibilityTest extends AdminServiceFixture {
     revoke =
         new RevokeService(
             new ClientAuthenticationService(
-                clients, encoder, mock(JwtService.class), mock(ClientAssertionReplayService.class)),
+                clients,
+                encoder,
+                mock(JwtService.class),
+                mock(ClientAssertionReplayService.class),
+                new ClientIdMetadataDocumentPolicy(
+                    new es.construk.authserver.config.OidcProperties())),
             tokens,
             serviceTokens,
             grants);

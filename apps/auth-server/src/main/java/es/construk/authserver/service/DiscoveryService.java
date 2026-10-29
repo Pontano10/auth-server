@@ -35,7 +35,8 @@ public class DiscoveryService {
             "refresh_token",
             "client_credentials",
             TokenService.TOKEN_EXCHANGE_GRANT);
-    List<String> SCOPES_SUPPORTED = List.of("openid", "profile", "email", "phone", "attributes", "offline_access");
+    List<String> SCOPES_SUPPORTED =
+        List.of("openid", "profile", "email", "phone", "attributes", "offline_access", "mcp.read");
     List<String> CODE_CHALLENGE_METHODS_SUPPORTED = List.of("S256");
     OpenIdConfigurationResponse openIdConfigurationResponse = new OpenIdConfigurationResponse();
     openIdConfigurationResponse.setIssuer(basePath);
@@ -60,6 +61,8 @@ public class DiscoveryService {
                 OidcClaimsRequest.SUPPORTED_CLAIMS.stream())
             .toList());
     openIdConfigurationResponse.setClaimsParameterSupported(true);
+    openIdConfigurationResponse.setClientIdMetadataDocumentSupported(
+        !oidcProperties.clientIdMetadataDocumentUrlSet().isEmpty());
     openIdConfigurationResponse.setAuthorizationEndpoint(basePath + Constants.AuthServer.AUTHORIZE);
     openIdConfigurationResponse.setPushedAuthorizationRequestEndpoint(
         basePath + Constants.AuthServer.PUSHED_AUTHORIZATION_REQUEST);
@@ -83,8 +86,6 @@ public class DiscoveryService {
         basePath + Constants.AuthServer.INTROSPECT);
     openIdConfigurationResponse.setTokenEndpointAuthMethodsSupported(
         List.of("client_secret_basic", "client_secret_post", "private_key_jwt", "none"));
-    openIdConfigurationResponse.setClientIdMetadataDocumentSupported(
-        oidcProperties.supportsClientIdMetadataDocuments());
     openIdConfigurationResponse.setTokenEndpointAuthSigningAlgValuesSupported(
         List.of("RS256", "PS256", "ES256"));
     return openIdConfigurationResponse;

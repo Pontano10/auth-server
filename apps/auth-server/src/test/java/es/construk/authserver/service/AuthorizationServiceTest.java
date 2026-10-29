@@ -19,19 +19,25 @@ import org.junit.jupiter.params.provider.ValueSource;
 class AuthorizationServiceTest {
   private final ClientRepository clients = mock(ClientRepository.class);
   private final ConsentService consent = mock(ConsentService.class);
-  private final AuthorizationService service =
-      new AuthorizationService(
-          clients,
-          mock(AuthCodeRepository.class),
-          mock(UserRepository.class),
-          consent,
-          mock(PairwiseSubjectService.class),
-          mock(ClientIdMetadataDocumentService.class));
+  private final AuthCodeRepository codes = mock(AuthCodeRepository.class);
+  private final UserRepository users = mock(UserRepository.class);
+  private final PairwiseSubjectService pairwiseSubjects = mock(PairwiseSubjectService.class);
+  private es.construk.authserver.config.OidcProperties oidcProperties;
+  private AuthorizationService service;
   private Client client;
   private AuthorizeRequest request;
 
   @BeforeEach
   void setUp() {
+    oidcProperties = new es.construk.authserver.config.OidcProperties();
+    service =
+        new AuthorizationService(
+            clients,
+            codes,
+            users,
+            consent,
+            pairwiseSubjects,
+            new ClientIdMetadataDocumentPolicy(oidcProperties));
     client = new Client("spa");
     ClientRedirectUri redirect = new ClientRedirectUri();
     redirect.setUri("https://client.test/callback");
@@ -134,6 +140,23 @@ class AuthorizationServiceTest {
   @Test
   void unknownClientNeverProducesARedirect() {
     request = request.toBuilder().clientId("unknown").build();
+    assertThrows(OAuthJsonException.class, () -> service.validateAuthorizeParams(request));
+  }
+
+  @Test
+  void metadataDocumentClientIdRequiresAllowlistedPreRegisteredPublicPkceClient() {
+    String clientId = "https://openclaw.example/.well-known/consgest-mcp.json";
+    client.setClientId(clientId);
+    client.setRequirePkce(true);
+    client.setTokenEndpointAuthMethod("none");
+    when(clients.findById(clientId)).thenReturn(Optional.of(client));
+    request = request.toBuilder().clientId(clientId).build();
+
+    assertThrows(OAuthJsonException.class, () -> service.validateAuthorizeParams(request));
+    oidcProperties.setClientIdMetadataDocumentUrls(clientId);
+    assertDoesNotThrow(() -> service.validateAuthorizeParams(request));
+
+    client.setConfidential(true);
     assertThrows(OAuthJsonException.class, () -> service.validateAuthorizeParams(request));
   }
 
