@@ -27,6 +27,9 @@ public class OpenIdConfigurationResponse implements Serializable {
   @JsonProperty("claims_parameter_supported")
   private boolean claimsParameterSupported;
 
+  @JsonProperty("client_id_metadata_document_supported")
+  private boolean clientIdMetadataDocumentSupported;
+
   @JsonProperty("claims_supported")
   private List<String> claimsSupported;
 

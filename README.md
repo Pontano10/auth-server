@@ -58,8 +58,8 @@ Servidor OAuth 2.0 / OpenID Connect con Authorization Code + PKCE, MFA, consenti
 
 ## Requisitos
 
-- JDK 25 con un parche de seguridad vigente. El proyecto exige Java 25 o superior y compila para Java 25.
-- Maven Wrapper incluido: Maven 3.9.16, distribución verificada mediante checksum.
+- JDK 25 LTS con un parche de seguridad vigente. El servidor exige exactamente Java 25.x y compila para Java 25.
+- Maven Wrapper incluido: Maven 3.10.0, distribución verificada mediante checksum.
 - PostgreSQL. La integración se verifica con PostgreSQL 18.6, la versión desplegada junto a ConsBonela Gestión. `username` y `email` comparan sin distinguir mayúsculas ni acentos (collation ICU `ci` de `apps/auth-server/db/schema.sql`); el resto de columnas compara de forma exacta.
 - SMTP con STARTTLS obligatorio y verificación del certificado.
 - Python 3.11+ para el análisis de dependencias. Docker para las pruebas aisladas de PostgreSQL y Gitleaks.

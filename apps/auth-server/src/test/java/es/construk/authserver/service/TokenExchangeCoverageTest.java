@@ -53,7 +53,9 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
                 clients,
                 encoder,
                 jwt,
-                mock(ClientAssertionReplayService.class)),
+                mock(ClientAssertionReplayService.class),
+                new ClientIdMetadataDocumentPolicy(
+                    new es.construk.authserver.config.OidcProperties())),
             authorization,
             audiences,
             security,

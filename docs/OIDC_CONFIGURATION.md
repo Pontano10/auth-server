@@ -1,6 +1,6 @@
 # Configuración OIDC y formatos de access token
 
-Actualizado el 23 de octubre de 2026. El [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) conserva la comparación y pruebas de aquella revisión; no representa por sí solo el estado actual. Las regresiones OIDC actuales incluyen `OidcComplianceTest`, `OidcRobustnessTest` y las suites de sesión/concesión. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) documenta la persistencia; el [ADR 0018](adr/0018-bff-portal-sesion-rp.md) describe el RP BFF vigente del portal.
+Actualizado el 29 de octubre de 2026. El [informe del 8 de octubre](history/OIDC_HARDENING_2026-10-08.md) conserva la comparación y pruebas de aquella revisión; no representa por sí solo el estado actual. Las regresiones OIDC actuales incluyen `OidcComplianceTest`, `OidcRobustnessTest` y las suites de sesión/concesión. El [ADR 0002](adr/0002-persistencia-sesiones-concesiones.md) documenta la persistencia; el [ADR 0018](adr/0018-bff-portal-sesion-rp.md) describe el RP BFF vigente del portal.
 
 ## Formato de token
 
@@ -48,6 +48,18 @@ Un resource server que valida JWT localmente debe comprobar firma/algoritmo, iss
 El [ADR 0003](adr/0003-perfil-oidc-politicas-y-limites.md) fija el perfil `construk-code-v1`, el catálogo de capacidades, la latencia de revocación y las políticas de acciones privilegiadas. La API administrativa y UserInfo consultan estado online sin caché positiva. Para APIs externas privilegiadas se exige ese mismo perfil; su configuración en la biblioteca y el step-up por acción siguen en SDK-01/02/03 y MFA-03. No debe confundirse una decisión de arquitectura con una protección ya implementada.
 
 La extensión `urn:construk:auth:authorization:v1` contiene roles restringidos a la aplicación de la audiencia seleccionada y los scopes concedidos. Es una instantánea de emisión para consumidores JWT. UserInfo/introspección conservan los aliases `roles` y `authorities` para los clientes existentes. `IdentityClaims` centraliza los datos profile/email; `email_verified` permanece false mientras no exista verificación real.
+
+## Client ID Metadata Documents para clientes MCP
+
+El servidor anuncia `client_id_metadata_document_supported` solo cuando `OIDC_CLIENT_ID_METADATA_DOCUMENT_URLS` contiene una lista de URLs HTTPS exactas, separadas por comas, con ruta y sin query ni fragmento. Cada URL debe corresponder además a un cliente ya registrado en la base de datos con el mismo `client_id`, cliente público, método de autenticación `none` y PKCE obligatorio. Se valida en autorización y al canjear el código; no se habilita Dynamic Client Registration.
+
+El registro persistido del servidor es la política efectiva del cliente. No se descarga el documento remoto: el borrador OAuth permite asociar previamente una URL de cliente a metadatos registrados por otros medios. El cliente debe publicar su documento en esa URL y hacer coincidir literalmente `client_id`; el servidor limita la aceptación a la allowlist y a la ficha preinscrita. El URL también debe caber en la columna actual de `client_id` (100 caracteres).
+
+Para un cliente OpenClaw MCP, registra callback exacto `https://<gateway-publicOrigin>/oauth/mcp/callback`, grant `authorization_code` (y `refresh_token` si se concede `offline_access`), scopes `openid mcp.read` y, si se habilita la captura revisable, `mcp.capture`, además de la audiencia de recurso ConsGest. Que un scope aparezca en Discovery no lo concede a ningún cliente: debe asignarse al cliente en su configuración y el resource server debe validar el scope y sus permisos de negocio. En OpenClaw usa `auth: "oauth"` y `oauth.identity: "per-requester"`; cada remitente autorizado inicia su propia sesión OAuth. No uses credenciales compartidas para solicitudes de Telegram de varias personas.
+
+La capacidad queda apagada por defecto mientras la variable no incluya una URL. Aún hace falta publicar el documento del cliente, registrar la ficha y audiencia del entorno, desplegar la configuración y validar el recorrido real con OpenClaw.
+
+**Estado de producción (29/10/2026):** `auth-server` está desplegado en `02643a5` y su allowlist contiene la URL exacta de metadatos de OpenClaw; Discovery responde HTTP 200 y anuncia `client_id_metadata_document_supported: true`. La ficha OAuth de ese `client_id` todavía no está preinscrita en la base de datos. Cloudflare Access aún devuelve HTTP 302 para el documento y el callback públicos; no se ha completado un flujo OAuth real.
 
 ## Subjects OIDC por sector
 

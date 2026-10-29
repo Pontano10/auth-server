@@ -80,6 +80,40 @@ class ConfigurationBoundaryTest {
   }
 
   @Test
+  void clientMetadataDocumentAllowlistRequiresUniqueHttpsPaths() {
+    OidcProperties p = new OidcProperties();
+    p.setIssuer("https://auth.test");
+    p.setClientIdMetadataDocumentUrls(
+        "https://openclaw.test/.well-known/mcp-client.json,https://agent.test/oauth/client.json");
+    p.validate();
+    assertEquals(
+        Set.of(
+            "https://openclaw.test/.well-known/mcp-client.json",
+            "https://agent.test/oauth/client.json"),
+        p.clientIdMetadataDocumentUrlSet());
+
+    for (String value :
+        List.of(
+            "http://openclaw.test/client.json",
+            "https://openclaw.test",
+            "https://user@openclaw.test/client.json",
+            "https://openclaw.test/client.json?secret=value",
+            "https://openclaw.test/client.json#fragment",
+            "https://openclaw.test/client.json")) {
+      p.setClientIdMetadataDocumentUrls(value);
+      if ("https://openclaw.test/client.json".equals(value)) {
+        p.validate();
+      } else {
+        assertThrows(IllegalArgumentException.class, p::validate);
+      }
+    }
+
+    p.setClientIdMetadataDocumentUrls(
+        "https://openclaw.test/.well-known/mcp-client.json,https://openclaw.test/.well-known/mcp-client.json");
+    assertThrows(IllegalArgumentException.class, p::validate);
+  }
+
+  @Test
   void basicProviderRequiresAConfidentialClientAndReturnsNoSecret() {
     ClientRepository clients = mock(ClientRepository.class);
     PasswordEncoder encoder = mock(PasswordEncoder.class);
@@ -88,7 +122,9 @@ class ConfigurationBoundaryTest {
             clients,
             encoder,
             mock(JwtService.class),
-            mock(ClientAssertionReplayService.class));
+            mock(ClientAssertionReplayService.class),
+            new es.construk.authserver.service.ClientIdMetadataDocumentPolicy(
+                new es.construk.authserver.config.OidcProperties()));
     ClientAuthenticationProvider provider = new ClientAuthenticationProvider(authenticationService);
     Client client = new Client("c");
     when(clients.findById("c")).thenReturn(Optional.of(client));

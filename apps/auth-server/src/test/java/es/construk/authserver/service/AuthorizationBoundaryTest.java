@@ -19,10 +19,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class AuthorizationBoundaryTest extends AdminServiceFixture {
   @InjectMocks AuthorizationService service;
+  @Mock ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
   AuthorizeRequest request;
 
   @BeforeEach
   void authorizeFixture() {
+    when(clientIdMetadataPolicy.accepts(any())).thenReturn(true);
     ClientRedirectUri redirect = new ClientRedirectUri();
     redirect.setUri("https://client.test/cb");
     client.getRedirectUris().add(redirect);

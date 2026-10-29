@@ -32,6 +32,7 @@ spring:
 oidc:
   issuer: ${OIDC_ISSUER:https://construk.es/auth-server}
   allowed-origins: ${OIDC_ALLOWED_ORIGINS:https://construk.es,https://www.construk.es}
+  client-id-metadata-document-urls: ${OIDC_CLIENT_ID_METADATA_DOCUMENT_URLS:}
   access-token-format: ${OIDC_ACCESS_TOKEN_FORMAT:OPAQUE}
   jwt-access-token-max-lifetime-seconds: ${OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS:300}
   op-session-max-lifetime-seconds: ${OIDC_OP_SESSION_MAX_LIFETIME_SECONDS:2592000}

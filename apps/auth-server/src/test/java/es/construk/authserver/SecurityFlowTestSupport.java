@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
       "oidc.issuer=https://auth.test/auth-server",
       "oidc.allowed-origins=https://client.test",
+      "oidc.client-id-metadata-document-urls=https://openclaw.example/.well-known/consgest-mcp.json",
       "sendmail.smtp.host=127.0.0.1",
       "sendmail.smtp.username=test",
       "sendmail.smtp.password=test",
@@ -85,6 +86,7 @@ abstract class SecurityFlowTestSupport {
   @Autowired ClientAudienceRepository clientAudiences;
   @Autowired ConsentRepository consents;
   @Autowired AdminConsentService consentService;
+  @Autowired AuthorizationService authorizationService;
   @Autowired KeyEncryptionService keyEncryption;
 
   record Fixture(Client client, User user, String code, String verifier) {}

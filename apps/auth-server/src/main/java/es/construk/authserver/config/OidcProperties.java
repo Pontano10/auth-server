@@ -16,6 +16,8 @@ public class OidcProperties {
   private String issuer;
   private String adminAudience = "GLOBAL_ADMIN";
   private List<String> allowedOrigins = List.of();
+  /** Exact, pre-registered public client IDs that are HTTPS Client ID Metadata Document URLs. */
+  private String clientIdMetadataDocumentUrls = "";
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE;
   private List<String> provisioningClients = List.of();
@@ -44,6 +46,14 @@ public class OidcProperties {
     }
     if (adminAudience == null || adminAudience.isBlank())
       throw new IllegalArgumentException("oidc.admin-audience is required");
+    var metadataUrls = clientIdMetadataDocumentUrlSet();
+    for (String url : metadataUrls) {
+      if (!es.construk.authserver.util.OAuthClientIdMetadataUrls.isValid(url))
+        throw new IllegalArgumentException(
+            "oidc.client-id-metadata-document-urls must contain exact HTTPS URLs with a path");
+    }
+    if (metadataUrls.size() != parsedClientIdMetadataDocumentUrls().size())
+      throw new IllegalArgumentException("oidc.client-id-metadata-document-urls contains duplicates");
     if (pairwiseSubjectSecret != null
         && !pairwiseSubjectSecret.isBlank()
         && pairwiseSubjectSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32)
@@ -63,5 +73,17 @@ public class OidcProperties {
     return pairwiseSubjectSecret != null
         && !pairwiseSubjectSecret.isBlank()
         && pairwiseSubjectSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32;
+  }
+
+  public java.util.Set<String> clientIdMetadataDocumentUrlSet() {
+    return java.util.Set.copyOf(parsedClientIdMetadataDocumentUrls());
+  }
+
+  private java.util.List<String> parsedClientIdMetadataDocumentUrls() {
+    if (clientIdMetadataDocumentUrls == null || clientIdMetadataDocumentUrls.isBlank())
+      return java.util.List.of();
+    return java.util.Arrays.stream(clientIdMetadataDocumentUrls.split(",", -1))
+        .map(String::trim)
+        .toList();
   }
 }

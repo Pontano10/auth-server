@@ -47,7 +47,12 @@ class ClientAuthenticationServiceTest {
   private final JwtService jwtService = mock(JwtService.class);
   private final ClientAssertionReplayService replayService = mock(ClientAssertionReplayService.class);
   private final ClientAuthenticationService service =
-      new ClientAuthenticationService(clients, passwordEncoder, jwtService, replayService);
+      new ClientAuthenticationService(
+          clients,
+          passwordEncoder,
+          jwtService,
+          replayService,
+          new ClientIdMetadataDocumentPolicy(new es.construk.authserver.config.OidcProperties()));
 
   private Client client;
   private RSAKey signingKey;
@@ -62,6 +67,34 @@ class ClientAuthenticationServiceTest {
     client.setClientJwks(new JWKSet(signingKey.toPublicJWK()).toString());
     when(clients.findById(CLIENT_ID)).thenReturn(Optional.of(client));
     when(jwtService.getIssuer()).thenReturn(ISSUER);
+  }
+
+  @Test
+  void metadataDocumentClientIdNeedsAllowlistAndPublicPkceRegistration() {
+    String clientId = "https://openclaw.example/.well-known/consgest-mcp.json";
+    Client publicClient = new Client(clientId);
+    publicClient.setRequirePkce(true);
+    publicClient.setTokenEndpointAuthMethod("none");
+    when(clients.findById(clientId)).thenReturn(Optional.of(publicClient));
+    var properties = new es.construk.authserver.config.OidcProperties();
+    var policy = new ClientIdMetadataDocumentPolicy(properties);
+    var metadataClientAuth =
+        new ClientAuthenticationService(
+            clients, passwordEncoder, jwtService, replayService, policy);
+
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> metadataClientAuth.authenticate(null, clientId, null, null, null));
+
+    properties.setClientIdMetadataDocumentUrls(clientId);
+    assertSame(
+        publicClient,
+        metadataClientAuth.authenticate(null, clientId, null, null, null));
+
+    publicClient.setConfidential(true);
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> metadataClientAuth.authenticate(null, clientId, null, null, null));
   }
 
   @Test
