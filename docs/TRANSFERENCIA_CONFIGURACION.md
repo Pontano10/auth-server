@@ -1,0 +1,65 @@
+# Transferencia de configuración
+
+Auth Server permite exportar e importar la configuración de aplicaciones desde Portal Admin. El formato es JSON versionado. La transferencia facilita reproducir configuración entre entornos; no copia datos de usuarios, secretos de cliente, claves privadas de firma, tokens ni sesiones. Puede incluir el clientJwks configurado para autenticación de clientes.
+
+## Permisos y pantalla
+
+La pantalla está integrada en la sección Apps del portal. Los endpoints del servidor requieren el rol de superadministrador global. Aplicar una importación requiere además step-up privilegiado con la operación CONFIG_IMPORT.
+
+El portal permite descargar el JSON, seleccionar un fichero, revisar una vista previa, volver a validarla, aplicar cambios o cancelar. Los secretos de nuevos clientes confidenciales se introducen aparte como campos de contraseña y no se añaden al fichero.
+
+## API
+
+- GET /admin/superadmin/config/export descarga la configuración de todas las aplicaciones.
+- GET /admin/superadmin/config/export?app=CODIGO descarga una sola aplicación.
+- POST /admin/superadmin/config/import?aplicar=false valida y presenta el plan. false es el valor predeterminado.
+- POST /admin/superadmin/config/import?aplicar=true aplica el plan; exige step-up.
+
+La importación recibe un objeto con documento y, opcionalmente, secretos. El mapa secretos se indexa por client_id y se usa al crear clientes confidenciales nuevos.
+
+## Formato y contenido
+
+El formato actual es la versión 1 e incluye la fecha de generación y una lista de aplicaciones. Por aplicación se exportan:
+
+- código, nombre, descripción y formato de access token;
+- roles;
+- audiencias y sus políticas de endpoint (método, ruta, descripción, habilitación y roles requeridos);
+- clientes y su configuración: tipo/confidencialidad, PKCE, TTL, MFA, URI de redirección y logout, scopes, grant types, formato de token, autenticación de cliente, JWKS, tipo/sector de subject, algoritmo de firma, claims permitidas y audiencias asignadas.
+
+La exportación ordena los elementos para producir documentos comparables y excluye explícitamente secretos y hashes de secretos, usuarios, claves privadas de firma, tokens y sesiones. El campo clientJwks forma parte de la configuración del cliente y puede contener claves públicas. El servidor limita la importación a 200 aplicaciones por documento.
+
+## Semántica de importación
+
+La vista previa ejecuta la misma validación y los mismos servicios administrativos que la aplicación real dentro de una transacción que se revierte al terminar. Devuelve si el plan es válido y acciones CREAR, ACTUALIZAR o SIN_CAMBIOS. Un error de validación se informa sin persistir el plan.
+
+Al aplicar, las operaciones se realizan dentro de una transacción; un error impide confirmar parcialmente la importación. Las operaciones pasan por los servicios administrativos para reutilizar su validación y auditoría.
+
+La importación crea o actualiza aplicaciones, roles, audiencias, políticas de endpoint y clientes. No elimina entidades de configuración ausentes del documento: por ejemplo, un rol que ya existe y no aparece en el fichero se conserva. Las propiedades y listas de un cliente actualizado se ajustan a los valores importados; la asignación de audiencias del cliente se sincroniza con la lista del documento. Revise la vista previa antes de aplicar, porque ese ajuste puede retirar una asignación existente aunque no borre la audiencia ni el cliente.
+
+Los secretos no viajan en la exportación. Para crear un nuevo cliente confidencial que usa client secret, hay que proporcionar el secreto al importar. Un cliente existente conserva su secreto actual aunque el documento no lo contenga; importar no permite leerlo ni reemplazarlo. Los clientes que usan otros métodos de autenticación conservan la configuración de claves públicas/JWKS según el documento.
+
+## Procedimiento seguro
+
+1. Exportar desde el entorno de origen y proteger el fichero como configuración sensible: contiene URIs, scopes, client IDs, claims y políticas.
+2. Revisar y versionar el JSON en el mecanismo aprobado, sin añadir secretos.
+3. En el entorno de destino, cargar el fichero y revisar cada creación y actualización de la vista previa.
+4. Aportar por el formulario los secretos únicamente para clientes confidenciales nuevos que los requieran.
+5. Aplicar con una cuenta de superadministrador y completar el step-up.
+6. Volver a exportar o consultar las aplicaciones afectadas y comprobar la configuración resultante. Revisar las asignaciones de audiencia y probar los flujos de cliente en ese entorno.
+
+No usar este mecanismo como respaldo de usuarios, secretos, claves privadas o sesiones. La restauración de esos datos pertenece al procedimiento de [operación y recuperación](OPERATIONS.md).
+
+## Errores y límites
+
+El formato no soportado, aplicaciones duplicadas, códigos/nombres ausentes, documento vacío o de más de 200 aplicaciones, referencias a audiencias desconocidas y clientes incompatibles producen error. La vista previa muestra el motivo para corregir el fichero antes de aplicar. Los conflictos de client_id que pertenezca a otra aplicación deben resolverse manualmente; no se reasigna silenciosamente un cliente.
+
+La importación no ofrece borrado ni reconciliación destructiva de entidades. Como se indica arriba, actualizar un cliente sí reemplaza las listas que definen su configuración y sincroniza sus audiencias; por ello el plan debe revisarse cuidadosamente.
+
+## Implementación y pruebas de referencia
+
+- Servidor: AdminConfigTransferController, ConfigTransferService y los DTO de ConfigDocument.
+- Portal: ConfigTransferComponent y AdminApiService.
+- Pruebas de servidor: ConfigTransferApiTest cubre ausencia de secretos en exportación, reimportación sin cambios, dry-run sin persistencia, creación con secretos, actualización sin borrar entidades, actualización por tipo, valores por defecto, exportación global/por aplicación, límites y documentos inválidos.
+- Pruebas de portal: config-transfer.component.spec.ts cubre aplicar tras vista previa, secreto requerido para un cliente nuevo y rechazo de ficheros no válidos.
+
+La documentación explica el comportamiento implementado; los resultados de una ejecución concreta deben consultarse en CI o en la evidencia del entorno correspondiente.
