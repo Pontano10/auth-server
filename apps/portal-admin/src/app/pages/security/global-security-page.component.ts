@@ -1,6 +1,6 @@
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { humanizeError } from '../../utils/humanize-error';
+import { humanizeError, recoveryError } from '../../utils/humanize-error';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -278,8 +278,27 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
           </div>
 
           @if (keysError()) {
-            <p class="muted">{{ keysError() }}</p>
+            <p role="alert" class="muted">{{ keysError() }}</p>
           }
+
+          <p class="muted small">
+            Reenvuelve las claves privadas con la KEK actual. Antes de continuar, despliega la KEK
+            nueva y configura las anteriores en todas las instancias. La operación necesita una
+            autenticación reciente y se ejecuta en una sola transacción.
+          </p>
+          <div class="row gap" style="margin: 10px 0; flex-wrap: wrap">
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="rewrapExistingSigningKeys()"
+              [disabled]="busy() || rewrapBusy()"
+            >
+              {{ rewrapBusy() ? 'Reenvolviendo…' : 'Reenvolver claves privadas' }}
+            </button>
+            @if (keysNotice()) {
+              <p role="status" class="muted small">{{ keysNotice() }}</p>
+            }
+          </div>
 
           <div class="row gap" style="margin: 10px 0; flex-wrap: wrap">
             <label class="field" style="min-width: 200px">
@@ -715,6 +734,8 @@ export class GlobalSecurityPageComponent {
   readonly generated = signal<string>('');
   readonly keys = signal<KeyResponse[]>([]);
   readonly keysError = signal<string | null>(null);
+  readonly keysNotice = signal<string | null>(null);
+  readonly rewrapBusy = signal(false);
   readonly coordPolicy = signal<CoordinateCardPolicyResponse | null>(null);
   readonly coordPolicyError = signal<string | null>(null);
   readonly coordPolicyBusy = signal(false);
@@ -794,6 +815,36 @@ export class GlobalSecurityPageComponent {
         error: (err) => {
           this.keysError.set(this.humanize(err));
           this.busy.set(false);
+        },
+      });
+  }
+
+  rewrapExistingSigningKeys(): void {
+    if (
+      this.busy() ||
+      this.rewrapBusy() ||
+      !globalThis.confirm(
+        'Esta operación recifra de forma transaccional las claves privadas pendientes con la KEK actual. Si no puede abrir alguna clave, no modifica ninguna. ¿Continuar?',
+      )
+    )
+      return;
+
+    this.rewrapBusy.set(true);
+    this.keysError.set(null);
+    this.keysNotice.set(null);
+    this.api
+      .rewrapExistingSigningKeys()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ encrypted }) => {
+          this.keysNotice.set(
+            `Reenvoltura completada: ${encrypted} ${encrypted === 1 ? 'clave recifrada' : 'claves recifradas'}. Conserva las KEK anteriores hasta que el outbox quede vacío.`,
+          );
+          this.rewrapBusy.set(false);
+        },
+        error: (err) => {
+          this.keysError.set(recoveryError(err));
+          this.rewrapBusy.set(false);
         },
       });
   }

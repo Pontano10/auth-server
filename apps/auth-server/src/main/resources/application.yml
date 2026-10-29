@@ -53,6 +53,7 @@ bff:
     client-id: ${BFF_PORTAL_ADMIN_CLIENT_ID:portal-admin-bff}
     client-secret: ${BFF_PORTAL_ADMIN_CLIENT_SECRET:}
     origin: ${BFF_PORTAL_ADMIN_ORIGIN:https://construk.es}
+    backchannel-origin: ${BFF_PORTAL_ADMIN_BACKCHANNEL_ORIGIN:}
     idle-timeout-seconds: ${BFF_PORTAL_ADMIN_IDLE_TIMEOUT_SECONDS:1800}
     absolute-timeout-seconds: ${BFF_PORTAL_ADMIN_ABSOLUTE_TIMEOUT_SECONDS:28800}
 

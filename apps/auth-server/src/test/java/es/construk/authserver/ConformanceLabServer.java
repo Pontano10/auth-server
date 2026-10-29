@@ -207,7 +207,8 @@ public final class ConformanceLabServer {
                         lab.get("interop").required("post_logout_redirect_uri").asString());
                     client.getPostLogoutRedirectUris().add(logout);
                   }
-                  for (String name : List.of("openid", "profile", "email", "offline_access")) {
+                  for (String name :
+                      List.of("openid", "profile", "email", "phone", "offline_access")) {
                     ClientScope scope = new ClientScope();
                     scope.setClient(client);
                     scope.setScope(name);

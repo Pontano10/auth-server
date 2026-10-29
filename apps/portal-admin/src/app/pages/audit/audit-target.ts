@@ -27,7 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
   EMAIL_VERIFICATION_REJECTED: 'Rechaza la verificación de correo',
   EMAIL_VERIFICATION_REQUEST: 'Pide verificar su correo',
   EMAIL_VERIFIED: 'Verifica su correo',
-  ENCRYPT_SIGNING_KEYS: 'Cifra las claves de firma',
+  ENCRYPT_SIGNING_KEYS: 'Recifra las claves privadas',
   FACTOR_RECOVERY_APPROVED: 'Aprueba la recuperación del segundo factor',
   FACTOR_RECOVERY_CODES_GENERATED: 'Genera códigos de respaldo',
   FACTOR_RECOVERY_CODE_USED: 'Usa un código de respaldo',
@@ -66,6 +66,7 @@ const ACTION_LABELS: Record<string, string> = {
 const STEP_UP_LABELS: Record<string, string> = {
   CLIENT_CREATE: 'crear un cliente',
   CLIENT_UPDATE: 'modificar un cliente',
+  KEY_ENCRYPT_EXISTING: 'recifrar las claves privadas',
   USER_CREATE: 'crear un usuario',
   USER_UPDATE: 'modificar un usuario',
   SESSION_SECURITY_GLOBAL: 'cambiar los límites de sesión globales',
@@ -128,7 +129,7 @@ export function auditDetail(entry: AuditEntry): string {
       return d === 'published=true' ? 'Ahora es pública' : d === 'published=false' ? 'Retirada' : d;
     case 'ENCRYPT_SIGNING_KEYS': {
       const m = /^count=(\d+)/.exec(d);
-      return m ? `${m[1]} claves cifradas` : d;
+      return m ? `${m[1]} claves recifradas` : d;
     }
     case 'OUTBOX_DEAD':
       return d ? `Motivo: ${d}` : '';

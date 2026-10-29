@@ -388,6 +388,10 @@ export type KeyCreateRequest = {
   published: boolean;
 };
 
+export type KeyRewrapResponse = {
+  encrypted: number;
+};
+
 export type CoordinateCardStatusResponse = {
   exists: boolean;
   activeVersion: number;
@@ -717,6 +721,10 @@ export class AdminApiService {
     return this.http.put<void>(`/superadmin/keys/${encodeURIComponent(kid)}/published`, {
       published,
     });
+  }
+
+  rewrapExistingSigningKeys(): Observable<KeyRewrapResponse> {
+    return this.http.post<KeyRewrapResponse>(`/superadmin/keys/encrypt-existing`, {});
   }
 
   coordinateCardStatus(userId: string): Observable<CoordinateCardStatusResponse> {

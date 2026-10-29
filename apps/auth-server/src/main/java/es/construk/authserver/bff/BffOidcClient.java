@@ -125,7 +125,7 @@ public class BffOidcClient {
     try {
       URI endpoint = discovery().userInfo();
       if (endpoint == null) return Map.of();
-      BffHttp.Response response = http.getWithBearer(endpoint, accessToken);
+      BffHttp.Response response = http.getWithBearer(backchannelUri(endpoint), accessToken);
       if (response == null || response.status() != 200) return Map.of();
       Map<String, Object> body = json(response.body());
       return expectedSub.equals(body.get("sub")) ? body : Map.of();
@@ -142,7 +142,7 @@ public class BffOidcClient {
       URI revocation = discovery().revocation();
       if (revocation == null || refreshToken == null) return;
       http.postForm(
-          revocation,
+          backchannelUri(revocation),
           basic(),
           "token=" + enc(refreshToken) + "&token_type_hint=refresh_token");
     } catch (OidcException | IOException ex) {
@@ -256,7 +256,7 @@ public class BffOidcClient {
   private TokenSet tokenRequest(String form) throws OidcException {
     BffHttp.Response response;
     try {
-      response = http.postForm(discovery().token(), basic(), form);
+      response = http.postForm(backchannelUri(discovery().token()), basic(), form);
     } catch (IOException ex) {
       throw new OidcException("Token endpoint unreachable", ex);
     }
@@ -291,12 +291,29 @@ public class BffOidcClient {
 
   private String fetch(URI uri) throws OidcException {
     try {
-      BffHttp.Response response = http.get(uri);
+      BffHttp.Response response = http.get(backchannelUri(uri));
       if (response.status() != 200) throw new OidcException("OP answered " + response.status());
       return response.body();
     } catch (IOException ex) {
       throw new OidcException("OP unreachable", ex);
     }
+  }
+
+  /**
+   * Uses an optional internal route for server-to-server traffic while retaining the public issuer
+   * URLs advertised to browsers and validated from discovery.
+   */
+  URI backchannelUri(URI publicUri) throws OidcException {
+    String origin = properties.getBackchannelOrigin();
+    if (origin == null || origin.isBlank()) return publicUri;
+    URI issuer = URI.create(properties.getIssuer());
+    if (!issuer.getScheme().equals(publicUri.getScheme())
+        || !issuer.getRawAuthority().equals(publicUri.getRawAuthority()))
+      throw new OidcException("OP endpoint outside the issuer");
+    StringBuilder uri = new StringBuilder(origin).append(publicUri.getRawPath());
+    if (publicUri.getRawQuery() != null) uri.append('?').append(publicUri.getRawQuery());
+    if (publicUri.getRawFragment() != null) uri.append('#').append(publicUri.getRawFragment());
+    return URI.create(uri.toString());
   }
 
   private static Map<String, Object> json(String body) throws OidcException {

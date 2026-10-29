@@ -5,10 +5,8 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 
 if (!$BashPath) { $BashPath = $env:AUTH_MONO_BASH }
 if (!$BashPath) {
-    $bashCommand = Get-Command 'bash.exe' -ErrorAction SilentlyContinue
-    if ($bashCommand) { $BashPath = $bashCommand.Source }
-}
-if (!$BashPath) {
+    # Windows includes a bash.exe WSL launcher in System32; it is not Git Bash
+    # and starts in the Linux home directory rather than mounting this checkout.
     $gitCommand = Get-Command 'git.exe' -ErrorAction SilentlyContinue
     if ($gitCommand) {
         $gitRoot = Split-Path -Parent (Split-Path -Parent $gitCommand.Source)

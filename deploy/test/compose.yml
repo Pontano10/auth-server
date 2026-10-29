@@ -37,9 +37,16 @@ services:
     environment:
       OIDC_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server
       OIDC_ALLOWED_ORIGINS: ${E2E_ORIGIN:-http://localhost:8080}
+      BFF_PORTAL_ADMIN_BACKCHANNEL_ORIGIN: http://gateway:8080
+      # The isolated E2E network trusts only its private Docker proxy address range.
+      AUTH_TRUSTED_PROXIES: '172\.\d+\.\d+\.\d+'
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
-      # Plain HTTP on loopback only: the browser reaches this isolated stack on E2E_ORIGIN.
-      SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'
+      # Passkeys are enabled only in the disposable, HTTPS E2E stack.
+      IDENTITY_PASSKEYS_ENABLED: ${E2E_PASSKEYS_ENABLED:-false}
+      IDENTITY_PASSKEYS_RP_ID: localhost
+      IDENTITY_PASSKEYS_ORIGINS: ${E2E_ORIGIN:-http://localhost:8080}
+      # Real E2E uses secure cookies; the separate dev stack remains HTTP on loopback.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${E2E_TLS:-false}
       IDENTITY_OUTBOX_RETRY_SECONDS: '1'
     volumes:
       - type: bind
@@ -60,6 +67,14 @@ services:
         source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/nginx.conf
         target: /etc/nginx/conf.d/default.conf
         read_only: true
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit/gateway.pem
+        target: /etc/nginx/gateway.pem
+        read_only: true
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit/gateway.key
+        target: /etc/nginx/gateway.key
+        read_only: true
     ports:
       # Keep local runs on loopback; remote daemon runs publish on its sidecar interface for the runner forwarder.
       - ${E2E_BIND:-127.0.0.1}:${E2E_PORT:-8080}:${E2E_PORT:-8080}
@@ -68,11 +83,15 @@ services:
   resource-server:
     image: ${AUTH_E2E_RESOURCE_IMAGE:?set AUTH_E2E_RESOURCE_IMAGE}
     build: ../../test-apps/resource-server
-    # Shares the gateway's network namespace so the issuer is the same loopback URL the
-    # browser uses (auth-rs-lib only allows plain HTTP on loopback).
+    # Shares the gateway's namespace so it can use the same HTTPS issuer as the browser.
     network_mode: service:gateway
     depends_on: [gateway]
     env_file: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/resource-server.env
+    volumes:
+      - type: bind
+        source: ${AUTH_MONO_WORK_DIR:?set AUTH_MONO_WORK_DIR}/mailpit/truststore.p12
+        target: /run/mailpit-truststore.p12
+        read_only: true
     environment:
       AUTH_ISSUER: ${E2E_ORIGIN:-http://localhost:8080}/auth-server
       AUTH_CLIENT_ID: demo-api

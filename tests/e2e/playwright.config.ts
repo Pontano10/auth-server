@@ -79,7 +79,7 @@ const webServer =
             env: { PORTAL_TEST_SERVER: 'true', PORTAL_TEST_DEV: 'true' },
           },
           {
-            command: 'node node_modules/@angular/cli/bin/ng.js serve --host 127.0.0.1 --port 4200',
+            command: 'node ../../node_modules/@angular/cli/bin/ng.js serve --host 127.0.0.1 --port 4200',
             cwd: portalRoot,
             url: 'http://localhost:4200/auth-server/portal-admin/',
             reuseExistingServer: false,
@@ -147,12 +147,20 @@ export default defineConfig({
     {
       name: 'platform-opaque',
       testMatch: platformSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: platformOrigin },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
+      },
     },
     {
       name: 'platform-jwt',
       testMatch: platformSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: platformOrigin },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
+      },
     },
     {
       name: 'email-smtp',
@@ -160,6 +168,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         baseURL: platformOrigin,
+        ignoreHTTPSErrors: true,
         trace: 'off',
         screenshot: 'off',
       },

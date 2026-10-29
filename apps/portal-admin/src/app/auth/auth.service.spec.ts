@@ -110,6 +110,35 @@ describe('Sesión del portal a través del BFF', () => {
     expect(assign).toHaveBeenCalledWith(`${ORIGIN}/logout?x=1`);
   });
 
+  it('el logout de desarrollo puede continuar al origen local del servidor de identidad', async () => {
+    const devOrigin = 'http://localhost:4200';
+    const logoutUrl = 'http://localhost:8080/auth-server/logout?client_id=portal-admin-bff';
+    TestBed.resetTestingModule();
+    vi.stubGlobal('location', {
+      origin: devOrigin,
+      pathname: '/auth-server/portal-admin/app',
+      search: '',
+      assign,
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { navigateByUrl: navigate } },
+        {
+          provide: PORTAL_CONFIG,
+          useValue: createPortalConfig(devOrigin, `${devOrigin}/auth-server/portal-admin/`),
+        },
+      ],
+    });
+    const auth = TestBed.inject(AuthService);
+    await auth.ensureSession();
+    fetchMock.mockResolvedValueOnce(respond({ logoutUrl }));
+
+    await auth.logout();
+
+    expect(assign).toHaveBeenCalledWith(logoutUrl);
+    expect(auth.error()).toBeNull();
+  });
+
   it('un logout sin respuesta válida cierra en local y avisa', async () => {
     const auth = TestBed.inject(AuthService);
     await auth.ensureSession();
@@ -175,5 +204,13 @@ describe('Sesión del portal a través del BFF', () => {
     expect(auth.isAuthenticated()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login');
     expect(() => auth.sessionRevoked()).not.toThrow();
+  });
+
+  it('conserva en login el motivo de una revocación de sesión', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.sessionRevoked('Passkey inscrita. Vuelve a autenticarte.');
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.error()).toBe('Passkey inscrita. Vuelve a autenticarte.');
+    expect(navigate).toHaveBeenCalledWith('/login');
   });
 });
