@@ -7,7 +7,11 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.*;
 
 class BffHttpTest {
@@ -70,5 +74,24 @@ class BffHttpTest {
     var redirect = http.get(base.resolve("/redirect"));
     assertEquals(302, redirect.status());
     assertThrows(IOException.class, () -> http.get(base.resolve("/big")));
+  }
+
+  @Test
+  void responseHeadersAreDefensivelyCopiedAndUnmodifiable() {
+    var contentTypes = new ArrayList<>(List.of("application/json"));
+    var source = new HashMap<String, List<String>>();
+    source.put("content-type", contentTypes);
+
+    var response = new BffHttp.Response(200, "{}", source);
+    contentTypes.add("text/plain");
+    source.put("cache-control", List.of("no-store"));
+
+    assertEquals(Map.of("content-type", List.of("application/json")), response.headers());
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> response.headers().put("cache-control", List.of("public")));
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> response.headers().get("content-type").add("text/plain"));
   }
 }

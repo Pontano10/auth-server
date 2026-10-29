@@ -1,8 +1,8 @@
 # Hoja de ruta de Auth Server
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
-- Revisión: 29 de octubre de 2026.
-- Base comprobada: main, commit 43e4ec9.
+- Revisión: 30 de octubre de 2026.
+- Base comprobada: main, commit 6865d32.
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -51,7 +51,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 176 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), fechado 22-10-2026. Recontar el inventario antes del triage.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 282 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 492 observaciones: 181 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
 
 **Pendiente:** decidir cada observación como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 

@@ -50,7 +50,7 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = pull_request ] || exit 0
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename') || exit 0
           [ "$(wc -l <<<"$files")" -lt 100 ] || exit 0
-          if ! grep -qE '(Dockerfile|pom\.xml|package(-lock)?\.json|\.node-version|^deploy/|^\.github/workflows/image\.yml$|^apps/portal-admin/angular\.json$)' <<<"$files"; then
+          if ! grep -qE '(Dockerfile|pom\.xml|package(-lock)?\.json|\.node-version|^apps/auth-server/src/|^deploy/|^\.github/workflows/image\.yml$|^apps/portal-admin/angular\.json$)' <<<"$files"; then
             echo "Nothing that goes into the images changed: the build is skipped." >> "$GITHUB_STEP_SUMMARY"
             echo "image=false" > "$GITHUB_OUTPUT"
           fi

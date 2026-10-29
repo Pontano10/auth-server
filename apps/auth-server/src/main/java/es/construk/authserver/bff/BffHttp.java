@@ -7,7 +7,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,7 +23,15 @@ public class BffHttp {
   static final Duration COORDINATE_CARD_TIMEOUT = Duration.ofSeconds(60);
 
   /** Status and body of an OP response; bodies over {@link #MAX_BODY_BYTES} are rejected. */
-  public record Response(int status, String body, Map<String, java.util.List<String>> headers) {}
+  public record Response(int status, String body, Map<String, List<String>> headers) {
+    public Response {
+      headers =
+          headers.entrySet().stream()
+              .collect(
+                  Collectors.toUnmodifiableMap(
+                      Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+    }
+  }
 
   private final HttpClient client =
       HttpClient.newBuilder()
