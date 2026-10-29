@@ -87,6 +87,30 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void coordinateCardIssuanceGetsAnExtendedButBoundedUpstreamTimeout() throws Exception {
+    var coordinateCardTimeout = java.time.Duration.ofSeconds(60);
+    when(http.send(any(HttpRequest.Builder.class), eq(coordinateCardTimeout)))
+        .thenReturn(ok("{\"version\":1}"));
+    String id = session(Instant.now().plusSeconds(300));
+
+    mvc.perform(
+            post("/bff/portal-admin/api/superadmin/users/user-1/coordinate-card")
+                .cookie(new Cookie(BffCookies.SESSION, id))
+                .header("X-CSRF-Token", "csrf-1")
+                .header("Origin", "https://auth.test")
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isOk())
+        .andExpect(content().string("{\"version\":1}"));
+
+    var request = ArgumentCaptor.forClass(HttpRequest.Builder.class);
+    verify(http).send(request.capture(), eq(coordinateCardTimeout));
+    assertEquals(
+        URI.create("http://gateway:8080/auth-server/admin/superadmin/users/user-1/coordinate-card"),
+        request.getValue().build().uri());
+  }
+
+  @Test
   void withoutASessionOrWithABadRouteNothingIsForwarded() throws Exception {
     mvc.perform(get("/bff/portal-admin/api/apps")).andExpect(status().isUnauthorized());
     String id = session(Instant.now().plusSeconds(300));

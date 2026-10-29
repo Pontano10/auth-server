@@ -555,7 +555,7 @@ test.describe("Administración contra el servidor real", () => {
       name: "Tarjeta de coordenadas",
       exact: true,
     });
-    await expect(modal).toBeVisible({ timeout: 30_000 });
+    await expect(modal).toBeVisible({ timeout: 60_000 });
     await expect(modal.locator(".coord-row")).toHaveCount(5);
     expect(
       await page.evaluate(

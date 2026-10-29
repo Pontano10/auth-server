@@ -33,6 +33,8 @@ public class BffApiProxyController {
   private static final List<String> FORWARDED_HEADERS =
       List.of("Accept", "Content-Type", "Accept-Language");
   private static final Pattern ROUTE = Pattern.compile("[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*");
+  private static final Pattern COORDINATE_CARD_ISSUE =
+      Pattern.compile("superadmin/users/[^/]+/coordinate-card");
   private static final Pattern QUERY = Pattern.compile("[A-Za-z0-9._~\\-=&%+,:@*]{0,2048}");
   private static final int LOCK_STRIPES = 64;
 
@@ -88,6 +90,8 @@ public class BffApiProxyController {
     }
     String method = request.getMethod();
     boolean unsafe = UNSAFE.contains(method);
+    boolean coordinateCardIssue =
+        "POST".equals(method) && COORDINATE_CARD_ISSUE.matcher(route).matches();
     if (unsafe && !BffCsrf.valid(request, session.get(), properties.getOrigin())) {
       response.sendError(HttpStatus.FORBIDDEN.value());
       return;
@@ -102,10 +106,10 @@ public class BffApiProxyController {
     try {
       URI upstream = oidc.backchannelUri(target);
       BffSession current = fresh(rawId.get(), session.get(), false);
-      BffHttp.Response answer = forward(request, method, upstream, body, current);
+      BffHttp.Response answer = forward(request, method, upstream, body, current, coordinateCardIssue);
       if (answer.status() == 401 && !unsafe) {
         current = fresh(rawId.get(), current, true);
-        answer = forward(request, method, upstream, body, current);
+        answer = forward(request, method, upstream, body, current, coordinateCardIssue);
         if (answer.status() == 401) {
           endSession(rawId.get(), response);
           response.sendError(HttpStatus.UNAUTHORIZED.value());
@@ -163,7 +167,12 @@ public class BffApiProxyController {
   }
 
   private BffHttp.Response forward(
-      HttpServletRequest request, String method, URI target, byte[] body, BffSession session)
+      HttpServletRequest request,
+      String method,
+      URI target,
+      byte[] body,
+      BffSession session,
+      boolean coordinateCardIssue)
       throws IOException {
     HttpRequest.Builder builder =
         HttpRequest.newBuilder(target)
@@ -178,7 +187,9 @@ public class BffApiProxyController {
       if (value != null && value.length() <= 256 && value.chars().noneMatch(Character::isISOControl))
         builder.header(name, value);
     }
-    return http.send(builder);
+    return coordinateCardIssue
+        ? http.send(builder, BffHttp.COORDINATE_CARD_TIMEOUT)
+        : http.send(builder);
   }
 
   private static void write(BffHttp.Response answer, HttpServletResponse response)
