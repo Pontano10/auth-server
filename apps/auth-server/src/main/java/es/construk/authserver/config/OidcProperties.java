@@ -16,6 +16,8 @@ public class OidcProperties {
   private String issuer;
   private String adminAudience = "GLOBAL_ADMIN";
   private List<String> allowedOrigins = List.of();
+  /** Exact Client ID Metadata Document URLs trusted for pre-registered public clients. */
+  private List<String> clientIdMetadataDocumentUrls = List.of();
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE;
   private List<String> provisioningClients = List.of();
@@ -57,11 +59,52 @@ public class OidcProperties {
         throw new IllegalArgumentException("OIDC origins must contain only scheme, host and port");
       }
     }
+    if (clientIdMetadataDocumentUrls == null) clientIdMetadataDocumentUrls = List.of();
+    if (clientIdMetadataDocumentUrls.stream().anyMatch(value -> value == null)) {
+      throw new IllegalArgumentException(
+          "oidc.client-id-metadata-document-urls cannot contain null entries");
+    }
+    clientIdMetadataDocumentUrls =
+        clientIdMetadataDocumentUrls.stream()
+            .map(String::strip)
+            .filter(value -> !value.isEmpty())
+            .toList();
+    if (clientIdMetadataDocumentUrls.size() > 16
+        || clientIdMetadataDocumentUrls.stream().distinct().count()
+            != clientIdMetadataDocumentUrls.size()) {
+      throw new IllegalArgumentException(
+          "oidc.client-id-metadata-document-urls must contain at most 16 unique URLs");
+    }
+    for (String value : clientIdMetadataDocumentUrls) {
+      try {
+        var uri = java.net.URI.create(value);
+        if (value.length() > 512
+            || !"https".equalsIgnoreCase(uri.getScheme())
+            || uri.getHost() == null
+            || uri.getRawUserInfo() != null
+            || uri.getRawQuery() != null
+            || uri.getRawFragment() != null
+            || uri.getRawPath() == null
+            || uri.getRawPath().isBlank()
+            || uri.getPort() == 0
+            || uri.getPort() > 65535) {
+          throw new IllegalArgumentException(
+              "oidc.client-id-metadata-document-urls must be exact HTTPS URLs with a path");
+        }
+      } catch (IllegalArgumentException exception) {
+        throw new IllegalArgumentException(
+            "Invalid oidc.client-id-metadata-document-urls entry", exception);
+      }
+    }
   }
 
   public boolean supportsPairwiseSubjects() {
     return pairwiseSubjectSecret != null
         && !pairwiseSubjectSecret.isBlank()
         && pairwiseSubjectSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32;
+  }
+
+  public boolean supportsClientIdMetadataDocuments() {
+    return clientIdMetadataDocumentUrls != null && !clientIdMetadataDocumentUrls.isEmpty();
   }
 }

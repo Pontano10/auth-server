@@ -21,7 +21,11 @@ class DiscoverySubjectTypesTest {
     assertEquals(List.of("public"), discovery.discovery().getSubjectTypesSupported());
     assertEquals(List.of("RS256"), discovery.discovery().getIdTokenSigningAlgValuesSupported());
     assertTrue(discovery.discovery().isClaimsParameterSupported());
+    assertFalse(discovery.discovery().isClientIdMetadataDocumentSupported());
     oidc.setPairwiseSubjectSecret("S".repeat(32));
     assertEquals(List.of("public", "pairwise"), discovery.discovery().getSubjectTypesSupported());
+    oidc.setClientIdMetadataDocumentUrls(
+        List.of("https://gateway.example/oauth/mcp-client.json"));
+    assertTrue(discovery.discovery().isClientIdMetadataDocumentSupported());
   }
 }

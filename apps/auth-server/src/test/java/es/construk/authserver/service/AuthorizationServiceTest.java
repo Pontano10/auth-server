@@ -25,7 +25,8 @@ class AuthorizationServiceTest {
           mock(AuthCodeRepository.class),
           mock(UserRepository.class),
           consent,
-          mock(PairwiseSubjectService.class));
+          mock(PairwiseSubjectService.class),
+          mock(ClientIdMetadataDocumentService.class));
   private Client client;
   private AuthorizeRequest request;
 

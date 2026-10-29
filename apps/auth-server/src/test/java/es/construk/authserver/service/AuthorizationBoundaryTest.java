@@ -18,6 +18,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class AuthorizationBoundaryTest extends AdminServiceFixture {
+  @Mock ClientIdMetadataDocumentService clientIdMetadataDocuments;
   @InjectMocks AuthorizationService service;
   AuthorizeRequest request;
 

@@ -83,6 +83,8 @@ public class DiscoveryService {
         basePath + Constants.AuthServer.INTROSPECT);
     openIdConfigurationResponse.setTokenEndpointAuthMethodsSupported(
         List.of("client_secret_basic", "client_secret_post", "private_key_jwt", "none"));
+    openIdConfigurationResponse.setClientIdMetadataDocumentSupported(
+        oidcProperties.supportsClientIdMetadataDocuments());
     openIdConfigurationResponse.setTokenEndpointAuthSigningAlgValuesSupported(
         List.of("RS256", "PS256", "ES256"));
     return openIdConfigurationResponse;
