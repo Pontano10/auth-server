@@ -50,6 +50,21 @@ class ExportStaticFindingsTest(unittest.TestCase):
                 "es.construk.authserver.data.internal.TokenIntrospectionResult",
                 "authorities",
             ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.util.OidcClaimsRequest$Request",
+                "idToken",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.util.OidcClaimsRequest$Request",
+                "idTokenQualifiers",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.util.OidcClaimsRequest$Request",
+                "userInfoQualifiers",
+            ),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
             (
                 "EI_EXPOSE_REP",
@@ -105,11 +120,15 @@ class ExportStaticFindingsTest(unittest.TestCase):
             self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
             self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
             self.assertIn("TokenIntrospectionResultTest", row["rationale"])
-        for row in rows[7:9]:
+        for row in rows[7:10]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+            self.assertIn("OidcClaimsRequestTest", row["rationale"])
+        for row in rows[10:12]:
             self.assertEqual("REVISION_DIFERIDA", row["status"])
             self.assertEqual("ESTADO_MUTABLE", row["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[9]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[9]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[12]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[12]["disposition"])
 
 
 if __name__ == "__main__":
