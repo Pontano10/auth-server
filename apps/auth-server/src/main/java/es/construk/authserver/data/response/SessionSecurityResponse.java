@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.util.List;
 
 /**
@@ -17,4 +18,9 @@ public record SessionSecurityResponse(
     String level,
     String nextLevel,
     List<String> improvements,
-    List<String> warnings) {}
+    List<String> warnings) {
+  public SessionSecurityResponse {
+    improvements = RecordCopies.immutableList(improvements);
+    warnings = RecordCopies.immutableList(warnings);
+  }
+}
