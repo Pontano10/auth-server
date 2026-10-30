@@ -1,5 +1,6 @@
 package es.construk.authserver.data.config;
 
+import es.construk.authserver.data.RecordCopies;
 import java.time.Instant;
 import java.util.List;
 
@@ -10,6 +11,10 @@ import java.util.List;
 public record ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig> apps) {
   public static final int FORMATO = 1;
 
+  public ConfigDocument {
+    apps = RecordCopies.immutableList(apps);
+  }
+
   public record AppConfig(
       String code,
       String name,
@@ -17,16 +22,30 @@ public record ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig
       String accessTokenFormat,
       List<String> roles,
       List<AudienceConfig> audiences,
-      List<ClientConfig> clients) {}
+      List<ClientConfig> clients) {
+    public AppConfig {
+      roles = RecordCopies.immutableList(roles);
+      audiences = RecordCopies.immutableList(audiences);
+      clients = RecordCopies.immutableList(clients);
+    }
+  }
 
-  public record AudienceConfig(String aud, String description, List<EndpointConfig> endpoints) {}
+  public record AudienceConfig(String aud, String description, List<EndpointConfig> endpoints) {
+    public AudienceConfig {
+      endpoints = RecordCopies.immutableList(endpoints);
+    }
+  }
 
   public record EndpointConfig(
       String httpMethod,
       String pathPattern,
       String description,
       boolean enabled,
-      List<String> roles) {}
+      List<String> roles) {
+    public EndpointConfig {
+      roles = RecordCopies.immutableList(roles);
+    }
+  }
 
   public record ClientConfig(
       String clientId,
@@ -51,5 +70,14 @@ public record ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig
       String sectorIdentifierUri,
       String idTokenSignedResponseAlg,
       List<String> allowedClaims,
-      List<String> audiences) {}
+      List<String> audiences) {
+    public ClientConfig {
+      redirectUris = RecordCopies.immutableList(redirectUris);
+      postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
+      scopes = RecordCopies.immutableList(scopes);
+      grantTypes = RecordCopies.immutableList(grantTypes);
+      allowedClaims = RecordCopies.immutableList(allowedClaims);
+      audiences = RecordCopies.immutableList(audiences);
+    }
+  }
 }

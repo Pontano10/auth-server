@@ -148,6 +148,25 @@ TRIAGE = {
     ),
 }
 
+def immutable_record_findings(class_name: str, components: tuple[str, ...]):
+    """Triage only collection accessors covered by defensive-copy regression tests."""
+    rationale = (
+        "El constructor compacto conserva una copia no modificable de la colección y admite null "
+        "cuando el contrato lo permite. RecordCopiesTest comprueba aislamiento frente a cambios "
+        "del origen y rechazo de mutaciones desde el accessor generado."
+    )
+    return {
+        (finding_type, class_name, component): (
+            "COPIA_INMUTABLE_VERIFICADA",
+            "REVISADO_CON_INMUTABILIDAD",
+            "Backend/DTO",
+            rationale,
+        )
+        for finding_type in ("EI_EXPOSE_REP", "EI_EXPOSE_REP2")
+        for component in components
+    }
+
+
 TRIAGE_BY_FINDING = {
     (
         "EI_EXPOSE_REP",
@@ -160,6 +179,48 @@ TRIAGE_BY_FINDING = {
         "El constructor copia el mapa con Collectors.toUnmodifiableMap y sus valores con "
         "List.copyOf. BffHttpTest verifica que mutar mapa/listas de origen no afecta al resultado "
         "y que el accessor no permite mutaciones. SpotBugs marca el accessor generado del record.",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigDocument", ("apps",)
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigDocument$AppConfig",
+        ("roles", "audiences", "clients"),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigDocument$AudienceConfig", ("endpoints",)
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigDocument$EndpointConfig", ("roles",)
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigDocument$ClientConfig",
+        (
+            "redirectUris",
+            "postLogoutRedirectUris",
+            "scopes",
+            "grantTypes",
+            "allowedClaims",
+            "audiences",
+        ),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.ClientCreateRequest",
+        ("redirectUris", "postLogoutRedirectUris", "scopes", "grantTypes", "allowedClaims"),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.ClientUpdateRequest",
+        ("redirectUris", "postLogoutRedirectUris", "scopes", "grantTypes", "allowedClaims"),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.ClientResponse",
+        ("redirectUris", "postLogoutRedirectUris", "scopes", "grantTypes", "allowedClaims"),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.config.ConfigImportResult", ("acciones",)
     ),
 }
 

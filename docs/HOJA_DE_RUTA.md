@@ -2,7 +2,7 @@
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
 - Revisión: 30 de octubre de 2026.
-- Base comprobada: main, commit 6865d32.
+- Base comprobada: main, commit af8cc1d (PR #124).
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -51,9 +51,9 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 282 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 492 observaciones: 181 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 224 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 463 observaciones: 152 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
 
-**Pendiente:** decidir cada observación como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Pendiente:** continuar la revisión contextual de las 224 observaciones diferidas y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. El retest de este ciclo revisó los límites de colecciones en los DTOs de configuración y clientes; la implementación y evidencia quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 
