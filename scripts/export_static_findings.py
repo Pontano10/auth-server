@@ -246,6 +246,11 @@ TRIAGE_BY_FINDING = {
         "AdminUserDetailsResponseTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.data.response.SessionSecurityResponse",
+        ("improvements", "warnings"),
+        "SessionSecurityResponseTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(
