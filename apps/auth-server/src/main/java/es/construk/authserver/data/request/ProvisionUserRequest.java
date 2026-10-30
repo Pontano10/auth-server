@@ -1,5 +1,7 @@
 package es.construk.authserver.data.request;
 
+import es.construk.authserver.data.RecordCopies;
+
 import java.util.List;
 
 public record ProvisionUserRequest(
@@ -15,4 +17,8 @@ public record ProvisionUserRequest(
         List<
                 @jakarta.validation.constraints.NotBlank
                 @jakarta.validation.constraints.Size(max = 100) String>
-            roles) {}
+            roles) {
+  public ProvisionUserRequest {
+    roles = RecordCopies.immutableList(roles);
+  }
+}

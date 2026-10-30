@@ -271,6 +271,31 @@ TRIAGE_BY_FINDING = {
         "ActivityInsightsResponseCollectionsTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.data.request.AppAdminUsersUpdateRequest",
+        ("userIds",),
+        "AdminRequestCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.ClientAudiencesUpdateRequest",
+        ("audienceIds",),
+        "AdminRequestCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.EndpointPolicyRolesRequest",
+        ("roles",),
+        "AdminRequestCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.ProvisionUserRequest",
+        ("roles",),
+        "AdminRequestCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.request.UserRolesUpdateRequest",
+        ("roles",),
+        "AdminRequestCollectionsTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(
