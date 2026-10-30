@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.time.Instant;
 import java.util.List;
 
@@ -19,4 +20,8 @@ public record SessionResponse(
     String state,
     String opSessionId,
     String accessTokenFormat,
-    boolean current) {}
+    boolean current) {
+  public SessionResponse {
+    scopes = RecordCopies.immutableList(scopes);
+  }
+}

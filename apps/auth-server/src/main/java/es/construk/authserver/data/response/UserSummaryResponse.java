@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.util.List;
 
 public record UserSummaryResponse(
@@ -8,4 +9,8 @@ public record UserSummaryResponse(
         String email,
         boolean enabled,
         List<String> roles
-) {}
+) {
+    public UserSummaryResponse {
+        roles = RecordCopies.immutableList(roles);
+    }
+}

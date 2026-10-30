@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.util.List;
 
 public record ProvisionUserDetailsResponse(
@@ -9,4 +10,8 @@ public record ProvisionUserDetailsResponse(
         Boolean requireMfa,
         String mfaMethod,
         List<String> roles
-) {}
+) {
+    public ProvisionUserDetailsResponse {
+        roles = RecordCopies.immutableList(roles);
+    }
+}

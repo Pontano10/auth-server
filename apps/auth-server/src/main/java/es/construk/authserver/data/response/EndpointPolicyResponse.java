@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.util.List;
 
 public record EndpointPolicyResponse(
@@ -10,4 +11,8 @@ public record EndpointPolicyResponse(
         String description,
         boolean enabled,
         List<String> roles
-) {}
+) {
+    public EndpointPolicyResponse {
+        roles = RecordCopies.immutableList(roles);
+    }
+}
