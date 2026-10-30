@@ -266,6 +266,11 @@ TRIAGE_BY_FINDING = {
         "SecurityInsightsResponseCollectionsTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.service.ActivityInsightsService$Activity",
+        ("series", "attention"),
+        "ActivityInsightsResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(
