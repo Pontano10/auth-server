@@ -1,5 +1,6 @@
 package es.construk.authserver.data.request;
 
+import es.construk.authserver.data.RecordCopies;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -34,6 +35,14 @@ public record ClientUpdateRequest(
         @com.fasterxml.jackson.annotation.JsonAlias("idTokenSignedResponseAlg")
         @Size(max = 16) String idTokenSignedResponseAlg,
     @Size(max = 4) List<@Size(max = 64) String> allowedClaims) {
+  public ClientUpdateRequest {
+    redirectUris = RecordCopies.immutableList(redirectUris);
+    postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
+    scopes = RecordCopies.immutableList(scopes);
+    grantTypes = RecordCopies.immutableList(grantTypes);
+    allowedClaims = RecordCopies.immutableList(allowedClaims);
+  }
+
   /** Source compatibility for callers that supplied the previous complete client contract. */
   public ClientUpdateRequest(
       String secret,

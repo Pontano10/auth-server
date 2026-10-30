@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.035 pruebas, 0 fallos, 0 errores y 5 omitidas; cobertura JaCoCo
-  de 95,66 % de líneas y 90,97 % de ramas. El gate de 90 % en ambas métricas pasó. SpotBugs
-  encontró 492 observaciones (181 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero
-  clases ausentes y cero errores de análisis.
+  spotbugs:spotbugs` ejecutó 1.038 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  de 90 % en ambas métricas pasó: 95,68 % de líneas y 90,97 % de ramas. SpotBugs encontró
+  463 observaciones (152 prioridad 2 y 311
+  prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 282 quedan con
-  revisión de código diferida; 38 tienen controles, alcance o ausencia de impacto de seguridad
-  documentados. Las 282 no se presentan como falsos positivos. Los cambios de esta campaña
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 224 quedan con
+  revisión de código diferida; 67 tienen una revisión documentada, incluida la inmutabilidad
+  verificada. Las 224 no se presentan como falsos positivos. Los cambios de esta campaña
   reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -54,12 +54,22 @@ El retest del 30-10-2026 confirmó que `BffHttp.Response` copia el mapa de cabec
 de valores a colecciones inmutables. `BffHttpTest.responseHeadersAreDefensivelyCopiedAndUnmodifiable`
 comprueba que las mutaciones del mapa/listas de origen no alteran la respuesta y que el accessor no
 permite mutaciones. La observación `EI_EXPOSE_REP` restante en el accessor generado se marca como
-revisada con esa evidencia; su constructor ya no retiene la referencia mutable. Las otras 282 filas
-de revisión diferida siguen abiertas. El stack `deploy/test` se levantó localmente con las imágenes
-candidatas; las comprobaciones de salud de la base, Auth Server, portal, gateway y Mailpit pasaron.
-El perfil E2E `platform-opaque` pasó 26 casos y omitió 10 por condiciones del perfil; el stack,
-volúmenes e imágenes temporales se retiraron al terminar. Esto acredita el despliegue y los flujos
-en el entorno local aislado, no en staging ni en producción.
+revisada con esa evidencia; su constructor ya no retiene la referencia mutable.
+
+En el retest de DTOs, `RecordCopies` hace copias no modificables de las colecciones recibidas por
+`ConfigDocument` y sus tipos anidados, `ConfigImportRequest`, `ConfigImportResult`,
+`ClientCreateRequest`, `ClientUpdateRequest` y `ClientResponse`. Las colecciones nulas siguen siendo
+nulas y los elementos nulos no se descartan; las cadenas son inmutables, por lo que una copia
+superficial es suficiente. `RecordCopiesTest` cubre aislamiento del origen y rechazo de mutaciones
+en los accessors, y `ConfigTransferApiTest` vuelve a verificar el binding y los flujos JSON de
+importación/exportación. Los 29 hallazgos de estos tipos se etiquetan como
+`REVISADO_CON_INMUTABILIDAD`; el resto de las 224 filas de revisión diferida continúa abierto.
+
+El stack `deploy/test` se levantó localmente con imágenes candidatas; las comprobaciones de salud
+de la base, Auth Server, portal, gateway y Mailpit pasaron. El perfil E2E `platform-opaque` pasó 26
+casos y omitió 10 por condiciones del perfil; el stack, volúmenes e imágenes temporales se
+retiraron al terminar. Esto acredita el despliegue y los flujos en el entorno local aislado, no en
+staging ni en producción.
 
 El gate actual detiene prioridad 1 y análisis incompleto; su éxito no equivale a ausencia de
 vulnerabilidades. Antes de una release deben resolverse o aceptarse explícitamente los riesgos

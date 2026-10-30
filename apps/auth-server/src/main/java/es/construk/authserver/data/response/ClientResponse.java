@@ -1,5 +1,6 @@
 package es.construk.authserver.data.response;
 
+import es.construk.authserver.data.RecordCopies;
 import java.util.List;
 
 public record ClientResponse(
@@ -28,6 +29,14 @@ public record ClientResponse(
     @com.fasterxml.jackson.annotation.JsonProperty("id_token_signed_response_alg")
         String idTokenSignedResponseAlg,
     List<String> allowedClaims) {
+  public ClientResponse {
+    redirectUris = RecordCopies.immutableList(redirectUris);
+    postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
+    scopes = RecordCopies.immutableList(scopes);
+    grantTypes = RecordCopies.immutableList(grantTypes);
+    allowedClaims = RecordCopies.immutableList(allowedClaims);
+  }
+
   public ClientResponse(
       String clientId,
       String appCode,

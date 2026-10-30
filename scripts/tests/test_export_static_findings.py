@@ -12,7 +12,7 @@ EXPORTER = ROOT / "scripts" / "export_static_findings.py"
 
 
 class ExportStaticFindingsTest(unittest.TestCase):
-    def test_immutable_response_override_is_narrow_and_unknown_rules_stay_open(self):
+    def test_immutable_dto_overrides_are_narrow_and_unknown_findings_stay_open(self):
         report = ET.Element("BugCollection")
         findings = (
             (
@@ -20,7 +20,27 @@ class ExportStaticFindingsTest(unittest.TestCase):
                 "es.construk.authserver.bff.BffHttp$Response",
                 "headers",
             ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.config.ConfigDocument",
+                "apps",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.config.ConfigDocument",
+                "apps",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.ClientResponse",
+                "allowedClaims",
+            ),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.config.ConfigDocument$Unknown",
+                "values",
+            ),
             ("NEW_RULE", "es.construk.authserver.OtherResponse", "unknown"),
         )
         for finding_type, class_name, method_name in findings:
@@ -63,10 +83,15 @@ class ExportStaticFindingsTest(unittest.TestCase):
 
         self.assertEqual("REVISADO_CON_INMUTABILIDAD", rows[0]["status"])
         self.assertEqual("COPIA_INMUTABLE_VERIFICADA", rows[0]["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[1]["status"])
-        self.assertEqual("ESTADO_MUTABLE", rows[1]["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[2]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[2]["disposition"])
+        for row in rows[1:4]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[4]["status"])
+        self.assertEqual("ESTADO_MUTABLE", rows[4]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[5]["status"])
+        self.assertEqual("ESTADO_MUTABLE", rows[5]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[6]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[6]["disposition"])
 
 
 if __name__ == "__main__":
