@@ -2,10 +2,60 @@ package es.construk.authserver.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class OidcClaimsRequestTest {
+  @Test
+  @SuppressWarnings({"rawtypes", "unchecked"})
+  void requestSnapshotsAndProtectsAllCollectionComponents() {
+    Set<String> idToken = new LinkedHashSet<>(List.of("email"));
+    Set<String> userInfo = new LinkedHashSet<>(List.of("name"));
+    Set<String> essentialIdToken = new LinkedHashSet<>(List.of("email"));
+    Set<String> essentialUserInfo = new LinkedHashSet<>(List.of("name"));
+    var parsedQualifiers =
+        OidcClaimsRequest.parse(
+            "{\"id_token\":{\"email\":{\"value\":\"person@example.test\"}},"
+                + "\"userinfo\":{\"name\":{\"values\":[\"Ada\",\"Grace\"]}}}");
+    Map idTokenQualifiers = new LinkedHashMap(parsedQualifiers.idTokenQualifiers());
+    Map userInfoQualifiers = new LinkedHashMap(parsedQualifiers.userInfoQualifiers());
+
+    var request =
+        new OidcClaimsRequest.Request(
+            idToken,
+            userInfo,
+            essentialIdToken,
+            essentialUserInfo,
+            idTokenQualifiers,
+            userInfoQualifiers);
+
+    idToken.clear();
+    userInfo.clear();
+    essentialIdToken.clear();
+    essentialUserInfo.clear();
+    idTokenQualifiers.clear();
+    userInfoQualifiers.clear();
+
+    assertEquals(Set.of("email"), request.idToken());
+    assertEquals(Set.of("name"), request.userInfo());
+    assertEquals(Set.of("email"), request.essentialIdToken());
+    assertEquals(Set.of("name"), request.essentialUserInfo());
+    assertEquals(Set.of("email"), request.idTokenQualifiers().keySet());
+    assertEquals(Set.of("name"), request.userInfoQualifiers().keySet());
+    assertThrows(UnsupportedOperationException.class, () -> request.idToken().clear());
+    assertThrows(UnsupportedOperationException.class, () -> request.userInfo().clear());
+    assertThrows(UnsupportedOperationException.class, () -> request.essentialIdToken().clear());
+    assertThrows(UnsupportedOperationException.class, () -> request.essentialUserInfo().clear());
+    assertThrows(
+        UnsupportedOperationException.class, () -> request.idTokenQualifiers().clear());
+    assertThrows(
+        UnsupportedOperationException.class, () -> request.userInfoQualifiers().clear());
+  }
+
   @Test
   void parsesOnlySupportedDestinationsAndKeepsEssentialnessInCanonicalForm() {
     var request =

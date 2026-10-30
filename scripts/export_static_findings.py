@@ -224,6 +224,18 @@ TRIAGE_BY_FINDING = {
         "TokenIntrospectionResultTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.util.OidcClaimsRequest$Request",
+        (
+            "idToken",
+            "userInfo",
+            "essentialIdToken",
+            "essentialUserInfo",
+            "idTokenQualifiers",
+            "userInfoQualifiers",
+        ),
+        "OidcClaimsRequestTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(

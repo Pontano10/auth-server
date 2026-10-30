@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.040 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
-  de 90 % en ambas métricas pasó: 95,68 % de líneas y 90,97 % de ramas. SpotBugs encontró
+  spotbugs:spotbugs` ejecutó 1.041 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  de 90 % en ambas métricas pasó: 95,67 % de líneas y 90,97 % de ramas. SpotBugs encontró
   460 observaciones (149 prioridad 2 y 311
   prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 218 quedan con
-  revisión de código diferida; 70 tienen una revisión documentada, incluida la inmutabilidad
-  verificada. Las 218 no se presentan como falsos positivos. Los cambios de esta campaña
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 212 quedan con
+  revisión de código diferida; 76 tienen una revisión documentada, incluida la inmutabilidad
+  verificada. Las 212 no se presentan como falsos positivos. Los cambios de esta campaña
   reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -71,8 +71,14 @@ una copia local de los claims. `TokenIntrospectionResultTest` verifica aislamien
 del origen, rechazo de mutaciones desde los accessors y preservación de colecciones nulas y
 elementos nulos. De los seis avisos que se observaban antes del cambio, tres accesores se clasifican
 como revisados con esta evidencia y tres ya no aparecen en el análisis actual. El inventario
-regenerado contiene 460 hallazgos, 149 de prioridad 2 y 311 de prioridad 3; 218 filas diferidas
-(98 P2 y 120 P3) siguen abiertas. El análisis no registra prioridad 1, errores ni clases ausentes.
+regenerado contiene 460 hallazgos, 149 de prioridad 2 y 311 de prioridad 3; 212 filas diferidas
+(92 P2 y 120 P3) siguen abiertas. El análisis no registra prioridad 1, errores ni clases ausentes.
+
+El mismo retest verificó `OidcClaimsRequest.Request`: el constructor compacto copia sus cuatro
+conjuntos y dos mapas, y `OidcClaimsRequestTest.requestSnapshotsAndProtectsAllCollectionComponents`
+comprueba aislamiento de las colecciones de origen y rechazo de mutaciones por todos los accessors.
+Los seis avisos P2 concretos de este record se reclasifican con esa evidencia; no se ha añadido
+supresión general ni se han cerrado reglas desconocidas.
 
 El stack `deploy/test` se levantó localmente con imágenes candidatas; las comprobaciones de salud
 de la base, Auth Server, portal, gateway y Mailpit pasaron. El perfil E2E `platform-opaque` pasó 26
