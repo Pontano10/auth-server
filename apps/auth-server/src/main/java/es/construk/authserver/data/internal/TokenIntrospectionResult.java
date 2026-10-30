@@ -1,5 +1,6 @@
 package es.construk.authserver.data.internal;
 
+import es.construk.authserver.data.RecordCopies;
 import org.springframework.security.core.GrantedAuthority;
 
 import java.time.Instant;
@@ -18,4 +19,10 @@ public record TokenIntrospectionResult(
         Map<String, Object> claims,       // user claims or service-principal claims
         List<String> scopesList,          // ["openid","profile","email",...]
         List<GrantedAuthority> authorities
-) {}
+) {
+  public TokenIntrospectionResult {
+    claims = RecordCopies.immutableMap(claims);
+    scopesList = RecordCopies.immutableList(scopesList);
+    authorities = RecordCopies.immutableList(authorities);
+  }
+}

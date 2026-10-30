@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.038 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  spotbugs:spotbugs` ejecutó 1.040 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
   de 90 % en ambas métricas pasó: 95,68 % de líneas y 90,97 % de ramas. SpotBugs encontró
-  463 observaciones (152 prioridad 2 y 311
+  460 observaciones (149 prioridad 2 y 311
   prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 224 quedan con
-  revisión de código diferida; 67 tienen una revisión documentada, incluida la inmutabilidad
-  verificada. Las 224 no se presentan como falsos positivos. Los cambios de esta campaña
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 218 quedan con
+  revisión de código diferida; 70 tienen una revisión documentada, incluida la inmutabilidad
+  verificada. Las 218 no se presentan como falsos positivos. Los cambios de esta campaña
   reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -63,7 +63,16 @@ nulas y los elementos nulos no se descartan; las cadenas son inmutables, por lo 
 superficial es suficiente. `RecordCopiesTest` cubre aislamiento del origen y rechazo de mutaciones
 en los accessors, y `ConfigTransferApiTest` vuelve a verificar el binding y los flujos JSON de
 importación/exportación. Los 29 hallazgos de estos tipos se etiquetan como
-`REVISADO_CON_INMUTABILIDAD`; el resto de las 224 filas de revisión diferida continúa abierto.
+`REVISADO_CON_INMUTABILIDAD`.
+
+El retest de este ciclo amplía la comprobación a `TokenIntrospectionResult`: el record copia de
+forma no modificable sus claims, scopes y authorities, y `OpaqueTokenIntrospectorCustom` enriquece
+una copia local de los claims. `TokenIntrospectionResultTest` verifica aislamiento frente a cambios
+del origen, rechazo de mutaciones desde los accessors y preservación de colecciones nulas y
+elementos nulos. De los seis avisos que se observaban antes del cambio, tres accesores se clasifican
+como revisados con esta evidencia y tres ya no aparecen en el análisis actual. El inventario
+regenerado contiene 460 hallazgos, 149 de prioridad 2 y 311 de prioridad 3; 218 filas diferidas
+(98 P2 y 120 P3) siguen abiertas. El análisis no registra prioridad 1, errores ni clases ausentes.
 
 El stack `deploy/test` se levantó localmente con imágenes candidatas; las comprobaciones de salud
 de la base, Auth Server, portal, gateway y Mailpit pasaron. El perfil E2E `platform-opaque` pasó 26

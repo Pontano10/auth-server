@@ -35,6 +35,21 @@ class ExportStaticFindingsTest(unittest.TestCase):
                 "es.construk.authserver.data.response.ClientResponse",
                 "allowedClaims",
             ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.internal.TokenIntrospectionResult",
+                "claims",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.internal.TokenIntrospectionResult",
+                "scopesList",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.internal.TokenIntrospectionResult",
+                "authorities",
+            ),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
             (
                 "EI_EXPOSE_REP",
@@ -86,12 +101,15 @@ class ExportStaticFindingsTest(unittest.TestCase):
         for row in rows[1:4]:
             self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
             self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[4]["status"])
-        self.assertEqual("ESTADO_MUTABLE", rows[4]["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[5]["status"])
-        self.assertEqual("ESTADO_MUTABLE", rows[5]["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[6]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[6]["disposition"])
+        for row in rows[4:7]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+            self.assertIn("TokenIntrospectionResultTest", row["rationale"])
+        for row in rows[7:9]:
+            self.assertEqual("REVISION_DIFERIDA", row["status"])
+            self.assertEqual("ESTADO_MUTABLE", row["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[9]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[9]["disposition"])
 
 
 if __name__ == "__main__":

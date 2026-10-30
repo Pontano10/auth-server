@@ -148,12 +148,14 @@ TRIAGE = {
     ),
 }
 
-def immutable_record_findings(class_name: str, components: tuple[str, ...]):
+def immutable_record_findings(
+    class_name: str, components: tuple[str, ...], test_name: str = "RecordCopiesTest"
+):
     """Triage only collection accessors covered by defensive-copy regression tests."""
     rationale = (
         "El constructor compacto conserva una copia no modificable de la colección y admite null "
-        "cuando el contrato lo permite. RecordCopiesTest comprueba aislamiento frente a cambios "
-        "del origen y rechazo de mutaciones desde el accessor generado."
+        f"cuando el contrato lo permite. {test_name} comprueba aislamiento frente a cambios del "
+        "origen y rechazo de mutaciones desde el accessor generado."
     )
     return {
         (finding_type, class_name, component): (
@@ -215,6 +217,11 @@ TRIAGE_BY_FINDING = {
     **immutable_record_findings(
         "es.construk.authserver.data.response.ClientResponse",
         ("redirectUris", "postLogoutRedirectUris", "scopes", "grantTypes", "allowedClaims"),
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.internal.TokenIntrospectionResult",
+        ("claims", "scopesList", "authorities"),
+        "TokenIntrospectionResultTest",
     ),
     **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
