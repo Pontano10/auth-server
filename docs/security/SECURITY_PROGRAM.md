@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.056 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  spotbugs:spotbugs` ejecutó 1.057 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
   de 90 % en ambas métricas pasó: 95,72 % de líneas y 90,98 % de ramas. SpotBugs encontró
-  429 observaciones (118 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
+  428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 153 quedan con
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 152 quedan con
   revisión de código diferida; 104 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 153 no se presentan como falsos positivos. Los cambios de
+  con inmutabilidad verificada. Las 152 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -137,12 +137,22 @@ representación de ese record ya no aparecen en SpotBugs. El inventario vigente 
 observaciones (119 P2 y 311 P3), de las que 154 siguen diferidas (34 P2 y 120 P3). No hay P1,
 errores de análisis ni clases ausentes.
 
-El retest de esta iteración cubrió el recuento de capacidad en `JdbcRateLimitStore.allow`. Si la
+El retest de la iteración anterior cubrió el recuento de capacidad en `JdbcRateLimitStore.allow`. Si la
 consulta `COUNT(*)` devuelve `null`, el método deniega la creación del bucket antes de ejecutar el
 upsert; `JdbcRateLimitStoreTest.deniesNewBucketWhenCapacityCountIsUnavailable` verifica este
 comportamiento. El aviso P2 `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` ya no aparece en SpotBugs.
-El inventario vigente contiene 429 observaciones (118 P2 y 311 P3), de las que 153 siguen
-diferidas (33 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
+El inventario de esa iteración contenía 429 observaciones (118 P2 y 311 P3), de las que 153
+seguían diferidas (33 P2 y 120 P3). No había P1, errores de análisis ni clases ausentes.
+
+El retest vigente cubrió `BackchannelDestinationPolicy`, que autoriza orígenes HTTPS exactos y
+fija las direcciones numéricas a las que puede conectarse el cliente backchannel. La política
+ahora copia el mapa de configuración y sus listas al construirse, y solo consulta esa instantánea
+no modificable; `BackchannelTransportTest.destinationPolicySnapshotsMutableConfiguration`
+demuestra que cambiar el mapa o una lista originales no altera los orígenes permitidos ni las IP
+fijadas. `BackchannelLogoutTest` carga el destino de prueba antes de inicializar el contexto,
+coherente con la configuración inmutable de la aplicación. El aviso P2 `EI_EXPOSE_REP2` de la
+política deja de aparecer. El inventario vigente contiene 428 observaciones (117 P2 y 311 P3), de
+las que 152 siguen diferidas (32 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
 
 En la iteración del 30-10-2026 se construyeron imágenes candidatas desde el árbol actualizado y se
 levantó el stack `deploy/test`; las comprobaciones de salud de la base, Auth Server, portal,
@@ -152,6 +162,12 @@ desde un paquete limpio; volvieron a pasar los health checks y los 26 casos. El 
 stack, volúmenes e imágenes temporales al
 terminar. Esto acredita el despliegue y los flujos en el entorno local aislado, no en staging ni
 en producción.
+
+En esta iteración, `npm run e2e -- --project=platform-opaque` volvió a construir el JAR del servidor,
+portal y consumidor de prueba, levantó PostgreSQL, Auth Server, portal, gateway y Mailpit en el
+stack aislado, y terminó con 26 casos aprobados y 10 omitidos por el perfil. El script esperó la
+salud de los servicios y retiró contenedores, volúmenes, redes e imágenes temporales. El resultado
+no acredita un despliegue en staging ni en producción.
 
 El gate actual detiene prioridad 1 y análisis incompleto; su éxito no equivale a ausencia de
 vulnerabilidades. Antes de una release deben resolverse o aceptarse explícitamente los riesgos

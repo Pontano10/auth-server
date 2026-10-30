@@ -16,16 +16,31 @@ public class BackchannelDestinationPolicy {
     }
   }
 
-  private final BackchannelProperties properties;
+  private final Map<String, List<String>> destinations;
 
   public BackchannelDestinationPolicy(BackchannelProperties properties) {
-    this.properties = properties;
+    this.destinations = snapshot(properties);
+  }
+
+  private static Map<String, List<String>> snapshot(BackchannelProperties properties) {
+    Map<String, List<String>> configured =
+        properties == null ? null : properties.getDestinations();
+    if (configured == null || configured.isEmpty()) return Map.of();
+
+    Map<String, List<String>> copy = new LinkedHashMap<>();
+    configured.forEach(
+        (origin, addresses) ->
+            copy.put(
+                origin,
+                addresses == null
+                    ? null
+                    : Collections.unmodifiableList(new ArrayList<>(addresses))));
+    return Collections.unmodifiableMap(copy);
   }
 
   @PostConstruct
   void validateConfiguration() {
-    properties
-        .getDestinations()
+    destinations
         .forEach(
             (origin, addresses) -> {
               URI uri = parse(origin);
@@ -40,14 +55,14 @@ public class BackchannelDestinationPolicy {
 
   public void validate(String value) {
     URI uri = parse(value);
-    if (!properties.getDestinations().containsKey(origin(uri)))
+    if (!destinations.containsKey(origin(uri)))
       throw new IllegalArgumentException("Backchannel origin is not permitted by the operator");
   }
 
   public Destination destination(String value) {
     validate(value);
     URI uri = parse(value);
-    var addresses = properties.getDestinations().get(origin(uri));
+    var addresses = destinations.get(origin(uri));
     return new Destination(
         uri, addresses.stream().map(BackchannelDestinationPolicy::numericAddress).toList());
   }

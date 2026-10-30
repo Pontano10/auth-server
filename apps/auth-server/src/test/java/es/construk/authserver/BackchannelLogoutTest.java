@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.SignedJWT;
-import es.construk.authserver.config.BackchannelProperties;
 import es.construk.authserver.data.internal.AccessTokenFormat;
 import es.construk.authserver.data.internal.SubjectType;
 import es.construk.authserver.jpa.repository.OutboxEventRepository;
@@ -23,17 +22,35 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.*;
 
+@ContextConfiguration(initializers = BackchannelLogoutTest.BackchannelDestinationInitializer.class)
 class BackchannelLogoutTest extends BrowserSessionTestSupport {
+  static class BackchannelDestinationInitializer
+      implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+    @Override
+    public void initialize(ConfigurableApplicationContext context) {
+      context
+          .getEnvironment()
+          .getPropertySources()
+          .addFirst(
+              new MapPropertySource(
+                  "backchannel-test-destinations",
+                  Map.of("oidc.backchannel.destinations[https://rp.test][0]", "192.0.2.1")));
+    }
+  }
+
   @Autowired OutboxEventRepository events;
   @Autowired OutboxStore store;
   @Autowired OutboxDispatcher dispatcher;
   @Autowired BackchannelLogoutService backchannel;
-  @Autowired BackchannelProperties properties;
   @Autowired es.construk.authserver.config.OutboxProperties outboxProperties;
   @Autowired AuthorizationRevocationService revocations;
   @Autowired PlatformTransactionManager transactions;
@@ -51,7 +68,6 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     reset(http);
     outboxProperties.setMaxAttempts(5);
     outboxProperties.setRetrySeconds(30);
-    properties.setDestinations(Map.of("https://rp.test", List.of("192.0.2.1")));
     when(http.post(anyString(), anyString()))
         .thenAnswer(
             i -> {

@@ -196,6 +196,31 @@ class BackchannelTransportTest {
   }
 
   @Test
+  void destinationPolicySnapshotsMutableConfiguration() {
+    String origin = "https://rp.example";
+    var addresses = new ArrayList<>(List.of("192.0.2.1"));
+    var configuredDestinations = new LinkedHashMap<String, List<String>>();
+    configuredDestinations.put(origin, addresses);
+    var properties = new BackchannelProperties();
+    properties.setDestinations(configuredDestinations);
+
+    var policy = new BackchannelDestinationPolicy(properties);
+
+    addresses.set(0, "198.51.100.7");
+    configuredDestinations.remove(origin);
+    configuredDestinations.put("https://attacker.example", List.of("203.0.113.9"));
+    policy.validateConfiguration();
+
+    assertDoesNotThrow(() -> policy.validate(origin + "/logout"));
+    assertEquals(
+        "192.0.2.1",
+        policy.destination(origin + "/logout").addresses().getFirst().getHostAddress());
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> policy.validate("https://attacker.example/logout"));
+  }
+
+  @Test
   void registrationCannotSupplyNetworkExceptionsOrAlternateUriSyntax() {
     var properties = new BackchannelProperties();
     properties.setDestinations(Map.of("https://rp.example", List.of("192.0.2.1")));
@@ -221,7 +246,8 @@ class BackchannelTransportTest {
     for (String address :
         List.of("metadata.invalid", "0.0.0.0", "ff02::1", "224.0.0.1", "fe80::1%1")) {
       properties.setDestinations(Map.of("https://rp.example", List.of(address)));
-      assertThrows(IllegalArgumentException.class, policy::validateConfiguration, address);
+      var invalidPolicy = new BackchannelDestinationPolicy(properties);
+      assertThrows(IllegalArgumentException.class, invalidPolicy::validateConfiguration, address);
     }
     for (String origin :
         List.of(
@@ -230,12 +256,15 @@ class BackchannelTransportTest {
             "https://rp.example:443",
             "https://RP.EXAMPLE")) {
       properties.setDestinations(Map.of(origin, List.of("192.0.2.1")));
-      assertThrows(IllegalArgumentException.class, policy::validateConfiguration, origin);
+      var invalidPolicy = new BackchannelDestinationPolicy(properties);
+      assertThrows(IllegalArgumentException.class, invalidPolicy::validateConfiguration, origin);
     }
     properties.setDestinations(Map.of("https://rp.example", List.of()));
-    assertThrows(IllegalArgumentException.class, policy::validateConfiguration);
+    var emptyPolicy = new BackchannelDestinationPolicy(properties);
+    assertThrows(IllegalArgumentException.class, emptyPolicy::validateConfiguration);
     properties.setDestinations(Map.of("https://rp.example", List.of("2001:db8::1")));
-    policy.validateConfiguration();
-    assertNotNull(policy.destination("https://rp.example/logout").addresses().getFirst());
+    var validPolicy = new BackchannelDestinationPolicy(properties);
+    validPolicy.validateConfiguration();
+    assertNotNull(validPolicy.destination("https://rp.example/logout").addresses().getFirst());
   }
 }
