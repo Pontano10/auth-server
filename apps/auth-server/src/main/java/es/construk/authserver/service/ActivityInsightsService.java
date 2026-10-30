@@ -1,5 +1,6 @@
 package es.construk.authserver.service;
 
+import es.construk.authserver.data.RecordCopies;
 import es.construk.authserver.jpa.entity.Key;
 import es.construk.authserver.jpa.repository.OutboxEventRepository;
 import jakarta.persistence.EntityManager;
@@ -77,7 +78,12 @@ public class ActivityInsightsService {
       Totals previous,
       long openSessions,
       List<Bucket> series,
-      List<Attention> attention) {}
+      List<Attention> attention) {
+    public Activity {
+      series = RecordCopies.immutableList(series);
+      attention = RecordCopies.immutableList(attention);
+    }
+  }
 
   @PersistenceContext private EntityManager em;
 

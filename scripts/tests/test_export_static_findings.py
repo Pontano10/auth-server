@@ -150,6 +150,26 @@ class ExportStaticFindingsTest(unittest.TestCase):
                 "es.construk.authserver.service.SecurityInsightsService$LogoutDeliveries",
                 "items",
             ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.service.ActivityInsightsService$Activity",
+                "series",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.service.ActivityInsightsService$Activity",
+                "series",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.service.ActivityInsightsService$Activity",
+                "attention",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.service.ActivityInsightsService$Activity",
+                "attention",
+            ),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
             (
                 "EI_EXPOSE_REP",
@@ -221,11 +241,15 @@ class ExportStaticFindingsTest(unittest.TestCase):
             self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
             self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
             self.assertIn("SecurityInsightsResponseCollectionsTest", row["rationale"])
-        for row in rows[27:29]:
+        for row in rows[27:31]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+            self.assertIn("ActivityInsightsResponseCollectionsTest", row["rationale"])
+        for row in rows[31:33]:
             self.assertEqual("REVISION_DIFERIDA", row["status"])
             self.assertEqual("ESTADO_MUTABLE", row["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[29]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[29]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[33]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[33]["disposition"])
 
 
 if __name__ == "__main__":
