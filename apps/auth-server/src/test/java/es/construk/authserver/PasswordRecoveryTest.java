@@ -612,7 +612,8 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
     var oldRequest = queued(notYetVerified.user().getUsername());
     var user = users.findById(notYetVerified.user().getUserId()).orElseThrow();
     user.setVerifiedEmailVersion(user.getEmailVersion());
-    user.setEmailVerifiedAt(Instant.now());
+    // Keep the proof timestamp safely after the queued request despite database timestamp precision.
+    user.setEmailVerifiedAt(Instant.now().plusSeconds(1));
     users.save(user);
     assertEquals(
         OutboxStore.Result.suppressed("RECOVERY_REQUEST_IGNORED"),

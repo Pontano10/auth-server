@@ -290,6 +290,16 @@ class ExportStaticFindingsTest(unittest.TestCase):
             ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.SessionResponse", "scopes"),
             ("EI_EXPOSE_REP", "es.construk.authserver.data.response.UserSummaryResponse", "roles"),
             ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.UserSummaryResponse", "roles"),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.service.PersonalDataService$Photo",
+                "data",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.service.PersonalDataService$Photo",
+                "data",
+            ),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
             (
                 "EI_EXPOSE_REP",
@@ -374,10 +384,14 @@ class ExportStaticFindingsTest(unittest.TestCase):
             self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
             self.assertIn("AdminResponseCollectionsTest", row["rationale"])
         for row in rows[63:65]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+            self.assertIn("PersonalDataPhotoTest", row["rationale"])
+        for row in rows[65:67]:
             self.assertEqual("REVISION_DIFERIDA", row["status"])
             self.assertEqual("ESTADO_MUTABLE", row["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[65]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[65]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[67]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[67]["disposition"])
 
 
 if __name__ == "__main__":

@@ -28,7 +28,16 @@ public class PersonalDataService {
   private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()\\-]{6,32}$");
   private static final Pattern LOCALE = Pattern.compile("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$");
 
-  public record Photo(String contentType, byte[] data) {}
+  public record Photo(String contentType, byte[] data) {
+    public Photo {
+      data = data == null ? null : data.clone();
+    }
+
+    @Override
+    public byte[] data() {
+      return data == null ? null : data.clone();
+    }
+  }
 
   private final UserRepository users;
   private final UserProfileRepository profiles;

@@ -306,6 +306,11 @@ TRIAGE_BY_FINDING = {
         "AdminResponseCollectionsTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.service.PersonalDataService$Photo",
+        ("data",),
+        "PersonalDataPhotoTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.service.SecurityInsightsService$Locks",
         ("blockedUsers", "appLocks"),
         "SecurityInsightsResponseCollectionsTest",

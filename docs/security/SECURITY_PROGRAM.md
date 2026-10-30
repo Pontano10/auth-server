@@ -15,15 +15,15 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.053 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
-  de 90 % en ambas métricas pasó: 95,72 % de líneas y 90,97 % de ramas. SpotBugs encontró
-  432 observaciones (121 prioridad 2 y 311
-  prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
+  spotbugs:spotbugs` ejecutó 1.055 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  de 90 % en ambas métricas pasó: 95,72 % de líneas y 90,98 % de ramas. SpotBugs encontró
+  430 observaciones (119 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
+  ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 156 quedan con
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 154 quedan con
   revisión de código diferida; 104 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 156 no se presentan como falsos positivos. Los cambios de esta campaña
-  reducen mensajes de excepción en logs BFF y del servidor estático.
+  con inmutabilidad verificada. Las 154 no se presentan como falsos positivos. Los cambios de
+  esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
   [biblioteca](evidence/osv-library-2026-10-22.json)). En portal-admin, tras fusionar el PR #15,
@@ -117,7 +117,7 @@ prueba y cinco avisos de los constructores ya no aparecen. El inventario vigente
 observaciones (132 P2 y 311 P3), de las que 178 siguen diferidas (58 P2 y 120 P3). No hay P1,
 errores de análisis ni clases ausentes.
 
-El retest de esta iteración cubrió once respuestas administrativas y de aprovisionamiento:
+El retest de la iteración anterior cubrió once respuestas administrativas y de aprovisionamiento:
 `AdminMeResponse`, `ConsentResponse`, `CoordinateCardGenerateResponse`,
 `EndpointPolicyResponse`, `PagedResponse`, `ProvisionUserDetailsResponse`,
 `ProvisionUserResponse`, `ProvisionUserSummaryResponse`, `SecurityRuleDto`, `SessionResponse` y
@@ -125,14 +125,22 @@ El retest de esta iteración cubrió once respuestas administrativas y de aprovi
 modificables y conservan `null` cuando la entrada es nula. `AdminResponseCollectionsTest` verifica
 el aislamiento frente a cambios del origen y el rechazo de mutaciones de los accessors para las
 once respuestas. De los 22 avisos P2 anteriores, once accesores se clasifican con esta prueba y
-once avisos de los constructores ya no aparecen. El inventario vigente contiene 432 observaciones
-(121 P2 y 311 P3), de las que 156 siguen diferidas (36 P2 y 120 P3). No hay P1, errores de análisis
-ni clases ausentes.
+once avisos de los constructores ya no aparecen. El inventario de ese retest contenía 432
+observaciones (121 P2 y 311 P3), de las que 156 seguían diferidas (36 P2 y 120 P3). No había P1,
+errores de análisis ni clases ausentes.
+
+El retest de esta iteración cubrió `PersonalDataService.Photo`, que encapsula una foto personal en
+un array de bytes. El constructor compacto conserva una copia de entrada y el accessor devuelve
+otra copia; `PersonalDataPhotoTest` comprueba aislamiento frente a cambios del array original,
+mutaciones de una copia obtenida y preservación de `null`. Los dos avisos P2 de exposición de
+representación de ese record ya no aparecen en SpotBugs. El inventario vigente contiene 430
+observaciones (119 P2 y 311 P3), de las que 154 siguen diferidas (34 P2 y 120 P3). No hay P1,
+errores de análisis ni clases ausentes.
 
 En la iteración del 30-10-2026 se construyeron imágenes candidatas desde el árbol actualizado y se
 levantó el stack `deploy/test`; las comprobaciones de salud de la base, Auth Server, portal,
 gateway y Mailpit pasaron. `npm run e2e -- --project=platform-opaque` pasó 26 casos y omitió 10
-por condiciones del perfil. En el retest de respuestas administrativas se repitió esa validación
+por condiciones del perfil. En el retest de la foto personal se repitió esa validación
 desde un paquete limpio; volvieron a pasar los health checks y los 26 casos. El comando retiró el
 stack, volúmenes e imágenes temporales al
 terminar. Esto acredita el despliegue y los flujos en el entorno local aislado, no en staging ni
