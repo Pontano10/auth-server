@@ -2,7 +2,7 @@
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
 - Revisión: 30 de octubre de 2026.
-- Base comprobada para la iteración actual: main, commit 5d04269 (PR #131).
+- Base comprobada para la iteración actual: main, commit 5c91833 (PR #132).
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -51,9 +51,9 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 178 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 443 observaciones: 132 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 156 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 432 observaciones: 121 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
 
-**Pendiente:** continuar la revisión contextual de las 178 observaciones diferidas —58 de prioridad 2 y 120 de prioridad 3— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests han cubierto los límites de colecciones de DTOs de configuración, clientes, peticiones y respuestas de administración, introspección, claims OIDC, actividad, sesiones e informes de seguridad; su implementación y evidencia quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Pendiente:** continuar la revisión contextual de las 156 observaciones diferidas —36 de prioridad 2 y 120 de prioridad 3— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests han cubierto los límites de colecciones de DTOs de configuración, clientes, peticiones y respuestas de administración, introspección, claims OIDC, actividad, sesiones e informes de seguridad; su implementación y evidencia quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 

@@ -220,6 +220,76 @@ class ExportStaticFindingsTest(unittest.TestCase):
                 "es.construk.authserver.data.request.UserRolesUpdateRequest",
                 "roles",
             ),
+            ("EI_EXPOSE_REP", "es.construk.authserver.data.response.AdminMeResponse", "authorities"),
+            ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.AdminMeResponse", "authorities"),
+            ("EI_EXPOSE_REP", "es.construk.authserver.data.response.ConsentResponse", "scopes"),
+            ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.ConsentResponse", "scopes"),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.CoordinateCardGenerateResponse",
+                "cells",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.CoordinateCardGenerateResponse",
+                "cells",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.EndpointPolicyResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.EndpointPolicyResponse",
+                "roles",
+            ),
+            ("EI_EXPOSE_REP", "es.construk.authserver.data.response.PagedResponse", "items"),
+            ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.PagedResponse", "items"),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.ProvisionUserDetailsResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.ProvisionUserDetailsResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.ProvisionUserResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.ProvisionUserResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.ProvisionUserSummaryResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.ProvisionUserSummaryResponse",
+                "roles",
+            ),
+            (
+                "EI_EXPOSE_REP",
+                "es.construk.authserver.data.response.SecurityRuleDto",
+                "authorities",
+            ),
+            (
+                "EI_EXPOSE_REP2",
+                "es.construk.authserver.data.response.SecurityRuleDto",
+                "authorities",
+            ),
+            ("EI_EXPOSE_REP", "es.construk.authserver.data.response.SessionResponse", "scopes"),
+            ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.SessionResponse", "scopes"),
+            ("EI_EXPOSE_REP", "es.construk.authserver.data.response.UserSummaryResponse", "roles"),
+            ("EI_EXPOSE_REP2", "es.construk.authserver.data.response.UserSummaryResponse", "roles"),
             ("EI_EXPOSE_REP", "es.construk.authserver.OtherResponse", "values"),
             (
                 "EI_EXPOSE_REP",
@@ -299,11 +369,15 @@ class ExportStaticFindingsTest(unittest.TestCase):
             self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
             self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
             self.assertIn("AdminRequestCollectionsTest", row["rationale"])
-        for row in rows[41:43]:
+        for row in rows[41:63]:
+            self.assertEqual("REVISADO_CON_INMUTABILIDAD", row["status"])
+            self.assertEqual("COPIA_INMUTABLE_VERIFICADA", row["disposition"])
+            self.assertIn("AdminResponseCollectionsTest", row["rationale"])
+        for row in rows[63:65]:
             self.assertEqual("REVISION_DIFERIDA", row["status"])
             self.assertEqual("ESTADO_MUTABLE", row["disposition"])
-        self.assertEqual("REVISION_DIFERIDA", rows[43]["status"])
-        self.assertEqual("PENDIENTE_TRIAGE", rows[43]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[65]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[65]["disposition"])
 
 
 if __name__ == "__main__":

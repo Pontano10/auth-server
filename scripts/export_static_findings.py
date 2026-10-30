@@ -251,6 +251,61 @@ TRIAGE_BY_FINDING = {
         "SessionSecurityResponseTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.data.response.AdminMeResponse",
+        ("authorities",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.ConsentResponse",
+        ("scopes",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.CoordinateCardGenerateResponse",
+        ("cells",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.EndpointPolicyResponse",
+        ("roles",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.PagedResponse",
+        ("items",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.ProvisionUserDetailsResponse",
+        ("roles",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.ProvisionUserResponse",
+        ("roles",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.ProvisionUserSummaryResponse",
+        ("roles",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.SecurityRuleDto",
+        ("authorities",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.SessionResponse",
+        ("scopes",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.UserSummaryResponse",
+        ("roles",),
+        "AdminResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.service.SecurityInsightsService$Locks",
         ("blockedUsers", "appLocks"),
         "SecurityInsightsResponseCollectionsTest",
