@@ -236,6 +236,16 @@ TRIAGE_BY_FINDING = {
         "OidcClaimsRequestTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.data.response.AdminUserDetailsResponse",
+        ("rolesByApp", "appStates"),
+        "AdminUserDetailsResponseTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.data.response.AppRolesResponse",
+        ("roles",),
+        "AdminUserDetailsResponseTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(
