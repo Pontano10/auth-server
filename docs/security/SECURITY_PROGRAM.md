@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.049 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
-  de 90 % en ambas métricas pasó: 95,69 % de líneas y 90,97 % de ramas. SpotBugs encontró
-  448 observaciones (137 prioridad 2 y 311
+  spotbugs:spotbugs` ejecutó 1.051 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  de 90 % en ambas métricas pasó: 95,70 % de líneas y 90,97 % de ramas. SpotBugs encontró
+  443 observaciones (132 prioridad 2 y 311
   prioridad 3), ninguna prioridad 1, cero clases ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 188 quedan con
-  revisión de código diferida; 88 tienen una revisión documentada, incluida la inmutabilidad
-  verificada. Las 188 no se presentan como falsos positivos. Los cambios de esta campaña
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 178 quedan con
+  revisión de código diferida; 93 tienen una revisión documentada, incluida la inmutabilidad
+  verificada. Las 178 no se presentan como falsos positivos. Los cambios de esta campaña
   reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -99,13 +99,23 @@ la preservación de `null`. De diez avisos P2 previos, cinco se clasifican con e
 ya no aparecen. En ese retest el inventario contenía 450 observaciones (139 P2 y 311 P3), de las
 que 192 seguían diferidas (72 P2 y 120 P3). No había P1, errores de análisis ni clases ausentes.
 
-El retest de esta iteración cubrió `ActivityInsightsService.Activity`: las listas de series y
+El retest de la iteración anterior cubrió `ActivityInsightsService.Activity`: las listas de series y
 avisos se copian a colecciones no modificables y conservan `null` cuando la entrada es nula.
 `ActivityInsightsResponseCollectionsTest` verifica aislamiento frente a cambios del origen,
 rechazo de mutaciones por los accessors y preservación de `null`. De los cuatro avisos P2 previos,
 dos accesores se clasifican como revisados con esa prueba y dos avisos del constructor ya no
-aparecen. El inventario vigente contiene 448 observaciones (137 P2 y 311 P3), de las que 188
-siguen diferidas (68 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
+aparecen. En ese retest el inventario contenía 448 observaciones (137 P2 y 311 P3), de las que
+188 seguían diferidas (68 P2 y 120 P3). No había P1, errores de análisis ni clases ausentes.
+
+El retest de esta iteración cubrió `AppAdminUsersUpdateRequest`,
+`ClientAudiencesUpdateRequest`, `EndpointPolicyRolesRequest`, `ProvisionUserRequest` y
+`UserRolesUpdateRequest`. Sus constructores compactos copian las listas de entrada en colecciones
+no modificables y mantienen `null` cuando la colección es nula. `AdminRequestCollectionsTest`
+comprueba aislamiento frente a cambios del origen, rechazo de mutaciones por los accessors y
+preservación de `null`. De los diez avisos P2 previos, cinco accesores se clasifican con esta
+prueba y cinco avisos de los constructores ya no aparecen. El inventario vigente contiene 443
+observaciones (132 P2 y 311 P3), de las que 178 siguen diferidas (58 P2 y 120 P3). No hay P1,
+errores de análisis ni clases ausentes.
 
 En la iteración del 30-10-2026 se construyeron imágenes candidatas desde el árbol actualizado y se
 levantó el stack `deploy/test`; las comprobaciones de salud de la base, Auth Server, portal,
