@@ -1,5 +1,6 @@
 package es.construk.authserver.service;
 
+import es.construk.authserver.data.RecordCopies;
 import es.construk.authserver.jpa.entity.User;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.UserAppStateRepository;
@@ -39,7 +40,12 @@ public class SecurityInsightsService {
       Instant until,
       int attempts) {}
 
-  public record Locks(List<BlockedUser> blockedUsers, List<AppLock> appLocks) {}
+  public record Locks(List<BlockedUser> blockedUsers, List<AppLock> appLocks) {
+    public Locks {
+      blockedUsers = RecordCopies.immutableList(blockedUsers);
+      appLocks = RecordCopies.immutableList(appLocks);
+    }
+  }
 
   public record FailedAttempt(
       Instant at, String userId, String username, String clientId, String kind, String reason) {}
@@ -65,7 +71,11 @@ public class SecurityInsightsService {
       String lastError) {}
 
   public record LogoutDeliveries(
-      long delivered, long retrying, long dead, List<LogoutDelivery> items) {}
+      long delivered, long retrying, long dead, List<LogoutDelivery> items) {
+    public LogoutDeliveries {
+      items = RecordCopies.immutableList(items);
+    }
+  }
 
   public record ReasonCount(String reason, long count) {}
 
@@ -76,7 +86,12 @@ public class SecurityInsightsService {
       int page,
       int size,
       List<ReasonCount> byReason,
-      List<FailedAttempt> items) {}
+      List<FailedAttempt> items) {
+    public FailedAttempts {
+      byReason = RecordCopies.immutableList(byReason);
+      items = RecordCopies.immutableList(items);
+    }
+  }
 
   @PersistenceContext private EntityManager em;
 
