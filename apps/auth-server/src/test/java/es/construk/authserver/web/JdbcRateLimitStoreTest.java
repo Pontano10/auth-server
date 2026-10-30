@@ -76,6 +76,18 @@ class JdbcRateLimitStoreTest {
   }
 
   @Test
+  void deniesNewBucketWhenCapacityCountIsUnavailable() {
+    var jdbc = new ScriptedJdbcTemplate();
+    jdbc.existsResults.addAll(List.of(false, false));
+    jdbc.countResults.add(null);
+    var store = new JdbcRateLimitStore(jdbc, 2);
+
+    assertFalse(store.allow(DIGEST, 5, Duration.ofSeconds(60)));
+    assertFalse(
+        jdbc.queries.stream().anyMatch(sql -> sql.startsWith("INSERT INTO auth_rate_limit_bucket")));
+  }
+
+  @Test
   void reportsTrackedCountAndPurgesExpiredEntries() {
     var jdbc = new ScriptedJdbcTemplate();
     var store = new JdbcRateLimitStore(jdbc, 2);

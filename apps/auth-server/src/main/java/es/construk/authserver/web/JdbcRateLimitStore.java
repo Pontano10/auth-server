@@ -64,9 +64,12 @@ public class JdbcRateLimitStore implements RateLimitStore {
           "SELECT capacity_key FROM auth_rate_limit_capacity_guard WHERE capacity_key = 1 FOR UPDATE",
           Integer.class);
       jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE expires_at <= CURRENT_TIMESTAMP");
-      if (!exists(keyDigest)
-          && jdbc.queryForObject("SELECT COUNT(*) FROM auth_rate_limit_bucket", Integer.class)
-              >= maxKeys) return false;
+      if (!exists(keyDigest)) {
+        Integer bucketCount =
+            jdbc.queryForObject("SELECT COUNT(*) FROM auth_rate_limit_bucket", Integer.class);
+        // Fail closed if the driver returns no row value; never auto-unbox a nullable count.
+        if (bucketCount == null || bucketCount >= maxKeys) return false;
+      }
     }
     Integer count =
         jdbc.queryForObject(
