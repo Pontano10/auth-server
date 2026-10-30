@@ -251,6 +251,21 @@ TRIAGE_BY_FINDING = {
         "SessionSecurityResponseTest",
     ),
     **immutable_record_findings(
+        "es.construk.authserver.service.SecurityInsightsService$Locks",
+        ("blockedUsers", "appLocks"),
+        "SecurityInsightsResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.service.SecurityInsightsService$FailedAttempts",
+        ("byReason", "items"),
+        "SecurityInsightsResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
+        "es.construk.authserver.service.SecurityInsightsService$LogoutDeliveries",
+        ("items",),
+        "SecurityInsightsResponseCollectionsTest",
+    ),
+    **immutable_record_findings(
         "es.construk.authserver.data.config.ConfigImportRequest", ("secretos",)
     ),
     **immutable_record_findings(
