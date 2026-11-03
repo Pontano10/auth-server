@@ -92,7 +92,7 @@ const webServer =
             cwd: authServerFixture,
             wait: { stdout: /BROWSER_E2E_READY https?:\/\/(127\.0\.0\.1|localhost):/ },
             reuseExistingServer: false,
-            timeout: 240_000,
+            timeout: 600_000,
             env: {
               AUTH_E2E_PORT: String(port),
               AUTH_E2E_PASSKEYS: profile === 'passkeys' ? 'true' : 'false',
@@ -112,7 +112,7 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   timeout: 120_000,
-  globalTimeout: 600_000,
+  globalTimeout: 900_000,
   expect: { timeout: 10_000 },
   outputDir: resultsDirectory,
   reporter: [

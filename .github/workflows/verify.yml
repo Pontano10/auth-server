@@ -6,7 +6,7 @@ name: Verify
 #   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> gate over browser-flows, browser-passkeys, browser-cluster and browser-mail:
-#               parallel Playwright flows, passkeys, two-node recovery (BAS-06, CLU-03)
+#               staged Playwright flows, passkeys, two-node recovery (BAS-06, CLU-03)
 #               and real SMTP mail flows
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
@@ -14,12 +14,13 @@ name: Verify
 #              skipped, so the required checks still pass)
 #   The draft GitHub release is left by release-draft.yml.
 
-# Job order (self-hosted pool of 3 standard runners; GitHub has no job priorities, so order is
-# set with `needs`): the slow jobs start immediately (verify and browser-mail ~15 min each,
-# postgresql ~7 min; browser-cluster has its own pool) and the short ones (sdk, sdk-java8,
-# consumer, portal, 1-2 min each) and the other browser jobs wait for postgresql so they fill the
-# runners that free up instead of queueing in front of the slow ones. `!cancelled()` keeps them
-# running when an earlier job fails, so one run still shows every failure.
+# Job order (self-hosted pool of 3 standard runners; GitHub has no job priorities, so `needs` limits
+# concurrency): verify and security run first in parallel, followed by PostgreSQL. After PostgreSQL,
+# the SDK and Java 8 matrix (max-parallel 1) may overlap with SMTP, using at most three standard
+# runners. Consumer waits for the SDK checks, portal waits for consumer, and browser jobs run in
+# order: mail, flows, passkeys, then cluster. Cluster also waits for portal so its Docker-in-Docker
+# run starts after the standard jobs release their runners. `!cancelled()` keeps later checks
+# running after a failure so one run still shows every result.
 
 on:
   schedule:
@@ -141,6 +142,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         java: ['8', '25']
     steps:
@@ -170,7 +172,7 @@ jobs:
           retention-days: 14
 
   consumer:
-    needs: [changes, postgresql]
+    needs: [changes, postgresql, sdk, sdk-java8]
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
@@ -193,7 +195,7 @@ jobs:
             "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
 
   portal:
-    needs: [changes, postgresql]
+    needs: [changes, postgresql, consumer]
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 35
@@ -223,8 +225,8 @@ jobs:
           retention-days: 14
 
   postgresql:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    needs: [changes, verify, security]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -247,11 +249,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The browser suites start after the quick security gate (verify and postgresql still
-  # gate the merge as required checks) and run as parallel jobs. Only the two-node cluster
-  # needs a runner with the 6 GiB Docker-in-Docker budget (label auth-server-cluster).
+  # Browser suites are staged after PostgreSQL and run one at a time. The two-node cluster
+  # needs the dedicated Docker-in-Docker runner (label auth-server-cluster).
   browser-flows:
-    needs: [changes, postgresql]
+    needs: [changes, postgresql, browser-mail]
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
@@ -289,7 +290,7 @@ jobs:
           retention-days: 14
 
   browser-passkeys:
-    needs: [changes, postgresql]
+    needs: [changes, postgresql, browser-flows]
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
@@ -327,8 +328,8 @@ jobs:
           retention-days: 14
 
   browser-cluster:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    needs: [changes, postgresql, browser-passkeys, portal]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
     steps:
@@ -368,8 +369,8 @@ jobs:
           retention-days: 14
 
   browser-mail:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:

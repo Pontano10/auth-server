@@ -15,14 +15,14 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
-  spotbugs:spotbugs` ejecutó 1.057 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
-  de 90 % en ambas métricas pasó: 95,72 % de líneas y 90,98 % de ramas. SpotBugs encontró
+  spotbugs:spotbugs` ejecutó 1.058 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
+  de 90 % en ambas métricas pasó: 95,73 % de líneas y 90,96 % de ramas. SpotBugs encontró
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 152 quedan con
-  revisión de código diferida; 104 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 152 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 151 quedan con
+  revisión de código diferida; 105 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Las 151 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -151,8 +151,22 @@ no modificable; `BackchannelTransportTest.destinationPolicySnapshotsMutableConfi
 demuestra que cambiar el mapa o una lista originales no altera los orígenes permitidos ni las IP
 fijadas. `BackchannelLogoutTest` carga el destino de prueba antes de inicializar el contexto,
 coherente con la configuración inmutable de la aplicación. El aviso P2 `EI_EXPOSE_REP2` de la
-política deja de aparecer. El inventario vigente contiene 428 observaciones (117 P2 y 311 P3), de
-las que 152 siguen diferidas (32 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
+política deja de aparecer. El inventario de esa iteración contenía 428 observaciones (117 P2 y
+311 P3), de las que 152 seguían diferidas (32 P2 y 120 P3). No había P1, errores de análisis ni
+clases ausentes.
+
+El retest vigente revisó `WEAK_MESSAGE_DIGEST_SHA1` en `BreachedPasswordChecker.sha1`. SHA-1 se
+usa solo para la búsqueda de Pwned Passwords: el contrato de [HIBP Range API](https://haveibeenpwned.com/API/v3#PwnedPasswords)
+requiere SHA-1 por defecto, transmite los primeros cinco caracteres del hash y coteja localmente
+los sufijos devueltos. La prueba
+`BreachedPasswordCheckerTest.httpRangeRequestSendsOnlyTheFiveCharacterHashPrefixAndEnablesPadding`
+comprueba la ruta de una petición HTTP real contra un servidor local y la cabecera `Add-Padding: true`;
+las pruebas existentes cubren el cotejo local y el descarte de entradas de padding con recuento
+cero. El algoritmo no se usa para almacenar credenciales, autenticar ni firmar tokens. La decisión
+se limita a esta clase y método; otras observaciones SHA-1 permanecen sin esta excepción. El aviso
+permanece visible en SpotBugs pero se clasifica `REVISADO_CON_CONTROLES` con esta evidencia. El
+inventario vigente contiene 428 observaciones (117 P2 y 311 P3), de las que 151 siguen diferidas
+(31 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
 
 En la iteración del 30-10-2026 se construyeron imágenes candidatas desde el árbol actualizado y se
 levantó el stack `deploy/test`; las comprobaciones de salud de la base, Auth Server, portal,
@@ -168,6 +182,12 @@ portal y consumidor de prueba, levantó PostgreSQL, Auth Server, portal, gateway
 stack aislado, y terminó con 26 casos aprobados y 10 omitidos por el perfil. El script esperó la
 salud de los servicios y retiró contenedores, volúmenes, redes e imágenes temporales. El resultado
 no acredita un despliegue en staging ni en producción.
+
+En el retest de `BreachedPasswordChecker`, las 42 pruebas de scripts de análisis pasaron y se repitió
+`npm run e2e -- --project=platform-opaque`: el build local limpió y empaquetó el servidor, levantó
+el stack aislado con healthchecks y completó 26 casos con 10 omitidos por perfil. El script retiró
+contenedores, volúmenes, redes e imágenes temporales al finalizar. Esta evidencia es local; no
+representa staging ni producción.
 
 El gate actual detiene prioridad 1 y análisis incompleto; su éxito no equivale a ausencia de
 vulnerabilidades. Antes de una release deben resolverse o aceptarse explícitamente los riesgos

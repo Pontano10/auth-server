@@ -2,6 +2,9 @@ package es.construk.authserver.security;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +28,38 @@ class BreachedPasswordCheckerTest {
     assertTrue(checker.isBreached("password"));
     assertEquals("5BAA6", seen.get());
     assertFalse(checker.isBreached("not-in-any-breach-list-1!"));
+  }
+
+  @Test
+  void httpRangeRequestSendsOnlyTheFiveCharacterHashPrefixAndEnablesPadding() throws Exception {
+    var requestPath = new AtomicReference<String>();
+    var paddingHeader = new AtomicReference<String>();
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext(
+        "/",
+        exchange -> {
+          requestPath.set(exchange.getRequestURI().getRawPath());
+          paddingHeader.set(exchange.getRequestHeaders().getFirst("Add-Padding"));
+          byte[] response = BODY.getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(200, response.length);
+          try (var body = exchange.getResponseBody()) {
+            body.write(response);
+          }
+        });
+    server.start();
+    try {
+      var checker =
+          new BreachedPasswordChecker(
+              "hibp",
+              "http://127.0.0.1:" + server.getAddress().getPort() + "/range/",
+              2_000);
+
+      assertTrue(checker.isBreached("password"));
+      assertEquals("/range/5BAA6", requestPath.get());
+      assertEquals("true", paddingHeader.get());
+    } finally {
+      server.stop(0);
+    }
   }
 
   @Test

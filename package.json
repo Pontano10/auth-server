@@ -34,5 +34,9 @@
     "e2e:ui": "node scripts/monorepo.mjs e2e:ui",
     "verify": "node scripts/monorepo.mjs verify",
     "version:check": "node scripts/monorepo.mjs version:check"
+  },
+  "devDependencies": {
+    "jsdom": "30.1.3",
+    "vitest": "5.0.5"
   }
 }

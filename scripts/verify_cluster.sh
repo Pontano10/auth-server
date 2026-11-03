@@ -142,7 +142,7 @@ start_node() {
     -e "AUTH_E2E_PREVIOUS_KEY_ENCRYPTION_KEYS=$previous" \
     "$cluster_image" 8080 >/dev/null
   local ready=false
-  for _ in $(seq 240); do
+  for _ in $(seq 600); do
     if docker logs "$name" 2>&1 | grep -q 'BROWSER_E2E_READY'; then
       ready=true
       break

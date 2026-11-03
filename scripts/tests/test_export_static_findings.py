@@ -12,6 +12,53 @@ EXPORTER = ROOT / "scripts" / "export_static_findings.py"
 
 
 class ExportStaticFindingsTest(unittest.TestCase):
+    def test_hibp_sha1_review_is_narrowly_scoped_to_the_required_range_hash(self):
+        report = ET.Element("BugCollection")
+        class_name = "es.construk.authserver.security.BreachedPasswordChecker"
+        for method_name in ("sha1", "otherDigest"):
+            bug = ET.SubElement(
+                report,
+                "BugInstance",
+                type="WEAK_MESSAGE_DIGEST_SHA1",
+                priority="2",
+                category="SECURITY",
+            )
+            ET.SubElement(bug, "ShortMessage").text = "SHA-1 is a weak hash function"
+            ET.SubElement(bug, "Class", classname=class_name)
+            ET.SubElement(
+                bug,
+                "Method",
+                classname=class_name,
+                name=method_name,
+                signature="(Ljava/lang/String;)Ljava/lang/String;",
+            )
+            ET.SubElement(
+                bug,
+                "SourceLine",
+                sourcepath="BreachedPasswordChecker.java",
+                start="74",
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            xml_path = Path(directory) / "spotbugs.xml"
+            csv_path = Path(directory) / "findings.csv"
+            ET.ElementTree(report).write(xml_path, encoding="utf-8", xml_declaration=True)
+            subprocess.run(
+                [sys.executable, str(EXPORTER), str(xml_path), "--output", str(csv_path)],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+
+        self.assertEqual("REVISADO_CON_CONTROLES", rows[0]["status"])
+        self.assertEqual("HIBP_PROTOCOL_SHA1", rows[0]["disposition"])
+        self.assertIn("httpRangeRequestSendsOnlyTheFiveCharacterHashPrefixAndEnablesPadding", rows[0]["rationale"])
+        self.assertEqual("REVISION_DIFERIDA", rows[1]["status"])
+        self.assertEqual("PENDIENTE_TRIAGE", rows[1]["disposition"])
+
     def test_immutable_dto_overrides_are_narrow_and_unknown_findings_stay_open(self):
         report = ET.Element("BugCollection")
         findings = (

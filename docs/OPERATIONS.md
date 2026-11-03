@@ -318,3 +318,12 @@ workflow. La matriz estática vigente se regenera con
 `python scripts/export_static_findings.py target/spotbugsXml.xml`; las decisiones
 desconocidas quedan abiertas. Repetir el análisis de dependencias en cada entrega,
 porque la base de avisos cambia. La CI no despliega automáticamente a producción.
+
+### Accesos cortos de auth.construk.es
+
+Cloudflare gestiona dos Single Redirects en la fase `http_request_dynamic_redirect` para peticiones GET y HEAD al host exacto `auth.construk.es`. Ambas usan HTTP 302 y conservan la cadena de consulta:
+
+- `/` redirige a `https://auth.construk.es/auth-server/`.
+- `/portal` redirige a `https://auth.construk.es/auth-server/portal-admin/app`.
+
+Las rutas de destino, el issuer OIDC y las URLs registradas del cliente BFF mantienen su configuración. Los accesos cortos no requieren modificar el esquema ni los registros de clientes. Para comprobarlos tras un cambio de Cloudflare, consultar con `curl -I https://auth.construk.es/` y `curl -I https://auth.construk.es/portal` y verificar los encabezados `Location`; después comprobar el acceso y el inicio de sesión del portal. Las reglas de Cloudflare son configuración externa al despliegue Docker y deben conservarse al gestionar la zona.

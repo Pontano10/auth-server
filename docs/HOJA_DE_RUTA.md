@@ -2,7 +2,7 @@
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
 - Revisión: 30 de octubre de 2026.
-- Base comprobada para la iteración actual: main, commit ca3114f (PR #135).
+- Base comprobada para la iteración actual: main, commit 8f6f508 (PR #136).
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -51,9 +51,9 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 152 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 428 observaciones: 117 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 151 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv), regenerado el 30-10-2026. El informe actual contiene 428 observaciones: 117 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
 
-**Pendiente:** continuar la revisión contextual de las 152 observaciones diferidas —32 de prioridad 2 y 120 de prioridad 3— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests han cubierto los límites de colecciones de DTOs de configuración, clientes, peticiones y respuestas de administración, introspección, claims OIDC, actividad, sesiones e informes de seguridad, la copia defensiva de bytes de la foto personal, el manejo cerrado de un recuento nulo del rate limiter y la instantánea inmutable de destinos backchannel; su implementación y evidencia quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Pendiente:** continuar la revisión contextual de las 151 observaciones diferidas —31 de prioridad 2 y 120 de prioridad 3— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests han cubierto los límites de colecciones de DTOs de configuración, clientes, peticiones y respuestas de administración, introspección, claims OIDC, actividad, sesiones e informes de seguridad, la copia defensiva de bytes de la foto personal, el manejo cerrado de un recuento nulo del rate limiter, la instantánea inmutable de destinos backchannel y el uso del SHA-1 exigido por HIBP con transmisión exclusiva del prefijo de 5 caracteres; su implementación y evidencia quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 
@@ -61,7 +61,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Qué debe hacerse:** ejecutar con el consumidor real, en su entorno de pruebas, los flujos de login, MFA, logout, renovación, caducidad y revocación contra Auth Server. Registrar versiones, configuración sin secretos, casos y resultados.
 
-**Pendiente:** realizar y documentar las pruebas desde ConsGest. La suite local o de CI no sustituye esta validación, y el resultado de staging no se debe presentar como producción. El estado de producción documentado el 29-10-2026 en [OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md) indica Discovery HTTP 200, excepciones Cloudflare específicas ya creadas y documento CIMD HTTP 200; el callback llega al Gateway pero no se ha completado un OAuth válido. ConsGest está saludable, pero MCP sigue deshabilitado: la metadata de recurso devuelve 404 y POST /mcp sin credenciales devuelve 403. Faltan la configuración de gateway.publicOrigin y mcp.servers.consgest, el registro de la ficha OAuth del cliente y la asignación de la audiencia. Confirmar primero que el estado sigue vigente; después, con autorización de Cons, habilitar MCP, registrar cliente/audiencia y verificar el flujo desde un DM permitido de Telegram, incluyendo autorización de la herramienta y respuesta del recurso.
+**Pendiente:** completar y documentar las pruebas del consumidor desde Telegram, además de renovación, logout, caducidad y revocación. La suite local o de CI no sustituye la validación real, y no se deben registrar secretos. El estado actualizado de producción está en [OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md): Auth y ConsGest están saludables, el cliente/audiencia y las excepciones de ruta están configurados, y la introspección del token más las llamadas MCP `initialize`, `tools/list` y `mis_tareas_pendientes` pasan HTTP 200. Queda confirmar una nueva llamada del agente desde el DM permitido después de la corrección de autorización de audiencia y cubrir el ciclo de credenciales.
 
 **Cierre:** ConsGest acepta el informe reproducible; el flujo OAuth completo de OpenClaw llega a ConsGest con los permisos acordados, ejecuta las acciones autorizadas y conserva evidencia de errores, logout y revocación.
 

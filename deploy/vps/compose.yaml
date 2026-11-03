@@ -24,7 +24,7 @@ services:
       AUTH_KEY_ENCRYPTION_KEY: ${AUTH_KEY_ENCRYPTION_KEY:?Falta AUTH_KEY_ENCRYPTION_KEY}
       AUTH_AUDIT_PEPPER: ${AUTH_AUDIT_PEPPER:?Falta AUTH_AUDIT_PEPPER}
       OIDC_ISSUER: https://${AUTH_NOMBRE:-auth.construk.es}/auth-server
-      OIDC_ALLOWED_ORIGINS: https://${AUTH_NOMBRE:-auth.construk.es},https://${CONSGEST_NOMBRE:-gestion.construk.es}
+      OIDC_ALLOWED_ORIGINS: https://${AUTH_NOMBRE:-auth.construk.es},https://${CONSGEST_NOMBRE:-gestion.construk.es},https://${OPENCLAW_NOMBRE:-openclaw.construk.es}
       OIDC_CLIENT_ID_METADATA_DOCUMENT_URLS: ${OIDC_CLIENT_ID_METADATA_DOCUMENT_URLS:-}
       BFF_PORTAL_ADMIN_CLIENT_SECRET: ${AUTH_BFF_SECRETO:-}
       BFF_PORTAL_ADMIN_ORIGIN: https://${AUTH_NOMBRE:-auth.construk.es}

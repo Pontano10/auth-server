@@ -19,7 +19,7 @@
 		<lombok.version>1.18.48</lombok.version>
 		<nimbusjosejwt.version>10.10</nimbusjosejwt.version>
 		<sendmail.version>0.2.2</sendmail.version>
-		<jacoco.version>0.8.15</jacoco.version>
+		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Keep late argLine evaluation valid when an additional run skips coverage. -->
 		<argLine></argLine>
 		<test.reports.directory>${project.build.directory}/surefire-reports</test.reports.directory>
@@ -240,7 +240,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-enforcer-plugin</artifactId>
-				<version>3.6.3</version>
+				<version>3.7.0</version>
 				<executions><execution><id>build-requirements</id><goals><goal>enforce</goal></goals>
 					<configuration><rules>
 						<requireJavaVersion><version>[25,26)</version></requireJavaVersion>

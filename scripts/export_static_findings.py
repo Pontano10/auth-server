@@ -171,6 +171,20 @@ def immutable_record_findings(
 
 TRIAGE_BY_FINDING = {
     (
+        "WEAK_MESSAGE_DIGEST_SHA1",
+        "es.construk.authserver.security.BreachedPasswordChecker",
+        "sha1",
+    ): (
+        "HIBP_PROTOCOL_SHA1",
+        "REVISADO_CON_CONTROLES",
+        "Backend/IAM",
+        "SHA-1 se usa solo para consultar Pwned Passwords: el contrato de HIBP Range API requiere "
+        "ese hash y solo recibe sus primeros cinco caracteres. "
+        "BreachedPasswordCheckerTest.httpRangeRequestSendsOnlyTheFiveCharacterHashPrefixAndEnablesPadding "
+        "verifica la ruta HTTP y Add-Padding; SHA-1 no se usa para almacenar credenciales ni para "
+        "autenticar o firmar tokens. Referencia: https://haveibeenpwned.com/API/v3.",
+    ),
+    (
         "EI_EXPOSE_REP",
         "es.construk.authserver.bff.BffHttp$Response",
         "headers",
