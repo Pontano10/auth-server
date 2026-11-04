@@ -293,7 +293,7 @@ public class AuthorizationService {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
   }
 
-  private RuntimeException redirectError(AuthorizeRequest r, String code) {
+  private OAuthRedirectException redirectError(AuthorizeRequest r, String code) {
     // Lanza excepción que tu @ControllerAdvice convierte en 302 a redirect_uri con ?error=&state=
     return new OAuthRedirectException(code, r.getRedirectUri(), r.getState());
   }

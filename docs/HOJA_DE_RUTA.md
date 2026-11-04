@@ -25,14 +25,6 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ## P1 — Preparar un uso real y una primera publicación
 
-### P1.1. GOV-01 — Canal privado de vulnerabilidades
-
-**Qué debe hacerse:** habilitar en GitHub un mecanismo privado para recibir vulnerabilidades del repositorio, o definir y publicar un canal alternativo si la función no está disponible para la organización.
-
-**Pendiente:** definir un canal privado alternativo para el repositorio privado y documentarlo en SECURITY.md. Revisar la opción de GitHub cuando el repositorio sea público.
-
-**Cierre:** el canal funciona, tiene responsables y el proceso está descrito en SECURITY.md; o la limitación y el canal alternativo quedan documentados.
-
 ### P1.2. AUTH-01 — Cerrar los límites de duración de sesión
 
 **Qué debe hacerse:** aplicar límites configurables con precedencia cliente > aplicación > global y aclarar los valores efectivos. Alinear el comportamiento del servidor, el portal y SESSION_SECURITY.md.
@@ -49,19 +41,19 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Cierre:** consumidor independiente compila y ejecuta su integración contra la candidata; matriz de compatibilidad y procedimiento de publicación quedan documentados. Publicar requiere autorización de Cons.
 
-### P1.4. SEC-01 — Acordar el objetivo ASVS y completar su matriz
+### P1.4. SEC-01 — Calcular el nivel ASVS desde los ajustes y completar su matriz
 
-**Qué debe hacerse:** definir cómo evaluar los perfiles configurables frente a ASVS. Las referencias anteriores a L2 y L3 no establecen un objetivo fijo aprobado; el [programa de seguridad](security/SECURITY_PROGRAM.md) recoge la decisión pendiente. La matriz ASVS 5.0.0 tiene 345 controles: 333 con aplicabilidad POR_DETERMINAR y 12 con NO_APLICA_PROPUESTO. Clasificar la aplicabilidad y el estado de cada control con justificación.
+**Qué debe hacerse:** el portal indica el nivel (L1, L2 o L3) que resulta de los ajustes de seguridad efectivos de cada aplicación y cliente; el propietario no lo declara a mano. Relacionar cada control ASVS con los ajustes que lo cumplen para que el nivel mostrado se derive de la configuración real y de la evidencia, sin afirmar conformidad. La matriz ASVS 5.0.0 tiene 345 controles: 333 con aplicabilidad POR_DETERMINAR y 12 con NO_APLICA_PROPUESTO. Clasificar la aplicabilidad y el estado de cada control con justificación.
 
-**Pendiente:** concretar la relación entre perfiles configurables y objetivos de evaluación ASVS. Revisar los 333 controles por determinar y las 12 exclusiones propuestas, aportar evidencia reproducible para cada control aplicable y asignar responsable/tratamiento a cada brecha. No declarar conformidad L2 ni L3 antes de verificarla.
+**Pendiente:** definir la tabla control→ajuste (ya existe el cálculo de nivel para la duración de sesión) y mostrar en el portal el nivel alcanzado y los controles que faltan para el siguiente. Revisar los 333 controles por determinar y las 12 exclusiones propuestas, aportar evidencia reproducible para cada control aplicable y asignar responsable/tratamiento a cada brecha. No declarar conformidad L2 ni L3 antes de verificarla.
 
-**Cierre:** el nivel objetivo está acordado y coherentemente documentado; no quedan controles ni exclusiones sin revisar y cada afirmación de cumplimiento tiene evidencia localizada en el programa de seguridad.
+**Cierre:** el nivel se calcula y se muestra desde los ajustes, está documentado de forma coherente; no quedan controles ni exclusiones sin revisar y cada afirmación de cumplimiento tiene evidencia localizada en el programa de seguridad.
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 71 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv). El informe actual contiene 427 observaciones: 116 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las observaciones SAST del [inventario de seguridad](security/static-findings.csv). El inventario tiene 405 filas tras corregir 22 avisos `throws RuntimeException` de `AuthorizationService`; ninguna queda como `REVISION_DIFERIDA`, no hay prioridad 1 ni errores de análisis.
 
-**Pendiente:** continuar la revisión contextual de las 71 observaciones diferidas —todas de prioridad 3; las de prioridad 2 quedaron revisadas— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests incluyen la rotación del identificador de sesión al iniciar con passkey y las copias de parámetros OAuth; su evidencia y los demás controles revisados quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Pendiente:** las 71 observaciones que seguían diferidas recibieron una resolución en código (controles verificados, no falsos positivos genéricos). Falta confirmarlas regenerando el inventario con SpotBugs en CI (las clasificaciones se aplicaron a mano por tipo y clase), y completar la revisión de las áreas sensibles (emisión y validación de tokens, sesiones, recuperación, BFF y MFA), con hallazgos y riesgos residuales. Los retests incluyen la rotación del identificador de sesión al iniciar con passkey y las copias de parámetros OAuth; su evidencia y los demás controles revisados quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 
@@ -101,7 +93,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Qué debe hacerse:** preparar la propuesta de versión cuando estén cerradas las tareas de preparación, seguridad y validación del consumidor.
 
-**Pendiente:** completar el checklist de release, presentar a Cons la evidencia y obtener una decisión explícita sobre la versión y su fecha. Preparar el proceso no autoriza a publicar.
+**Pendiente:** si el repositorio pasa a ser público o admite colaboradores, habilitar antes el aviso privado de vulnerabilidades de GitHub y actualizar SECURITY.md (hoy el repositorio es privado y no necesita un canal externo). completar el checklist de release, presentar a Cons la evidencia y obtener una decisión explícita sobre la versión y su fecha. Preparar el proceso no autoriza a publicar.
 
 **Cierre:** Cons aprueba expresamente la publicación y todos los gates acordados están en verde.
 
@@ -138,9 +130,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ## Decisiones que debe tomar Cons
 
-1. **GOV-01:** elegir el medio de contacto privado para recibir vulnerabilidades.
 3. **SDK-01:** autorizar el proceso de candidato/publicación, elegir repositorio y artefactos de distribución y proporcionar las credenciales por un mecanismo seguro.
-4. **SEC-01:** aclarar cómo se selecciona el objetivo ASVS para evaluar los perfiles de seguridad configurables.
 5. **OPS-01:** mantener el RTO de 30 minutos/RPO de 24 horas o aprobar objetivos revisados si el ensayo demuestra que no son alcanzables.
 7. **CONS-02:** confirmar si el cambio del repositorio de ConsGest y la retirada/saneamiento del fichero de credenciales siguen pendientes; validar antes que no se pierdan secretos necesarios.
 8. **P3.8:** mantener o cambiar la regla de rama actualizada antes de integrar. Recomendación inicial: mantenerla hasta que un análisis demuestre que otra opción conserva la protección.

@@ -10,8 +10,8 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   [aceptación y riesgos residuales](ACCEPTANCE_DOSSIER_2026-10-22.md) separa cobertura de
   pruebas, seguridad de staging y criterios de release.
 - **ASVS:** la evaluación usa como referencia OWASP ASVS 5.0.0. Los perfiles de seguridad son
-  configurables; queda por decidir cómo se selecciona y evalúa el objetivo ASVS de cada perfil.
-  La propuesta anterior de L3 no establece un nivel fijo aprobado. La matriz contiene 345
+  configurables y el nivel (L1, L2 o L3) lo indica el portal a partir de los ajustes efectivos; no
+  se declara a mano ni hay un nivel objetivo fijo. La matriz contiene 345
   controles: 333 tienen aplicabilidad por determinar y 12 proponen no aplicabilidad para
   revisión. Ninguno se marca como verificado completo; no se declara conformidad L2 ni L3.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
@@ -22,9 +22,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 71 quedan con
-  revisión de código diferida; 184 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 71 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 0 quedan con
+  revisión de código diferida; 233 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Ninguna se presenta como falso positivo genérico. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -297,3 +297,16 @@ La clasificación es por tipo y clase (`TRIAGE_BY_CLASS`), de modo que un aviso 
 en esas clases también quedaría cubierto: revisar el diff del CSV si aparecen. Quedan 71
 observaciones de prioridad 3 diferidas: 39 de normalización Unicode, 22 de
 `throws RuntimeException` y 10 de `throws Exception`. Sin ejecutar SpotBugs en local.
+
+Por último, el 04-11-2026 se resolvieron las 71 observaciones restantes. `AuthorizationService.redirectError`
+ahora devuelve `OAuthRedirectException` en vez de `RuntimeException` (mismo comportamiento), lo que elimina
+22 avisos `THROWS_METHOD_THROWS_RUNTIMEEXCEPTION`; sus filas se retiraron del CSV, que pasa a 405.
+Las 39 `IMPROPER_UNICODE` son comparaciones de tokens de protocolo ASCII con `equalsIgnoreCase` o
+`toLowerCase(Locale.ROOT)`, canonicalización de host con `IDN.toASCII(USE_STD3_ASCII_RULES)`,
+normalización de correo sin Unicode y una búsqueda de administración (`StringUtils`); ninguna
+normaliza issuers, redirect URI ni parámetros OAuth. Las 10 `throws Exception` son el API de
+Spring Security (`SecurityConfig`, fallo cerrado al arrancar) y `PemUtils` (los llamantes fallan
+cerrado). Ninguna fila queda `REVISION_DIFERIDA`. Limitaciones: no se ejecutó SpotBugs ni el build
+completo en local (el contenedor no tiene JDK 25), así que la regeneración del inventario y la CI
+deben confirmar estos cambios; y esto resuelve el triage del análisis estático, no sustituye la
+revisión manual de las áreas sensibles.
