@@ -22,9 +22,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 120 quedan con
-  revisión de código diferida; 135 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 120 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 106 quedan con
+  revisión de código diferida; 149 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Las 106 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -275,3 +275,14 @@ ausencia de vulnerabilidades: quedan 120 observaciones de prioridad 3 diferidas.
 se aplicó al CSV y a `scripts/export_static_findings.py` (por clase y método `<init>`) sin ejecutar
 SpotBugs en local; la próxima regeneración con SpotBugs lo confirmará o dejará abiertas las filas
 cuyo método no coincida.
+
+También el 04-11-2026 se revisaron 14 observaciones de prioridad 3 con sumidero concreto, en
+`REVISADO_CON_CONTROLES`: cinco `CRLF_INJECTION_LOGS` (los valores registrados son identificadores,
+constantes o nombres de clase, nunca entrada de la petición), `XSS_SERVLET` en
+`AuthorizationSessionLockFilter` (solo se escriben dos literales fijos), dos `SERVLET_CONTENT_TYPE`
+(la cabecera solo se compara y un valor inválido da 415), `SERVLET_HEADER_USER_AGENT` (etiqueta de
+conjunto cerrado, hash y texto recortado a 256), tres `RV_RETURN_VALUE_IGNORED` (`getCreationTime`
+se usa a propósito para detectar sesiones invalidadas) y dos `REC_CATCH_EXCEPTION` (traducción a un
+500 genérico y fallo cerrado a `invalid_client`). Quedan 106 observaciones de prioridad 3 diferidas
+(principalmente normalización Unicode, entradas HTTP y cláusulas `throws`). Misma limitación: el CSV
+se actualizó sin ejecutar SpotBugs en local.

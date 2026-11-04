@@ -59,9 +59,9 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ### P1.5. SEC-02 — Triage de SAST y revisión de código sensible
 
-**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 120 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv). El informe actual contiene 427 observaciones: 116 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
+**Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las 106 observaciones SAST diferidas del [inventario de seguridad](security/static-findings.csv). El informe actual contiene 427 observaciones: 116 de prioridad 2 y 311 de prioridad 3; no registra prioridad 1 ni errores de análisis.
 
-**Pendiente:** continuar la revisión contextual de las 120 observaciones diferidas —todas de prioridad 3; las de prioridad 2 quedaron revisadas— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests incluyen la rotación del identificador de sesión al iniciar con passkey y las copias de parámetros OAuth; su evidencia y los demás controles revisados quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Pendiente:** continuar la revisión contextual de las 106 observaciones diferidas —todas de prioridad 3; las de prioridad 2 quedaron revisadas— y decidir cada una como corregida con prueba, falso positivo justificado, duplicado enlazado o riesgo residual con responsable y aceptación. Los retests incluyen la rotación del identificador de sesión al iniciar con passkey y las copias de parámetros OAuth; su evidencia y los demás controles revisados quedan en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 
