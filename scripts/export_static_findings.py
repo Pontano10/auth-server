@@ -180,7 +180,70 @@ TRIAGE_BY_CALLED_METHOD = {
     ),
 }
 
+COLLABORATOR_RATIONALE = (
+    "Constructor de un bean singleton de Spring: el campo es un colaborador inyectado por el "
+    "contenedor ({detail}), no un valor mutable del llamante. Revisión de código: ningún código de "
+    "producción modifica esa configuración fuera del enlace inicial de Spring y la clase no "
+    "devuelve el campo mediante accessors. Una copia defensiva no es posible ni útil."
+)
+
+
+def collaborator_findings(class_name: str, detail: str):
+    """Triage EI_EXPOSE_REP2 on a Spring constructor that only stores injected collaborators."""
+    return {
+        ("EI_EXPOSE_REP2", class_name, "<init>"): (
+            "COLABORADOR_INYECTADO",
+            "REVISADO_CON_CONTROLES",
+            "Backend",
+            COLLABORATOR_RATIONALE.format(detail=detail),
+        )
+    }
+
+
 TRIAGE_BY_FINDING = {
+    ("EI_EXPOSE_REP2", "es.construk.authserver.web.FlowSession", "<init>"): (
+        "ENVOLTORIO_DE_SESION",
+        "REVISADO_CON_CONTROLES",
+        "Backend",
+        "FlowSession es un envoltorio por petición que delega en la HttpSession real y antepone un "
+        "prefijo de transacción a los atributos; conservar la referencia es su función y "
+        "FlowSession.lock devuelve la sesión real para compartir el mismo cerrojo.",
+    ),
+    ("USO_UNSAFE_ACCESSIBLE_OBJECT_SYNCHRONIZATION", "es.construk.authserver.web.PreAuthContext", "persist"): (
+        "CERROJO_DE_SESION_DELIBERADO",
+        "REVISADO_CON_CONTROLES",
+        "Backend/IAM",
+        "Se sincroniza sobre la HttpSession a propósito: es el cerrojo compartido por todos los "
+        "controladores del flujo (FlowSession.lock desenvuelve el envoltorio para usar siempre el "
+        "mismo objeto) y no es un objeto accesible por código no confiable. persist ignora la "
+        "invalidación concurrente por logout. La exclusión entre nodos del clúster no depende de "
+        "este monitor.",
+    ),
+    ("EQ_DOESNT_OVERRIDE_EQUALS", "es.construk.authserver.config.SecurityUser", ""): (
+        "IGUALDAD_POR_USERNAME",
+        "REVISADO_CON_CONTROLES",
+        "Backend/IAM",
+        "SecurityUser hereda de org.springframework.security.core.userdetails.User una igualdad "
+        "por username; la columna username de la entidad User es única, de modo que userId, "
+        "passwordChangedAt y securityEpoch no pueden diferir para un mismo username en un instante. "
+        "No se usa como clave de autorización.",
+    ),
+    **collaborator_findings("es.construk.authserver.bff.BffApiProxyController", "propiedades del BFF y almacén de sesiones"),
+    **collaborator_findings("es.construk.authserver.bff.BffLoginController", "propiedades del BFF y almacén de sesiones"),
+    **collaborator_findings("es.construk.authserver.bff.BffLogoutController", "propiedades del BFF y almacén de sesiones"),
+    **collaborator_findings("es.construk.authserver.bff.BffSessionController", "propiedades del BFF y almacén de sesiones"),
+    **collaborator_findings("es.construk.authserver.bff.JdbcBffLoginTransactions", "JdbcTemplate"),
+    **collaborator_findings("es.construk.authserver.bff.JdbcBffSessionStore", "JdbcTemplate"),
+    **collaborator_findings("es.construk.authserver.config.SecurityConfig", "OidcProperties"),
+    **collaborator_findings("es.construk.authserver.controller.AuthController", "servicio de passkeys y servicio PAR"),
+    **collaborator_findings("es.construk.authserver.security.EncryptedJsonCodec", "ObjectMapper"),
+    **collaborator_findings("es.construk.authserver.service.AuthLoginEventService", "repositorios de eventos y servicio de correo"),
+    **collaborator_findings("es.construk.authserver.service.DiscoveryService", "OidcProperties y PushedAuthorizationProperties"),
+    **collaborator_findings("es.construk.authserver.service.SectorIdentifierDocumentFetcher", "ObjectMapper"),
+    **collaborator_findings("es.construk.authserver.service.mail.IdentityMailService", "outbox, ObjectMapper y PasswordRecoveryProperties"),
+    **collaborator_findings("es.construk.authserver.web.AuthenticationRateLimitFilter", "OidcProperties"),
+    **collaborator_findings("es.construk.authserver.web.JdbcAuthorizationSessionLockManager", "DataSource"),
+    **collaborator_findings("es.construk.authserver.web.JdbcRateLimitStore", "JdbcTemplate"),
     (
         "WEAK_MESSAGE_DIGEST_SHA1",
         "es.construk.authserver.security.BreachedPasswordChecker",

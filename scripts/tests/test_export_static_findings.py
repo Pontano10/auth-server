@@ -460,5 +460,28 @@ class ExportStaticFindingsTest(unittest.TestCase):
         self.assertEqual("PENDIENTE_TRIAGE", rows[67]["disposition"])
 
 
+    def test_injected_collaborators_are_reviewed_only_for_constructors(self):
+        report = ET.Element("BugCollection")
+        for method in ("<init>", "getJson"):
+            bug = ET.SubElement(
+                report, "BugInstance", type="EI_EXPOSE_REP2", priority="2", category="MALICIOUS_CODE"
+            )
+            ET.SubElement(bug, "Class", classname="es.construk.authserver.security.EncryptedJsonCodec")
+            ET.SubElement(bug, "Method", name=method)
+            ET.SubElement(bug, "SourceLine", sourcepath="x.java", start="1")
+        with tempfile.TemporaryDirectory() as directory:
+            xml_path = Path(directory) / "spotbugs.xml"
+            csv_path = Path(directory) / "findings.csv"
+            ET.ElementTree(report).write(xml_path, encoding="utf-8", xml_declaration=True)
+            subprocess.run(
+                [sys.executable, str(EXPORTER), str(xml_path), "--output", str(csv_path)],
+                cwd=ROOT, check=True, capture_output=True, text=True,
+            )
+            with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+        self.assertEqual("COLABORADOR_INYECTADO", rows[0]["disposition"])
+        self.assertEqual("REVISION_DIFERIDA", rows[1]["status"])
+
+
 if __name__ == "__main__":
     unittest.main()

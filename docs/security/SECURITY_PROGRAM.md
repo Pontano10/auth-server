@@ -22,9 +22,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 149 quedan con
-  revisión de código diferida; 106 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 149 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 120 quedan con
+  revisión de código diferida; 135 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Las 120 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -183,7 +183,7 @@ En el retest posterior, `OAuthParameterFilter` devuelve un mapa sin modificacion
 y copias de sus arrays: un filtro posterior no puede alterar los valores validados mediante
 `getParameterMap()` o `getParameterValues()`. `AuthenticationFiltersTest` comprueba ambos accesos,
 el tratamiento del parámetro `resource` vacío y la omisión de otros valores vacíos. El nuevo
-análisis SpotBugs contiene 427 observaciones (116 P2 y 311 P3), 149 diferidas (29 P2 y 120 P3);
+análisis SpotBugs contiene 427 observaciones (116 P2 y 311 P3), 120 diferidas (0 P2 y 120 P3);
 el aviso `EI_EXPOSE_REP` del wrapper ya no aparece. La copia no convierte en confiables los
 parámetros del cliente ni sustituye las validaciones de OAuth.
 El 04-11-2026, `npm run e2e` compiló y levantó un stack Docker aislado; los grupos
@@ -263,3 +263,15 @@ conserva en [evidence/dependency-findings-2026-10-07.csv](evidence/dependency-fi
 y las observaciones estáticas anteriores en
 [evidence/static-findings-2026-10-07.csv](evidence/static-findings-2026-10-07.csv). El resumen
 ejecutado de esa fecha está en [evidence/evidence-summary-2026-10-07.json](evidence/evidence-summary-2026-10-07.json).
+
+El 04-11-2026 se revisaron en código las 29 observaciones de prioridad 2 que seguían diferidas
+(`static-findings.csv`): 26 constructores `EI_EXPOSE_REP2` de beans singleton de Spring que solo
+guardan colaboradores inyectados (propiedades, `JdbcTemplate`, `ObjectMapper`, `DataSource`,
+servicios) —se comprobó que ningún código de producción invoca los setters de las clases de
+propiedades fuera del enlace de Spring—, el envoltorio `FlowSession`, la sincronización deliberada
+sobre la `HttpSession` en `PreAuthContext.persist` y la igualdad por `username` único heredada por
+`SecurityUser`. Quedan `REVISADO_CON_CONTROLES` con su justificación. No es una prueba de
+ausencia de vulnerabilidades: quedan 120 observaciones de prioridad 3 diferidas. La clasificación
+se aplicó al CSV y a `scripts/export_static_findings.py` (por clase y método `<init>`) sin ejecutar
+SpotBugs en local; la próxima regeneración con SpotBugs lo confirmará o dejará abiertas las filas
+cuyo método no coincida.
