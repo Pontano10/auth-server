@@ -12,6 +12,25 @@ EXPORTER = ROOT / "scripts" / "export_static_findings.py"
 
 
 class ExportStaticFindingsTest(unittest.TestCase):
+    def test_passkey_session_rotation_review_matches_only_the_called_method(self):
+        report = ET.Element("BugCollection")
+        controller = "es.construk.authserver.controller.PasskeyLoginController"
+        for called in ("changeSessionId", "otherMethod"):
+            bug = ET.SubElement(report, "BugInstance", type="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT", priority="2", category="STYLE")
+            ET.SubElement(bug, "Class", classname=controller)
+            ET.SubElement(bug, "Method", classname=controller, name="verify")
+            ET.SubElement(bug, "Method", role="METHOD_CALLED", classname="jakarta.servlet.http.HttpServletRequest", name=called, signature="()Ljava/lang/String;")
+            ET.SubElement(bug, "SourceLine", sourcepath="PasskeyLoginController.java", start="72")
+        with tempfile.TemporaryDirectory() as directory:
+            xml_path = Path(directory) / "spotbugs.xml"
+            csv_path = Path(directory) / "findings.csv"
+            ET.ElementTree(report).write(xml_path, encoding="utf-8", xml_declaration=True)
+            subprocess.run([sys.executable, str(EXPORTER), str(xml_path), "--output", str(csv_path)], cwd=ROOT, check=True, capture_output=True, text=True)
+            with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+        self.assertEqual("REVISADO_CON_CONTROLES", rows[0]["status"])
+        self.assertEqual("REVISION_DIFERIDA", rows[1]["status"])
+
     def test_hibp_sha1_review_is_narrowly_scoped_to_the_required_range_hash(self):
         report = ET.Element("BugCollection")
         class_name = "es.construk.authserver.security.BreachedPasswordChecker"

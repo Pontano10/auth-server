@@ -417,6 +417,8 @@ class AdminApiIntegrationTest {
     var client = json.readTree(call("GET", base + "/clients/" + identityClientId, null));
     assertEquals("CLIENT", client.get("idleSource").asText());
     assertEquals("APP", client.get("maxSource").asText());
+    assertEquals(86400, client.get("effectiveMaxSeconds").asInt());
+    assertEquals(86400, client.get("enforcedMaxSeconds").asInt());
     call("PUT", base + "/clients/" + identityClientId, java.util.Collections.emptyMap());
     call("PUT", base + "/apps/" + code, java.util.Collections.emptyMap());
   }

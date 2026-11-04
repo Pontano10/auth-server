@@ -42,6 +42,7 @@ services:
       # reaches auth-server, and it overwrites forwarded headers before proxying each request.
       AUTH_TRUSTED_PROXIES: '^(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$'
       OIDC_ACCESS_TOKEN_FORMAT: ${AUTH_TOKEN_FORMAT:-OPAQUE}
+      OIDC_OP_SESSION_MAX_LIFETIME_SECONDS: ${AUTH_MONO_E2E_OP_SESSION_MAX_LIFETIME_SECONDS:-2592000}
       # Passkeys are enabled only in the disposable, HTTPS E2E stack.
       IDENTITY_PASSKEYS_ENABLED: ${E2E_PASSKEYS_ENABLED:-false}
       IDENTITY_PASSKEYS_RP_ID: localhost

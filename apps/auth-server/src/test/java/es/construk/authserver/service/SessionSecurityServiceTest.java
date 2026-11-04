@@ -158,9 +158,13 @@ class SessionSecurityServiceTest {
     properties.setOpSessionMaxLifetimeSeconds(3_600);
     var capped = new SessionSecurityService(settings, apps, clients, properties, audit);
     var view = capped.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200));
+    assertEquals(172_800, view.effectiveMaxSeconds());
+    assertEquals(3_600, view.enforcedMaxSeconds());
     assertEquals(1, view.warnings().size());
     assertTrue(view.warnings().get(0).contains("OIDC_OP_SESSION_MAX_LIFETIME_SECONDS"));
-    assertEquals(0, service.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200)).warnings().size());
+    var uncapped = service.updateGlobal(new SessionSecurityUpdateRequest(172_800, 7_200));
+    assertEquals(172_800, uncapped.enforcedMaxSeconds());
+    assertEquals(0, uncapped.warnings().size());
   }
 
   @Test

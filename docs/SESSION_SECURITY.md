@@ -15,7 +15,7 @@ Se guardan en la tabla `oidc_session_security` (una fila por nivel; `scope_id` e
 
 Para cada valor por separado: **cliente, si no aplicación, si no global**. No es un tope: un cliente puede ser más laxo que su aplicación o que el global. Por eso la API y el portal avisan cuando un cliente queda en un nivel inferior al que daría el nivel superior.
 
-Sin fila global, los valores son los que usa hoy el servidor: 12 h de duración máxima (`OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`) y 15 min de inactividad (`AUTH_SESSION_TIMEOUT`).
+Sin fila global, `SessionSecurityService` aplica sus valores iniciales: 12 h de duración máxima y 15 min de inactividad. Son constantes del servicio, independientes de las variables de entorno descritas en «Límites del servidor».
 
 ## Nivel L0 a L3
 
@@ -38,6 +38,8 @@ La respuesta incluye los cambios concretos para subir al siguiente nivel («redu
 
 El cuerpo del PUT es `{maxSeconds, idleSeconds}` (60 s a 30 días; la inactividad no puede superar la duración). Enviar los dos a `null` en aplicación o cliente borra el ajuste.
 
+La respuesta conserva `effectiveMaxSeconds` como el valor configurado tras resolver la herencia y añade `enforcedMaxSeconds`, el menor entre ese valor y el techo del servidor. El portal presenta ambos. La caducidad absoluta de una sesión ya creada se fija al autenticarse: un cambio del techo no la recalcula hasta que una autenticación nueva renueva esa sesión. Los valores configurados por cliente siguen evaluándose en cada `/authorize`.
+
 ## Portal
 
 El panel «Sesión y nivel de seguridad» está en Seguridad global (pestaña «Sesión y nivel»), en la pestaña Seguridad de cada aplicación y bajo el formulario de cada cliente.
@@ -51,7 +53,7 @@ En `/authorize`, antes de emitir nada, el servidor mira la sesión del navegador
 
 ## Límites del servidor
 
-Mandan los ajustes de sesión (cliente, aplicación, global), no las variables de entorno:
+La precedencia cliente, aplicación y global resuelve los ajustes de sesión. La duración real también está limitada por la caducidad máxima de la sesión del servidor:
 
 - Duración máxima: `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`, por defecto 30 días (el máximo que admite el panel). Solo sirve de red de seguridad: si alguien la baja, los ajustes mayores no tienen efecto y el panel lo avisa.
 - Inactividad: tras iniciar sesión, `/authorize` deja la sesión del navegador viva hasta 30 días y aplica la inactividad configurada por cliente. `AUTH_SESSION_TIMEOUT` (15 min por defecto) solo limita los accesos sin terminar, antes de iniciar sesión.

@@ -55,7 +55,7 @@ public class AuthorizationSessionLockFilter extends OncePerRequestFilter {
   static boolean isStatefulAuthorizationPath(String path) {
     return path != null
         && (path.equals("/authorize")
-            || path.equals("/login")
+            || under(path, "/login")
             || path.equals("/logout")
             || under(path, "/consent")
             || under(path, "/mfa")

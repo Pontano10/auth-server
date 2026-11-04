@@ -13,6 +13,7 @@ public record SessionSecurityResponse(
     Integer ownIdleSeconds,
     int effectiveMaxSeconds,
     String maxSource,
+    int enforcedMaxSeconds,
     int effectiveIdleSeconds,
     String idleSource,
     String level,

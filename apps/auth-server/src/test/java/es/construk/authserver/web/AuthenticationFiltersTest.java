@@ -257,6 +257,25 @@ class AuthenticationFiltersTest {
   }
 
   @Test
+  void tokenParameterMapDoesNotExposeMutableArrays() throws Exception {
+    var request = new MockHttpServletRequest("POST", "/token");
+    request.addParameter("client_id", "trusted");
+    request.addParameter("resource", "");
+    request.addParameter("scope", "");
+    new OAuthParameterFilter().doFilterInternal(request, new MockHttpServletResponse(), (req, res) -> {
+      var wrapped = (jakarta.servlet.http.HttpServletRequest) req;
+      var map = wrapped.getParameterMap();
+      assertThrows(UnsupportedOperationException.class, () -> map.put("injected", new String[]{"x"}));
+      map.get("client_id")[0] = "tampered";
+      wrapped.getParameterValues("client_id")[0] = "also-tampered";
+      assertEquals("trusted", wrapped.getParameter("client_id"));
+      assertArrayEquals(new String[]{"trusted"}, wrapped.getParameterMap().get("client_id"));
+      assertEquals("", wrapped.getParameter("resource"));
+      assertNull(wrapped.getParameter("scope"));
+    });
+  }
+
+  @Test
   void oauthInputsAndBasicWritesRejectAmbiguityAndCrossSiteRequests() throws Exception {
     var chain = mock(FilterChain.class);
     var oauth = new OAuthParameterFilter();

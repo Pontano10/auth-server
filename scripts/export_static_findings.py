@@ -169,6 +169,17 @@ def immutable_record_findings(
     }
 
 
+TRIAGE_BY_CALLED_METHOD = {
+    ("RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT",
+     "es.construk.authserver.controller.PasskeyLoginController", "verify",
+     "jakarta.servlet.http.HttpServletRequest", "changeSessionId", "()Ljava/lang/String;"): (
+        "ROTACION_SESION_VERIFICADA", "REVISADO_CON_CONTROLES", "Backend/IAM",
+        "changeSessionId rota el identificador de la sesión existente; su retorno es el nuevo ID y "
+        "no hace falta para continuar. PasskeyFlowTest verifica la rotación y la continuación del "
+        "flujo sin contraseña. El aviso está limitado a esta llamada y no a otros retornos ignorados.",
+    ),
+}
+
 TRIAGE_BY_FINDING = {
     (
         "WEAK_MESSAGE_DIGEST_SHA1",
@@ -405,8 +416,14 @@ def main() -> int:
                 class_node.get("classname", "") if class_node is not None else "",
                 method_node.get("name", "") if method_node is not None else "",
             )
-            disposition, status, owner, rationale = TRIAGE_BY_FINDING.get(
-                finding_key, finding_triage
+            called = bug.find("Method[@role='METHOD_CALLED']")
+            called_key = finding_key + (
+                called.get("classname", "") if called is not None else "",
+                called.get("name", "") if called is not None else "",
+                called.get("signature", "") if called is not None else "",
+            )
+            disposition, status, owner, rationale = TRIAGE_BY_CALLED_METHOD.get(
+                called_key, TRIAGE_BY_FINDING.get(finding_key, finding_triage)
             )
             writer.writerow({
                 "type": bug.get("type", ""),

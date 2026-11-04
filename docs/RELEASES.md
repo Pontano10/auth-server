@@ -10,7 +10,7 @@ revisión Git y sus etiquetas de imagen. El SDK mantiene su coordenada y versió
 
 El artefacto sigue en `0.1.0-SNAPSHOT`; no se ha publicado una versión de producción. OPS-05
 validó operaciones en staging, y OPS-06 documenta sus evidencias y riesgos restantes. Eso no
-declara aceptada una release: el objetivo ASVS L3 no está verificado, no se ha ejecutado una
+declara aceptada una release: ASVS L3 no está verificado, no se ha ejecutado una
 certificación OIDC oficial ni un pentest independiente, y todavía falta resolver la aplicabilidad
 y evidencia de los controles ASVS. Véase el [dossier de aceptación](security/ACCEPTANCE_DOSSIER_2026-10-22.md).
 

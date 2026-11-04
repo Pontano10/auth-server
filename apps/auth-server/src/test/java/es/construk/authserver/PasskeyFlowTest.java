@@ -862,12 +862,14 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
       var options = passwordlessOptions(fresh, tx);
       assertEquals("required", options.get("userVerification"));
       assertEquals(List.of(), options.get("allowCredentials"));
+      String beforeAuthentication = fresh.getId();
       var response =
           passwordless(fresh, "verify", tx, assertionBody(s, options, 1))
               .andExpect(status().isOk())
               .andReturn()
               .getResponse()
               .getContentAsString();
+      assertNotEquals(beforeAuthentication, fresh.getId(), "Passkey sign-in must rotate the session id");
       String next = (String) json.readValue(response, Map.class).get("continue");
       var evidence = AuthenticationEvidence.get(fresh);
       assertTrue(evidence.passkeySignIn());

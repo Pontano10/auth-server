@@ -127,6 +127,25 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void queryRejectsMalformedPercentEscapesAndPreservesValidEncoding() throws Exception {
+    String id = session(Instant.now().plusSeconds(300));
+    Cookie cookie = new Cookie(BffCookies.SESSION, id);
+    for (String query : List.of("q=%", "q=%2", "q=%GG", "q=%2x", "q=" + "a".repeat(2047))) {
+      mvc.perform(get("/bff/portal-admin/api/apps").cookie(cookie)
+              .with(request -> { request.setQueryString(query); return request; }))
+          .andExpect(status().isBadRequest());
+    }
+    verify(http, never()).send(any());
+
+    when(http.send(any())).thenReturn(ok("{}"));
+    String query = "q=a%2Fb%20c%25&filter=x+y";
+    mvc.perform(get("/bff/portal-admin/api/apps").cookie(cookie)
+            .with(request -> { request.setQueryString(query); return request; }))
+        .andExpect(status().isOk());
+    assertEquals(query, sent().get(0).uri().getRawQuery());
+  }
+
+  @Test
   void writesNeedTheCsrfTokenAndTheSameOrigin() throws Exception {
     when(http.send(any())).thenReturn(ok("{}"));
     String id = session(Instant.now().plusSeconds(300));

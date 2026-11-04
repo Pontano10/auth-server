@@ -34,6 +34,6 @@ class SessionSecurityResponseTest {
 
   private static SessionSecurityResponse response(List<String> improvements, List<String> warnings) {
     return new SessionSecurityResponse(
-        "GLOBAL", null, null, 43_200, "GLOBAL", 900, "GLOBAL", "L3", null, improvements, warnings);
+        "GLOBAL", null, null, 43_200, "GLOBAL", 43_200, 900, "GLOBAL", "L3", null, improvements, warnings);
   }
 }

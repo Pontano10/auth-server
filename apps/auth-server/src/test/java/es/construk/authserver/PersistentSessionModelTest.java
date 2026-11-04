@@ -17,10 +17,110 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpSession;
 
 class PersistentSessionModelTest extends BrowserSessionTestSupport {
+  @Autowired SessionSecurityRepository sessionSecuritySettings;
+
+  @Test
+  void authorizeResolvesInactivityPerClientThenApplicationThenGlobal() throws Exception {
+    var f = fixture(false);
+    var browser = new MockHttpSession();
+    var issued = redeem(f, webCode(f, browser, false));
+    String opId = opFor(family(issued));
+    String appScope = "app:" + f.client().getApp().getCode();
+    String clientScope = "client:" + f.client().getClientId();
+    try {
+      ageActivity(opId);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+      var appSetting = new es.construk.authserver.jpa.entity.SessionSecurityEntity(appScope);
+      appSetting.setSessionIdleSeconds(60);
+      sessionSecuritySettings.saveAndFlush(appSetting);
+      ageActivity(opId);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("error=login_required")));
+      var clientSetting = new es.construk.authserver.jpa.entity.SessionSecurityEntity(clientScope);
+      clientSetting.setSessionIdleSeconds(600);
+      sessionSecuritySettings.saveAndFlush(clientSetting);
+      ageActivity(opId);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+      sessionSecuritySettings.deleteById(clientScope);
+      sessionSecuritySettings.flush();
+      ageActivity(opId);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("error=login_required")));
+      sessionSecuritySettings.deleteById(appScope);
+      sessionSecuritySettings.flush();
+      ageActivity(opId);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+    } finally {
+      sessionSecuritySettings.deleteById(clientScope);
+      sessionSecuritySettings.deleteById(appScope);
+    }
+  }
+
+  private void ageActivity(String opId) {
+    var op = opRecords.findById(opId).orElseThrow();
+    op.setLastSeenAt(Instant.now().minusSeconds(120));
+    opRecords.saveAndFlush(op);
+  }
+
+  @Test
+  void authorizeResolvesClientThenApplicationThenGlobalSessionLifetime() throws Exception {
+    var f = fixture(false);
+    var browser = new MockHttpSession();
+    webCode(f, browser, false);
+    var previous = es.construk.authserver.web.AuthenticationEvidence.get(browser);
+    assertNotNull(previous);
+    browser.setAttribute(
+        es.construk.authserver.web.AuthenticationEvidence.class.getName(),
+        new es.construk.authserver.web.AuthenticationEvidence(
+            Instant.now().minusSeconds(120), previous.methods(), previous.securityEpoch(),
+            previous.factorProof(), previous.primaryClientId()));
+    String appScope = "app:" + f.client().getApp().getCode();
+    String clientScope = "client:" + f.client().getClientId();
+    try {
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+      var appSetting = new es.construk.authserver.jpa.entity.SessionSecurityEntity(appScope);
+      appSetting.setSessionMaxSeconds(60);
+      sessionSecuritySettings.saveAndFlush(appSetting);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("error=login_required")));
+      var clientSetting = new es.construk.authserver.jpa.entity.SessionSecurityEntity(clientScope);
+      clientSetting.setSessionMaxSeconds(600);
+      sessionSecuritySettings.saveAndFlush(clientSetting);
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+      sessionSecuritySettings.deleteById(clientScope);
+      sessionSecuritySettings.flush();
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("error=login_required")));
+      sessionSecuritySettings.deleteById(appScope);
+      sessionSecuritySettings.flush();
+      mvc.perform(authorize(f, browser, "none"))
+          .andExpect(status().isFound())
+          .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("code=")));
+    } finally {
+      sessionSecuritySettings.deleteById(clientScope);
+      sessionSecuritySettings.deleteById(appScope);
+    }
+  }
+
   @ParameterizedTest
   @EnumSource(
       value = AccessTokenFormat.class,

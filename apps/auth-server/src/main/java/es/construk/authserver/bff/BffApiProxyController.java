@@ -78,7 +78,7 @@ public class BffApiProxyController {
     String raw = request.getRequestURI();
     String route = raw.startsWith(prefix) ? raw.substring(prefix.length()) : "";
     String query = request.getQueryString();
-    if (!safeRoute(route) || (query != null && !QUERY.matcher(query).matches())) {
+    if (!safeRoute(route) || !safeQuery(query)) {
       response.sendError(HttpStatus.BAD_REQUEST.value());
       return;
     }
@@ -215,6 +215,20 @@ public class BffApiProxyController {
     if (route.isEmpty() || route.length() > 512 || !ROUTE.matcher(route).matches()) return false;
     for (String segment : route.split("/"))
       if (segment.equals(".") || segment.equals("..")) return false;
+    return true;
+  }
+
+  private static boolean safeQuery(String query) {
+    if (query == null) return true;
+    if (!QUERY.matcher(query).matches()) return false;
+    for (int i = 0; i < query.length(); i++) {
+      if (query.charAt(i) == '%') {
+        if (i + 2 >= query.length()
+            || Character.digit(query.charAt(i + 1), 16) < 0
+            || Character.digit(query.charAt(i + 2), 16) < 0) return false;
+        i += 2;
+      }
+    }
     return true;
   }
 

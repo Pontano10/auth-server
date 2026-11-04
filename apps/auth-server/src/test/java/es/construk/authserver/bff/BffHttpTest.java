@@ -12,12 +12,15 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.*;
 
 class BffHttpTest {
   private HttpServer server;
   private URI base;
   private final BffHttp http = new BffHttp();
+  private final CountDownLatch releaseStreamingResponse = new CountDownLatch(1);
 
   @BeforeEach
   void start() throws IOException {
@@ -42,6 +45,30 @@ class BffHttpTest {
           exchange.close();
         });
     server.createContext(
+        "/limit",
+        exchange -> {
+          byte[] body = new byte[BffHttp.MAX_BODY_BYTES];
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        });
+    server.createContext(
+        "/stream-big",
+        exchange -> {
+          try {
+            exchange.sendResponseHeaders(200, 0);
+            exchange.getResponseBody().write(new byte[BffHttp.MAX_BODY_BYTES + 1]);
+            exchange.getResponseBody().flush();
+            releaseStreamingResponse.await(10, TimeUnit.SECONDS);
+          } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+          } catch (IOException ignored) {
+            // The client may cancel the oversized response while it is being written.
+          } finally {
+            exchange.close();
+          }
+        });
+    server.createContext(
         "/redirect",
         exchange -> {
           exchange.getResponseHeaders().add("Location", "https://evil.test/");
@@ -54,6 +81,7 @@ class BffHttpTest {
 
   @AfterEach
   void stop() {
+    releaseStreamingResponse.countDown();
     server.stop(0);
   }
 
@@ -74,6 +102,13 @@ class BffHttpTest {
     var redirect = http.get(base.resolve("/redirect"));
     assertEquals(302, redirect.status());
     assertThrows(IOException.class, () -> http.get(base.resolve("/big")));
+  }
+
+  @Test
+  void responseLimitIsEnforcedBeforeTheServerFinishesStreaming() throws IOException {
+    assertEquals(BffHttp.MAX_BODY_BYTES, http.get(base.resolve("/limit")).body().length());
+    assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () ->
+        assertThrows(IOException.class, () -> http.get(base.resolve("/stream-big"))));
   }
 
   @Test

@@ -340,6 +340,7 @@ export type SessionSecurityResponse = {
   ownMaxSeconds: number | null;
   ownIdleSeconds: number | null;
   effectiveMaxSeconds: number;
+  enforcedMaxSeconds: number;
   maxSource: 'CLIENT' | 'APP' | 'GLOBAL';
   effectiveIdleSeconds: number;
   idleSource: 'CLIENT' | 'APP' | 'GLOBAL';

@@ -113,9 +113,10 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
                 name="sessionMaxHours"
               />
               <small class="muted"
-                >Efectivo guardado: {{ hours(v.effectiveMaxSeconds) }} (de
-                {{ label(v.maxSource) }}). Entre 1 h y 30 días.</small
+                >Configurado: {{ hours(v.effectiveMaxSeconds) }} (de {{ label(v.maxSource) }}).
+                Entre 1 h y 30 días.</small
               >
+              <small class="muted">Máximo aplicable: {{ hours(v.enforcedMaxSeconds) }}.</small>
               @if (maxError()) {
                 <small class="field-error" role="alert">{{ maxError() }}</small>
               }

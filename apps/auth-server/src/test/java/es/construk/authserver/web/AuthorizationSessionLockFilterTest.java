@@ -152,6 +152,30 @@ class AuthorizationSessionLockFilterTest {
   }
 
   @Test
+  void passkeyLoginEndpointsAcquireTheLockAndFailClosedIfUnavailable() throws Exception {
+    for (String path : new String[] {
+        "/login/passkey/status", "/login/passkey/options", "/login/passkey/verify"}) {
+      reset(locks, lease);
+      when(locks.acquire("session-1")).thenReturn(lease);
+      var chain = new MockFilterChain();
+      filter.doFilter(request(path, new Cookie("AUTH_SESSION", "session-1")),
+          new MockHttpServletResponse(), chain);
+      assertNotNull(chain.getRequest(), path);
+      verify(locks).acquire("session-1");
+      verify(lease).close();
+
+      reset(locks);
+      when(locks.acquire("session-1"))
+          .thenThrow(new JdbcAuthorizationSessionLockManager.LockTimeoutException());
+      var response = new MockHttpServletResponse();
+      var blockedChain = new MockFilterChain();
+      filter.doFilter(request(path, new Cookie("AUTH_SESSION", "session-1")), response, blockedChain);
+      assertEquals(503, response.getStatus(), path);
+      assertNull(blockedChain.getRequest(), path);
+    }
+  }
+
+  @Test
   void scopesLockingToStatefulOpEndpoints() {
     for (String path :
         new String[] {
@@ -160,6 +184,7 @@ class AuthorizationSessionLockFilterTest {
         }) assertTrue(AuthorizationSessionLockFilter.isStatefulAuthorizationPath(path), path);
     assertFalse(AuthorizationSessionLockFilter.isStatefulAuthorizationPath("/oauth2/token"));
     assertFalse(AuthorizationSessionLockFilter.isStatefulAuthorizationPath("/consented"));
+    assertFalse(AuthorizationSessionLockFilter.isStatefulAuthorizationPath("/login-other"));
     assertFalse(AuthorizationSessionLockFilter.isStatefulAuthorizationPath(null));
   }
 

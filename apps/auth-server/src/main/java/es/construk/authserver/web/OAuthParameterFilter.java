@@ -69,7 +69,9 @@ public class OAuthParameterFilter extends OncePerRequestFilter {
 
             @Override
             public Map<String, String[]> getParameterMap() {
-              return normalized;
+              Map<String, String[]> copy = new LinkedHashMap<>();
+              normalized.forEach((name, values) -> copy.put(name, values.clone()));
+              return Collections.unmodifiableMap(copy);
             }
           },
           response);

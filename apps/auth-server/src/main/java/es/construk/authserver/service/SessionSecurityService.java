@@ -164,6 +164,7 @@ public class SessionSecurityService {
         own.map(SessionSecurityEntity::getSessionIdleSeconds).orElse(null),
         max.seconds(),
         max.source(),
+        (int) Math.min(max.seconds(), maxCeiling),
         idle.seconds(),
         idle.source(),
         SessionSecurityLevels.name(rank),

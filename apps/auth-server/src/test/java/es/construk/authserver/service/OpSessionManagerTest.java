@@ -76,6 +76,18 @@ class OpSessionManagerTest {
   }
 
   @Test
+  void changedServerCeilingAppliesWhenFreshAuthenticationRenewsTheSession() {
+    String id = manager.current(browser, "user", evidence);
+    Instant originalExpiry = stored.get(id).getAbsoluteExpiresAt();
+    properties.setOpSessionMaxLifetimeSeconds(60);
+    assertEquals(id, manager.current(browser, "user", evidence));
+    assertEquals(originalExpiry, stored.get(id).getAbsoluteExpiresAt());
+    var fresh = new AuthenticationEvidence(Instant.now(), List.of("pwd"), 0);
+    assertEquals(id, manager.current(browser, "user", fresh));
+    assertEquals(fresh.authenticatedAt().plusSeconds(60), stored.get(id).getAbsoluteExpiresAt());
+  }
+
+  @Test
   void closedSessionRetainsAReferenceAndCannotBeSilentlyReestablished() {
     String id = manager.current(browser, "user", evidence);
     manager.close(browser);

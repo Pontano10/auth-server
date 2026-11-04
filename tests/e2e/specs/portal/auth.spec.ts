@@ -206,11 +206,9 @@ test("Mi perfil gestiona passkeys con WebAuthn, step-up y revocación de sesión
     await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
     await profileTab(page, "Passkeys");
     await expect(
-      page
-        .getByRole("alert")
-        .filter({
-          hasText: "Las passkeys no están habilitadas en este servidor.",
-        }),
+      page.getByRole("alert").filter({
+        hasText: "Las passkeys no están habilitadas en este servidor.",
+      }),
     ).toHaveCount(0);
     await expect(
       page.getByText("Todavía no tienes passkeys inscritas."),
@@ -512,6 +510,100 @@ test.describe("Administración contra el servidor real", () => {
     !realServer,
     "Las escrituras se verifican con auth-server y su base H2 efímera.",
   );
+  test("muestra la duración configurada y el máximo aplicable de sesión", async ({
+    page,
+  }) => {
+    await login(page);
+    await page.getByRole("link", { name: "Seguridad", exact: true }).click();
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === "GET" &&
+        new URL(r.url()).pathname.endsWith("/superadmin/session-security") &&
+        r.ok(),
+    );
+    await page
+      .getByRole("button", { name: "Sesión y nivel", exact: true })
+      .click();
+    const policy = await (await response).json();
+    expect(policy.effectiveMaxSeconds).toBe(43200);
+    const ceiling = Number(
+      process.env.AUTH_MONO_E2E_OP_SESSION_MAX_LIFETIME_SECONDS ?? 2592000,
+    );
+    const applicable = Math.min(43200, ceiling);
+    expect(policy.enforcedMaxSeconds).toBe(applicable);
+    const panel = page.locator("app-session-security-panel");
+    await expect(panel).toContainText("Configurado: 12 h");
+    const displayed =
+      applicable % 3600 === 0
+        ? `${applicable / 3600} h`
+        : applicable % 60 === 0
+          ? `${applicable / 60} min`
+          : `${applicable} s`;
+    await expect(panel).toContainText(`Máximo aplicable: ${displayed}`);
+    if (ceiling < 43200) {
+      await expect(panel).toContainText(
+        "El servidor limita la duración máxima",
+      );
+    }
+  });
+  test("hereda duración e inactividad desde aplicación y cliente", async ({
+    page,
+  }) => {
+    await login(page);
+    await page.getByRole("link", { name: "Apps", exact: true }).click();
+    await page.locator(".app-row").filter({ hasText: demoAppName }).click();
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+    const appPanel = page.locator("app-session-security-panel");
+    await expect(appPanel).toContainText("de el nivel global");
+    await appPanel.locator("input[name=sessionMaxHours]").fill("6");
+    await appPanel.locator("input[name=sessionIdleMinutes]").fill("5");
+    await appPanel
+      .getByRole("button", { name: "Guardar", exact: true })
+      .click();
+    await expect(appPanel).toContainText("Configurado: 6 h");
+    await page.getByRole("button", { name: "Clientes", exact: true }).click();
+    await page.locator(".client").filter({ hasText: "demo-spa" }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones del cliente" })
+      .getByRole("button", { name: "Seguridad", exact: true })
+      .click();
+    const clientPanel = page.locator("app-session-security-panel");
+    await expect(clientPanel).toContainText(
+      "Configurado: 6 h (de la aplicación)",
+    );
+    await expect(clientPanel).toContainText(
+      "Efectivo guardado: 5 min (de la aplicación)",
+    );
+    await clientPanel.locator("input[name=sessionMaxHours]").fill("3");
+    await clientPanel.locator("input[name=sessionIdleMinutes]").fill("2");
+    await clientPanel
+      .getByRole("button", { name: "Guardar", exact: true })
+      .click();
+    await expect(clientPanel).toContainText(
+      "Configurado: 3 h (de este cliente)",
+    );
+    await expect(clientPanel).toContainText(
+      "Efectivo guardado: 2 min (de este cliente)",
+    );
+    await clientPanel.locator("input[name=sessionMaxHours]").fill("");
+    await clientPanel.locator("input[name=sessionIdleMinutes]").fill("");
+    await clientPanel
+      .getByRole("button", { name: "Guardar", exact: true })
+      .click();
+    await expect(clientPanel).toContainText(
+      "Configurado: 6 h (de la aplicación)",
+    );
+    await page
+      .getByRole("button", { name: "Seguridad", exact: true })
+      .first()
+      .click();
+    await appPanel.locator("input[name=sessionMaxHours]").fill("");
+    await appPanel.locator("input[name=sessionIdleMinutes]").fill("");
+    await appPanel
+      .getByRole("button", { name: "Guardar", exact: true })
+      .click();
+    await expect(appPanel).toContainText("de el nivel global");
+  });
   test("revocar el acceso de otro navegador cierra su portal y conserva el actual", async ({
     page,
     browser,

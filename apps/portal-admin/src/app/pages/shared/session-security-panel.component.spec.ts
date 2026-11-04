@@ -10,6 +10,7 @@ const view = (over: Partial<SessionSecurityResponse> = {}): SessionSecurityRespo
   ownMaxSeconds: null,
   ownIdleSeconds: 600,
   effectiveMaxSeconds: 86400,
+  enforcedMaxSeconds: 86400,
   maxSource: 'APP',
   effectiveIdleSeconds: 600,
   idleSource: 'CLIENT',
@@ -34,14 +35,15 @@ function setup(api: Partial<AdminApiService>, scope: 'global' | 'client' = 'clie
 
 describe('SessionSecurityPanelComponent', () => {
   it('shows the level, where each value comes from, the warning and what to change', async () => {
-    const get = vi.fn().mockReturnValue(of(view()));
+    const get = vi.fn().mockReturnValue(of(view({ enforcedMaxSeconds: 3600 })));
     const fixture = setup({ getSessionSecurity: get });
     await fixture.whenStable();
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(get).toHaveBeenCalledWith('client', 'web');
     expect(text).toContain('Nivel L2');
-    expect(text).toContain('Efectivo guardado: 24 h (de la aplicación)');
+    expect(text).toContain('Configurado: 24 h (de la aplicación)');
+    expect(text).toContain('Máximo aplicable: 1 h');
     expect(text).toContain('Efectivo guardado: 10 min (de este cliente)');
     expect(text).toContain('por debajo de L3');
     expect(text).toContain('Para subir a L3');

@@ -9,9 +9,11 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **Release:** `0.1.0-SNAPSHOT`; no aceptada para producción. El dossier de
   [aceptación y riesgos residuales](ACCEPTANCE_DOSSIER_2026-10-22.md) separa cobertura de
   pruebas, seguridad de staging y criterios de release.
-- **ASVS:** objetivo OWASP ASVS 5.0.0 nivel 3. La matriz contiene 345 controles: 333 tienen
-  aplicabilidad por determinar y 12 proponen no aplicabilidad para revisión. Ninguno se marca
-  como verificado completo. No se declara conformidad L3.
+- **ASVS:** la evaluación usa como referencia OWASP ASVS 5.0.0. Los perfiles de seguridad son
+  configurables; queda por decidir cómo se selecciona y evalúa el objetivo ASVS de cada perfil.
+  La propuesta anterior de L3 no establece un nivel fijo aprobado. La matriz contiene 345
+  controles: 333 tienen aplicabilidad por determinar y 12 proponen no aplicabilidad para
+  revisión. Ninguno se marca como verificado completo; no se declara conformidad L2 ni L3.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
@@ -20,9 +22,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 151 quedan con
-  revisión de código diferida; 105 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 151 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 149 quedan con
+  revisión de código diferida; 106 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Las 149 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -165,8 +167,57 @@ las pruebas existentes cubren el cotejo local y el descarte de entradas de paddi
 cero. El algoritmo no se usa para almacenar credenciales, autenticar ni firmar tokens. La decisión
 se limita a esta clase y método; otras observaciones SHA-1 permanecen sin esta excepción. El aviso
 permanece visible en SpotBugs pero se clasifica `REVISADO_CON_CONTROLES` con esta evidencia. El
-inventario vigente contiene 428 observaciones (117 P2 y 311 P3), de las que 151 siguen diferidas
+inventario de ese retest contenía 428 observaciones (117 P2 y 311 P3), de las que 151 seguían diferidas
 (31 P2 y 120 P3). No hay P1, errores de análisis ni clases ausentes.
+
+El retest del 04-11 revisa `RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT` en la llamada concreta
+`HttpServletRequest.changeSessionId()` de `PasskeyLoginController.verify`. La llamada rota el ID
+de la sesión existente; su retorno es el nuevo identificador y no se necesita para continuar.
+`PasskeyFlowTest.passkeyAloneSignsInWithoutPasswordAndSkipsTheSecondFactor` comprueba el cambio
+del ID y que el flujo termina con un código de autorización. El exportador distingue la clase,
+método y firma invocados; otros retornos ignorados mantienen su triage anterior. El análisis local
+generó 428 filas y el cambio de clasificación afecta solo a esta: quedan 150 diferidas (30 P2 y
+120 P3). La prueba usa MockMvc; no demuestra por sí sola el comportamiento de un contenedor real.
+
+En el retest posterior, `OAuthParameterFilter` devuelve un mapa sin modificaciones estructurales
+y copias de sus arrays: un filtro posterior no puede alterar los valores validados mediante
+`getParameterMap()` o `getParameterValues()`. `AuthenticationFiltersTest` comprueba ambos accesos,
+el tratamiento del parámetro `resource` vacío y la omisión de otros valores vacíos. El nuevo
+análisis SpotBugs contiene 427 observaciones (116 P2 y 311 P3), 149 diferidas (29 P2 y 120 P3);
+el aviso `EI_EXPOSE_REP` del wrapper ya no aparece. La copia no convierte en confiables los
+parámetros del cliente ni sustituye las validaciones de OAuth.
+El 04-11-2026, `npm run e2e` compiló y levantó un stack Docker aislado; los grupos
+`platform-opaque` y `email-smtp` finalizaron con estado `passed` y el entorno se limpió.
+Esta comprobación local no acredita un despliegue en producción.
+
+La revisión del proxy BFF también detectó que una consulta con escapes de porcentaje
+incompletos o no hexadecimales podía llegar a la construcción de la URI y provocar una
+excepción. El proxy los rechaza con 400 antes de reenviar; `BffApiProxyTest` cubre los
+escapes inválidos, el límite de longitud y la conservación de consultas codificadas válidas.
+Esta corrección no resuelve por sí sola la revisión completa de entrada HTTP del BFF.
+El 04-11-2026, `npm run e2e` compiló y arrancó el stack aislado: plataforma registró
+28 casos aprobados y 10 omitidos, y SMTP 4 aprobados. El perfil de plataforma omitió los
+casos específicos del contrato BFF; la prueba de consulta del proxy se ejecutó con MockMvc.
+La ejecución local no acredita el despliegue en producción.
+
+En una revisión posterior del transporte BFF se corrigió el límite de respuestas del OP:
+antes se verificaba después de cargar el cuerpo completo; ahora se limita durante la recepción.
+`BffHttpTest` verifica el tamaño máximo aceptado y el rechazo de un cuerpo fragmentado excesivo
+antes de que el emisor cierre la respuesta. El timeout de la petición sigue aplicándose.
+El 04-11-2026, el stack aislado compiló y pasó `npm run e2e`: 28 casos de plataforma
+aprobados y 10 omitidos, más 4 de SMTP aprobados. Los casos específicos del contrato BFF
+se omitieron en ese perfil; la protección de tamaño se probó con un servidor HTTP local.
+
+En otra ejecución del 04-11-2026, `verify_browser.ps1 -Passkeys` pasó los cuatro casos
+WebAuthn en OPAQUE y JWT. `verify_cluster.ps1` pasó las pruebas de dos nodos, incluyendo
+pérdida y sustitución de un nodo, rotación de claves y caída/recuperación de PostgreSQL.
+La suite confirmó estado autenticado compartido, recuperación de autorización silenciosa
+en 5,0 s (límite: 30 s) y autorización/token/userinfo en menos de 0,4 s. La revisión encontró
+que `/login/passkey/*` no coincidía con la ruta `/login` exacta del filtro de bloqueo; ahora
+esas rutas toman el bloqueo distribuido y responden 503 sin ejecutar el flujo si no se obtiene.
+`AuthorizationSessionLockFilterTest` verifica status, options y verify, tanto con bloqueo
+adquirido como con timeout. La suite de clúster no ejecuta una ceremonia passkey entre nodos;
+esa parte se cubre con la suite WebAuthn de navegador en ambos formatos.
 
 En la iteración del 30-10-2026 se construyeron imágenes candidatas desde el árbol actualizado y se
 levantó el stack `deploy/test`; las comprobaciones de salud de la base, Auth Server, portal,

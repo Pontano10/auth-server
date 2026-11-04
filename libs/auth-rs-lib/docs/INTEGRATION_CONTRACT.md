@@ -55,6 +55,8 @@ auth:
 
 ## Matriz de compatibilidad
 
+Esta tabla expresa el alcance previsto de compatibilidad; no prueba todas las combinaciones. La validación de un consumidor independiente y de cada combinación de versiones sigue pendiente en SDK-01.
+
 | auth-rs-lib | Java | Spring Boot | Spring Security | Auth Server |
 | --- | --- | --- | --- | --- |
 | 0.1.x | 21+ | 4.0.x, 4.1.x | 7.x | cualquier versión con `/audiences/{aud}/endpoint-policies` |

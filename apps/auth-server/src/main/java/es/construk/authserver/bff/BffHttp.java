@@ -71,7 +71,10 @@ public class BffHttp {
   public Response send(HttpRequest.Builder request, Duration timeout) throws IOException {
     try {
       HttpResponse<byte[]> response =
-          client.send(request.timeout(timeout).build(), HttpResponse.BodyHandlers.ofByteArray());
+          client.send(
+              request.timeout(timeout).build(),
+              info -> HttpResponse.BodySubscribers.limiting(
+                  HttpResponse.BodySubscribers.ofByteArray(), MAX_BODY_BYTES));
       byte[] body = response.body();
       if (body != null && body.length > MAX_BODY_BYTES)
         throw new IOException("OP response too large");
