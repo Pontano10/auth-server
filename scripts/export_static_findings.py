@@ -464,6 +464,31 @@ TRIAGE_BY_FINDING = {
 }
 
 
+TRIAGE_BY_CLASS = {
+    ('SERVLET_HEADER', 'es.construk.authserver.bff.BffApiProxyController'): ("CABECERAS_EN_LISTA_BLANCA", "REVISADO_CON_VALIDACION", "Backend", 'Solo se reenvían las cabeceras de la lista FORWARDED_HEADERS, con un máximo de 256 caracteres y sin caracteres de control; el destino es fijo y la autorización la pone el BFF con el token de la sesión, no el cliente.'),
+    ('SERVLET_QUERY_STRING', 'es.construk.authserver.bff.BffApiProxyController'): ("VALIDACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend", 'La ruta debe cumplir una expresión regular, medir como máximo 512 caracteres y no contener segmentos «.» ni «..»; la query debe cumplir una expresión regular y tener escapes % bien formados (BffApiProxyTest cubre escapes mal formados). Se rechaza con 400 antes de llamar al servidor.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.bff.BffCsrf'): ("COMPARACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend", 'Origin se compara con equals contra el origen configurado, Sec-Fetch-Site solo con la constante same-origin y X-CSRF-Token con MessageDigest.isEqual (tiempo constante). Ningún valor se refleja ni se registra.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.controller.AuthController'): ("HASH_O_RECORTE", "REVISADO_CON_VALIDACION", "Backend", 'X-Device-Id y X-IMEI solo se almacenan como hash (AuthLoginEventService.hash) y X-App-Version se recorta a 64 caracteres antes de guardarse mediante parámetros de consulta nativa enlazados; no se interpretan ni se reflejan.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.controller.AuthController'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'Los parámetros OAuth se leen con OAuthParameters.single/ResourceIndicators.singleRaw, que rechazan valores repetidos o ambiguos; OAuthParameterFilter ya rechaza duplicados en /token, /introspect, /revoke y /logout. Los valores solo se comparan o se pasan a servicios que los validan (cliente, redirect registrado, PKCE) y nunca se reflejan sin validar. transaction_id debe ser un UUID (PreAuthContext.get) y coincidir con la petición original.'),
+    ('SERVLET_QUERY_STRING', 'es.construk.authserver.controller.InvitationController'): ("QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend", 'La presencia de query string en un POST de credenciales se rechaza sin procesar nada, para que no viajen secretos en la URL.'),
+    ('SERVLET_QUERY_STRING', 'es.construk.authserver.controller.MfaController'): ("QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend", 'La presencia de query string en la comprobación de código de recuperación se trata como error, para que no viajen secretos en la URL; el valor nunca se usa.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.controller.PasskeyController'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'Solo se comprueba la presencia de transaction_id; la validación (UUID, sesión y flujo) la hace PreAuthContext.authenticated.'),
+    ('SERVLET_QUERY_STRING', 'es.construk.authserver.controller.PasswordRecoveryController'): ("QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend", 'La presencia de query string en las peticiones de recuperación se rechaza para que no viajen datos sensibles en la URL; el nombre de usuario tiene un máximo de 255 caracteres.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.service.PushedAuthorizationRequestService'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'La cabecera Authorization solo se pasa a la autenticación del cliente (ClientAuthenticationService), que la valida y falla cerrado.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.service.PushedAuthorizationRequestService'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'El tamaño del cuerpo se limita antes de leer (getMaxRequestBytes y encodedSize), se rechaza query string, request_uri y valores ambiguos, y el cliente se autentica antes de almacenar el payload.'),
+    ('SERVLET_QUERY_STRING', 'es.construk.authserver.service.PushedAuthorizationRequestService'): ("QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend", 'PAR rechaza cualquier query string con invalid_request; solo se acepta el cuerpo de formulario.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.AuthHandlers'): ("NORMALIZACION_COMO_SPRING", "REVISADO_CON_VALIDACION", "Backend", 'username replica el recorte (trim) que hace el filtro de formulario de Spring para que el bloqueo y el rate limit usen la misma clave; el valor se valida (longitud máxima 255) en LoginLockCheckFilter.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.web.AuthenticationRateLimitFilter'): ("CLAVE_ACOTADA_Y_HASHEADA", "REVISADO_CON_VALIDACION", "Backend", 'Origin solo cuenta si es un origen absoluto de la lista permitida (sin usuario, query, fragmento ni ruta, máximo 512) y Authorization se limita a 1024 caracteres; todas las claves de límite pasan por hasher.rateLimitKey, así que no hay claves arbitrarias en el almacén.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.AuthenticationRateLimitFilter'): ("CLAVE_ACOTADA_Y_HASHEADA", "REVISADO_CON_VALIDACION", "Backend", 'client_id solo genera una clave si mide como máximo 100 caracteres y la clave se hashea con hasher.rateLimitKey antes de llegar al almacén.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.AuthorizationErrors'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'response_mode solo acepta un valor vacío o query, y la redirección de error solo ocurre tras authorizationService.validateRedirect con el redirect_uri registrado; el resto responde JSON sin reflejar la entrada.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.web.BasicApiRequestFilter'): ("COMPARACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend", 'Sec-Fetch-Site solo se compara con la constante cross-site para rechazar con 403; el valor no se usa de otro modo.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.LoginLockCheckFilter'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'Se exige exactamente un username de como máximo 255 caracteres y un password; cualquier otro caso responde con el fallo genérico «session» sin diferenciar el motivo.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.OAuthParameterFilter'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'El filtro rechaza con 400 cualquier parámetro repetido en los endpoints OAuth y entrega a los demás filtros copias de los arrays (PR #143); su función es justamente reducir la ambigüedad de la entrada.'),
+    ('SERVLET_PARAMETER', 'es.construk.authserver.web.PreAuthContext'): ("PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend", 'transaction_id debe aparecer una sola vez y cumplir la expresión regular de UUID antes de buscarse en las transacciones de la sesión; cualquier otro valor devuelve null.'),
+    ('SERVLET_HEADER', 'es.construk.authserver.web.RequestCorrelationFilter'): ("VALIDACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend", 'El X-Request-Id entrante solo se acepta si cumple [A-Za-z0-9._-]{8,64}; en otro caso se genera un UUID, por lo que no puede inyectar saltos de línea en logs ni cabeceras.'),
+}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("xml", type=Path, help="SpotBugs XML generado por Maven")
@@ -498,7 +523,10 @@ def main() -> int:
                 called.get("signature", "") if called is not None else "",
             )
             disposition, status, owner, rationale = TRIAGE_BY_CALLED_METHOD.get(
-                called_key, TRIAGE_BY_FINDING.get(finding_key, finding_triage)
+                called_key,
+                TRIAGE_BY_FINDING.get(
+                    finding_key, TRIAGE_BY_CLASS.get(finding_key[:2], finding_triage)
+                ),
             )
             writer.writerow({
                 "type": bug.get("type", ""),

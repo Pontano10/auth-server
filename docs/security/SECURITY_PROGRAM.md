@@ -22,9 +22,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
   428 observaciones (117 prioridad 2 y 311 prioridad 3), ninguna prioridad 1, cero clases
   ausentes y cero errores de análisis.
 - **SAST:** cada fila de [static-findings.csv](static-findings.csv) incluye decisión, estado,
-  responsable y razón. 172 filas son marcadores de inventario de endpoints; 106 quedan con
-  revisión de código diferida; 149 tienen una revisión documentada, incluidas 67 observaciones
-  con inmutabilidad verificada. Las 106 no se presentan como falsos positivos. Los cambios de
+  responsable y razón. 172 filas son marcadores de inventario de endpoints; 71 quedan con
+  revisión de código diferida; 184 tienen una revisión documentada, incluidas 67 observaciones
+  con inmutabilidad verificada. Las 71 no se presentan como falsos positivos. Los cambios de
   esta campaña reducen mensajes de excepción en logs BFF y del servidor estático.
 - **SCA:** OSV no encontró avisos en 154 coordenadas públicas del servidor ni 38 de la biblioteca
   ([servidor](evidence/osv-server-2026-10-22.json),
@@ -286,3 +286,14 @@ se usa a propósito para detectar sesiones invalidadas) y dos `REC_CATCH_EXCEPTI
 500 genérico y fallo cerrado a `invalid_client`). Quedan 106 observaciones de prioridad 3 diferidas
 (principalmente normalización Unicode, entradas HTTP y cláusulas `throws`). Misma limitación: el CSV
 se actualizó sin ejecutar SpotBugs en local.
+
+El 04-11-2026 se revisaron además las 35 observaciones de entrada HTTP (`SERVLET_PARAMETER`,
+`SERVLET_HEADER` y `SERVLET_QUERY_STRING`) en 16 clases, ahora `REVISADO_CON_VALIDACION`: el BFF
+reenvía solo cabeceras de una lista blanca y valida ruta y query; `BffCsrf` compara Origin,
+Sec-Fetch-Site y el token CSRF sin reflejarlos; las cabeceras de dispositivo se guardan como hash o
+recortadas; los parámetros OAuth y `transaction_id` se validan por valor único y UUID; los
+endpoints sensibles rechazan query string; y las claves del rate limiter se acotan y se hashean.
+La clasificación es por tipo y clase (`TRIAGE_BY_CLASS`), de modo que un aviso nuevo del mismo tipo
+en esas clases también quedaría cubierto: revisar el diff del CSV si aparecen. Quedan 71
+observaciones de prioridad 3 diferidas: 39 de normalización Unicode, 22 de
+`throws RuntimeException` y 10 de `throws Exception`. Sin ejecutar SpotBugs en local.
