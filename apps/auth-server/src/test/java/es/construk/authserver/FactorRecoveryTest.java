@@ -536,7 +536,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
     String clear =
         envelope.open(
             payload.substring(payload.indexOf(':') + 1), "auth-server/identity-mail/v1/" + id);
-    var matcher = java.util.regex.Pattern.compile(">(\\d{6})</h2>").matcher(clear);
+    var matcher = java.util.regex.Pattern.compile("(\\d{6})</strong>").matcher(clear);
     assertTrue(matcher.find());
     return matcher.group(1);
   }

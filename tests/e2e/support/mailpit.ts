@@ -102,14 +102,26 @@ export function extractRecoveryCredential(email: CapturedEmail): string {
   return credential;
 }
 
+export function extractRecoveryLink(email: CapturedEmail): string {
+  const link = email.Text?.match(/^Recuperar contraseña: (\S+)$/m)?.[1];
+  if (!link) throw new Error('El correo de recuperación no contiene el enlace esperado.');
+  return link;
+}
+
+/** Code from the plain-text part, which must carry the same sentence as the HTML part. */
+function extractCode(email: CapturedEmail, digits: number): string {
+  const sentence = new RegExp(`Tu código de verificación es: (\\d{${digits}})(?!\\d)`);
+  const fromText = email.Text?.match(sentence)?.[1];
+  const fromHtml = email.HTML?.replace(/<[^>]+>/g, '').match(sentence)?.[1];
+  if (!fromText || fromText !== fromHtml)
+    throw new Error(`El correo no contiene el mismo código de ${digits} dígitos en HTML y texto.`);
+  return fromText;
+}
+
 export function extractVerificationCode(email: CapturedEmail): string {
-  const code = email.HTML?.match(/<h2(?:\s[^>]*)?>\s*(\d{8})\s*<\/h2>/i)?.[1];
-  if (!code) throw new Error('El correo de verificación no contiene un código de ocho dígitos.');
-  return code;
+  return extractCode(email, 8);
 }
 
 export function extractMfaCode(email: CapturedEmail): string {
-  const code = email.HTML?.match(/<h2(?:\s[^>]*)?>\s*(\d{6})\s*<\/h2>/i)?.[1];
-  if (!code) throw new Error('El correo MFA no contiene un código de seis dígitos.');
-  return code;
+  return extractCode(email, 6);
 }

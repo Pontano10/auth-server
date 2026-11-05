@@ -35,11 +35,17 @@ public final class BrowserE2eServer {
           .thenAnswer(
               invocation -> {
                 es.construk.sendmail.EmailRequest request = invocation.getArgument(0);
-                if (request.getBody() instanceof es.construk.sendmail.body.HtmlBody body) {
+                String html =
+                    switch (request.getBody()) {
+                      case es.construk.sendmail.body.HtmlBody body -> body.getHtml();
+                      case es.construk.sendmail.body.AlternativeBody body -> body.getHtml();
+                      default -> null;
+                    };
+                if (html != null) {
                   var match =
                       java.util.regex.Pattern.compile(
-                              "<code>([a-f0-9-]{36}[.][A-Za-z0-9_-]{43})</code>")
-                          .matcher(body.getHtml());
+                              "<code[^>]*>([a-f0-9-]{36}[.][A-Za-z0-9_-]{43})</code>")
+                          .matcher(html);
                   if (match.find()) {
                     String recipient = request.getTo().getFirst();
                     if (recipient.equals("recovery@example.test")

@@ -13,6 +13,20 @@
   } catch (_) {
     /* A malformed cookie cannot replace the server's CSRF check. */
   }
+  // The e-mail link carries the credential in the fragment: browsers never send it to the
+  // server. It only fills the field (nothing is submitted or consumed on load) and is removed
+  // from the address bar so it does not stay in the history entry or get shared by copy/paste.
+  const linked = new URLSearchParams(location.hash.replace(/^#/, "")).get(
+    "credential",
+  );
+  let linkedCredential = "";
+  if (linked !== null) {
+    if (
+      /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.[A-Za-z0-9_-]{43}$/.test(linked)
+    )
+      linkedCredential = linked;
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   const forms = [...document.querySelectorAll("form")];
   let busy = false;
   let generation = 0;
@@ -144,9 +158,16 @@
     pendingRequest = null;
     clearSecrets();
   });
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", (event) => {
     busy = false;
     clearSecrets();
+    if (linkedCredential && !event.persisted) {
+      document.getElementById("recoveryCredential").value = linkedCredential;
+      linkedCredential = "";
+      message.className = "alert";
+      message.textContent =
+        "Código rellenado desde el correo. Elige tu contraseña nueva y confirma con «Restablecer contraseña».";
+    }
     forms.forEach((form) => form.setAttribute("aria-busy", "false"));
     if (interrupted) {
       announce(uncertainMessage, true);

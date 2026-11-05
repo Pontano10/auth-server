@@ -5,6 +5,7 @@ import { ORIGIN, ISSUER, identityTokens, PASSWORD } from '../../support/platform
 import {
   extractMfaCode,
   extractRecoveryCredential,
+  extractRecoveryLink,
   extractVerificationCode,
   receiveEmail,
 } from '../../support/mailpit';
@@ -27,7 +28,7 @@ test('la verificación de correo consume un código recibido por SMTP una sola v
   const challenge = (await requested.json()) as { challengeId: string };
   const email = await receiveEmail(
     'mail-verification-e2e@example.test',
-    'Verifique su correo',
+    'Tu código de verificación de construk.es',
     startedAt,
   );
   const code = extractVerificationCode(email);
@@ -82,7 +83,7 @@ test('MFA por email entrega el código por SMTP y rechaza el código incorrecto'
 
   const email = await receiveEmail(
     'mail-mfa-e2e@example.test',
-    'Código para iniciar sesión',
+    'Tu código de inicio de sesión de construk.es',
     startedAt,
   );
   const code = extractMfaCode(email);
@@ -146,11 +147,16 @@ test('la recuperación cambia la contraseña y entrega la notificación de segur
   await expect(page.getByRole('status')).toContainText('Si la cuenta permite recuperación');
   const recoveryEmail = await receiveEmail(
     'mail-recovery-e2e@example.test',
-    'Recuperación de contraseña',
+    'Recuperación de contraseña de construk.es',
     startedAt,
   );
   const credential = extractRecoveryCredential(recoveryEmail);
   const nextPassword = 'MailRecoveryChanged123!';
+
+  // The mail button only pre-fills the field: nothing is submitted and the address bar is cleaned.
+  await page.goto(extractRecoveryLink(recoveryEmail));
+  await expect(page.getByLabel('Credencial recibida por correo')).toHaveValue(credential);
+  expect(new URL(page.url()).hash).toBe('');
 
   await page.getByLabel('Credencial recibida por correo').fill(credential);
   await page.getByLabel('Nueva contraseña', { exact: true }).fill(nextPassword);
@@ -221,8 +227,8 @@ test('el outbox reintenta el envío tras una caída breve del SMTP', async ({ pa
   }
   const email = await receiveEmail(
     'mail-outbox-e2e@example.test',
-    'Recuperación de contraseña',
+    'Recuperación de contraseña de construk.es',
     startedAt,
   );
-  expect(email.Subject).toBe('Recuperación de contraseña');
+  expect(email.Subject).toBe('Recuperación de contraseña de construk.es');
 });

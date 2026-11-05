@@ -12,9 +12,16 @@ la página directamente; al terminar habrá que iniciar el acceso desde la aplic
 
 1. Introducir el nombre de usuario. La respuesta es siempre genérica para nombres válidos,
    independientemente de existencia, habilitación, verificación del correo, cuota o entrega SMTP.
-2. Si procede, llegará una credencial con formato `identificador.secreto` al correo ya verificado.
-   Copiarla al formulario de recuperación. No se envían enlaces con secretos ni se construyen URLs
-   con `Host`, `redirect_uri` o `return_url` aportados por el solicitante.
+2. Si procede, llegará al correo ya verificado una credencial con formato `identificador.secreto`
+   (asunto «Recuperación de contraseña de construk.es», que nunca contiene la credencial) y un
+   botón «Recuperar contraseña». El botón abre `<issuer>/recover.html#credential=…`: el secreto va
+   en el fragmento, que el navegador no envía al servidor ni a proxies, y `recover.js` solo rellena
+   el campo y borra el fragmento del historial. Abrir el enlace no envía ni consume nada (las vistas
+   previas y los antivirus no lo gastan); la persona confirma con «Restablecer contraseña». La
+   caducidad, el límite de intentos y el uso único son los de siempre. También puede copiarse a
+   mano. El enlace se construye con el issuer configurado, nunca con `Host`, `redirect_uri` o
+   `return_url` aportados por el solicitante. El correo lleva parte de texto plano con el mismo
+   contenido.
 3. Escribir la contraseña nueva dos veces. La política global y el historial se comprueban en el
    servidor. Una política de aplicación más débil no rebaja esta operación global.
 4. Tras confirmar, iniciar sesión normalmente con la contraseña nueva y los factores habituales.

@@ -43,6 +43,7 @@ public class IdentityMailService implements OutboxHandler {
   private final MailNotifier transport;
   private final SecretKeySpec digestKey;
   private final es.construk.authserver.config.PasswordRecoveryProperties recoverySettings;
+  private final es.construk.authserver.config.OidcProperties oidc;
 
   public IdentityMailService(
       IdentityNotificationRepository notifications,
@@ -54,8 +55,10 @@ public class IdentityMailService implements OutboxHandler {
       ObjectMapper json,
       MailNotifier transport,
       @Value("${app.pepper}") String pepper,
-      es.construk.authserver.config.PasswordRecoveryProperties recoverySettings) {
+      es.construk.authserver.config.PasswordRecoveryProperties recoverySettings,
+      es.construk.authserver.config.OidcProperties oidc) {
     this.recoverySettings = recoverySettings;
+    this.oidc = oidc;
     this.notifications = notifications;
     this.users = users;
     this.clients = clients;
@@ -67,7 +70,7 @@ public class IdentityMailService implements OutboxHandler {
     this.digestKey = new SecretKeySpec(pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
   }
 
-  private record Payload(String id, String to, String subject, String html) {
+  private record Payload(String id, String to, String subject, String html, String text) {
     @Override
     public String toString() {
       return "IdentityMailPayload[redacted]";
@@ -96,11 +99,11 @@ public class IdentityMailService implements OutboxHandler {
     enqueue(
         notification,
         email,
-        "C\u00f3digo para iniciar sesi\u00f3n",
-        "<p>Ha solicitado iniciar sesi\u00f3n. Su c\u00f3digo es:</p><h2"
-            + " style=\"letter-spacing:2px\">"
-            + code
-            + "</h2><p>Caduca en 3 minutos desde su solicitud.</p>");
+        OneTimeCodeMail.numeric(
+            "inicio de sesión",
+            code,
+            "Caduca en 3 minutos desde tu solicitud.",
+            "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña."));
     return id;
   }
 
@@ -143,14 +146,23 @@ public class IdentityMailService implements OutboxHandler {
     return n;
   }
 
+  private void enqueue(IdentityNotification n, String to, OneTimeCodeMail.Rendered mail) {
+    enqueue(n, to, mail.subject(), mail.html(), mail.text());
+  }
+
   private void enqueue(IdentityNotification n, String to, String subject, String html) {
+    enqueue(n, to, subject, html, null);
+  }
+
+  private void enqueue(
+      IdentityNotification n, String to, String subject, String html, String text) {
     outbox.enqueue(
         TYPE + ":" + n.getId(),
         TYPE,
         n.getId()
             + ":"
             + envelope.seal(
-                json.writeValueAsString(new Payload(n.getId(), to, subject, html)),
+                json.writeValueAsString(new Payload(n.getId(), to, subject, html, text)),
                 context(n.getId())),
         true);
   }
@@ -176,11 +188,11 @@ public class IdentityMailService implements OutboxHandler {
     enqueue(
         n,
         user.getEmail(),
-        "Verifique su correo",
-        "<p>Su código para verificar esta dirección es:</p><h2>"
-            + code
-            + "</h2><p>Caduca en diez minutos desde su solicitud. Si no lo solicitó,"
-            + " ignórelo.</p>");
+        OneTimeCodeMail.numeric(
+            "verificación",
+            code,
+            "Caduca en diez minutos desde tu solicitud.",
+            "Si no lo solicitaste, ignora este mensaje."));
     return n;
   }
 
@@ -205,19 +217,10 @@ public class IdentityMailService implements OutboxHandler {
     var n = metadata(id, PASSWORD_RESET, user, user.getEmail(), expiresAt);
     n.setCredentialDigest(digest("password-reset:" + id, secret));
     notifications.save(n);
-    enqueue(
-        n,
-        user.getEmail(),
-        "Recuperación de contraseña",
-        "<p>Copie esta credencial en el formulario de recuperación de su servidor de"
-            + " identidad:</p><code>"
-            + id
-            + "."
-            + secret
-            + "</code><p>Caduca el "
-            + expiresAt
-            + ". No la comparta. Si no lo solicitó, ignore este mensaje; su contraseña no ha"
-            + " cambiado.</p>");
+    String credential = id + "." + secret;
+    // The fragment is never sent to the server or to proxies, so the secret stays out of access logs.
+    String link = oidc.getIssuer() + "/recover.html#credential=" + credential;
+    enqueue(n, user.getEmail(), OneTimeCodeMail.recovery(credential, link, expiresAt));
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -406,7 +409,9 @@ public class IdentityMailService implements OutboxHandler {
     var n = notifications.findById(payload.id()).orElse(null);
     if (n == null || !eligible(n, users.findById(n.getUserId()).orElse(null)))
       return OutboxStore.Result.suppressed("MAIL_NO_LONGER_VALID");
-    return transport.send(n.getId(), payload.to(), payload.subject(), payload.html());
+    return payload.text() == null
+        ? transport.send(n.getId(), payload.to(), payload.subject(), payload.html())
+        : transport.send(n.getId(), payload.to(), payload.subject(), payload.html(), payload.text());
   }
 
   // Only the non-secret notification id is outside authenticated ciphertext.

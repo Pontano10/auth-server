@@ -119,7 +119,7 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
     String clear =
         envelope.open(
             value.substring(value.indexOf(':') + 1), "auth-server/identity-mail/v1/" + id);
-    var m = java.util.regex.Pattern.compile(">(\\d{8})</h2>").matcher(clear);
+    var m = java.util.regex.Pattern.compile("(\\d{8})</strong>").matcher(clear);
     assertTrue(m.find());
     return m.group(1);
   }

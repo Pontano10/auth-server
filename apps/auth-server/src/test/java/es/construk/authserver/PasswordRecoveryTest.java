@@ -41,6 +41,8 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
   @Autowired UserAppStateRepository states;
   @Autowired AuthorizationRevocationService revocations;
   @Autowired GlobalSecurityPolicyRepository policies;
+  @Autowired tools.jackson.databind.ObjectMapper json;
+  @Autowired es.construk.authserver.config.OidcProperties oidc;
 
   @BeforeEach
   void isolateRecovery() {
@@ -114,7 +116,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
         envelope.open(
             value.substring(value.indexOf(':') + 1), "auth-server/identity-mail/v1/" + id);
     var matcher =
-        java.util.regex.Pattern.compile("<code>([a-f0-9-]{36}\\.[A-Za-z0-9_-]{43})</code>")
+        java.util.regex.Pattern.compile("<code[^>]*>([a-f0-9-]{36}\\.[A-Za-z0-9_-]{43})</code>")
             .matcher(clear);
     assertTrue(matcher.find());
     return matcher.group(1);
@@ -201,6 +203,65 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
     var f = verified();
     String id = prepared(f), token = credential(id);
     mvc.perform(confirm(token, NEW_PASSWORD).queryParam("credential", token))
+        .andExpect(redirectedUrl("/recover.html?error=credential"));
+    assertNull(records.findById(id).orElseThrow().getConsumedAt());
+  }
+
+  tools.jackson.databind.JsonNode mailPayload(String id) {
+    String value =
+        events.findByEventKey(IdentityMailService.TYPE + ":" + id).orElseThrow().getPayload();
+    return json.readTree(
+        envelope.open(
+            value.substring(value.indexOf(':') + 1), "auth-server/identity-mail/v1/" + id));
+  }
+
+  @Test
+  void recoveryMailHasSafeSubjectMatchingHtmlAndTextAndAFragmentLink() throws Exception {
+    var f = verified();
+    String id = prepared(f), token = credential(id);
+    var mail = mailPayload(id);
+    String html = mail.get("html").asString(), text = mail.get("text").asString();
+    String link = oidc.getIssuer() + "/recover.html#credential=" + token;
+    // The long credential grants account takeover, so it never travels in the subject line.
+    assertEquals("Recuperación de contraseña de construk.es", mail.get("subject").asString());
+    assertTrue(html.contains("Recuperar contraseña</a>"));
+    assertTrue(html.contains("href=\"" + link + "\""));
+    assertTrue(html.contains("<code style=\"font-size:15px;word-break:break-all\">" + token + "</code>"));
+    assertTrue(text.contains("Tu código de recuperación es: " + token));
+    assertTrue(text.contains("Recuperar contraseña: " + link));
+    assertTrue(html.contains("Tu código de recuperación es:"));
+    // Fragment, not query: browsers never send it to the server, a proxy or its logs.
+    assertFalse(link.contains("?"));
+    assertTrue(html.contains("solo puede usarse una vez") && text.contains("solo puede usarse una vez"));
+    var expires = records.findById(id).orElseThrow().getExpiresAt();
+    assertTrue(expires.isAfter(Instant.now()) && expires.isBefore(Instant.now().plusSeconds(900)));
+  }
+
+  @Test
+  void openingTheRecoveryPageDoesNotConsumeTheCredentialAndItWorksOnlyOnce() throws Exception {
+    var f = verified();
+    String id = prepared(f), token = credential(id);
+    // A link scanner or preview fetches the page (the fragment is never sent): nothing is spent.
+    mvc.perform(get("/recover.html")).andExpect(status().isOk());
+    mvc.perform(get("/recover.html").queryParam("requested", "")).andExpect(status().isOk());
+    var untouched = records.findById(id).orElseThrow();
+    assertNull(untouched.getConsumedAt());
+    assertEquals(0, untouched.getAttempts());
+    mvc.perform(confirm(token, NEW_PASSWORD)).andExpect(redirectedUrl("/recover.html?changed"));
+    assertNotNull(records.findById(id).orElseThrow().getConsumedAt());
+    mvc.perform(confirm(token, NEW_PASSWORD + "x"))
+        .andExpect(redirectedUrl("/recover.html?error=credential"));
+  }
+
+  @Test
+  void theLinkedCredentialStopsWorkingWhenItExpires() throws Exception {
+    var f = verified();
+    String id = prepared(f), token = credential(id);
+    jdbc.update(
+        "update identity_notification set expires_at=? where id=?",
+        sqlTime(Instant.now().minusSeconds(5)),
+        id);
+    mvc.perform(confirm(token, NEW_PASSWORD))
         .andExpect(redirectedUrl("/recover.html?error=credential"));
     assertNull(records.findById(id).orElseThrow().getConsumedAt());
   }

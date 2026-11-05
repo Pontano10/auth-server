@@ -4,6 +4,7 @@ import es.construk.authserver.service.OutboxStore;
 import es.construk.sendmail.EmailClient;
 import es.construk.sendmail.EmailRequest;
 import es.construk.sendmail.EmailValidationException;
+import es.construk.sendmail.body.AlternativeBody;
 import es.construk.sendmail.body.HtmlBody;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,12 +18,19 @@ public class MailNotifier {
 
   @Transactional(propagation = Propagation.NEVER)
   public OutboxStore.Result send(String eventId, String to, String subject, String html) {
+    return send(eventId, to, subject, html, null);
+  }
+
+  /** Sends HTML plus a plain-text alternative when {@code text} is present. */
+  @Transactional(propagation = Propagation.NEVER)
+  public OutboxStore.Result send(
+      String eventId, String to, String subject, String html, String text) {
     try {
       var request =
           EmailRequest.builder()
               .to(to)
               .subject(subject)
-              .body(new HtmlBody(html))
+              .body(text == null ? new HtmlBody(html) : new AlternativeBody(text, html))
               .header("X-Identity-Event", eventId)
               .build();
       var result = client.send(request);
