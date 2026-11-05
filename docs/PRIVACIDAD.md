@@ -46,10 +46,17 @@ Para identificar de dónde se conectó una cuenta hace falta la **IP con su fech
 - Las copias de seguridad se cifran (restic) y la base de datos solo es accesible desde la red interna.
 - La foto se valida por su contenido (PNG, JPEG o WebP, 40 KiB como máximo) y nunca se sirve como archivo: viaja en base64 dentro de JSON y se pinta como `data:`.
 
-## Pendiente de decisión
+## Datos opcionales como claims OIDC (decidido)
 
-- Publicar la política de privacidad con estos plazos y el contacto para ejercer derechos.
-- Decidir si algún dato opcional (nombre, foto, idioma, zona horaria) se emite como claim OIDC (`name`, `picture`, `locale`, `zoneinfo`) a las aplicaciones que el usuario autorice; hoy no se emite ninguno.
+Solo salen a una aplicación si la persona la ha autorizado con el scope correspondiente (la pantalla de consentimiento lo lista) y solo si están rellenados:
+
+- Scope `profile`: `name` (el nombre del perfil o, si está vacío, el usuario), `preferred_username`, `locale`, `zoneinfo`.
+- Scope `phone`: `phone_number`.
+- **No salen como claims** la foto (`picture`) ni el cargo: la foto nunca se sirve como archivo y su tamaño no cabe en un token.
+
+## Política de privacidad pública
+
+El texto de la política y el contacto para ejercer derechos está en [POLITICA_PRIVACIDAD.md](POLITICA_PRIVACIDAD.md), listo para publicar en `construk.es/privacidad`. Falta solo que Cons confirme el correo de contacto y que lo revise quien lleve la parte legal.
 
 ## Atributos de las aplicaciones e invitaciones
 

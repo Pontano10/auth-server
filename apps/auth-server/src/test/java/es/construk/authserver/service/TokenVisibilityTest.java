@@ -64,11 +64,13 @@ class TokenVisibilityTest extends AdminServiceFixture {
     profile.setLocale("es-ES");
     profile.setTimeZone("Europe/Madrid");
     profile.setPhone("+34600000000");
+    profile.setDisplayName("  Ana García ");
     when(profiles.findById(user.getUserId())).thenReturn(Optional.of(profile));
     customizers.add((c, sub, scope, aud) -> Map.of("urn:test:ext", sub));
 
     var plain = introspection.introspect(accessToken, "access_token").claims();
     assertEquals("es-ES", plain.get("locale"));
+    assertEquals("Ana García", plain.get("name"));
     assertEquals("Europe/Madrid", plain.get("zoneinfo"));
     assertFalse(plain.containsKey("phone_number"));
     assertEquals(user.getUserId(), plain.get("urn:test:ext"));

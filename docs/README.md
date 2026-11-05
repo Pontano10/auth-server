@@ -32,6 +32,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |
 | [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md) | Atributos personalizados, claims e invitaciones |
 | [PRIVACIDAD.md](PRIVACIDAD.md) | Datos personales, derechos de acceso, borrado y anonimización |
+| [POLITICA_PRIVACIDAD.md](POLITICA_PRIVACIDAD.md) | Borrador de la política de privacidad pública |
 | [TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md) | Exportación/importación de configuración, vista previa, secretos y límites |
 | [MFA_MANUAL_MATRIX.md](MFA_MANUAL_MATRIX.md) | Matriz de pruebas manuales de MFA |
 | [PORTAL_REDISENO.md](PORTAL_REDISENO.md) | Rediseño del portal de administración |

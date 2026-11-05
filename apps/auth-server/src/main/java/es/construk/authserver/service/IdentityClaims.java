@@ -21,8 +21,8 @@ public final class IdentityClaims {
   }
 
   /**
-   * Adds the optional profile data the user chose to fill in: {@code locale} and {@code zoneinfo}
-   * with the {@code profile} scope, {@code phone_number} with the {@code phone} scope. Empty
+   * Adds the optional profile data the user chose to fill in: {@code name} (the display name, falling
+   * back to the username), {@code locale} and {@code zoneinfo} with the {@code profile} scope, {@code phone_number} with the {@code phone} scope. Empty
    * values are never emitted.
    */
   public static Map<String, Object> forUser(
@@ -30,7 +30,8 @@ public final class IdentityClaims {
     Map<String, Object> claims = new LinkedHashMap<>();
     claims.put("sub", subject);
     if (scopes.contains("profile")) {
-      claims.put("name", user.getUsername());
+      String displayName = profile == null ? null : profile.getDisplayName();
+      claims.put("name", displayName != null && !displayName.isBlank() ? displayName.strip() : user.getUsername());
       claims.put("preferred_username", user.getUsername());
       if (profile != null) {
         putIfFilled(claims, "locale", profile.getLocale());
