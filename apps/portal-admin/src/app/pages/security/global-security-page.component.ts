@@ -17,12 +17,13 @@ import {
   KeyResponse,
 } from '../../services/admin-api.service';
 
+import { AsvsPanelComponent } from '../shared/asvs-panel.component';
 import { SessionSecurityPanelComponent } from '../shared/session-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-global-security-page',
-  imports: [CommonModule, FormsModule, SessionSecurityPanelComponent],
+  imports: [CommonModule, FormsModule, SessionSecurityPanelComponent, AsvsPanelComponent],
   template: `
     <section class="wrapper">
       <header class="header">
@@ -165,6 +166,10 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
 
       @if (tab() === 'session') {
         <app-session-security-panel scope="global" />
+      }
+
+      @if (tab() === 'asvs') {
+        <app-asvs-panel />
       }
 
       @if (tab() === 'password' && model(); as m) {
@@ -717,6 +722,7 @@ export class GlobalSecurityPageComponent {
   readonly tabs = [
     { id: 'access', label: 'Bloqueos y caducidad' },
     { id: 'session', label: 'Sesión y nivel' },
+    { id: 'asvs', label: 'ASVS' },
     { id: 'password', label: 'Contraseñas' },
     { id: 'keys', label: 'Claves de firma' },
     { id: 'coord', label: 'Tarjeta de coordenadas' },
@@ -725,7 +731,7 @@ export class GlobalSecurityPageComponent {
     this.route.queryParamMap.pipe(
       map((params) => this.tabs.find((t) => t.id === params.get('tab'))?.id ?? 'access'),
     ),
-    { initialValue: 'access' as 'access' | 'session' | 'password' | 'keys' | 'coord' },
+    { initialValue: 'access' as 'access' | 'session' | 'asvs' | 'password' | 'keys' | 'coord' },
   );
 
   readonly busy = signal(false);
@@ -747,7 +753,7 @@ export class GlobalSecurityPageComponent {
   readonly canGenerate = computed(() => !!this.model());
 
   /** Each section has its own address so it can be shared and reached with "back". */
-  selectTab(tab: 'access' | 'session' | 'password' | 'keys' | 'coord'): void {
+  selectTab(tab: 'access' | 'session' | 'asvs' | 'password' | 'keys' | 'coord'): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'access' ? null : tab },

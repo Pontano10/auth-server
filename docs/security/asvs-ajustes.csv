@@ -1,0 +1,5 @@
+control_id,nivel,ajuste,condicion,implementacion,estado
+v5.0.0-7.3.1,2,session_idle_seconds,"inactividad <=30 min para L2 (<=15 min para L3)",SessionSecurityLevels.rank;SessionSecurityService.exceeded,PROPUESTO_SIN_EVIDENCIA
+v5.0.0-7.3.2,2,session_max_seconds,"duración máxima <=24 h para L2 (<=12 h para L3)",SessionSecurityLevels.rank;SessionSecurityService.exceeded,PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.2.1,1,pwdMinLength,"longitud mínima >= 8 caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.2.9,1,pwdMaxLength,"longitud máxima >= 64 caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
