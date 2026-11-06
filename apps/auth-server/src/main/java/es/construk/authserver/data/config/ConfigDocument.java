@@ -6,13 +6,36 @@ import java.util.List;
 
 /**
  * Portable copy of the configuration of one or more apps (apps, roles, audiences, endpoint
- * policies and clients). It never carries secrets, users, keys or tokens.
+ * policies and clients) and, in a full export, of the groups (without members). It never carries secrets, users, keys or tokens.
  */
-public record ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig> apps) {
+public record ConfigDocument(
+    Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups) {
   public static final int FORMATO = 1;
 
   public ConfigDocument {
     apps = RecordCopies.immutableList(apps);
+    groups = RecordCopies.immutableList(groups);
+  }
+
+  /** A document without groups (older exports have none). */
+  public ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig> apps) {
+    this(formato, generadoEn, apps, null);
+  }
+
+  /**
+   * A group without its members: slug, name, state, the app roles it grants as {@code APP/rol}
+   * and its attribute values as {@code APP/clave}.
+   */
+  public record GroupConfig(
+      String slug,
+      String name,
+      boolean enabled,
+      List<String> roles,
+      java.util.Map<String, String> attributes) {
+    public GroupConfig {
+      roles = RecordCopies.immutableList(roles);
+      attributes = attributes == null ? java.util.Map.of() : java.util.Map.copyOf(attributes);
+    }
   }
 
   public record AppConfig(

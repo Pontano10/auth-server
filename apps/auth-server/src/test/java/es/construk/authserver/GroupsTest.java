@@ -52,6 +52,7 @@ class GroupsTest {
   @Autowired AdminAttributeService attributes;
   @Autowired AdminRoleService adminRoles;
   @Autowired GroupService groups;
+  @Autowired es.construk.authserver.service.ConfigTransferService configTransfer;
   @Autowired GroupClaims groupClaims;
   @Autowired EffectiveRoles effectiveRoles;
   @Autowired AccountDataService accountData;
@@ -265,5 +266,40 @@ class GroupsTest {
     groups.delete(g.id());
     assertEquals(0, jdbc.queryForObject("select count(*) from oidc_group_member where group_id=?", Integer.class, g.id()));
     assertTrue(groups.list().stream().noneMatch(s -> s.id().equals(g.id())));
+  }
+
+  @Test
+  void groupsTravelInTheConfigurationWithoutMembersAndImportIsIdempotent() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    newRole(app, "agent");
+    var def = attributes.create(app.getCode(), "db_schema", "Esquema", "STRING");
+    String slug = slug();
+    var g = groups.create(slug, "Acme");
+    groups.addMember(g.id(), newUser().getUsername());
+    groups.addRole(g.id(), app.getCode(), "agent");
+    groups.setAttribute(g.id(), def.id(), "acme_db");
+
+    var exported = configTransfer.export(null);
+    var mine = exported.groups().stream().filter(x -> x.slug().equals(slug)).findFirst().orElseThrow();
+    assertEquals(java.util.List.of(app.getCode() + "/agent"), mine.roles());
+    assertEquals("acme_db", mine.attributes().get(app.getCode() + "/db_schema"));
+    assertTrue(configTransfer.export(app.getCode()).groups().isEmpty());
+
+    groups.delete(g.id());
+    var doc = new es.construk.authserver.data.config.ConfigDocument(
+        1, Instant.now(), java.util.List.of(), java.util.List.of(mine));
+    var dry = configTransfer.importConfig(doc, java.util.Map.of(), false);
+    assertTrue(dry.ok());
+    assertTrue(groups.list().stream().noneMatch(x -> x.slug().equals(slug)));
+    var applied = configTransfer.importConfig(doc, java.util.Map.of(), true);
+    assertTrue(applied.acciones().stream().anyMatch(a -> a.tipo().equals("GRUPO") && a.accion().equals("CREAR")));
+    var created = groups.list().stream().filter(x -> x.slug().equals(slug)).findFirst().orElseThrow();
+    var detail = groups.detail(created.id());
+    assertEquals(0, detail.members().size());
+    assertEquals(1, detail.roles().size());
+    assertEquals("acme_db", detail.attributes().stream().filter(v -> v.appCode().equals(app.getCode()) && v.key().equals("db_schema")).findFirst().orElseThrow().value());
+    var again = configTransfer.importConfig(doc, java.util.Map.of(), true);
+    assertTrue(again.acciones().stream().anyMatch(a -> a.tipo().equals("GRUPO") && a.accion().equals("SIN_CAMBIOS")));
   }
 }

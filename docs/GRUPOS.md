@@ -55,8 +55,11 @@ Portal: **Grupos** en el menú.
 - Un rol que algún grupo usa no se puede borrar; borrar un atributo borra sus valores en los grupos.
 - «Mis datos» incluye los grupos de la persona; eliminar la cuenta la saca de todos los grupos.
 
+## Configuración (exportar/importar)
+
+La copia completa de configuración incluye una sección `groups` (código, nombre, estado, roles como `APP/rol` y atributos como `APP/clave`), **sin miembros**. Al importar se crean o actualizan los grupos después de las aplicaciones (sus roles y atributos deben existir), nunca se borra nada ni se tocan los miembros. La exportación de una sola aplicación no incluye grupos.
+
 ## Pendiente
 
-- Exportar/importar grupos con la configuración (`ConfigTransferService`).
-- Grupo «activo» elegido en el login cuando el usuario está en varios.
+- Grupo «activo» elegido en el login cuando el usuario está en varios. Propuesta: un scope `group:<slug>` que filtre el claim a ese grupo; requiere decidir cómo se autoriza ese scope por cliente.
 - Subgrupos: no previstos salvo necesidad real.

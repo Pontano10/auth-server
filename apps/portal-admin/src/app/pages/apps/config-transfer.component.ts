@@ -16,6 +16,7 @@ const KIND_LABELS: Record<string, string> = {
   ENDPOINT: 'Endpoint',
   CLIENTE: 'Cliente',
   CLIENTE_AUDIENCIAS: 'Audiencias del cliente',
+  GRUPO: 'Grupo',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -47,8 +48,9 @@ const ACTION_LABELS: Record<string, string> = {
         />
       </div>
       <p class="muted small">
-        La copia incluye apps, roles, audiencias, endpoints y clientes. No incluye secretos,
-        usuarios ni claves. Al importar nunca se borra nada.
+        La copia incluye apps, roles, audiencias, endpoints y clientes y, en la copia completa, los
+        grupos con sus roles y atributos (sin miembros). No incluye secretos, usuarios ni claves. Al
+        importar nunca se borra nada.
       </p>
       @if (message()) {
         <p class="ok" role="status">{{ message() }}</p>

@@ -65,6 +65,7 @@ public class ConfigTransferService {
   private final AdminAudienceService audiences;
   private final AppRepository appRepository;
   private final ClientRepository clientRepository;
+  private final GroupService groups;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
 
@@ -78,7 +79,9 @@ public class ConfigTransferService {
             .sorted(Comparator.comparing(AppResponse::code))
             .map(this::exportApp)
             .toList();
-    return new ConfigDocument(ConfigDocument.FORMATO, Instant.now(), result);
+    // Groups span several apps, so they only travel in a full export.
+    var groupConfigs = appCode == null ? groups.exportConfig() : List.<ConfigDocument.GroupConfig>of();
+    return new ConfigDocument(ConfigDocument.FORMATO, Instant.now(), result, groupConfigs);
   }
 
   /**
@@ -194,12 +197,17 @@ public class ConfigTransferService {
   private void run(ConfigDocument document, Map<String, String> secrets, List<Action> actions) {
     validate(document);
     for (AppConfig doc : document.apps()) importApp(doc, secrets, actions);
+    // Groups last: their roles and attributes belong to apps created above.
+    for (ConfigDocument.GroupConfig group : nullToEmpty(document.groups())) {
+      if (group == null || blank(group.slug())) throw bad("Hay un grupo sin código");
+      actions.add(new Action("GRUPO", group.slug().trim(), groups.importConfig(group)));
+    }
   }
 
   private void validate(ConfigDocument document) {
     if (document == null || !Objects.equals(document.formato(), ConfigDocument.FORMATO))
       throw bad("Formato de configuración no soportado (se espera formato 1)");
-    if (nullToEmpty(document.apps()).isEmpty())
+    if (nullToEmpty(document.apps()).isEmpty() && nullToEmpty(document.groups()).isEmpty())
       throw bad("El documento no contiene aplicaciones");
     if (document.apps().size() > MAX_APPS)
       throw bad("El documento supera el máximo de " + MAX_APPS + " aplicaciones");

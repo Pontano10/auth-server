@@ -213,6 +213,83 @@ public class GroupService {
     return toDetail(g);
   }
 
+  /** Every group without members, for the configuration export. Superadmin only. */
+  @Transactional(readOnly = true)
+  public List<es.construk.authserver.data.config.ConfigDocument.GroupConfig> exportConfig() {
+    requireSuperadmin();
+    var result = new ArrayList<es.construk.authserver.data.config.ConfigDocument.GroupConfig>();
+    for (var g : groups.findAllByOrderBySlug()) {
+      var roleNames =
+          g.getRoles().stream().map(r -> r.getApp().getCode() + "/" + r.getName()).sorted().toList();
+      var attributes = new java.util.TreeMap<String, String>();
+      for (var v : values.findAllForGroup(g.getId()))
+        attributes.put(v.getDef().getApp().getCode() + "/" + v.getDef().getKey(), v.getValue());
+      result.add(
+          new es.construk.authserver.data.config.ConfigDocument.GroupConfig(
+              g.getSlug(), g.getName(), g.isEnabled(), roleNames, attributes));
+    }
+    return result;
+  }
+
+  /**
+   * Creates or updates one group from a configuration document. Members are never touched, and
+   * roles or attributes missing from the document are kept. Returns CREAR, ACTUALIZAR or
+   * SIN_CAMBIOS.
+   */
+  @Transactional
+  public String importConfig(es.construk.authserver.data.config.ConfigDocument.GroupConfig doc) {
+    requireSuperadmin();
+    if (doc == null || doc.slug() == null) throw bad("slug");
+    String slug = doc.slug().strip();
+    var existing = groups.findBySlug(slug);
+    boolean changed = false;
+    Long id;
+    if (existing.isEmpty()) {
+      id = create(slug, doc.name()).id();
+      changed = true;
+    } else {
+      id = existing.get().getId();
+    }
+    var g = find(id);
+    String name = doc.name() == null ? "" : doc.name().strip();
+    if (!name.equals(g.getName()) || doc.enabled() != g.isEnabled()) {
+      if (existing.isPresent()) changed = true;
+      update(id, name, doc.enabled());
+    }
+    for (String ref : doc.roles()) {
+      int slash = ref == null ? -1 : ref.indexOf('/');
+      if (slash <= 0) throw bad("role");
+      String app = ref.substring(0, slash);
+      String role = ref.substring(slash + 1);
+      boolean has =
+          find(id).getRoles().stream()
+              .anyMatch(r -> r.getApp().getCode().equals(app) && r.getName().equals(role));
+      if (!has) {
+        addRole(id, app, role);
+        changed = true;
+      }
+    }
+    for (var entry : new java.util.TreeMap<>(doc.attributes()).entrySet()) {
+      int slash = entry.getKey().indexOf('/');
+      if (slash <= 0) throw bad("attribute");
+      String app = entry.getKey().substring(0, slash);
+      String key = entry.getKey().substring(slash + 1);
+      var def =
+          defs.findByApp_CodeOrderByKey(app).stream()
+              .filter(d -> d.getKey().equals(key))
+              .findFirst()
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "attribute_not_found"));
+      String current =
+          values.findByGroupIdAndDef_Id(id, def.getId()).map(GroupAttribute::getValue).orElse(null);
+      String wanted = entry.getValue() == null ? "" : entry.getValue().strip();
+      if (!wanted.isEmpty() && !java.util.Objects.equals(current, AttributeValues.validate(def.getType(), wanted))) {
+        setAttribute(id, def.getId(), wanted);
+        changed = true;
+      }
+    }
+    return existing.isEmpty() ? "CREAR" : changed ? "ACTUALIZAR" : "SIN_CAMBIOS";
+  }
+
   private Detail toDetail(UserGroup g) {
     var members = new ArrayList<Member>();
     for (String userId : g.getMembers()) {

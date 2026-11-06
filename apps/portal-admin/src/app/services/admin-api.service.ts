@@ -7,6 +7,15 @@ export type ConfigDocument = {
   formato: number;
   generadoEn?: string;
   apps: ConfigAppDocument[];
+  groups?: ConfigGroupDocument[];
+};
+
+export type ConfigGroupDocument = {
+  slug: string;
+  name: string;
+  enabled: boolean;
+  roles: string[];
+  attributes: Record<string, string>;
 };
 
 export type ConfigAppDocument = {
