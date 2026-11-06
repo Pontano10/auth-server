@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
@@ -21,21 +22,19 @@ public class AuthorizationSessionLockFilter extends OncePerRequestFilter {
   }
 
   @Override
-  protected boolean shouldNotFilter(HttpServletRequest request) {
-    return !isStatefulAuthorizationPath(request.getServletPath());
-  }
-
-  @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     CookieLookup lookup = sessionCookie(request);
     if (lookup.invalid()) {
-      response.setHeader("Cache-Control", "no-store");
-      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-      return;
+      // A duplicated, empty or oversized session cookie used to fail with a bare 400 on every
+      // request until the user cleared the browser data. Ignore it, expire it, and let the flow
+      // start with a fresh session.
+      expireSessionCookie(request, response);
+      request = withoutSessionCookie(request);
+      lookup = new CookieLookup(null, false);
     }
-    if (lookup.id() == null) {
+    if (lookup.id() == null || !isStatefulAuthorizationPath(request.getServletPath())) {
       chain.doFilter(request, response);
       return;
     }
@@ -82,6 +81,37 @@ public class AuthorizationSessionLockFilter extends OncePerRequestFilter {
       id = cookie.getValue();
     }
     return new CookieLookup(id, false);
+  }
+
+  private void expireSessionCookie(HttpServletRequest request, HttpServletResponse response) {
+    String contextPath = request.getContextPath();
+    var paths = new java.util.LinkedHashSet<String>();
+    paths.add(contextPath == null || contextPath.isEmpty() ? "/" : contextPath);
+    paths.add("/");
+    for (String path : paths) {
+      response.addHeader(
+          "Set-Cookie",
+          sessionCookieName
+              + "=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path="
+              + path
+              + "; HttpOnly; SameSite=Lax"
+              + (request.isSecure() ? "; Secure" : ""));
+    }
+  }
+
+  private HttpServletRequest withoutSessionCookie(HttpServletRequest request) {
+    return new HttpServletRequestWrapper(request) {
+      @Override
+      public Cookie[] getCookies() {
+        Cookie[] all = super.getCookies();
+        if (all == null) return null;
+        Cookie[] kept =
+            java.util.Arrays.stream(all)
+                .filter(cookie -> !sessionCookieName.equals(cookie.getName()))
+                .toArray(Cookie[]::new);
+        return kept.length == 0 ? null : kept;
+      }
+    };
   }
 
   private static void unavailable(HttpServletResponse response, String message) throws IOException {

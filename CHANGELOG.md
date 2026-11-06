@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Login que se quedaba bloqueado hasta borrar las cookies: una cookie de sesión duplicada o dañada ya no devuelve un 400 vacío (se ignora y se borra sola) y un enlace de login caducado reinicia el inicio de sesión en vez de dar error.
 - Seed de OpenClaw MCP: el cliente confidencial dedicado `consbonela-gestion-mcp-rs` introspecciona el recurso y el cliente del login web `consbonela-gestion` conserva una sola audiencia.
 - Entrar solo con passkey, sin contraseña ni segundo factor (apagado por defecto: `IDENTITY_PASSKEYS_PASSWORDLESS`; ver `docs/WEBAUTHN.md`). Pantalla de login con el botón «Entrar con passkey». Portal: las sesiones cerradas del mismo navegador salen en una sola fila.
 - Más margen en la cobertura de ramas: pruebas de las guardas de los avisos por correo y de la validación de `id_token_hint`.

@@ -84,33 +84,46 @@ class AuthorizationSessionLockFilterTest {
   }
 
   @Test
-  void duplicateSessionCookiesAreRejected() throws Exception {
+  void duplicateSessionCookiesAreDroppedAndExpiredInsteadOfFailing() throws Exception {
     var response = new MockHttpServletResponse();
+    var chain = new MockFilterChain();
     filter.doFilter(
         request(
             "/authorize",
             new Cookie("AUTH_SESSION", "session-1"),
-            new Cookie("AUTH_SESSION", "session-2")),
+            new Cookie("AUTH_SESSION", "session-2"),
+            new Cookie("OTHER", "kept")),
         response,
-        new MockFilterChain());
+        chain);
 
-    assertEquals(400, response.getStatus());
-    assertEquals("no-store", response.getHeader("Cache-Control"));
+    assertEquals(200, response.getStatus());
+    assertNotNull(chain.getRequest());
+    var seen = ((jakarta.servlet.http.HttpServletRequest) chain.getRequest()).getCookies();
+    assertEquals(1, seen.length);
+    assertEquals("OTHER", seen[0].getName());
+    var cleared = response.getHeaders("Set-Cookie");
+    assertEquals(2, cleared.size());
+    assertTrue(cleared.get(0).startsWith("AUTH_SESSION=;"), cleared.get(0));
+    assertTrue(cleared.get(0).contains("Max-Age=0"), cleared.get(0));
+    assertTrue(cleared.get(0).contains("Path=/auth-server"));
+    assertTrue(cleared.get(1).matches(".*Path=/(;.*)?$"), cleared.get(1));
     verifyNoInteractions(locks);
   }
 
   @Test
-  void blankNullAndOversizedSessionCookiesAreRejected() throws Exception {
+  void blankNullAndOversizedSessionCookiesAreDroppedAndExpired() throws Exception {
     for (String value : new String[] {"", null, "x".repeat(257)}) {
       Cookie cookie = new Cookie("AUTH_SESSION", "valid");
       cookie.setValue(value);
       var response = new MockHttpServletResponse();
+      var chain = new MockFilterChain();
 
-      filter.doFilter(
-          request("/authorize", cookie), response, new MockFilterChain());
+      filter.doFilter(request("/authorize", cookie), response, chain);
 
-      assertEquals(400, response.getStatus());
-      assertEquals("no-store", response.getHeader("Cache-Control"));
+      assertEquals(200, response.getStatus());
+      assertNotNull(chain.getRequest());
+      assertNull(((jakarta.servlet.http.HttpServletRequest) chain.getRequest()).getCookies());
+      assertFalse(response.getHeaders("Set-Cookie").isEmpty());
     }
     verifyNoInteractions(locks);
   }

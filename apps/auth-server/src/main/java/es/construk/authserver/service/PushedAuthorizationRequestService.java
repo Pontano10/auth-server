@@ -120,9 +120,21 @@ public class PushedAuthorizationRequestService {
       AuthorizeRequest ordinary = AuthorizeRequests.from(input);
       if (input.containsKey("transaction_id")) {
         var flow = es.construk.authserver.web.PreAuthContext.get(request);
-        if (flow == null || !flow.getReq().equals(ordinary))
+        if (flow != null) {
+          if (!flow.getReq().equals(ordinary)) throw new OAuthJsonException("invalid_request");
+          return flow.getReq();
+        }
+        // A continuation is single use: replaying a finished transaction in a signed-in session
+        // must not mint another code. Without a signed-in user an expired or lost transaction is
+        // not an error: it restarts as a fresh login (rejected below when PAR is mandatory).
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext()
+            .getAuthentication();
+        var httpSession = request.getSession(false);
+        if (es.construk.authserver.web.AuthenticationEvidence.get(httpSession) != null
+            || auth != null
+                && auth.isAuthenticated()
+            && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken))
           throw new OAuthJsonException("invalid_request");
-        return flow.getReq();
       }
       if (properties.isRequirePushedAuthorizationRequests()) {
         try {

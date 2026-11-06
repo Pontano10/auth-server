@@ -150,7 +150,12 @@ public class AuthController {
               && !java.util.Objects.equals(hintedSubject, userId);
       String[] transaction = httpReq.getParameterValues("transaction_id");
       var ctx = transaction == null ? null : PreAuthContext.get(httpReq);
-      if (transaction != null && (ctx == null || !ctx.getReq().equals(req)))
+      // A continuation is single use: replaying a finished transaction in a signed-in session
+      // must not mint another code. Without a signed-in user, a transaction that expired or was
+      // lost with its session (old tab, bookmark, back button) just restarts as a fresh login.
+      if (transaction != null && ctx == null && authenticated)
+        throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
+      if (ctx != null && !ctx.getReq().equals(req))
         throw new es.construk.authserver.exception.OAuthJsonException("invalid_request");
       boolean justReauthenticated = ctx != null && ctx.isReauthenticated();
       boolean sessionExceeded =

@@ -723,6 +723,20 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void staleTransactionRestartsLoginInsteadOfFailing() throws Exception {
+    var f = fixture(false);
+    mvc.perform(
+            authorize(get("/auth-server/authorize"), f, new MockHttpSession())
+                .param("transaction_id", "00000000-0000-4000-8000-000000000000"))
+        .andExpect(status().isFound())
+        .andExpect(
+            header()
+                .string(
+                    "Location",
+                    org.hamcrest.Matchers.startsWith("/auth-server/login.html?transaction_id=")));
+  }
+
+  @Test
   void oidcAnonymousPostSurvivesLoginAndForcedLoginDoesNotLoop() throws Exception {
     var f = fixture(false);
     var session = loggedSession(f);
