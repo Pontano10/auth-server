@@ -81,6 +81,14 @@ class AuthenticationFiltersTest {
       response = new MockHttpServletResponse();
       filter.doFilterInternal(request, response, chain);
       assertTrue(response.getRedirectedUrl().contains("locked=pwd"));
+      assertFalse(response.getRedirectedUrl().contains("scope=all"));
+      when(security.globallyLocked("user", false)).thenReturn(true);
+      response = new MockHttpServletResponse();
+      filter.doFilterInternal(request, response, chain);
+      assertTrue(response.getRedirectedUrl().contains("locked=pwd&scope=all"));
+      when(security.globallyLocked("user", false)).thenReturn(false);
+      response = new MockHttpServletResponse();
+      filter.doFilterInternal(request, response, chain);
       assertTrue(
           response.getRedirectedUrl().contains(PreAuthContext.get(request).getTransactionId()));
       when(security.isPwdAllowed("user", "client")).thenReturn(true);

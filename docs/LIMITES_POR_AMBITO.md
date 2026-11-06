@@ -74,6 +74,10 @@ Al pasar el ratón sobre el nivel se ve qué falta para el siguiente. Es una est
 
 Cada petición de autorización vuelve a evaluar si la aplicación exige MFA. Una sesión SSO iniciada sin segundo factor (o con otro método distinto del que pide esta aplicación) **no** vale para una aplicación que lo exige: el usuario pasa por `/mfa` antes de recibir el código. La prueba `PasskeyEvidenceTest` cubre los casos «sin factor», «marcadores» y «método distinto».
 
+## Qué ve el usuario al quedar bloqueado
+
+Si el bloqueo viene del contador global, la pantalla de login (y la de MFA) dicen que se han detectado demasiados intentos fallidos en sus aplicaciones y que la cuenta está bloqueada temporalmente en todas, en vez del mensaje genérico. Para ello el redireccionamiento añade `scope=all`. Prueba: `AuthenticationFiltersTest`.
+
 ## Pendiente
 
-Mostrar al usuario el motivo de un bloqueo por contador global y una prueba E2E de portal para límites y grupos. Véase la [hoja de ruta](HOJA_DE_RUTA.md).
+Prueba E2E del portal para los grupos. El nivel de acceso L1–L3 ya tiene prueba de navegador (`tests/e2e/specs/portal/auth.spec.ts`, perfil `ui-mock`). Véase la [hoja de ruta](HOJA_DE_RUTA.md).

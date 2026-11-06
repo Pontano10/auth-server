@@ -48,7 +48,8 @@ public class MfaController {
             + ctx.page("mfa.html")
             + "&locked="
             + URLEncoder.encode(
-                pol.contactEmail() == null ? "" : pol.contactEmail(), StandardCharsets.UTF_8);
+                pol.contactEmail() == null ? "" : pol.contactEmail(), StandardCharsets.UTF_8)
+            + (accountSecurity.globallyLocked(ctx.getUserId(), true) ? "&scope=all" : "");
       }
 
       if (!mfaPolicy.isMfaRequired(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp())) {

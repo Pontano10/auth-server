@@ -49,7 +49,9 @@ if (mfaParameters.has("error")) {
 if (mfaParameters.has("locked")) {
   const contact = mfaParameters.get("locked");
   showError(
-    "Tu cuenta ha sido bloqueada temporalmente." +
+    (mfaParameters.get("scope") === "all"
+      ? "Se han detectado demasiados intentos fallidos en tus aplicaciones. Tu cuenta está bloqueada temporalmente en todas ellas."
+      : "Tu cuenta ha sido bloqueada temporalmente.") +
       (contact ? " Contacta con " + contact + "." : ""),
   );
   document

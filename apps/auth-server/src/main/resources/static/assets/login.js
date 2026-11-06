@@ -133,7 +133,9 @@
             let message = '';
             let error = true;
             if (params.has('locked')) {
-                message = 'Tu cuenta ha sido bloqueada temporalmente por motivos de seguridad.';
+                message = params.get('scope') === 'all'
+                    ? 'Se han detectado demasiados intentos fallidos en tus aplicaciones. Tu cuenta está bloqueada temporalmente en todas ellas.'
+                    : 'Tu cuenta ha sido bloqueada temporalmente por motivos de seguridad.';
                 const contact = params.get('contact');
                 if (contact) message += ' Contacta con ' + contact + '.';
             } else if (!transactionId || params.get('error') === 'session') {

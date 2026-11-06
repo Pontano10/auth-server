@@ -67,6 +67,7 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
                   + flow.page("login.html")
                   + "&locked="
                   + (passwordAllowed ? "mfa" : "pwd")
+                  + (accSec.globallyLocked(userId, passwordAllowed) ? "&scope=all" : "")
                   + "&contact="
                   + java.net.URLEncoder.encode(contact, StandardCharsets.UTF_8));
           return;

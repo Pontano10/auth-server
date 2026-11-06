@@ -86,6 +86,8 @@ class AccountSecurityCoverageTest {
     assertTrue(service.isPwdAllowed("user", "client"));
     service.onPwdFailure("alice", "client", null, null);
     assertNotNull(user.getGlobalLockPwdUntil());
+    assertTrue(service.globallyLocked("user", false));
+    assertFalse(service.globallyLocked("user", true));
     assertFalse(service.isPwdAllowed("user", "client"), "global lock blocks every application");
     assertTrue(service.isMfaAllowed("user", "client"), "password lock does not block MFA");
     service.onPwdFailure("alice", "client", null, null);

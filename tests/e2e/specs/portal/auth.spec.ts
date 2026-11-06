@@ -1217,3 +1217,57 @@ test("la confirmación actualiza el estado del correo sin persistir el código",
   expect(stored).not.toContain("12345678");
   expect(stored).not.toContain("challenge");
 });
+
+test.describe("Nivel de acceso de una aplicación", () => {
+  test.skip(
+    realServer,
+    "El nivel se calcula en el portal con las respuestas controladas de la política efectiva.",
+  );
+  const view = (effective: Record<string, unknown>) => ({
+    globalDefaults: effective,
+    appOverride: effective,
+    effective,
+    hasOverride: true,
+    guardrails: {
+      attemptsMin: 1,
+      attemptsMax: 100,
+      lockMinutesMin: 0,
+      lockMinutesMax: 10080,
+      maxAgeDaysCap: 0,
+      requireMfa: false,
+    },
+  });
+  const strict = {
+    maxPwdAttempts: 5,
+    maxMfaAttempts: 5,
+    pwdHistorySize: 5,
+    pwdMaxAgeDays: 180,
+    lockPwdMinutes: 15,
+    lockMfaMinutes: 15,
+    contactEmail: null,
+    requireMfa: true,
+  };
+  async function openSecurity(page: Page, effective: Record<string, unknown>) {
+    await page.route("**/superadmin/apps/DEMO/security-policy", (route) =>
+      route.fulfill({ json: view(effective) }),
+    );
+    await login(page);
+    await page.getByRole("link", { name: "Apps", exact: true }).click();
+    await page.locator(".app-row").filter({ hasText: demoAppName }).click();
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+  }
+  test("muestra L3 con MFA, pocos intentos y bloqueo largo", async ({
+    page,
+  }) => {
+    await openSecurity(page, strict);
+    const chip = page.getByText("Nivel de acceso: L3", { exact: true });
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute("title", "Nivel máximo");
+  });
+  test("baja a L1 sin MFA y explica qué falta para subir", async ({ page }) => {
+    await openSecurity(page, { ...strict, requireMfa: false });
+    const chip = page.getByText("Nivel de acceso: L1", { exact: true });
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute("title", "Para subir: Exigir MFA");
+  });
+});

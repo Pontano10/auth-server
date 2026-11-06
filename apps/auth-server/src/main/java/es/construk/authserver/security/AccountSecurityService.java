@@ -42,7 +42,7 @@ public class AccountSecurityService {
   }
 
   /** True while the cross-application lock of the user is active. */
-  private boolean globallyLocked(String userId, boolean mfa) {
+  public boolean globallyLocked(String userId, boolean mfa) {
     return userRepository
         .findById(userId)
         .map(u -> mfa ? u.getGlobalLockMfaUntil() : u.getGlobalLockPwdUntil())
