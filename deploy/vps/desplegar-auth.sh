@@ -3,7 +3,8 @@
 # `auth-server`: ni la base de datos (`infra-db`) ni Gestión (`gestion`).
 #
 #   deploy/vps/desplegar-auth.sh               trae main, compila el portal, copia la base `auth`,
-#                                              aplica el esquema y recrea auth-server
+#                                              aplica las migraciones nuevas y el esquema, y recrea
+#                                              auth-server
 #   deploy/vps/desplegar-auth.sh --sin-copia   igual, sin la copia previa de la base
 #   deploy/vps/desplegar-auth.sh --sin-traer   usa el árbol tal como está (no hace git fetch/merge)
 #   deploy/vps/desplegar-auth.sh volver        vuelve a la imagen Y al portal anteriores
@@ -114,10 +115,32 @@ if [ -n "$(docker ps -q --filter "name=^$bd$")" ]; then
     echo "Copia creada: $destino"
     ls -1t "$home/copias"/auth-*.dump | tail -n +31 | xargs -r rm --
   fi
+  psql_auth() {
+    PGPASSWORD="$(valor AUTH_DB_CLAVE)" \
+      docker exec -i -e PGPASSWORD -e PGSSLMODE=require -e PGOPTIONS="-c client_min_messages=warning" "$bd" \
+      psql -h 127.0.0.1 -U authserver -d auth -q -t -A -v ON_ERROR_STOP=1 "$@"
+  }
+  # Migraciones db/20*.sql: cada una se aplica una sola vez y se anota en oidc_migracion_aplicada.
+  # La primera vez la tabla no existe: se anotan todas las actuales como ya aplicadas (la base
+  # desplegada ya las tiene, y una instalación nueva nace de schema.sql). Van ANTES del esquema
+  # porque `CREATE TABLE IF NOT EXISTS` no añade columnas a tablas que ya existen.
+  migraciones="$repo/apps/auth-server/db"
+  if [ "$(psql_auth -c "SELECT to_regclass('oidc_migracion_aplicada') IS NOT NULL")" != t ]; then
+    psql_auth -c "CREATE TABLE oidc_migracion_aplicada (nombre varchar(200) PRIMARY KEY, aplicada_en timestamptz NOT NULL DEFAULT now())"
+    for fichero in "$migraciones"/20*.sql; do
+      psql_auth -c "INSERT INTO oidc_migracion_aplicada (nombre) VALUES ('$(basename "$fichero")')"
+    done
+    echo "Migraciones anteriores anotadas como aplicadas"
+  fi
+  for fichero in "$migraciones"/20*.sql; do
+    nombre="$(basename "$fichero")"
+    if [ "$(psql_auth -c "SELECT count(*) FROM oidc_migracion_aplicada WHERE nombre='$nombre'")" = 0 ]; then
+      echo "Aplicando migración $nombre"
+      { echo "BEGIN;"; cat "$fichero"; echo "INSERT INTO oidc_migracion_aplicada (nombre) VALUES ('$nombre');"; echo "COMMIT;"; } | psql_auth
+    fi
+  done
   echo "Aplicando el esquema repetible de auth-server"
-  PGPASSWORD="$(valor AUTH_DB_CLAVE)" \
-    docker exec -i -e PGPASSWORD -e PGSSLMODE=require -e PGOPTIONS="-c client_min_messages=warning" "$bd" \
-    psql -h 127.0.0.1 -U authserver -d auth -q -v ON_ERROR_STOP=1 <"$repo/apps/auth-server/db/schema.sql"
+  psql_auth <"$migraciones/schema.sql"
 else
   echo "No corre $bd: arranca antes la base con deploy/vps/desplegar-db.sh" >&2
   exit 1
