@@ -172,8 +172,9 @@ public class AccountSecurityService {
   /** Validar que la nueva contraseña NO está en el historial reciente (tamaño según política). */
   public void validateNewPasswordAgainstHistory(
       String userId, String clientId, String rawPassword, PasswordEncoder encoder) {
-    // Null client is reserved for identity-wide recovery; the request cannot choose its policy.
-    var pol = clientId == null ? policySvc.globalDefaults() : policySvc.forClient(clientId);
+    // The password is unique per user, so the history rule is always the global one whatever the
+    // client; a null client is reserved for identity-wide recovery.
+    var pol = policySvc.globalDefaults();
     var current = userRepository.findById(userId).orElseThrow();
     if (current.getPasswordHash() != null
         && encoder.matches(rawPassword, current.getPasswordHash()))

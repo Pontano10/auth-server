@@ -46,6 +46,10 @@ public class SecurityPolicyEntity {
   @lombok.Builder.Default
   private int lockMfaMinutes = 15;
 
+  @Column(name = "require_mfa", nullable = false)
+  @lombok.Builder.Default
+  private boolean requireMfa = false;
+
   @Column(name = "contact_email", length = 255)
   private String contactEmail;
 

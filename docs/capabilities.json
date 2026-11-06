@@ -1207,6 +1207,24 @@
     },
     {
       "method": "GET",
+      "path": "/admin/superadmin/clients/{clientId}/security-policy",
+      "controller": "AdminSecurityPolicyController",
+      "capability": "security-policies"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/clients/{clientId}/security-policy",
+      "controller": "AdminSecurityPolicyController",
+      "capability": "security-policies"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/clients/{clientId}/security-policy",
+      "controller": "AdminSecurityPolicyController",
+      "capability": "security-policies"
+    },
+    {
+      "method": "GET",
       "path": "/admin/superadmin/session-security",
       "controller": "AdminSessionSecurityController",
       "capability": "security-policies"

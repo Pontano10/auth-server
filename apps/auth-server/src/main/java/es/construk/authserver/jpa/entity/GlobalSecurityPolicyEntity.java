@@ -47,6 +47,33 @@ public class GlobalSecurityPolicyEntity {
   @lombok.Builder.Default
   private int lockMfaMinutes = 15;
 
+  /** Guardarraíles: tope que ninguna aplicación ni cliente puede rebasar. */
+  @Column(name = "guard_attempts_min", nullable = false)
+  @lombok.Builder.Default
+  private int guardAttemptsMin = 1;
+
+  @Column(name = "guard_attempts_max", nullable = false)
+  @lombok.Builder.Default
+  private int guardAttemptsMax = 100;
+
+  @Column(name = "guard_lock_minutes_min", nullable = false)
+  @lombok.Builder.Default
+  private int guardLockMinutesMin = 0;
+
+  @Column(name = "guard_lock_minutes_max", nullable = false)
+  @lombok.Builder.Default
+  private int guardLockMinutesMax = 10080;
+
+  /** Caducidad máxima permitida en días; 0 = sin tope. */
+  @Column(name = "guard_max_age_days_cap", nullable = false)
+  @lombok.Builder.Default
+  private int guardMaxAgeDaysCap = 0;
+
+  /** Si es true, ninguna aplicación puede dejar de exigir MFA. */
+  @Column(name = "guard_require_mfa", nullable = false)
+  @lombok.Builder.Default
+  private boolean guardRequireMfa = false;
+
   @Column(name = "contact_email", length = 255)
   private String contactEmail;
 

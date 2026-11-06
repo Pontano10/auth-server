@@ -87,14 +87,15 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
             />
           </label>
           <label class="field">
-            <span>Historial de contraseñas</span>
-            <input
-              class="input"
-              type="number"
-              min="0"
-              [(ngModel)]="securityModel.pwdHistorySize"
-              name="secPwdHistorySize"
-            />
+            <span>Exigir MFA en esta aplicación</span>
+            <input type="checkbox" [(ngModel)]="securityModel.requireMfa" name="secRequireMfa" />
+            <small class="muted">
+              @if (securityPolicy()?.guardrails?.requireMfa) {
+                El nivel global ya lo exige en todas las aplicaciones.
+              } @else {
+                Un cliente puede sobrescribirlo.
+              }
+            </small>
           </label>
           <label class="field">
             <span>Caducidad (días)</span>
@@ -139,6 +140,14 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
 
         <div class="row gap" style="margin-top: 12px; flex-wrap: wrap">
           <span class="role-chip">Override: {{ securityPolicy()?.hasOverride ? 'Sí' : 'No' }}</span>
+          <span class="role-chip"
+            >Topes globales: intentos {{ securityPolicy()?.guardrails?.attemptsMin }}–{{
+              securityPolicy()?.guardrails?.attemptsMax
+            }}, bloqueo {{ securityPolicy()?.guardrails?.lockMinutesMin }}–{{
+              securityPolicy()?.guardrails?.lockMinutesMax
+            }}
+            min</span
+          >
           <span class="role-chip"
             >Efectiva: {{ securityPolicy()?.effective?.pwdMaxAgeDays ?? '-' }} días</span
           >
@@ -211,11 +220,13 @@ export class AppDetailSecurityComponent implements OnChanges {
     const payload: SecurityPolicyConfigRequest = {
       maxPwdAttempts: Number(this.securityModel.maxPwdAttempts),
       maxMfaAttempts: Number(this.securityModel.maxMfaAttempts),
-      pwdHistorySize: Number(this.securityModel.pwdHistorySize),
+      // The server ignores it: password history is global (one password per user).
+      pwdHistorySize: Number(this.securityPolicy()?.globalDefaults?.pwdHistorySize ?? 5),
       pwdMaxAgeDays: Number(this.securityModel.pwdMaxAgeDays),
       lockPwdMinutes: Number(this.securityModel.lockPwdMinutes),
       lockMfaMinutes: Number(this.securityModel.lockMfaMinutes),
       contactEmail: (this.securityModel.contactEmail ?? '').toString(),
+      requireMfa: !!this.securityModel.requireMfa,
     };
     this.api
       .upsertAppSecurityPolicy(this.appCode, payload)

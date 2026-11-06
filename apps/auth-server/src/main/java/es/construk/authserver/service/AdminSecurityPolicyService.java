@@ -1,15 +1,21 @@
 package es.construk.authserver.service;
 
+import es.construk.authserver.data.request.ClientSecurityPolicyRequest;
 import es.construk.authserver.data.request.GlobalSecurityPolicyUpdateRequest;
 import es.construk.authserver.data.request.SecurityPolicyConfigRequest;
 import es.construk.authserver.data.response.AppSecurityPolicyViewResponse;
+import es.construk.authserver.data.response.ClientSecurityPolicyViewResponse;
 import es.construk.authserver.data.response.GlobalSecurityPolicyResponse;
 import es.construk.authserver.data.response.SecurityPolicyConfigResponse;
+import es.construk.authserver.jpa.entity.ClientSecurityPolicyEntity;
 import es.construk.authserver.jpa.entity.GlobalSecurityPolicyEntity;
 import es.construk.authserver.jpa.entity.SecurityPolicyEntity;
 import es.construk.authserver.jpa.repository.AppRepository;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.ClientSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.SecurityPolicyRepository;
+import es.construk.authserver.security.PolicyGuardrails;
 import es.construk.authserver.security.SecurityPolicy;
 import es.construk.authserver.security.SecurityPolicyService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +33,10 @@ public class AdminSecurityPolicyService {
   private final SecurityPolicyRepository appPolicyRepository;
   private final GlobalSecurityPolicyRepository globalPolicyRepository;
   private final SecurityPolicyService securityPolicyService;
+  private final ClientRepository clientRepository;
+  private final ClientSecurityPolicyRepository clientPolicyRepository;
+
+  // ===== Aplicación =====
 
   @Transactional(readOnly = true)
   public AppSecurityPolicyViewResponse getAppPolicy(String appCode) {
@@ -39,9 +49,10 @@ public class AdminSecurityPolicyService {
     SecurityPolicyConfigResponse globalDefaults = toConfig(securityPolicyService.globalDefaults());
     SecurityPolicyEntity override = appPolicyRepository.findByApp(app).orElse(null);
     SecurityPolicyConfigResponse appOverride = override == null ? null : toConfig(override);
-    SecurityPolicyConfigResponse effective = appOverride != null ? appOverride : globalDefaults;
+    // Effective values are what the server really applies: resolved and clamped by the guardrails.
+    SecurityPolicyConfigResponse effective = toConfig(securityPolicyService.forApp(app));
     return new AppSecurityPolicyViewResponse(
-        globalDefaults, appOverride, effective, appOverride != null);
+        globalDefaults, appOverride, effective, appOverride != null, securityPolicyService.guardrails());
   }
 
   @Transactional
@@ -53,6 +64,9 @@ public class AdminSecurityPolicyService {
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "App no encontrada"));
 
+    requireWithinGuardrails(
+        req.maxPwdAttempts(), req.maxMfaAttempts(), req.lockPwdMinutes(), req.lockMfaMinutes(),
+        req.pwdMaxAgeDays(), req.requireMfa());
     SecurityPolicyEntity entity =
         appPolicyRepository.findByApp(app).orElseGet(SecurityPolicyEntity::new);
     entity.setApp(app);
@@ -70,6 +84,56 @@ public class AdminSecurityPolicyService {
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "App no encontrada"));
     appPolicyRepository.findByApp(app).ifPresent(appPolicyRepository::delete);
   }
+
+  // ===== Cliente =====
+
+  @Transactional(readOnly = true)
+  public ClientSecurityPolicyViewResponse getClientPolicy(String clientId) {
+    var client =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    var own = clientPolicyRepository.findById(clientId).orElse(null);
+    return new ClientSecurityPolicyViewResponse(
+        toConfig(securityPolicyService.forApp(client.getApp())),
+        own == null ? null : toRequest(own),
+        toConfig(securityPolicyService.forClient(clientId)),
+        own != null,
+        securityPolicyService.guardrails());
+  }
+
+  @Transactional
+  public ClientSecurityPolicyViewResponse upsertClientOverride(
+      String clientId, ClientSecurityPolicyRequest req) {
+    if (!clientRepository.existsById(clientId)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
+    }
+    requireWithinGuardrails(
+        req.maxPwdAttempts(), req.maxMfaAttempts(), req.lockPwdMinutes(), req.lockMfaMinutes(),
+        req.pwdMaxAgeDays(), req.requireMfa());
+    var entity =
+        clientPolicyRepository.findById(clientId).orElseGet(ClientSecurityPolicyEntity::new);
+    entity.setClientId(clientId);
+    entity.setMaxPwdAttempts(req.maxPwdAttempts());
+    entity.setMaxMfaAttempts(req.maxMfaAttempts());
+    entity.setPwdMaxAgeDays(req.pwdMaxAgeDays());
+    entity.setLockPwdMinutes(req.lockPwdMinutes());
+    entity.setLockMfaMinutes(req.lockMfaMinutes());
+    entity.setRequireMfa(req.requireMfa());
+    clientPolicyRepository.save(entity);
+    return getClientPolicy(clientId);
+  }
+
+  @Transactional
+  public void deleteClientOverride(String clientId) {
+    if (!clientRepository.existsById(clientId)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
+    }
+    clientPolicyRepository.findById(clientId).ifPresent(clientPolicyRepository::delete);
+  }
+
+  // ===== Global =====
 
   @Transactional(readOnly = true)
   public GlobalSecurityPolicyResponse getGlobalPolicy() {
@@ -98,6 +162,28 @@ public class AdminSecurityPolicyService {
             .orElseGet(() -> new GlobalSecurityPolicyEntity());
     entity.setId(GLOBAL_ID);
 
+    // Guardrails first: the global defaults and every override must sit inside them.
+    if (req.guardAttemptsMin() != null) entity.setGuardAttemptsMin(req.guardAttemptsMin());
+    if (req.guardAttemptsMax() != null) entity.setGuardAttemptsMax(req.guardAttemptsMax());
+    if (req.guardLockMinutesMin() != null) entity.setGuardLockMinutesMin(req.guardLockMinutesMin());
+    if (req.guardLockMinutesMax() != null) entity.setGuardLockMinutesMax(req.guardLockMinutesMax());
+    if (req.guardMaxAgeDaysCap() != null) entity.setGuardMaxAgeDaysCap(req.guardMaxAgeDaysCap());
+    if (req.guardRequireMfa() != null) entity.setGuardRequireMfa(req.guardRequireMfa());
+    if (entity.getGuardAttemptsMin() > entity.getGuardAttemptsMax()
+        || entity.getGuardLockMinutesMin() > entity.getGuardLockMinutesMax()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "El mínimo de un tope no puede superar a su máximo");
+    }
+    String outside =
+        PolicyGuardrails.of(entity)
+            .violation(
+                req.maxPwdAttempts(), req.maxMfaAttempts(), req.lockPwdMinutes(),
+                req.lockMfaMinutes(), req.pwdMaxAgeDays(), null);
+    if (outside != null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Los valores globales quedan fuera de sus topes: " + outside);
+    }
+
     entity.setMaxPwdAttempts(req.maxPwdAttempts());
     entity.setMaxMfaAttempts(req.maxMfaAttempts());
     entity.setPwdHistorySize(req.pwdHistorySize());
@@ -118,13 +204,26 @@ public class AdminSecurityPolicyService {
     return toResponse(entity);
   }
 
+  // ===== helpers =====
+
+  private void requireWithinGuardrails(
+      Integer pwdAttempts, Integer mfaAttempts, Integer lockPwd, Integer lockMfa, Integer maxAge,
+      Boolean requireMfa) {
+    String problem =
+        securityPolicyService
+            .guardrails()
+            .violation(pwdAttempts, mfaAttempts, lockPwd, lockMfa, maxAge, requireMfa);
+    if (problem != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problem);
+  }
+
   private static void apply(SecurityPolicyEntity entity, SecurityPolicyConfigRequest req) {
     entity.setMaxPwdAttempts(req.maxPwdAttempts());
     entity.setMaxMfaAttempts(req.maxMfaAttempts());
-    entity.setPwdHistorySize(req.pwdHistorySize());
+    // pwdHistorySize is ignored on purpose: history is global (one password per user).
     entity.setPwdMaxAgeDays(req.pwdMaxAgeDays());
     entity.setLockPwdMinutes(req.lockPwdMinutes());
     entity.setLockMfaMinutes(req.lockMfaMinutes());
+    entity.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
     entity.setContactEmail(trimToNull(req.contactEmail()));
   }
 
@@ -142,21 +241,33 @@ public class AdminSecurityPolicyService {
         pol.pwdMaxAgeDays(),
         pol.lockPwdMinutes(),
         pol.lockMfaMinutes(),
-        pol.contactEmail());
+        pol.contactEmail(),
+        pol.requireMfa());
   }
 
-  private static SecurityPolicyConfigResponse toConfig(SecurityPolicyEntity e) {
+  private SecurityPolicyConfigResponse toConfig(SecurityPolicyEntity e) {
     return new SecurityPolicyConfigResponse(
         e.getMaxPwdAttempts(),
         e.getMaxMfaAttempts(),
-        e.getPwdHistorySize(),
+        securityPolicyService.globalDefaults().pwdHistorySize(),
         e.getPwdMaxAgeDays(),
         e.getLockPwdMinutes(),
         e.getLockMfaMinutes(),
-        e.getContactEmail());
+        e.getContactEmail(),
+        e.isRequireMfa());
   }
 
-  private static GlobalSecurityPolicyResponse toResponse(GlobalSecurityPolicyEntity e) {
+  private static ClientSecurityPolicyRequest toRequest(ClientSecurityPolicyEntity e) {
+    return new ClientSecurityPolicyRequest(
+        e.getMaxPwdAttempts(),
+        e.getMaxMfaAttempts(),
+        e.getPwdMaxAgeDays(),
+        e.getLockPwdMinutes(),
+        e.getLockMfaMinutes(),
+        e.getRequireMfa());
+  }
+
+  private GlobalSecurityPolicyResponse toResponse(GlobalSecurityPolicyEntity e) {
     return new GlobalSecurityPolicyResponse(
         e.getMaxPwdAttempts(),
         e.getMaxMfaAttempts(),
@@ -171,6 +282,7 @@ public class AdminSecurityPolicyService {
         e.isPwdRequireLower(),
         e.isPwdRequireDigit(),
         e.isPwdRequireSymbol(),
-        e.getPwdAllowedSymbols());
+        e.getPwdAllowedSymbols(),
+        PolicyGuardrails.of(e));
   }
 }

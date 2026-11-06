@@ -19,7 +19,26 @@ public record GlobalSecurityPolicyUpdateRequest(
         @NotNull Boolean pwdRequireLower,
         @NotNull Boolean pwdRequireDigit,
         @NotNull Boolean pwdRequireSymbol,
-        @NotBlank String pwdAllowedSymbols
+        @NotBlank String pwdAllowedSymbols,
+
+        // Guardarraíles (topes para aplicaciones y clientes); nulo conserva el valor actual.
+        @Min(1) Integer guardAttemptsMin,
+        @Min(1) Integer guardAttemptsMax,
+        @Min(0) Integer guardLockMinutesMin,
+        @Min(0) Integer guardLockMinutesMax,
+        @Min(0) Integer guardMaxAgeDaysCap,
+        Boolean guardRequireMfa
 ) {
+    public GlobalSecurityPolicyUpdateRequest(
+            Integer maxPwdAttempts, Integer maxMfaAttempts, Integer pwdHistorySize,
+            Integer pwdMaxAgeDays, Integer lockPwdMinutes, Integer lockMfaMinutes,
+            String contactEmail, Integer pwdMinLength, Integer pwdMaxLength,
+            Boolean pwdRequireUpper, Boolean pwdRequireLower, Boolean pwdRequireDigit,
+            Boolean pwdRequireSymbol, String pwdAllowedSymbols) {
+        this(maxPwdAttempts, maxMfaAttempts, pwdHistorySize, pwdMaxAgeDays, lockPwdMinutes,
+                lockMfaMinutes, contactEmail, pwdMinLength, pwdMaxLength, pwdRequireUpper,
+                pwdRequireLower, pwdRequireDigit, pwdRequireSymbol, pwdAllowedSymbols,
+                null, null, null, null, null, null);
+    }
 }
 

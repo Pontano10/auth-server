@@ -317,6 +317,18 @@ export type SecurityPolicyConfigResponse = {
   lockPwdMinutes: number;
   lockMfaMinutes: number;
   contactEmail?: string | null;
+  requireMfa?: boolean;
+};
+
+/** Global caps that no application or client can exceed. */
+export type PolicyGuardrails = {
+  attemptsMin: number;
+  attemptsMax: number;
+  lockMinutesMin: number;
+  lockMinutesMax: number;
+  /** 0 = no cap on password age. */
+  maxAgeDaysCap: number;
+  requireMfa: boolean;
 };
 
 export type AppSecurityPolicyViewResponse = {
@@ -324,6 +336,25 @@ export type AppSecurityPolicyViewResponse = {
   appOverride?: SecurityPolicyConfigResponse | null;
   effective: SecurityPolicyConfigResponse;
   hasOverride: boolean;
+  guardrails: PolicyGuardrails;
+};
+
+/** Client-level limits; null/undefined inherits the application's value. */
+export type ClientSecurityPolicyOverride = {
+  maxPwdAttempts?: number | null;
+  maxMfaAttempts?: number | null;
+  pwdMaxAgeDays?: number | null;
+  lockPwdMinutes?: number | null;
+  lockMfaMinutes?: number | null;
+  requireMfa?: boolean | null;
+};
+
+export type ClientSecurityPolicyViewResponse = {
+  appEffective: SecurityPolicyConfigResponse;
+  override?: ClientSecurityPolicyOverride | null;
+  effective: SecurityPolicyConfigResponse;
+  hasOverride: boolean;
+  guardrails: PolicyGuardrails;
 };
 
 export type SecurityPolicyConfigRequest = SecurityPolicyConfigResponse;
@@ -371,9 +402,17 @@ export type GlobalSecurityPolicyResponse = {
   pwdRequireDigit: boolean;
   pwdRequireSymbol: boolean;
   pwdAllowedSymbols: string;
+  guardrails: PolicyGuardrails;
 };
 
-export type GlobalSecurityPolicyUpdateRequest = GlobalSecurityPolicyResponse;
+export type GlobalSecurityPolicyUpdateRequest = Omit<GlobalSecurityPolicyResponse, 'guardrails'> & {
+  guardAttemptsMin?: number;
+  guardAttemptsMax?: number;
+  guardLockMinutesMin?: number;
+  guardLockMinutesMax?: number;
+  guardMaxAgeDaysCap?: number;
+  guardRequireMfa?: boolean;
+};
 
 export type KeyResponse = {
   kid: string;
@@ -805,6 +844,28 @@ export class AdminApiService {
     return this.http.put<AppSecurityPolicyViewResponse>(
       `/superadmin/apps/${encodeURIComponent(appCode)}/security-policy`,
       payload,
+    );
+  }
+
+  getClientSecurityPolicy(clientId: string): Observable<ClientSecurityPolicyViewResponse> {
+    return this.http.get<ClientSecurityPolicyViewResponse>(
+      `/superadmin/clients/${encodeURIComponent(clientId)}/security-policy`,
+    );
+  }
+
+  upsertClientSecurityPolicy(
+    clientId: string,
+    payload: ClientSecurityPolicyOverride,
+  ): Observable<ClientSecurityPolicyViewResponse> {
+    return this.http.put<ClientSecurityPolicyViewResponse>(
+      `/superadmin/clients/${encodeURIComponent(clientId)}/security-policy`,
+      payload,
+    );
+  }
+
+  deleteClientSecurityPolicy(clientId: string): Observable<void> {
+    return this.http.delete<void>(
+      `/superadmin/clients/${encodeURIComponent(clientId)}/security-policy`,
     );
   }
 

@@ -10,6 +10,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [CAPACIDADES_IMPLEMENTADAS.md](CAPACIDADES_IMPLEMENTADAS.md) | Inventario funcional de capacidades terminadas y enlaces a su documentación |
 | [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) | Registro histórico de cierres, configuraciones y evidencias fechadas |
 | [PLAN_ACCION_IDENTIDAD_2026-10-15.md](PLAN_ACCION_IDENTIDAD_2026-10-15.md) | Diseño histórico del plan inicial de identidad |
+| [ENSAYOS_OPERATIVOS.md](ENSAYOS_OPERATIVOS.md) | Guion de ensayos de recuperación cronometrada, actualización/rollback y validación con ConsGest |
 | [plan/](plan/) | Backlogs históricos usados durante las fases anteriores |
 | [history/](history/README.md) y [audit/](audit/) | Informes fechados y resultados de auditoría |
 
@@ -25,6 +26,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel global, aplicación y cliente |
 | [IDENTITY_NOTIFICATIONS.md](IDENTITY_NOTIFICATIONS.md) | Notificaciones seguras de identidad |
 | [EMAIL_VERIFICATION.md](EMAIL_VERIFICATION.md) | Verificación y cambio del correo |
+| [LIMITES_POR_AMBITO.md](LIMITES_POR_AMBITO.md) | Límites y restricciones cliente > aplicación > global, topes globales y MFA obligatorio |
 | [PASSWORD_RECOVERY.md](PASSWORD_RECOVERY.md) | Recuperación de contraseña |
 | [FACTOR_RECOVERY.md](FACTOR_RECOVERY.md) | Recuperación de factores MFA |
 | [RECOVERY_UX.md](RECOVERY_UX.md) | Experiencia y aceptación de la recuperación |

@@ -25,11 +25,12 @@ import {
 } from '../../../services/admin-api.service';
 
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
+import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-detail-clients',
-  imports: [FormsModule, SessionSecurityPanelComponent],
+  imports: [FormsModule, SessionSecurityPanelComponent, ClientSecurityPanelComponent],
   template: `
     <section class="stack">
       @if (!editing()) {
@@ -552,6 +553,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
                     vacío, se hereda de la aplicación o del global.
                   </p>
                   <app-session-security-panel scope="client" [key]="selected.clientId" />
+                  <app-client-security-panel [clientId]="selected.clientId" />
                 </div>
               }
             }

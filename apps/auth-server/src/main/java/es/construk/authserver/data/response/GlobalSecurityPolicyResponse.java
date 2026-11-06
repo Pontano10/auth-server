@@ -15,7 +15,9 @@ public record GlobalSecurityPolicyResponse(
         boolean pwdRequireLower,
         boolean pwdRequireDigit,
         boolean pwdRequireSymbol,
-        String pwdAllowedSymbols
+        String pwdAllowedSymbols,
+
+        es.construk.authserver.security.PolicyGuardrails guardrails
 ) {
 }
 

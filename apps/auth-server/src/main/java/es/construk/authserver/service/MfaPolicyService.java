@@ -18,11 +18,17 @@ public class MfaPolicyService {
   private final UserRepository userRepo;
   private final ClientRepository clientRepo;
   private final TotpService totp;
+  private final es.construk.authserver.security.SecurityPolicyService policies;
 
   public boolean isMfaRequired(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
-    return user.isRequireMfa() || client.isRequireMfa();
+    return user.isRequireMfa() || client.isRequireMfa() || policyRequiresMfa(clientId);
+  }
+
+  /** MFA demanded by the client/app/global limits (client > app, floored by the global guardrail). */
+  private boolean policyRequiresMfa(String clientId) {
+    return policies.forClient(clientId).requireMfa();
   }
 
   /** A risk step-up asks for a second factor even where policy does not. */
@@ -46,6 +52,10 @@ public class MfaPolicyService {
             ? client.getMfaMethod()
             : user.getMfaMethod() != null ? user.getMfaMethod() : null;
     if (method == null || "NONE".equalsIgnoreCase(method)) {
+      if (policyRequiresMfa(clientId) && !user.isRequireMfa() && !client.isRequireMfa()) {
+        // The application (not the user) demands MFA and nothing is configured: use the e-mail code.
+        return MfaMethod.EMAIL_CODE;
+      }
       if (user.isRequireMfa() || client.isRequireMfa()) {
         throw new ResponseStatusException(
             HttpStatus.CONFLICT, "MFA requerido sin método configurado");

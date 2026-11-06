@@ -1,7 +1,7 @@
 # Hoja de ruta de Auth Server
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
-- Revisión: 4 de noviembre de 2026.
+- Revisión: 5 de noviembre de 2026.
 - Base comprobada para la iteración actual: main, commit ec36b94 (PR #142).
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
@@ -22,6 +22,13 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 - **Capacidades P2/P3:** se desean todas, configurables y activables según las necesidades de cada instalación, aplicación y cliente cuando ese ámbito sea aplicable. Definir herencia, límites y valores seguros por capacidad.
 - **Publicación:** la primera release se aplaza hasta que el propietario considere el proyecto suficientemente estable y avanzado.
 - **ConsGest/MCP:** la activación está realizada según la evidencia disponible; siguen pendientes las pruebas reales y el ciclo de vida de credenciales.
+
+## Decisiones de producto del 5 de noviembre de 2026
+
+- **Límites (P2.3):** una sola contraseña por usuario. Fortaleza e historial son globales; intentos, bloqueo, caducidad y MFA obligatorio se resuelven cliente > aplicación > global y el global fija topes. Análisis en el proyecto, guía en [Límites por ámbito](LIMITES_POR_AMBITO.md).
+- **Ensayos:** Cons autoriza ejecutar y documentar el ensayo cronometrado de recuperación (OPS-01), la revisión a fondo de ConsGest (CONS-01/02) y el ensayo de actualización y rollback (OPS-02), aunque cree que ya funcionan. Los ensayos sobre la VPS requieren que Cons los lance desde su sesión de gestión.
+- **SDK-01:** se hará un **proyecto aparte de integración** con aplicaciones consumidoras (Java, y SDK adicionales en JavaScript, TypeScript, Python u otros) que ejecute todos los métodos de inicio de sesión: contraseña, MFA, passkeys, enlace, código en pantalla y cualquier variante futura. Véase [la propuesta](plan/SUITE_INTEGRACION.md).
+- **GOV-01:** Cons cree que `main` ya está protegida; se verificará en GitHub y, si no, la protegerá él.
 
 ## P1 — Preparar un uso real y una primera publicación
 
@@ -103,7 +110,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 | --- | --- | --- |
 | P2.1 — Revisión de seguridad de la cuenta | Añadir en Mi perfil un checklist accionable de correo verificado, factores, passkeys, sesiones antiguas y aplicaciones con acceso. Enlazar cada aviso a la acción correctiva disponible y evitar puntuar controles que no se puedan verificar. | Usuarios de ConsGest necesitan orientación de autoservicio. |
 | P2.2 — Marca e idiomas por aplicación | Permitir definir logo, colores y textos del login, consentimiento y correos por aplicación; definir idiomas, fallbacks, sanitización y vista previa. | Varias aplicaciones necesitan experiencia visual o textos propios. |
-| P2.3 — Política de contraseñas por aplicación | Definir reglas efectivas y precedencia respecto de política global y cliente; aplicarlas en alta, cambio y recuperación, y planificar el efecto en cuentas existentes. | Aplicaciones tienen requisitos de contraseña distintos. |
+| P2.3 — Límites por aplicación y cliente | Entregados intentos, bloqueo, caducidad y MFA obligatorio por cliente y aplicación con topes globales ([guía](LIMITES_POR_AMBITO.md)). Falta: contador global de fallos por usuario entre aplicaciones, nivel L1–L3 calculado con estos valores y avisos en el portal, paso extra de MFA cuando una sesión SSO reutilizada no cumple lo que exige otra aplicación, prueba E2E de portal y mostrar al usuario el motivo de un bloqueo por tope. | Aplicaciones con requisitos de acceso distintos y una sola contraseña. |
 | P2.4 — Auditoría hacia un destino externo | Entregar eventos a SIEM por un transporte acordado (syslog o HTTP), con autenticación, reintentos, orden, protección de datos y comportamiento ante caída del destino. Mantener la auditoría local como evidencia primaria y medir pérdida/duplicación. | Existe requisito de respuesta a incidentes o centralización. |
 | P2.5 — Panel ASVS | Mostrar estado, controles aplicables, brechas y enlaces a evidencia versionada; reflejar fecha y versión de la matriz y no afirmar certificación. | Depende de la matriz y de la evaluación de SEC-01. |
 | P2.6 — Inicio sin contraseña por correo | Implementar código o enlace de un solo uso, con caducidad, consumo único, límites de abuso, protección frente a enumeración y política explícita de MFA y nivel de garantía. No tratarlo como equivalente a passkeys. | El consumidor tiene usuarios ocasionales y acepta el modelo de riesgo. |

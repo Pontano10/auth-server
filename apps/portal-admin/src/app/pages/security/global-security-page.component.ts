@@ -146,7 +146,74 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
                 [(ngModel)]="m.pwdHistorySize"
                 name="pwdHistorySize"
               />
-              <small class="muted">Contraseñas anteriores que no se pueden reutilizar.</small>
+              <small class="muted"
+                >Contraseñas anteriores que no se pueden reutilizar. Es siempre global: la
+                contraseña es única por usuario.</small
+              >
+            </label>
+          </div>
+        </div>
+        <div class="card-surface section-box">
+          <h3>Topes para aplicaciones y clientes</h3>
+          <p class="muted">
+            Ninguna aplicación ni cliente puede salirse de estos límites. Los valores actuales que
+            los rebasen se ajustan automáticamente al tope.
+          </p>
+          <div class="grid-two">
+            <label class="field">
+              <span>Intentos fallidos: mínimo</span>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [(ngModel)]="m.guardrails.attemptsMin"
+                name="gAttMin"
+              />
+            </label>
+            <label class="field">
+              <span>Intentos fallidos: máximo</span>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [(ngModel)]="m.guardrails.attemptsMax"
+                name="gAttMax"
+              />
+            </label>
+            <label class="field">
+              <span>Bloqueo (min): mínimo</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                [(ngModel)]="m.guardrails.lockMinutesMin"
+                name="gLockMin"
+              />
+            </label>
+            <label class="field">
+              <span>Bloqueo (min): máximo</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                [(ngModel)]="m.guardrails.lockMinutesMax"
+                name="gLockMax"
+              />
+            </label>
+            <label class="field">
+              <span>Caducidad máxima (días)</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                [(ngModel)]="m.guardrails.maxAgeDaysCap"
+                name="gAgeCap"
+              />
+              <small class="muted">0 significa sin tope.</small>
+            </label>
+            <label class="field">
+              <span>Exigir MFA en todas las aplicaciones</span>
+              <input type="checkbox" [(ngModel)]="m.guardrails.requireMfa" name="gReqMfa" />
             </label>
           </div>
         </div>
@@ -791,7 +858,16 @@ export class GlobalSecurityPageComponent {
 
     this.busy.set(true);
     this.error.set(null);
-    const payload: GlobalSecurityPolicyUpdateRequest = { ...m };
+    const { guardrails, ...rest } = m;
+    const payload: GlobalSecurityPolicyUpdateRequest = {
+      ...rest,
+      guardAttemptsMin: Number(guardrails.attemptsMin),
+      guardAttemptsMax: Number(guardrails.attemptsMax),
+      guardLockMinutesMin: Number(guardrails.lockMinutesMin),
+      guardLockMinutesMax: Number(guardrails.lockMinutesMax),
+      guardMaxAgeDaysCap: Number(guardrails.maxAgeDaysCap),
+      guardRequireMfa: guardrails.requireMfa,
+    };
     this.api
       .updateGlobalSecurityPolicy(payload)
       .pipe(takeUntilDestroyed(this.destroyRef))

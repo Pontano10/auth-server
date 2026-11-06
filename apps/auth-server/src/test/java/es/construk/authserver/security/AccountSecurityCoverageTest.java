@@ -130,6 +130,8 @@ class AccountSecurityCoverageTest {
     assertThrows(
         PasswordExpiredException.class, () -> service.enforcePasswordAgeOrThrow("user", "client"));
     when(policies.forClient("client")).thenReturn(new SecurityPolicy(1, 1, 0, 0, 5, 5, null));
+    // History is global whatever the client: it belongs to the single password of the user.
+    when(policies.globalDefaults()).thenReturn(new SecurityPolicy(1, 1, 0, 0, 5, 5, null));
     service.enforcePasswordAgeOrThrow("user", "client");
     user.setPasswordChangedAt(Instant.EPOCH);
     assertThrows(

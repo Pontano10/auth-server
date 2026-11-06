@@ -16,8 +16,10 @@ class SecurityPolicyCoverageTest extends AdminServiceFixture {
   void globalFallbackAndApplicationOverrideLifecycle() {
     var globals = mock(GlobalSecurityPolicyRepository.class);
     var overrides = mock(SecurityPolicyRepository.class);
-    var effective = new SecurityPolicyService(overrides, globals, clients);
-    var service = new AdminSecurityPolicyService(apps, overrides, globals, effective);
+    var clientPolicies = mock(ClientSecurityPolicyRepository.class);
+    var effective = new SecurityPolicyService(overrides, globals, clients, clientPolicies);
+    var service =
+        new AdminSecurityPolicyService(apps, overrides, globals, effective, clients, clientPolicies);
     assertEquals(180, effective.globalDefaults().pwdMaxAgeDays());
     assertEquals(5, effective.forClient("client").maxPwdAttempts());
     assertThrows(

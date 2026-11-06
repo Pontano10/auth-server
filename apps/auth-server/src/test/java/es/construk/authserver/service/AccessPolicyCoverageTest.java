@@ -73,7 +73,7 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
   @Test
   void aRiskStepUpAddsAFactorOnlyWherePolicyDoesNotAlreadyAsk() {
     var totp = org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class);
-    var service = new MfaPolicyService(users, clients, totp);
+    var service = new MfaPolicyService(users, clients, totp, policies());
     when(users.getReferenceById("user")).thenReturn(user);
     when(clients.getReferenceById("client")).thenReturn(client);
     user.setRequireMfa(false);
@@ -96,7 +96,7 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
 
   @Test
   void mfaRequirementAndMethodPrecedenceAreExplicit() {
-    var service = new MfaPolicyService(users, clients, org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class));
+    var service = new MfaPolicyService(users, clients, org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class), policies());
     when(users.getReferenceById("user")).thenReturn(user);
     when(clients.getReferenceById("client")).thenReturn(client);
     assertEquals("alice@example.test", service.getEmail("user"));
@@ -128,5 +128,12 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
             user, null, List.of(new SimpleGrantedAuthority(authority)));
     SecurityContextHolder.getContext().setAuthentication(a);
     return a;
+  }
+
+  private es.construk.authserver.security.SecurityPolicyService policies() {
+    var policies = org.mockito.Mockito.mock(es.construk.authserver.security.SecurityPolicyService.class);
+    when(policies.forClient(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(new es.construk.authserver.security.SecurityPolicy(5, 5, 5, 180, 15, 15, null));
+    return policies;
   }
 }

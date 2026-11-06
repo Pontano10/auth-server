@@ -20,6 +20,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 - **Factores de acceso:** código por correo, tarjeta de coordenadas, TOTP con aplicaciones autenticadoras y passkeys/WebAuthn. Los códigos de respaldo permiten recuperar factores según sus restricciones de uso y consumo. Véanse [TOTP y contraseñas filtradas](TOTP.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [Passkeys](WEBAUTHN.md).
 - **Recuperación administrativa de TOTP:** reposición aprobada por dos superadministradores, con evidencia de auditoría.
+- **Límites por ámbito (cliente > aplicación > global) con topes globales:** intentos fallidos, bloqueo, caducidad y MFA obligatorio se ajustan por aplicación y cliente dentro de los topes del nivel global. La contraseña es única por usuario y su fortaleza e historial son globales. Véase [Límites por ámbito](LIMITES_POR_AMBITO.md).
 - **Contraseñas filtradas:** comprobación con HIBP usando k-anonimato en los flujos de creación o cambio de contraseña.
 - **Verificación y cambio de correo:** véase [Verificación de correo](EMAIL_VERIFICATION.md).
 - **Recuperación de contraseña y de factores:** enlaces de uso controlado, comprobaciones de seguridad y flujos separados para cada finalidad. Véanse [Recuperación de contraseña](PASSWORD_RECOVERY.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [UX de recuperación](RECOVERY_UX.md).

@@ -56,5 +56,29 @@ public class AdminSecurityPolicyController {
                     return null;
                 });
     }
-}
 
+    @GetMapping("/superadmin/clients/{clientId}/security-policy")
+    public es.construk.authserver.data.response.ClientSecurityPolicyViewResponse getClientPolicy(
+            @PathVariable String clientId) {
+        return adminSecurityPolicyService.getClientPolicy(clientId);
+    }
+
+    @PutMapping("/superadmin/clients/{clientId}/security-policy")
+    public es.construk.authserver.data.response.ClientSecurityPolicyViewResponse upsertClientOverride(
+            @PathVariable String clientId,
+            @Valid @RequestBody es.construk.authserver.data.request.ClientSecurityPolicyRequest request) {
+        return stepUp.execute(
+                "SECURITY_POLICY_CLIENT",
+                () -> adminSecurityPolicyService.upsertClientOverride(clientId, request));
+    }
+
+    @DeleteMapping("/superadmin/clients/{clientId}/security-policy")
+    public void deleteClientOverride(@PathVariable String clientId) {
+        stepUp.execute(
+                "SECURITY_POLICY_CLIENT_DELETE",
+                () -> {
+                    adminSecurityPolicyService.deleteClientOverride(clientId);
+                    return null;
+                });
+    }
+}

@@ -4,7 +4,7 @@ public record AppSecurityPolicyViewResponse(
         SecurityPolicyConfigResponse globalDefaults,
         SecurityPolicyConfigResponse appOverride,
         SecurityPolicyConfigResponse effective,
-        boolean hasOverride
+        boolean hasOverride,
+        es.construk.authserver.security.PolicyGuardrails guardrails
 ) {
 }
-
