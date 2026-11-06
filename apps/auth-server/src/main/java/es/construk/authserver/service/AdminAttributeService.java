@@ -35,6 +35,7 @@ public class AdminAttributeService {
 
   private final AttributeDefRepository defs;
   private final UserAttributeRepository values;
+  private final es.construk.authserver.jpa.repository.GroupAttributeRepository groupValues;
   private final AppRepository apps;
   private final UserRepository users;
   private final AppManagementAccessService access;
@@ -84,6 +85,7 @@ public class AdminAttributeService {
     access.requireCanManageApp(appCode);
     var def = find(appCode, id);
     values.deleteByDefId(id);
+    groupValues.deleteByDefId(id);
     defs.delete(def);
     audit.record("DELETE_ATTRIBUTE", "ATTRIBUTE", def.getKey(), appCode, null);
   }

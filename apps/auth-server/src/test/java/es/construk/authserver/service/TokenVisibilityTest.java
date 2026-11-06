@@ -38,7 +38,7 @@ class TokenVisibilityTest extends AdminServiceFixture {
         .thenAnswer(i -> i.getArgument(1));
     introspection =
         new TokenIntrospectionService(
-            tokens, serviceTokens, userRoles, audiences, pairwiseSubjects,
+            tokens, serviceTokens, new EffectiveRoles(userRoles, mock(es.construk.authserver.jpa.repository.UserGroupRepository.class)), audiences, pairwiseSubjects,
             profiles, customizers);
     token = new Token();
     token.setClient(client);

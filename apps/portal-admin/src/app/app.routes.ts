@@ -43,6 +43,12 @@ export const appRoutes: Route[] = [
           import('./pages/apps/app-detail-page.component').then((m) => m.AppDetailPageComponent),
       },
       {
+        path: 'groups',
+        canMatch: [requireAdminOrSuperadmin],
+        loadComponent: () =>
+          import('./pages/groups/groups-page.component').then((m) => m.GroupsPageComponent),
+      },
+      {
         path: 'security',
         canMatch: [requireSuperadmin],
         loadComponent: () =>

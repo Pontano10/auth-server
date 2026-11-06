@@ -2,7 +2,6 @@ package es.construk.authserver.service;
 
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.repository.AudienceRepository;
-import es.construk.authserver.jpa.repository.UserRoleRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ApplicationAccessClaims implements AccessTokenClaimsCustomizer {
   public static final String CLAIM = "urn:construk:auth:authorization:v1";
-  private final UserRoleRepository userRoles;
+  private final EffectiveRoles effectiveRoles;
   private final AudienceRepository audiences;
 
   @Override
@@ -36,7 +35,7 @@ public class ApplicationAccessClaims implements AccessTokenClaimsCustomizer {
   }
 
   public List<String> roles(String subject, String app) {
-    return roles(userRoles.findByIdUserId(subject), app);
+    return roles(effectiveRoles.forUser(subject), app);
   }
 
   public static List<String> roles(

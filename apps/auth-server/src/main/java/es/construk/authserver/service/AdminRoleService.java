@@ -23,6 +23,7 @@ public class AdminRoleService {
     private final RoleRepository roleRepository;
     private final AppRepository appRepository;
     private final UserRoleRepository userRoleRepository;
+    private final es.construk.authserver.jpa.repository.UserGroupRepository userGroups;
     private final AuditLogService auditLogService;
     private final AppManagementAccessService appManagementAccessService;
 
@@ -54,7 +55,7 @@ public class AdminRoleService {
         Role role = roleRepository.findByAppCodeAndName(appCode, roleName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
 
-        if (userRoleRepository.existsByRole_Id(role.getId())) {
+        if (userRoleRepository.existsByRole_Id(role.getId()) || userGroups.existsByRoles_Id(role.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Rol en uso por usuarios");
         }
         roleRepository.delete(role);

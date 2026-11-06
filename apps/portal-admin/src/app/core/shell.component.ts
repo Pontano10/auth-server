@@ -32,6 +32,9 @@ import { PermissionsService } from './permissions.service';
           @if (showUsers()) {
             <a routerLink="/app/users" routerLinkActive="active">Usuarios</a>
           }
+          @if (showApps()) {
+            <a routerLink="/app/groups" routerLinkActive="active">Grupos</a>
+          }
           @if (showUsers()) {
             <a routerLink="/app/access" routerLinkActive="active">Accesos</a>
             <a routerLink="/app/audit" routerLinkActive="active">Auditoría</a>

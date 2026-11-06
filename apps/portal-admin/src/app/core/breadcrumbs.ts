@@ -16,6 +16,7 @@ const TAB_LABELS: Record<string, string> = {
 const PAGE_LABELS: Record<string, string> = {
   apps: 'Aplicaciones',
   users: 'Usuarios',
+  groups: 'Grupos',
   security: 'Seguridad global',
   self: 'Mi perfil',
   audit: 'Auditoría',

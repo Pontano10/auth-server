@@ -1,0 +1,269 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import es.construk.authserver.config.SecurityUser;
+import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.repository.*;
+import es.construk.authserver.service.AdminAttributeService;
+import es.construk.authserver.service.AttributeClaims;
+import es.construk.authserver.service.AdminRoleService;
+import es.construk.authserver.service.EffectiveRoles;
+import es.construk.authserver.service.GroupClaims;
+import es.construk.authserver.service.GroupService;
+import org.junit.jupiter.api.AfterEach;
+import org.mockito.Mockito;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import es.construk.authserver.service.AccountDataService;
+import es.construk.sendmail.EmailClient;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
+
+@SpringBootTest(
+    properties = {
+      "spring.datasource.url=${audit.jdbc.url:jdbc:h2:mem:auth-audit;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=10000}",
+      "spring.datasource.driver-class-name=${audit.jdbc.driver:org.h2.Driver}",
+      "spring.datasource.username=${audit.jdbc.username:sa}",
+      "spring.datasource.password=${audit.jdbc.password:}",
+      "spring.jpa.hibernate.ddl-auto=${audit.jdbc.ddl:create-drop}",
+      "app.pepper=test-only-audit-pepper-with-32-characters",
+      "app.key-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "oidc.issuer=https://auth.test/auth-server",
+      "oidc.allowed-origins=https://client.test",
+      "sendmail.smtp.host=127.0.0.1",
+      "sendmail.smtp.username=test",
+      "sendmail.smtp.password=test",
+      "logging.level.root=WARN"
+    })
+class GroupsTest {
+  @MockitoBean EmailClient mail;
+  @Autowired UserRepository users;
+  @Autowired AppRepository apps;
+  @Autowired RoleRepository roles;
+  @Autowired AppAdminUserRepository appAdmins;
+  @Autowired AdminAttributeService attributes;
+  @Autowired AdminRoleService adminRoles;
+  @Autowired GroupService groups;
+  @Autowired GroupClaims groupClaims;
+  @Autowired EffectiveRoles effectiveRoles;
+  @Autowired AccountDataService accountData;
+  @Autowired JdbcTemplate jdbc;
+  @Autowired AuditLogRepository auditLog;
+
+  User newUser() {
+    var user = new User();
+    user.setUsername("gr-" + UUID.randomUUID());
+    user.setPasswordHash("fixture-hash");
+    user.setPasswordChangedAt(Instant.now());
+    user.setEmail(user.getUsername() + "@example.test");
+    return users.save(user);
+  }
+
+  App newApp() {
+    var app = new App();
+    app.setCode("GR" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+    app.setName("Group test");
+    return apps.save(app);
+  }
+
+  Role newRole(App app, String name) {
+    var role = new Role();
+    role.setApp(app);
+    role.setName(name);
+    return roles.save(role);
+  }
+
+  String slug() {
+    return "g" + UUID.randomUUID().toString().substring(0, 8);
+  }
+
+  void actAs(String role, User user) {
+    var principal =
+        new SecurityUser(user, java.util.List.of(new SimpleGrantedAuthority("ROLE_GLOBAL_" + role)));
+    SecurityContextHolder.getContext()
+        .setAuthentication(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+  }
+
+  @AfterEach
+  void clear() {
+    SecurityContextHolder.clearContext();
+  }
+
+  int statusOf(Runnable r) {
+    return assertThrows(ResponseStatusException.class, r::run).getStatusCode().value();
+  }
+
+  @Test
+  void onlyASuperadminCreatesGroupsAndTheSlugIsValidatedAndUnique() {
+    actAs("superadmin", newUser());
+    String slug = slug();
+    assertEquals(400, statusOf(() -> groups.create("Bad Slug", "x")));
+    assertEquals(400, statusOf(() -> groups.create(slug, " ")));
+    var g = groups.create(slug, "Acme S.L.");
+    assertEquals(slug, g.slug());
+    assertEquals(409, statusOf(() -> groups.create(slug, "Otra")));
+    var renamed = groups.update(g.id(), "Acme", null);
+    assertEquals(slug, renamed.slug());
+    assertEquals("Acme", renamed.name());
+    actAs("admin", newUser());
+    assertEquals(403, statusOf(() -> groups.create(slug(), "x")));
+    assertEquals(403, statusOf(() -> groups.delete(g.id())));
+    assertEquals(403, statusOf(() -> groups.detail(g.id())));
+  }
+
+  @Test
+  void aGroupAdministratorManagesMembersOfTheirGroupOnly() {
+    var boss = newUser();
+    var mine = newUser();
+    var outsider = newUser();
+    actAs("superadmin", newUser());
+    var a = groups.create(slug(), "A");
+    var b = groups.create(slug(), "B");
+    groups.addMember(a.id(), boss.getUsername());
+    assertEquals(400, statusOf(() -> groups.setGroupAdmin(a.id(), outsider.getUserId(), true)));
+    groups.setGroupAdmin(a.id(), boss.getUserId(), true);
+
+    actAs("admin", boss);
+    groups.addMember(a.id(), mine.getUsername());
+    assertEquals(2, groups.detail(a.id()).members().size());
+    assertEquals(1, groups.list().size());
+    assertEquals(403, statusOf(() -> groups.addMember(b.id(), mine.getUsername())));
+    assertEquals(403, statusOf(() -> groups.setGroupAdmin(a.id(), mine.getUserId(), true)));
+    assertEquals(404, statusOf(() -> groups.addMember(a.id(), "nobody-" + UUID.randomUUID())));
+    groups.removeMember(a.id(), mine.getUserId());
+    assertEquals(1, groups.detail(a.id()).members().size());
+    actAs("superadmin", newUser());
+    groups.removeMember(a.id(), boss.getUserId());
+    assertTrue(groups.detail(a.id()).members().isEmpty());
+    assertTrue(groups.detail(a.id()).members().stream().noneMatch(GroupService.Member::groupAdmin));
+  }
+
+  @Test
+  void membersInheritTheRolesOfEnabledGroupsButNeverGlobalOnes() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    var support = newRole(app, "support");
+    var global = apps.findByCode("GLOBAL").orElseGet(() -> apps.save(globalApp()));
+    newRole(global, "admin-" + UUID.randomUUID().toString().substring(0, 6));
+    var user = newUser();
+    var g = groups.create(slug(), "Soporte");
+    groups.addMember(g.id(), user.getUsername());
+    assertEquals(403, statusOf(() -> groups.addRole(g.id(), "GLOBAL", "admin")));
+    assertEquals(404, statusOf(() -> groups.addRole(g.id(), app.getCode(), "missing")));
+    assertTrue(effectiveRoles.forUser(user.getUserId()).isEmpty());
+    groups.addRole(g.id(), app.getCode(), "support");
+    var inherited = effectiveRoles.forUser(user.getUserId());
+    assertEquals(1, inherited.size());
+    assertEquals(support.getId(), inherited.get(0).getRole().getId());
+    assertEquals(
+        java.util.List.of("ROLE_" + app.getCode() + "_support"),
+        es.construk.authserver.service.ApplicationAccessClaims.roles(inherited, app.getCode()));
+    assertEquals(409, statusOf(() -> adminRoles.deleteRole(app.getCode(), "support")));
+    groups.update(g.id(), null, false);
+    assertTrue(effectiveRoles.forUser(user.getUserId()).isEmpty());
+    groups.update(g.id(), null, true);
+    groups.removeRole(g.id(), app.getCode(), "support");
+    assertTrue(effectiveRoles.forUser(user.getUserId()).isEmpty());
+  }
+
+  private App globalApp() {
+    var app = new App();
+    app.setCode("GLOBAL");
+    app.setName("Global");
+    return app;
+  }
+
+  @Test
+  void groupAttributesTravelInTheirOwnClaimOnlyWithTheScopeAndOnlyForTheTokenApp() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    var other = newApp();
+    var schema = attributes.create(app.getCode(), "db_schema", "Esquema", "STRING");
+    var seats = attributes.create(app.getCode(), "seats", "Puestos", "NUMBER");
+    var foreign = attributes.create(other.getCode(), "db_schema", "Esquema", "STRING");
+    var user = newUser();
+    var g1 = groups.create(slug(), "Uno");
+    var g2 = groups.create(slug(), "Dos");
+    groups.addMember(g1.id(), user.getUsername());
+    groups.addMember(g2.id(), user.getUsername());
+    groups.setAttribute(g1.id(), schema.id(), "cliente_uno");
+    groups.setAttribute(g1.id(), seats.id(), "5.0");
+    groups.setAttribute(g1.id(), foreign.id(), "otra_app");
+    groups.setAttribute(g2.id(), schema.id(), "cliente_dos");
+    assertEquals(400, statusOf(() -> groups.setAttribute(g1.id(), seats.id(), "many")));
+    assertEquals(404, statusOf(() -> groups.setAttribute(g1.id(), 999_999L, "x")));
+
+    var client = Mockito.mock(Client.class);
+    Mockito.when(client.getApp()).thenReturn(app);
+    assertTrue(groupClaims.claims(client, user.getUserId(), "openid", "x").isEmpty());
+    var list =
+        (java.util.List<?>) groupClaims.claims(client, user.getUserId(), "openid attributes", "x").get(GroupClaims.CLAIM);
+    assertEquals(2, list.size());
+    var first = (java.util.Map<?, ?>) list.get(0);
+    var second = (java.util.Map<?, ?>) list.get(1);
+    var bySlug = new java.util.HashMap<Object, java.util.Map<?, ?>>();
+    bySlug.put(first.get("slug"), (java.util.Map<?, ?>) first.get("attributes"));
+    bySlug.put(second.get("slug"), (java.util.Map<?, ?>) second.get("attributes"));
+    assertEquals("cliente_uno", bySlug.get(g1.slug()).get("db_schema"));
+    assertEquals(new java.math.BigDecimal("5"), bySlug.get(g1.slug()).get("seats"));
+    assertEquals(1, bySlug.get(g2.slug()).size());
+    assertFalse(bySlug.get(g1.slug()).containsValue("otra_app"));
+
+    groups.update(g2.id(), null, false);
+    assertEquals(
+        1, ((java.util.List<?>) groupClaims.claims(client, user.getUserId(), "openid attributes", "x").get(GroupClaims.CLAIM)).size());
+    groups.setAttribute(g1.id(), schema.id(), " ");
+    assertNull(groups.detail(g1.id()).attributes().stream().filter(v -> v.defId().equals(schema.id())).findFirst().orElseThrow().value());
+    assertTrue(auditLog.findAll().stream().anyMatch(a -> "SET_GROUP_ATTRIBUTE".equals(a.getAction())));
+    assertTrue(
+        auditLog.findAll().stream()
+            .noneMatch(a -> a.getDetails() != null && a.getDetails().contains("cliente_uno")));
+  }
+
+  @Test
+  void anAppAdminSetsOnlyTheValuesOfTheirApp() {
+    actAs("superadmin", newUser());
+    var mine = newApp();
+    var other = newApp();
+    var myDef = attributes.create(mine.getCode(), "db_schema", "Esquema", "STRING");
+    var otherDef = attributes.create(other.getCode(), "db_schema", "Esquema", "STRING");
+    var admin = newUser();
+    var link = new AppAdminUser();
+    link.setId(new AppAdminUserId(mine.getId(), admin.getUserId()));
+    link.setApp(mine);
+    link.setUser(admin);
+    appAdmins.save(link);
+    var g = groups.create(slug(), "G");
+    actAs("admin", admin);
+    // An app administrator is not a group administrator, but may set their own app's values.
+    assertEquals(403, statusOf(() -> groups.detail(g.id())));
+    groups.setAttribute(g.id(), myDef.id(), "x");
+    assertEquals(403, statusOf(() -> groups.setAttribute(g.id(), otherDef.id(), "y")));
+  }
+
+  @Test
+  void deletingAGroupOrAnAttributeCleansUp() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    var def = attributes.create(app.getCode(), "db_schema", "Esquema", "STRING");
+    var user = newUser();
+    var g = groups.create(slug(), "G");
+    groups.addMember(g.id(), user.getUsername());
+    groups.setAttribute(g.id(), def.id(), "s");
+    var export = accountData.export(user.getUserId());
+    assertEquals(1, ((java.util.List<?>) export.get("grupos")).size());
+    attributes.delete(app.getCode(), def.id());
+    assertEquals(0, jdbc.queryForObject("select count(*) from oidc_group_attribute where def_id=?", Integer.class, def.id()));
+    groups.delete(g.id());
+    assertEquals(0, jdbc.queryForObject("select count(*) from oidc_group_member where group_id=?", Integer.class, g.id()));
+    assertTrue(groups.list().stream().noneMatch(s -> s.id().equals(g.id())));
+  }
+}

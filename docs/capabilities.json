@@ -29,7 +29,10 @@
         "apps/auth-server/src/test/java/es/construk/authserver/BffApiProxyTest.java",
         "tests/e2e/specs/portal/auth.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/BACKCHANNEL_LOGOUT.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/BACKCHANNEL_LOGOUT.md"
+      ]
     },
     {
       "id": "application-management",
@@ -53,18 +56,53 @@
           "guard": "admin-or-superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_admin", "ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/apps/app-detail-page.component.spec.ts",
         "apps/portal-admin/src/app/services/admin-api.service.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/OIDC_CONFIGURATION.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/OIDC_CONFIGURATION.md"
+      ]
+    },
+    {
+      "id": "group-management",
+      "title": "Grupos de usuarios, roles heredados y atributos de grupo",
+      "controllers": [
+        "AdminGroupController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/groups",
+          "guard": "admin-or-superadmin"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/GroupsTest.java",
+        "apps/portal-admin/src/app/pages/groups/groups-page.component.spec.ts"
+      ],
+      "documents": [
+        "docs/GRUPOS.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "admin-user-management",
       "title": "Administración de usuarios",
-      "controllers": ["AdminUserController", "AdminUsersController"],
+      "controllers": [
+        "AdminUserController",
+        "AdminUsersController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -76,13 +114,18 @@
           "guard": "admin-or-superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_admin", "ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/users/users-page.component.spec.ts",
         "apps/portal-admin/src/app/services/admin-api.service.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "user-profile-and-sessions",
@@ -103,13 +146,19 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_admin", "ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/users/user-self-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/shared/user-sessions.component.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/PRIVACIDAD.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/PRIVACIDAD.md"
+      ]
     },
     {
       "id": "user-email-and-factors",
@@ -130,7 +179,9 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/TotpFlowTest.java",
@@ -145,7 +196,9 @@
     {
       "id": "invitations-admin",
       "title": "Invitaciones administrativas",
-      "controllers": ["AdminInvitationController"],
+      "controllers": [
+        "AdminInvitationController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -153,17 +206,24 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_admin", "ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/InvitationTest.java",
         "apps/portal-admin/src/app/pages/users/invitations.component.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "insights",
       "title": "Resumen, actividad, accesos y notificaciones",
-      "controllers": ["AdminInsightsController"],
+      "controllers": [
+        "AdminInsightsController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -179,18 +239,25 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/overview/overview-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/notifications/notifications-page.component.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/IDENTITY_NOTIFICATIONS.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/IDENTITY_NOTIFICATIONS.md"
+      ]
     },
     {
       "id": "audit",
       "title": "Auditoría administrativa",
-      "controllers": ["AdminAuditController"],
+      "controllers": [
+        "AdminAuditController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -198,14 +265,19 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/audit/audit-range.spec.ts",
         "apps/portal-admin/src/app/pages/audit/audit-page.component.spec.ts",
         "apps/portal-admin/src/app/core/role-guards.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/security/SECURITY_PROGRAM.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/security/SECURITY_PROGRAM.md"
+      ]
     },
     {
       "id": "security-policies",
@@ -225,18 +297,26 @@
           "guard": "admin-or-superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/shared/session-security-panel.component.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/SESSION_SECURITY.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/SESSION_SECURITY.md"
+      ]
     },
     {
       "id": "signing-keys-and-coordinate-cards",
       "title": "Claves de firma y tarjetas de coordenadas",
-      "controllers": ["AdminCoordinateCardController", "AdminKeyController"],
+      "controllers": [
+        "AdminCoordinateCardController",
+        "AdminKeyController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -248,19 +328,26 @@
           "guard": "superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/shared/coordinate-card.component.spec.ts",
         "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
         "apps/portal-admin/src/app/core/role-guards.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/OPERATIONS.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/OPERATIONS.md"
+      ]
     },
     {
       "id": "configuration-transfer",
       "title": "Exportación e importación de configuración",
-      "controllers": ["AdminConfigTransferController"],
+      "controllers": [
+        "AdminConfigTransferController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -268,17 +355,24 @@
           "guard": "admin-or-superadmin"
         }
       ],
-      "roles": ["ROLE_GLOBAL_superadmin"],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/apps/config-transfer.component.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "passkeys",
       "title": "Autenticación y gestión de passkeys",
-      "controllers": ["PasskeyController", "PasskeyLoginController"],
+      "controllers": [
+        "PasskeyController",
+        "PasskeyLoginController"
+      ],
       "portalCoverage": "portal",
       "uiRoutes": [
         {
@@ -298,14 +392,21 @@
         "tests/e2e/specs/passkeys/passkeys.spec.cjs",
         "tests/e2e/specs/portal/auth.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/WEBAUTHN.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/WEBAUTHN.md"
+      ]
     },
     {
       "id": "oidc-authorization-and-token-issuance",
       "title": "Autorización y emisión OIDC",
-      "controllers": ["AuthController"],
+      "controllers": [
+        "AuthController"
+      ],
       "portalCoverage": "hosted-and-api",
-      "screenFiles": ["apps/auth-server/src/main/resources/static/login.html"],
+      "screenFiles": [
+        "apps/auth-server/src/main/resources/static/login.html"
+      ],
       "apiOnlyReason": "Discovery, PAR y token son contratos del protocolo OIDC consumidos por clientes; /authorize conduce a las pantallas alojadas y no es una pantalla de administración.",
       "apiOnlyEndpoints": [
         {
@@ -325,12 +426,17 @@
         "apps/auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
         "tests/e2e/specs/platform/oidc.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/OIDC_CONFIGURATION.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/OIDC_CONFIGURATION.md"
+      ]
     },
     {
       "id": "consent",
       "title": "Consentimiento de aplicaciones",
-      "controllers": ["ConsentController"],
+      "controllers": [
+        "ConsentController"
+      ],
       "portalCoverage": "hosted-flow",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/consent.html"
@@ -339,12 +445,17 @@
         "apps/auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
         "tests/e2e/specs/platform/oidc.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/PRIVACIDAD.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/PRIVACIDAD.md"
+      ]
     },
     {
       "id": "logout",
       "title": "Cierre de sesión OIDC",
-      "controllers": ["LogoutController"],
+      "controllers": [
+        "LogoutController"
+      ],
       "portalCoverage": "hosted-flow",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/logged-out.html"
@@ -353,12 +464,17 @@
         "apps/auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
         "tests/e2e/specs/platform/oidc.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/BACKCHANNEL_LOGOUT.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/BACKCHANNEL_LOGOUT.md"
+      ]
     },
     {
       "id": "hosted-login-and-mfa",
       "title": "Login, MFA por correo y autenticación passkey",
-      "controllers": ["MfaController"],
+      "controllers": [
+        "MfaController"
+      ],
       "portalCoverage": "hosted-flow",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/login.html",
@@ -369,7 +485,10 @@
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
         "tests/e2e/specs/platform/oidc.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/MFA_MANUAL_MATRIX.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/MFA_MANUAL_MATRIX.md"
+      ]
     },
     {
       "id": "hosted-password-recovery",
@@ -388,12 +507,17 @@
         "apps/auth-server/src/test/java/es/construk/authserver/PasswordRecoveryTest.java",
         "tests/e2e/specs/browser-fixture/password-recovery.spec.cjs"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/PASSWORD_RECOVERY.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/PASSWORD_RECOVERY.md"
+      ]
     },
     {
       "id": "hosted-invitation-acceptance",
       "title": "Aceptación de invitaciones",
-      "controllers": ["InvitationController"],
+      "controllers": [
+        "InvitationController"
+      ],
       "portalCoverage": "hosted-flow",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/invitation.html"
@@ -402,7 +526,9 @@
         "apps/auth-server/src/test/java/es/construk/authserver/InvitationTest.java",
         "tests/e2e/specs/email-smtp/email.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "oidc-resource-apis",
@@ -418,12 +544,17 @@
         "apps/auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
         "tests/e2e/specs/platform/api.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/OIDC_CONFIGURATION.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/OIDC_CONFIGURATION.md"
+      ]
     },
     {
       "id": "client-provisioning",
       "title": "Provisionamiento de usuarios por API",
-      "controllers": ["ProvisioningController"],
+      "controllers": [
+        "ProvisioningController"
+      ],
       "portalCoverage": "api-only",
       "apiOnlyReason": "La integración servidor a servidor gestiona usuarios dentro del alcance de una aplicación; el portal ya ofrece administración interactiva por separado.",
       "tests": [
@@ -431,19 +562,26 @@
         "apps/auth-server/src/test/java/es/construk/authserver/service/ProvisioningBoundaryTest.java",
         "tests/e2e/specs/platform/api.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md"
+      ]
     },
     {
       "id": "resource-endpoint-policies",
       "title": "Políticas de endpoints para recursos protegidos",
-      "controllers": ["EndpointPolicyController"],
+      "controllers": [
+        "EndpointPolicyController"
+      ],
       "portalCoverage": "api-only",
       "apiOnlyReason": "El recurso consulta las reglas de su audiencia con su propia identidad de cliente; la configuración de esas reglas sí está disponible en la pantalla de aplicación del portal.",
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/service/AdminAudienceCoverageTest.java",
         "tests/e2e/specs/platform/api.spec.ts"
       ],
-      "documents": ["docs/HOJA_DE_RUTA.md", "docs/OIDC_CONFIGURATION.md"]
+      "documents": [
+        "docs/HOJA_DE_RUTA.md",
+        "docs/OIDC_CONFIGURATION.md"
+      ]
     }
   ],
   "roleContracts": [
@@ -547,7 +685,9 @@
       "path": "/bff/portal-admin/backchannel-logout",
       "controller": "BffLogoutController",
       "capability": "portal-bff",
-      "consumes": ["application/x-www-form-urlencoded"]
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "GET",
@@ -800,6 +940,72 @@
       "path": "/admin/superadmin/coordinate-card/policy",
       "controller": "AdminCoordinateCardController",
       "capability": "signing-keys-and-coordinate-cards"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/groups",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/groups",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/groups/{id}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/groups/{id}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/groups/{id}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/groups/{id}/members",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/groups/{id}/members/{userId}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/groups/{id}/members/{userId}/admin",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/groups/{id}/roles",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/groups/{id}/roles/{appCode}/{name}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/groups/{id}/attributes/{defId}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
     },
     {
       "method": "GET",
@@ -1184,22 +1390,30 @@
       "path": "/.well-known/openid-configuration",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/par",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/authorize",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"]
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ]
     },
     {
       "method": "GET",
@@ -1212,43 +1426,69 @@
       "path": "/token",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "params": ["grant_type=authorization_code"],
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "params": [
+        "grant_type=authorization_code"
+      ],
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/token",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "params": ["grant_type=refresh_token"],
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "params": [
+        "grant_type=refresh_token"
+      ],
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/token",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "params": ["grant_type=client_credentials"],
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "params": [
+        "grant_type=client_credentials"
+      ],
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/token",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "params": ["grant_type="],
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "params": [
+        "grant_type="
+      ],
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/token",
       "controller": "AuthController",
       "capability": "oidc-authorization-and-token-issuance",
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"]
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ]
     },
     {
       "method": "GET",
@@ -1297,7 +1537,9 @@
       "path": "/audiences/{aud}/endpoint-policies",
       "controller": "EndpointPolicyController",
       "capability": "resource-endpoint-policies",
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "GET",
@@ -1310,21 +1552,27 @@
       "path": "/admin/user/{userId}/factor-recovery/codes",
       "controller": "FactorRecoveryController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "POST",
       "path": "/admin/user/{userId}/factor-recovery/coordinate-card",
       "controller": "FactorRecoveryController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "POST",
       "path": "/admin/superadmin/users/{userId}/factor-recovery/request",
       "controller": "FactorRecoveryController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "GET",
@@ -1337,21 +1585,27 @@
       "path": "/admin/superadmin/users/{userId}/factor-recovery/approve",
       "controller": "FactorRecoveryController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "POST",
       "path": "/invitation/accept",
       "controller": "InvitationController",
       "capability": "hosted-invitation-acceptance",
-      "consumes": ["application/x-www-form-urlencoded"]
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "GET",
       "path": "/jwks",
       "controller": "JwksController",
       "capability": "oidc-resource-apis",
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "GET",
@@ -1394,7 +1648,9 @@
       "path": "/mfa/recovery/verify",
       "controller": "MfaController",
       "capability": "hosted-login-and-mfa",
-      "consumes": ["application/x-www-form-urlencoded"]
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "POST",
@@ -1503,14 +1759,18 @@
       "path": "/password/recovery/request",
       "controller": "PasswordRecoveryController",
       "capability": "hosted-password-recovery",
-      "consumes": ["application/x-www-form-urlencoded"]
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "POST",
       "path": "/password/recovery/confirm",
       "controller": "PasswordRecoveryController",
       "capability": "hosted-password-recovery",
-      "consumes": ["application/x-www-form-urlencoded"]
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "POST",
@@ -1541,15 +1801,21 @@
       "path": "/revoke",
       "controller": "TokenMgmtController",
       "capability": "oidc-resource-apis",
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"]
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ]
     },
     {
       "method": "POST",
       "path": "/introspect",
       "controller": "TokenMgmtController",
       "capability": "oidc-resource-apis",
-      "consumes": ["MediaType.APPLICATION_FORM_URLENCODED_VALUE"],
-      "produces": ["MediaType.APPLICATION_JSON_VALUE"]
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
     },
     {
       "method": "GET",
@@ -1562,14 +1828,18 @@
       "path": "/admin/user/{userId}/totp/enroll",
       "controller": "TotpController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "POST",
       "path": "/admin/user/{userId}/totp/confirm",
       "controller": "TotpController",
       "capability": "user-email-and-factors",
-      "consumes": ["application/json"]
+      "consumes": [
+        "application/json"
+      ]
     },
     {
       "method": "DELETE",

@@ -66,6 +66,15 @@ public class AccountDataService {
             userId));
     out.put("roles", userQueries.rolesByUser(userId));
     out.put(
+        "grupos",
+        jdbc.queryForList(
+            "SELECT g.slug AS grupo, g.name AS nombre, (SELECT COUNT(*) FROM oidc_group_admin ga"
+                + " WHERE ga.group_id = g.id AND ga.user_id = ?) > 0 AS administrador"
+                + " FROM oidc_group g JOIN oidc_group_member gm ON gm.group_id = g.id"
+                + " WHERE gm.user_id = ? ORDER BY g.slug",
+            userId,
+            userId));
+    out.put(
         "permisosDados",
         jdbc.queryForList(
             "SELECT client_id AS aplicacion, scopes AS permisos, created_at AS desde"
@@ -130,6 +139,8 @@ public class AccountDataService {
             "oidc_pairwise_subject",
             "oidc_user_app_state",
             "oidc_app_admin_user",
+            "oidc_group_member",
+            "oidc_group_admin",
             "oidc_user_role"))
       jdbc.update("DELETE FROM " + table + " WHERE user_id = ?", userId);
 

@@ -191,6 +191,7 @@ export class CommandPaletteComponent {
     const superadmin = this.perms.isSuperadmin();
     return [
       ...(admin ? [{ kind: 'Página' as const, label: 'Aplicaciones', link: '/app/apps' }] : []),
+      ...(admin ? [{ kind: 'Página' as const, label: 'Grupos', link: '/app/groups' }] : []),
       ...(superadmin
         ? [
             { kind: 'Página' as const, label: 'Panel', link: '/app/overview' },

@@ -1,0 +1,32 @@
+package es.construk.authserver.jpa.repository;
+
+import es.construk.authserver.jpa.entity.Role;
+import es.construk.authserver.jpa.entity.UserGroup;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
+  Optional<UserGroup> findBySlug(String slug);
+
+  boolean existsBySlug(String slug);
+
+  List<UserGroup> findAllByOrderBySlug();
+
+  /** Enabled groups the user belongs to. */
+  @Query("select g from UserGroup g where :userId member of g.members and g.enabled = true order by g.slug")
+  List<UserGroup> findActiveForUser(String userId);
+
+  /** Every group the user belongs to, enabled or not (portal and personal data export). */
+  @Query("select g from UserGroup g where :userId member of g.members order by g.slug")
+  List<UserGroup> findAllForUser(String userId);
+
+  /** Roles the user inherits from enabled groups. */
+  @Query(
+      "select r from UserGroup g join g.roles r join fetch r.app"
+          + " where :userId member of g.members and g.enabled = true")
+  List<Role> findInheritedRoles(String userId);
+
+  boolean existsByRoles_Id(Long roleId);
+}

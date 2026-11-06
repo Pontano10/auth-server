@@ -449,6 +449,40 @@ export interface InvitationSummary {
   expiresAt: string;
 }
 
+export interface GroupSummary {
+  id: number;
+  slug: string;
+  name: string;
+  enabled: boolean;
+  members: number;
+}
+
+export interface GroupMember {
+  userId: string;
+  username: string;
+  email: string | null;
+  groupAdmin: boolean;
+}
+
+export interface GroupAttributeValue {
+  defId: number;
+  appCode: string;
+  key: string;
+  label: string;
+  type: 'STRING' | 'NUMBER' | 'BOOLEAN';
+  value: string | null;
+}
+
+export interface GroupDetail {
+  id: number;
+  slug: string;
+  name: string;
+  enabled: boolean;
+  members: GroupMember[];
+  roles: { appCode: string; name: string }[];
+  attributes: GroupAttributeValue[];
+}
+
 export type AttributeType = 'STRING' | 'NUMBER' | 'BOOLEAN';
 
 export interface AttributeDefinition {
@@ -815,6 +849,54 @@ export class AdminApiService {
 
   revokeInvitation(id: string): Observable<void> {
     return this.http.delete<void>(`/invitations/${encodeURIComponent(id)}`);
+  }
+
+  groups(): Observable<GroupSummary[]> {
+    return this.http.get<GroupSummary[]>('/groups');
+  }
+
+  group(id: number): Observable<GroupDetail> {
+    return this.http.get<GroupDetail>(`/groups/${id}`);
+  }
+
+  createGroup(body: { slug: string; name: string }): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>('/groups', body);
+  }
+
+  updateGroup(id: number, body: { name?: string; enabled?: boolean }): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`/groups/${id}`, body);
+  }
+
+  deleteGroup(id: number): Observable<void> {
+    return this.http.delete<void>(`/groups/${id}`);
+  }
+
+  addGroupMember(id: number, username: string): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`/groups/${id}/members`, { username });
+  }
+
+  removeGroupMember(id: number, userId: string): Observable<GroupDetail> {
+    return this.http.delete<GroupDetail>(`/groups/${id}/members/${encodeURIComponent(userId)}`);
+  }
+
+  setGroupAdmin(id: number, userId: string, admin: boolean): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`/groups/${id}/members/${encodeURIComponent(userId)}/admin`, {
+      admin,
+    });
+  }
+
+  addGroupRole(id: number, appCode: string, name: string): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`/groups/${id}/roles`, { appCode, name });
+  }
+
+  removeGroupRole(id: number, appCode: string, name: string): Observable<GroupDetail> {
+    return this.http.delete<GroupDetail>(
+      `/groups/${id}/roles/${encodeURIComponent(appCode)}/${encodeURIComponent(name)}`,
+    );
+  }
+
+  setGroupAttribute(id: number, defId: number, value: string): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`/groups/${id}/attributes/${defId}`, { value });
   }
 
   attributeDefinitions(appCode: string): Observable<AttributeDefinition[]> {

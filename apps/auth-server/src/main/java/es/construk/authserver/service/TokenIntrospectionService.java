@@ -8,7 +8,6 @@ import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.jpa.repository.UserProfileRepository;
-import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.util.OAuthScopes;
 import es.construk.authserver.util.OidcClaimsRequest;
 import es.construk.authserver.util.TokenDigests;
@@ -27,7 +26,7 @@ public class TokenIntrospectionService {
 
   private final TokenRepository tokenRepo;
   private final ServiceAccessTokenRepository serviceTokenRepo;
-  private final UserRoleRepository userRoleRepository;
+  private final EffectiveRoles effectiveRoles;
   private final AudienceRepository audienceRepository;
   private final PairwiseSubjectService pairwiseSubjects;
   private final UserProfileRepository profiles;
@@ -97,7 +96,7 @@ public class TokenIntrospectionService {
               user.getUserId(),
               t.getScopes(),
               t.getAudience()));
-    var roles = userRoleRepository.findByIdUserId(user.getUserId());
+    var roles = effectiveRoles.forUser(user.getUserId());
     // ROLE_APP_xxx_YYY
     String targetApp =
         audienceRepository
