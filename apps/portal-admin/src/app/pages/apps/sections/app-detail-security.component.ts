@@ -19,6 +19,7 @@ import {
   SecurityPolicyConfigRequest,
 } from '../../../services/admin-api.service';
 
+import { accessLevel } from '../../shared/access-level';
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 
 @Component({
@@ -139,6 +140,11 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
         </div>
 
         <div class="row gap" style="margin-top: 12px; flex-wrap: wrap">
+          @if (securityPolicy()?.effective; as eff) {
+            <span class="role-chip" [title]="levelHint(eff)"
+              >Nivel de acceso: L{{ levelOf(eff) }}</span
+            >
+          }
           <span class="role-chip">Override: {{ securityPolicy()?.hasOverride ? 'Sí' : 'No' }}</span>
           <span class="role-chip"
             >Topes globales: intentos {{ securityPolicy()?.guardrails?.attemptsMin }}–{{
@@ -181,6 +187,14 @@ export class AppDetailSecurityComponent implements OnChanges {
     lockMfaMinutes: 15,
     contactEmail: '',
   };
+
+  levelOf = (p: SecurityPolicyConfigRequest) =>
+    accessLevel({ ...p, requireMfa: !!p.requireMfa }).level;
+
+  levelHint(p: SecurityPolicyConfigRequest): string {
+    const m = accessLevel({ ...p, requireMfa: !!p.requireMfa }).missing;
+    return m.length ? 'Para subir: ' + m.join('; ') : 'Nivel máximo';
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     const change = changes['appCode'];

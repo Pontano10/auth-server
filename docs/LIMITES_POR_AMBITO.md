@@ -21,7 +21,7 @@ Cada usuario tiene **una sola contraseña**. Las restricciones se reparten en tr
 | Historial de contraseñas | Sí | No (se ignora) | No |
 | Duración e inactividad de la sesión | Sí | Sí | Sí (véase [Seguridad de sesión](SESSION_SECURITY.md)) |
 
-El contador de intentos y el bloqueo se guardan **por usuario y aplicación**: fallar en una aplicación no bloquea las demás.
+El contador de intentos y el bloqueo se guardan **por usuario y aplicación**: fallar en una aplicación no bloquea las demás. Además hay un **contador global por usuario** (véase más abajo) que suma los fallos de todas las aplicaciones.
 
 ## Topes globales (guardarraíles)
 
@@ -54,6 +54,26 @@ Las escrituras exigen step-up de superadministrador. En el portal: Seguridad glo
 
 Pruebas: `PolicyScopesTest`, `SecurityPolicyCoverageTest`, `AccessPolicyCoverageTest`.
 
+## Contador global de fallos
+
+Repartir intentos entre varias aplicaciones no evita el bloqueo: cada fallo de contraseña (y cada fallo de MFA) cuenta también contra el usuario, sea cual sea la aplicación. Al llegar al **máximo global de intentos** (el tope superior de «Intentos» en Seguridad › Acceso, 100 por defecto) el usuario queda bloqueado en todas las aplicaciones durante los minutos de bloqueo de la aplicación donde se alcanzó. Un acceso correcto de contraseña (o de MFA) pone a cero el contador correspondiente; los fallos durante un bloqueo no se cuentan y, al caducar, la cuenta empieza de nuevo. Los contadores de contraseña y de MFA son independientes.
+
+Migración: `apps/auth-server/db/2026-11-06_contador_global.sql` (idempotente; también en `schema.sql`) añade cuatro columnas a `oidc_user`. Prueba: `AccountSecurityCoverageTest`.
+
+## Nivel de acceso L1–L3
+
+El portal muestra, en Aplicaciones › Seguridad y en la pestaña de seguridad de cada cliente, el nivel que resulta de los valores **efectivos** (ya resueltos y acotados). No se declara a mano:
+
+- **L1**: solo contraseña, o límites más laxos que los de L2.
+- **L2**: MFA obligatorio, 10 intentos o menos (contraseña y MFA) y bloqueo de 5 minutos o más.
+- **L3**: lo de L2 con 5 intentos o menos y bloqueo de 15 minutos o más.
+
+Al pasar el ratón sobre el nivel se ve qué falta para el siguiente. Es una estimación, no una certificación (`access-level.ts`).
+
+## Sesión SSO reutilizada y MFA
+
+Cada petición de autorización vuelve a evaluar si la aplicación exige MFA. Una sesión SSO iniciada sin segundo factor (o con otro método distinto del que pide esta aplicación) **no** vale para una aplicación que lo exige: el usuario pasa por `/mfa` antes de recibir el código. La prueba `PasskeyEvidenceTest` cubre los casos «sin factor», «marcadores» y «método distinto».
+
 ## Pendiente
 
-Contador global de fallos por usuario entre aplicaciones, nivel L1–L3 calculado con estos valores y paso extra de MFA cuando una sesión SSO reutilizada no cumple lo que exige otra aplicación. Véase la [hoja de ruta](HOJA_DE_RUTA.md).
+Mostrar al usuario el motivo de un bloqueo por contador global y una prueba E2E de portal para límites y grupos. Véase la [hoja de ruta](HOJA_DE_RUTA.md).

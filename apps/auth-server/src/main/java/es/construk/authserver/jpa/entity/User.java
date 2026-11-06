@@ -70,6 +70,19 @@ public class User {
   @Column(name = "factor_recovery_locked_until")
   private Instant factorRecoveryLockedUntil;
 
+  /** Failures counted across every application; the per-app counters live in UserAppState. */
+  @Column(name = "global_pwd_attempts", nullable = false)
+  private int globalPwdAttempts;
+
+  @Column(name = "global_mfa_attempts", nullable = false)
+  private int globalMfaAttempts;
+
+  @Column(name = "global_lock_pwd_until")
+  private Instant globalLockPwdUntil;
+
+  @Column(name = "global_lock_mfa_until")
+  private Instant globalLockMfaUntil;
+
   /** Address identity changes invalidate proof, including a change away and back. */
   public void setEmail(String value) {
     if (java.util.Objects.equals(email, value)) return;

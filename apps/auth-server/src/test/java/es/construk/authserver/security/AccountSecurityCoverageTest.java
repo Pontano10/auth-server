@@ -41,6 +41,8 @@ class AccountSecurityCoverageTest {
     when(users.findById("user")).thenReturn(Optional.of(user));
     when(policies.forClient(anyString()))
         .thenReturn(new SecurityPolicy(2, 2, 5, 30, 15, 15, "security@example.test"));
+    when(policies.guardrails()).thenReturn(PolicyGuardrails.DEFAULTS);
+    when(users.save(any())).thenAnswer(i -> i.getArgument(0));
     when(states.findById(any())).thenAnswer(i -> Optional.ofNullable(state.get()));
     when(states.save(any()))
         .thenAnswer(
@@ -71,6 +73,42 @@ class AccountSecurityCoverageTest {
     state.set(null);
     service.onPwdSuccess("user", "client", null, null);
     assertEquals(0, state.get().getPwdAttempts());
+  }
+
+  @Test
+  void globalCounterLocksTheUserAcrossApplicationsAndSuccessResetsIt() {
+    when(policies.forClient(anyString()))
+        .thenReturn(new SecurityPolicy(10, 10, 5, 30, 15, 15, "security@example.test"));
+    when(policies.guardrails()).thenReturn(new PolicyGuardrails(1, 3, 0, 10080, 0, false));
+    service.onPwdFailure("alice", "client", null, null);
+    service.onPwdFailure("alice", "client", null, null);
+    assertEquals(2, user.getGlobalPwdAttempts());
+    assertTrue(service.isPwdAllowed("user", "client"));
+    service.onPwdFailure("alice", "client", null, null);
+    assertNotNull(user.getGlobalLockPwdUntil());
+    assertFalse(service.isPwdAllowed("user", "client"), "global lock blocks every application");
+    assertTrue(service.isMfaAllowed("user", "client"), "password lock does not block MFA");
+    service.onPwdFailure("alice", "client", null, null);
+    assertEquals(3, user.getGlobalPwdAttempts(), "failures during a lock are not counted");
+    user.setGlobalLockPwdUntil(Instant.EPOCH);
+    assertTrue(service.isPwdAllowed("user", "client"));
+    service.onPwdFailure("alice", "client", null, null);
+    assertEquals(1, user.getGlobalPwdAttempts());
+    assertNull(user.getGlobalLockPwdUntil());
+    service.onPwdSuccess("user", "client", null, null);
+    assertEquals(0, user.getGlobalPwdAttempts());
+
+    for (int i = 0; i < 3; i++) service.onMfaFailure("user", "client", null, null);
+    assertFalse(service.isMfaAllowed("user", "client"));
+    service.onMfaFailure("user", "client", null, null);
+    assertEquals(3, user.getGlobalMfaAttempts());
+    user.setGlobalLockMfaUntil(Instant.EPOCH);
+    assertTrue(service.isMfaAllowed("user", "client"));
+    service.onMfaFailure("user", "client", null, null);
+    assertEquals(1, user.getGlobalMfaAttempts());
+    service.onMfaSuccess("user", "client", null, null);
+    assertEquals(0, user.getGlobalMfaAttempts());
+    assertNull(user.getGlobalLockMfaUntil());
   }
 
   @Test

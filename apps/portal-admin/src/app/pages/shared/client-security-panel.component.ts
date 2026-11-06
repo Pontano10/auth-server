@@ -7,6 +7,7 @@ import {
   ClientSecurityPolicyViewResponse,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { accessLevel } from './access-level';
 
 type Field =
   'maxPwdAttempts' | 'maxMfaAttempts' | 'lockPwdMinutes' | 'lockMfaMinutes' | 'pwdMaxAgeDays';
@@ -65,6 +66,9 @@ const num = (v: number | string | null | undefined): number | null =>
             </label>
           </div>
           <div class="row gap" style="margin-top: 12px; flex-wrap: wrap">
+            <span class="role-chip" [title]="levelHint(v.effective)"
+              >Nivel de acceso: L{{ levelOf(v.effective) }}</span
+            >
             <span class="role-chip">Propios: {{ v.hasOverride ? 'sí' : 'no' }}</span>
             <span class="role-chip"
               >Efectivos: {{ v.effective.maxPwdAttempts }} intentos, bloqueo
@@ -112,6 +116,13 @@ export class ClientSecurityPanelComponent implements OnChanges {
 
   ngOnChanges(): void {
     if (this.clientId) this.load();
+  }
+
+  levelOf = (p: ClientSecurityPolicyViewResponse['effective']) => accessLevel(p).level;
+
+  levelHint(p: ClientSecurityPolicyViewResponse['effective']): string {
+    const m = accessLevel(p).missing;
+    return m.length ? 'Para subir: ' + m.join('; ') : 'Nivel máximo';
   }
 
   mfaValue(): '' | 'yes' | 'no' {
