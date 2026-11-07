@@ -19,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 public final class PreAuthContext implements java.io.Serializable {
   private static final long serialVersionUID = 1L;
   private static final String TRANSACTIONS = "auth.transactions";
+  /** Client of the login transaction, kept in the flow's own session scope for branding mails. */
+  public static final String ORIGIN_CLIENT = "origin.client";
   private final AuthorizeRequest req;
   private final String transactionId;
   private final Instant expiresAt;
@@ -129,6 +131,7 @@ public final class PreAuthContext implements java.io.Serializable {
       if (flows.size() >= 10) throw new OAuthJsonException("temporarily_unavailable");
       var flow = new PreAuthContext(request, userId);
       flow.ownerSession = session;
+      flow.factorSession(session).setAttribute(ORIGIN_CLIENT, flow.getClientId());
       flows.put(flow.transactionId, flow);
       session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(flows));
       return flow;

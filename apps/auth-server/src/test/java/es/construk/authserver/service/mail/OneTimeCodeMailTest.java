@@ -40,4 +40,27 @@ class OneTimeCodeMailTest {
     assertTrue(mail.text().contains("Recuperar contraseña: " + link));
     assertTrue(mail.text().contains("Caduca el 05/11/2026 21:15 (UTC)"));
   }
+
+  @Test
+  void brandedMailNamesTheAppEscapesItAndKeepsTheCodeSentence() {
+    var mail =
+        OneTimeCodeMail.numeric(
+            "inicio de sesión", "123456", "v", "i", new MailBrand("A <b>&", "#abcdef"));
+    assertEquals("Tu código de inicio de sesión de A <b>&: 123456", mail.subject());
+    assertTrue(mail.html().contains("A &lt;b&gt;&amp;"));
+    assertTrue(mail.html().contains("border-top:4px solid #abcdef"));
+    var noColor =
+        OneTimeCodeMail.numeric("x", "123456", "v", "i", new MailBrand("Solo nombre", null));
+    assertFalse(noColor.html().contains("border-top"));
+    assertTrue(noColor.html().contains("Solo nombre"));
+  }
+
+  @Test
+  void brandOfAnAppUsesItsFieldsAndFallsBackToTheDefaultName() {
+    var app = new es.construk.authserver.jpa.entity.App();
+    assertEquals(new MailBrand("construk.es", null), MailBrand.of(app));
+    app.setBrandingTitle("Otra");
+    app.setBrandingColor("#000000");
+    assertEquals(new MailBrand("Otra", "#000000"), MailBrand.of(app));
+  }
 }

@@ -3,6 +3,7 @@ package es.construk.authserver.service;
 import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.exception.NotImplementedException;
 import es.construk.authserver.service.mail.IdentityMailService;
+import es.construk.authserver.web.PreAuthContext;
 import jakarta.servlet.http.HttpSession;
 import java.time.Instant;
 import java.util.Objects;
@@ -73,7 +74,11 @@ public class MfaService {
         }
         String mask = maskEmail(emailReal);
         try {
-          String notification = notifications.createMfa(userId, emailReal, exp);
+          String origin = (String) session.getAttribute(PreAuthContext.ORIGIN_CLIENT);
+          String notification =
+              origin == null
+                  ? notifications.createMfa(userId, emailReal, exp)
+                  : notifications.createMfa(userId, emailReal, exp, origin);
           session.setAttribute(ATTR_NOTIFICATION, notification);
           session.setAttribute(ATTR_MASK, mask);
         } catch (RuntimeException ex) {

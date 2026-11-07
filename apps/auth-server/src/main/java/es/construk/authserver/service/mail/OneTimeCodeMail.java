@@ -24,9 +24,15 @@ final class OneTimeCodeMail {
 
   /** Short numeric code (sign-in MFA or address verification). */
   static Rendered numeric(String purposeInSubject, String code, String validity, String ignoreHint) {
-    String subject = "Tu código de " + purposeInSubject + " de " + BRAND + ": " + code;
+    return numeric(purposeInSubject, code, validity, ignoreHint, MailBrand.DEFAULT);
+  }
+
+  static Rendered numeric(
+      String purposeInSubject, String code, String validity, String ignoreHint, MailBrand brand) {
+    String subject = "Tu código de " + purposeInSubject + " de " + brand.name() + ": " + code;
     String html =
         page(
+            brand,
             "<p style=\"margin:0 0 16px\">"
                 + CODE_SENTENCE
                 + "<strong style=\"font-size:28px;letter-spacing:normal\">"
@@ -54,6 +60,7 @@ final class OneTimeCodeMail {
     String safeLink = HtmlUtils.htmlEscape(link);
     String html =
         page(
+            MailBrand.DEFAULT,
             "<p style=\"margin:0 0 16px\">Tu código de recuperación es:</p>"
                 + "<p style=\"margin:0 0 20px\"><code style=\"font-size:15px;word-break:break-all\">"
                 + credential
@@ -82,8 +89,18 @@ final class OneTimeCodeMail {
     return new Rendered(subject, html, text);
   }
 
-  private static String page(String content) {
-    return "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#111\">"
+  private static String page(MailBrand brand, String content) {
+    String accent = brand.color() == null ? "" : "border-top:4px solid " + brand.color() + ";padding-top:12px;";
+    String heading =
+        brand == MailBrand.DEFAULT
+            ? ""
+            : "<p style=\"margin:0 0 16px;font-weight:bold\">"
+                + HtmlUtils.htmlEscape(brand.name())
+                + "</p>";
+    return "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#111;"
+        + accent
+        + "\">"
+        + heading
         + content
         + "</div>";
   }

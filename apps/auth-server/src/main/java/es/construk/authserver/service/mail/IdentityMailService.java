@@ -84,6 +84,12 @@ public class IdentityMailService implements OutboxHandler {
 
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public String createMfa(String userId, String email, Instant expiresAt) {
+    return createMfa(userId, email, expiresAt, null);
+  }
+
+  /** {@code originClientId} is the client whose login asked for the code; its app brands the mail. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public String createMfa(String userId, String email, Instant expiresAt, String originClientId) {
     var user = users.findByUserIdForUpdate(userId).orElseThrow(IdentityMailService::unavailable);
     if (!user.isEnabled()
         || !Objects.equals(user.getEmail(), email)
@@ -103,8 +109,16 @@ public class IdentityMailService implements OutboxHandler {
             "inicio de sesión",
             code,
             "Caduca en 3 minutos desde tu solicitud.",
-            "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña."));
+            "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña.",
+            brandOf(originClientId)));
     return id;
+  }
+
+  private MailBrand brandOf(String clientId) {
+    if (clientId == null) return MailBrand.DEFAULT;
+    return clients.findById(clientId)
+        .map(c -> MailBrand.of(c.getApp()))
+        .orElse(MailBrand.DEFAULT);
   }
 
   /** Caller already holds the user's security lock and the lock transition transaction. */

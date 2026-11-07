@@ -12,6 +12,7 @@ import es.construk.authserver.security.*;
 import es.construk.authserver.service.*;
 import es.construk.authserver.service.mail.IdentityMailService;
 import es.construk.sendmail.*;
+import es.construk.authserver.web.PreAuthContext;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
@@ -36,6 +37,7 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
   @Autowired SecurityPolicyRepository policies;
   @Autowired PlatformTransactionManager transactions;
   @Autowired JdbcTemplate jdbc;
+  @Autowired es.construk.authserver.jpa.repository.AppRepository appRepository;
 
   @BeforeEach
   void isolateNotifications() {
@@ -81,6 +83,35 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
     var tx = new TransactionTemplate(transactions);
     tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     return tx;
+  }
+
+  String clear(String id) {
+    String value = event(id).getPayload();
+    return envelope.open(
+        value.substring(value.indexOf(':') + 1), "auth-server/identity-mail/v1/" + id);
+  }
+
+  @Test
+  void signInMailIsBrandedWithTheAppOfTheOriginClientAndFallsBackToTheDefault() throws Exception {
+    var f = fixture(false);
+    var app = f.client().getApp();
+    app.setBrandingTitle("Mi Marca");
+    app.setBrandingColor("#112233");
+    appRepository.save(app);
+
+    var branded = new MockHttpSession();
+    branded.setAttribute(PreAuthContext.ORIGIN_CLIENT, f.client().getClientId());
+    mfa.startChallenge(branded, MfaMethod.EMAIL_CODE, f.user().getEmail(), f.user().getUserId());
+    String clear = clear((String) branded.getAttribute(MfaService.ATTR_NOTIFICATION));
+    assertTrue(clear.contains("de Mi Marca: "), clear);
+    assertTrue(clear.contains("border-top:4px solid #112233"), clear);
+
+    var unknown = new MockHttpSession();
+    unknown.setAttribute(PreAuthContext.ORIGIN_CLIENT, "no-such-client");
+    mfa.startChallenge(unknown, MfaMethod.EMAIL_CODE, f.user().getEmail(), f.user().getUserId());
+    String plain = clear((String) unknown.getAttribute(MfaService.ATTR_NOTIFICATION));
+    assertTrue(plain.contains("de construk.es: "), plain);
+    assertFalse(plain.contains("border-top"));
   }
 
   @Test

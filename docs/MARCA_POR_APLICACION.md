@@ -16,9 +16,13 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 - El navegador aplica los textos con `textContent`, el color tras comprobar el formato y el logo tras comprobar el `data:` otra vez; la política CSP no cambia.
 - Migración: `apps/auth-server/db/2026-11-07_branding.sql` (cuatro columnas en `oidc_app`; también en `schema.sql`).
 
+## Correos
+
+El correo con el código de inicio de sesión (MFA por correo) usa la marca de la aplicación que inició el login: el nombre (título) en el asunto y en la cabecera, y el color como franja superior. El cliente de origen se guarda en la sesión del flujo (`origin.client`) al empezar el login. El logo no se incrusta en los correos porque muchos clientes de correo bloquean imágenes `data:`. Los correos de verificación de dirección y de recuperación de contraseña son de la cuenta, no de una aplicación, y mantienen la marca de la plataforma.
+
 ## Pendiente
 
-Idiomas y textos alternativos por idioma, marca de la pantalla de consentimiento y marca de los correos. Los correos hoy no saben qué aplicación inició la acción (MFA, verificación, recuperación son de la cuenta), así que su marca por aplicación necesita antes propagar la aplicación de origen; las pantallas alojadas siguen solo en español.
+Idiomas y textos alternativos por idioma (las pantallas alojadas están solo en español y necesitan un catálogo de textos antes de poder variarlas por aplicación) y marca de la pantalla de consentimiento.
 
 ## Exportar e importar
 
