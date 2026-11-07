@@ -8,6 +8,7 @@ import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.PasswordHistoryService;
 import es.construk.authserver.security.PasswordStrengthService;
 import es.construk.authserver.service.mail.IdentityMailService;
+import es.construk.authserver.service.mail.InvitationMail;
 import es.construk.authserver.service.mail.MailNotifier;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -31,7 +32,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.util.HtmlUtils;
 
 /**
  * Invitation signup: an administrator invites an email address, the person follows the link,
@@ -55,6 +55,7 @@ public class InvitationService {
   private final InvitationRepository invitations;
   private final UserRepository users;
   private final RoleRepository roles;
+  private final AppRepository apps;
   private final UserRoleRepository userRoles;
   private final AppManagementAccessService access;
   private final PasswordStrengthService strength;
@@ -112,7 +113,9 @@ public class InvitationService {
               audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
               return invitation;
             });
-    var result = mailer.send(created.getId(), address, subject(), body(inviter, created, secret));
+    var message = message(inviter, created, secret);
+    var result =
+        mailer.send(created.getId(), address, message.subject(), message.html(), message.text());
     if (!result.success()) {
       tx.executeWithoutResult(
           status -> invitations.findById(created.getId()).ifPresent(i -> i.setRevokedAt(Instant.now())));
@@ -207,20 +210,11 @@ public class InvitationService {
     return Outcome.CREATED;
   }
 
-  private String subject() {
-    return "Te han invitado a construk.es";
-  }
-
-  private String body(String inviterId, Invitation i, String secret) {
+  private InvitationMail.Message message(String inviterId, Invitation i, String secret) {
     String by = users.findById(inviterId).map(User::getUsername).orElse("Un administrador");
     String link = issuer + "/invitation.html#" + i.getId() + "." + secret;
-    return "<p>"
-        + HtmlUtils.htmlEscape(by)
-        + " te ha invitado a crear una cuenta.</p><p><a href=\""
-        + HtmlUtils.htmlEscape(link)
-        + "\">Crear mi cuenta</a></p><p>El enlace caduca el "
-        + i.getExpiresAt()
-        + " y solo sirve una vez. Si no lo esperabas, ignora este mensaje: no se crea nada.</p>";
+    var app = i.getAppCode() == null ? null : apps.findByCode(i.getAppCode()).orElse(null);
+    return InvitationMail.render(app, by, link, i.getExpiresAt());
   }
 
   private static Summary summary(Invitation i) {

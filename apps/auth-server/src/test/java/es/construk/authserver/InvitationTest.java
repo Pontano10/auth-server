@@ -66,7 +66,7 @@ class InvitationTest {
 
   @BeforeEach
   void mailWorks() {
-    Mockito.when(mailer.send(any(), any(), any(), any())).thenReturn(OutboxStore.Result.delivered());
+    Mockito.when(mailer.send(any(), any(), any(), any(), any())).thenReturn(OutboxStore.Result.delivered());
   }
 
   @AfterEach
@@ -108,7 +108,7 @@ class InvitationTest {
   /** Sends one invitation and returns the credential taken from the message. */
   String invite(String email, String app, String role) {
     service.invite(email, app, role);
-    Mockito.verify(mailer, Mockito.atLeastOnce()).send(any(), any(), any(), html.capture());
+    Mockito.verify(mailer, Mockito.atLeastOnce()).send(any(), any(), any(), html.capture(), any());
     var body = html.getValue();
     var link = body.substring(body.indexOf("invitation.html#") + "invitation.html#".length());
     return link.substring(0, link.indexOf('"'));
@@ -263,11 +263,11 @@ class InvitationTest {
   void aFailedMessageRevokesTheInvitationAndTheLimitPerInviterHolds() {
     var superadmin = newUser();
     actAs("superadmin", superadmin);
-    Mockito.when(mailer.send(any(), any(), any(), any())).thenReturn(OutboxStore.Result.retry("SMTP_UNAVAILABLE"));
+    Mockito.when(mailer.send(any(), any(), any(), any(), any())).thenReturn(OutboxStore.Result.retry("SMTP_UNAVAILABLE"));
     String email = "fail-" + UUID.randomUUID() + "@example.test";
     assertEquals(502, statusOf(() -> service.invite(email, null, null)));
     assertTrue(service.pending().stream().noneMatch(i -> i.email().equals(email)));
-    Mockito.when(mailer.send(any(), any(), any(), any())).thenReturn(OutboxStore.Result.delivered());
+    Mockito.when(mailer.send(any(), any(), any(), any(), any())).thenReturn(OutboxStore.Result.delivered());
     var busy = newUser();
     actAs("superadmin", busy);
     for (int i = 0; i < InvitationService.MAX_PENDING_PER_INVITER; i++)

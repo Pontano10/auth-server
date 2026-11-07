@@ -89,7 +89,7 @@ final class OneTimeCodeMail {
     return new Rendered(subject, html, text);
   }
 
-  private static String page(MailBrand brand, String content) {
+  static String page(MailBrand brand, String content) {
     String accent = brand.color() == null ? "" : "border-top:4px solid " + brand.color() + ";padding-top:12px;";
     String heading =
         brand == MailBrand.DEFAULT
