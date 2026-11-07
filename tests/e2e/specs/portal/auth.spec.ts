@@ -1271,3 +1271,88 @@ test.describe("Nivel de acceso de una aplicación", () => {
     await expect(chip).toHaveAttribute("title", "Para subir: Exigir MFA");
   });
 });
+
+test.describe("Grupos de usuarios", () => {
+  test.skip(
+    realServer,
+    "El recorrido usa un servidor de grupos simulado y en memoria dentro del navegador.",
+  );
+  test("crea un grupo, añade un miembro y un rol heredado", async ({
+    page,
+  }) => {
+    type Member = {
+      userId: string;
+      username: string;
+      email: string | null;
+      groupAdmin: boolean;
+    };
+    const group = {
+      id: 1,
+      slug: "",
+      name: "",
+      enabled: true,
+      members: [] as Member[],
+      roles: [] as { appCode: string; name: string }[],
+      attributes: [] as unknown[],
+    };
+    let created = false;
+    await page.route("**/api/groups**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.split("/api/groups")[1];
+      const body = request.postDataJSON?.() ?? {};
+      if (request.method() === "GET" && path === "")
+        return route.fulfill({
+          json: created
+            ? [
+                {
+                  id: 1,
+                  slug: group.slug,
+                  name: group.name,
+                  enabled: true,
+                  members: group.members.length,
+                },
+              ]
+            : [],
+        });
+      if (request.method() === "POST" && path === "") {
+        created = true;
+        group.slug = body.slug;
+        group.name = body.name;
+        return route.fulfill({ json: group });
+      }
+      if (request.method() === "POST" && path === "/1/members") {
+        group.members.push({
+          userId: "u-1",
+          username: body.username,
+          email: null,
+          groupAdmin: false,
+        });
+        return route.fulfill({ json: group });
+      }
+      if (request.method() === "POST" && path === "/1/roles") {
+        group.roles.push({ appCode: body.appCode, name: body.name });
+        return route.fulfill({ json: group });
+      }
+      if (request.method() === "GET" && path === "/1")
+        return route.fulfill({ json: group });
+      return route.fulfill({ status: 404, json: {} });
+    });
+    await login(page);
+    await page.getByRole("link", { name: "Grupos", exact: true }).click();
+    await expect(page.getByText("No hay grupos todavía.")).toBeVisible();
+    await page.getByLabel("Código del grupo").fill("acme");
+    await page.getByLabel("Nombre del grupo").fill("Acme S.L.");
+    await page
+      .getByRole("button", { name: "Crear grupo", exact: true })
+      .click();
+    await expect(page.getByRole("cell", { name: "Acme S.L." })).toBeVisible();
+    await page.getByRole("button", { name: "Abrir", exact: true }).click();
+    await page.getByLabel("Usuario a añadir").fill("ana");
+    await page.getByRole("button", { name: "Añadir", exact: true }).click();
+    await expect(page.getByText("ana", { exact: true })).toBeVisible();
+    await page.getByLabel("Código de la aplicación").fill("DEMO");
+    await page.getByLabel("Nombre del rol").fill("reader");
+    await page.getByRole("button", { name: "Añadir rol", exact: true }).click();
+    await expect(page.getByText("DEMO · reader")).toBeVisible();
+  });
+});

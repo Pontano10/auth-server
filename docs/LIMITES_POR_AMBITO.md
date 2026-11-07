@@ -80,4 +80,4 @@ Si el bloqueo viene del contador global, la pantalla de login (y la de MFA) dice
 
 ## Pendiente
 
-Prueba E2E del portal para los grupos. El nivel de acceso L1–L3 ya tiene prueba de navegador (`tests/e2e/specs/portal/auth.spec.ts`, perfil `ui-mock`). Véase la [hoja de ruta](HOJA_DE_RUTA.md).
+Nada pendiente en este documento. El nivel de acceso L1–L3 ya tiene prueba de navegador (`tests/e2e/specs/portal/auth.spec.ts`, perfil `ui-mock`). Véase la [hoja de ruta](HOJA_DE_RUTA.md).
