@@ -8,6 +8,8 @@ const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
     pwdRequireLower: false,
     pwdRequireDigit: false,
     pwdRequireSymbol: false,
+    maxPwdAttempts: 5,
+    guardrails: { requireMfa: true },
   },
   sessionMaxSeconds: 12 * 3600,
   sessionIdleSeconds: 15 * 60,
@@ -25,6 +27,16 @@ describe('evaluateAsvs', () => {
     const r = evaluateAsvs(base({ sessionMaxSeconds: 7 * 86400, sessionIdleSeconds: 3600 }));
     expect(r.level).toBe(1);
     expect(r.missing.map((m) => m.rule.id)).toEqual(['v5.0.0-7.3.2', 'v5.0.0-7.3.1']);
+  });
+
+  it('exige el segundo factor global para L2 y un límite de intentos para L1', () => {
+    const noMfa = evaluateAsvs(
+      base({ policy: { ...base().policy, guardrails: { requireMfa: false } } }),
+    );
+    expect(noMfa.level).toBe(1);
+    expect(noMfa.missing.map((m) => m.rule.id)).toEqual(['v5.0.0-6.3.3']);
+    const noLimit = evaluateAsvs(base({ policy: { ...base().policy, maxPwdAttempts: 0 } }));
+    expect(noLimit.level).toBe(0);
   });
 
   it('is below L1 when a password rule fails', () => {

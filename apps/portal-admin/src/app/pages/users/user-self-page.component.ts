@@ -22,6 +22,7 @@ import { UserSessionsComponent } from '../shared/user-sessions.component';
 import { PersonalDataComponent } from '../shared/personal-data.component';
 import { PrivacyActionsComponent } from '../shared/privacy-actions.component';
 import { PasskeyManagementComponent } from '../shared/passkey-management.component';
+import { AccountReviewComponent } from '../shared/account-review.component';
 import { humanizeError, recoveryError } from '../../utils/humanize-error';
 
 type SelfTab =
@@ -39,6 +40,7 @@ type SelfTab =
     PersonalDataComponent,
     PrivacyActionsComponent,
     PasskeyManagementComponent,
+    AccountReviewComponent,
   ],
   template: `
     <section class="wrapper">
@@ -111,6 +113,14 @@ type SelfTab =
       </nav>
 
       @if (tab() === 'summary' && profile(); as p) {
+        <app-account-review
+          [userId]="p.userId"
+          [hasEmail]="!!p.email"
+          [emailVerified]="!!verification()?.verified"
+          [requireMfa]="p.requireMfa"
+          [consents]="consents().length"
+          (goto)="selectTab($event)"
+        />
         <div class="cards">
           <div class="card">
             <h3>Tu cuenta</h3>

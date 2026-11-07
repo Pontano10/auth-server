@@ -10,7 +10,8 @@ export type AsvsInput = {
     | 'pwdRequireLower'
     | 'pwdRequireDigit'
     | 'pwdRequireSymbol'
-  >;
+    | 'maxPwdAttempts'
+  > & { guardrails: Pick<GlobalSecurityPolicyResponse['guardrails'], 'requireMfa'> };
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
 };
@@ -48,6 +49,24 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     target: '64 caracteres o más',
     met: (i) => i.policy.pwdMaxLength >= 64,
     actual: (i) => `${i.policy.pwdMaxLength} caracteres`,
+  },
+  {
+    id: 'v5.0.0-6.3.1',
+    level: 1,
+    title: 'Límite de intentos de contraseña',
+    setting: 'Contraseñas · intentos antes de bloquear',
+    target: '10 intentos o menos',
+    met: (i) => i.policy.maxPwdAttempts > 0 && i.policy.maxPwdAttempts <= 10,
+    actual: (i) => `${i.policy.maxPwdAttempts} intentos`,
+  },
+  {
+    id: 'v5.0.0-6.3.3',
+    level: 2,
+    title: 'Segundo factor obligatorio',
+    setting: 'Topes globales · MFA obligatorio',
+    target: 'Activado',
+    met: (i) => i.policy.guardrails.requireMfa,
+    actual: (i) => (i.policy.guardrails.requireMfa ? 'Activado' : 'Desactivado'),
   },
   {
     id: 'v5.0.0-7.3.2',

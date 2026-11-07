@@ -31,6 +31,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 - **Niveles de seguridad L1–L3** y reglas de sesión por ámbito global, aplicación y cliente. El comportamiento implementado se describe en [Seguridad de sesión](SESSION_SECURITY.md); la decisión pendiente sobre los techos efectivos y su configurabilidad se mantiene en la hoja de ruta.
 - **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
+- **Revisión de seguridad de la cuenta** en Mi perfil: lista de correo verificado, segundo factor, sesiones sin uso reciente y permisos dados, con acceso directo a la acción correctiva.
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).
@@ -47,6 +48,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 - **PostgreSQL y estado compartido** para los componentes distribuidos que necesitan coordinar sesiones, límites y tareas persistentes.
 - **Métricas, alertas, auditoría append-only, rotación de claves y retención** según [Operación](OPERATIONS.md).
+- **Auditoría hacia un colector externo (SIEM) por HTTP**, opcional: entrega al menos una vez con cursor, reintentos y métricas. Véase [Auditoría externa](AUDITORIA_EXTERNA.md).
 - **Copias cifradas y restauración verificada en staging.** El ensayo previo midió restauración aislada, pero el tiempo extremo a extremo hasta healthy sigue pendiente.
 - **Despliegue del servidor y del portal** mediante el flujo automatizado del monorepo, con configuración de staging bajo deploy/.
 - **Gates de CI y análisis automatizado:** pruebas unitarias/integración, navegador, PostgreSQL, imagen, E2E, cobertura mínima de 90 % de líneas y ramas, análisis estático, detección de secretos, vulnerabilidades y SBOM. Los checks de main y los límites de evidencia se mantienen en la [hoja de ruta](HOJA_DE_RUTA.md).
