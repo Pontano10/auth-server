@@ -18,4 +18,8 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 
 ## Pendiente
 
-Idiomas y textos alternativos por idioma, marca de la pantalla de consentimiento y de los correos, y exportar/importar la marca con la configuración.
+Idiomas y textos alternativos por idioma, marca de la pantalla de consentimiento y marca de los correos. Los correos hoy no saben qué aplicación inició la acción (MFA, verificación, recuperación son de la cuenta), así que su marca por aplicación necesita antes propagar la aplicación de origen; las pantallas alojadas siguen solo en español.
+
+## Exportar e importar
+
+La exportación de configuración incluye `branding` (título, color, mensaje y logo) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`).

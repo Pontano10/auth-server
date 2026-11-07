@@ -28,6 +28,13 @@ export type AsvsRule = {
 };
 
 const hours = (s: number) => (s % 3600 === 0 ? `${s / 3600} h` : `${Math.round(s / 60)} min`);
+const composition = (i: AsvsInput) =>
+  [
+    i.policy.pwdRequireUpper && 'mayúscula',
+    i.policy.pwdRequireLower && 'minúscula',
+    i.policy.pwdRequireDigit && 'número',
+    i.policy.pwdRequireSymbol && 'símbolo',
+  ].filter((x): x is string => !!x);
 const minutes = (s: number) => `${Math.round(s / 60)} min`;
 
 /** Only controls whose ASVS requirement maps directly to a setting. Not a conformance claim. */
@@ -49,6 +56,15 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     target: '64 caracteres o más',
     met: (i) => i.policy.pwdMaxLength >= 64,
     actual: (i) => `${i.policy.pwdMaxLength} caracteres`,
+  },
+  {
+    id: 'v5.0.0-6.2.5',
+    level: 1,
+    title: 'Contraseñas sin reglas de composición',
+    setting: 'Contraseñas · exigir mayúscula, minúscula, número y símbolo',
+    target: 'Todas desactivadas',
+    met: (i) => composition(i).length === 0,
+    actual: (i) => (composition(i).length === 0 ? 'Sin reglas' : composition(i).join(', ')),
   },
   {
     id: 'v5.0.0-6.3.1',

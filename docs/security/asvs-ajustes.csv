@@ -5,3 +5,4 @@ v5.0.0-6.2.1,1,pwdMinLength,"longitud mínima >= 8 caracteres",portal ASVS (asvs
 v5.0.0-6.2.9,1,pwdMaxLength,"longitud máxima >= 64 caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.3.1,1,maxPwdAttempts,"intentos de contraseña antes de bloquear >0 y <=10",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.3.3,2,guardrails.requireMfa,"MFA obligatorio fijado en los topes globales",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.2.5,1,pwdRequireUpper;pwdRequireLower;pwdRequireDigit;pwdRequireSymbol,"sin reglas de composición de caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA

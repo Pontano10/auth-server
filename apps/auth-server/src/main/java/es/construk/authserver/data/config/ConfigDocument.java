@@ -45,13 +45,28 @@ public record ConfigDocument(
       String accessTokenFormat,
       List<String> roles,
       List<AudienceConfig> audiences,
-      List<ClientConfig> clients) {
+      List<ClientConfig> clients,
+      Branding branding) {
     public AppConfig {
       roles = RecordCopies.immutableList(roles);
       audiences = RecordCopies.immutableList(audiences);
       clients = RecordCopies.immutableList(clients);
     }
+
+    public AppConfig(
+        String code,
+        String name,
+        String description,
+        String accessTokenFormat,
+        List<String> roles,
+        List<AudienceConfig> audiences,
+        List<ClientConfig> clients) {
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, null);
+    }
   }
+
+  /** Login branding of an app (P2.2); absent in the document means "leave as is". */
+  public record Branding(String title, String color, String message, String logo) {}
 
   public record AudienceConfig(String aud, String description, List<EndpointConfig> endpoints) {
     public AudienceConfig {

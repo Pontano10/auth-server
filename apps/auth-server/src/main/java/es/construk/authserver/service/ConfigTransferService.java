@@ -148,7 +148,19 @@ public class ConfigTransferService {
         app.accessTokenFormat() == null ? "INHERIT" : app.accessTokenFormat(),
         roleNames,
         audienceConfigs,
-        clientConfigs);
+        clientConfigs,
+        exportBranding(code));
+  }
+
+  private ConfigDocument.Branding exportBranding(String code) {
+    var app = appRepository.findByCode(code).orElseThrow();
+    var branding =
+        new ConfigDocument.Branding(
+            app.getBrandingTitle(),
+            app.getBrandingColor(),
+            app.getBrandingMessage(),
+            app.getBrandingLogo());
+    return new ConfigDocument.Branding(null, null, null, null).equals(branding) ? null : branding;
   }
 
   private EndpointConfig exportEndpoint(EndpointPolicyResponse ep) {
@@ -241,10 +253,39 @@ public class ConfigTransferService {
       }
     }
 
+    importBranding(doc, code, actions);
     importRoles(doc, code, exists, actions);
     Map<String, Long> audienceIds = importAudiences(doc, code, exists, actions);
     for (ClientConfig client : nullToEmpty(doc.clients()))
       importClient(client, code, audienceIds, secrets, actions);
+  }
+
+  private void importBranding(AppConfig doc, String code, List<Action> actions) {
+    if (doc.branding() == null) return;
+    var wanted =
+        AppBranding.validate(
+            new AppBranding.Values(
+                doc.branding().title(),
+                doc.branding().color(),
+                doc.branding().message(),
+                doc.branding().logo()));
+    var app = appRepository.findByCode(code).orElseThrow();
+    var current =
+        new AppBranding.Values(
+            app.getBrandingTitle(),
+            app.getBrandingColor(),
+            app.getBrandingMessage(),
+            app.getBrandingLogo());
+    if (current.equals(wanted)) {
+      actions.add(new Action("MARCA", code, SAME));
+      return;
+    }
+    app.setBrandingTitle(wanted.title());
+    app.setBrandingColor(wanted.color());
+    app.setBrandingMessage(wanted.message());
+    app.setBrandingLogo(wanted.logo());
+    appRepository.save(app);
+    actions.add(new Action("MARCA", code, UPDATE));
   }
 
   private void importRoles(AppConfig doc, String code, boolean exists, List<Action> actions) {

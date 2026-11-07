@@ -39,6 +39,15 @@ describe('evaluateAsvs', () => {
     expect(noLimit.level).toBe(0);
   });
 
+  it('penaliza las reglas de composición de contraseña (6.2.5) y las lista', () => {
+    const r = evaluateAsvs(
+      base({ policy: { ...base().policy, pwdRequireUpper: true, pwdRequireDigit: true } }),
+    );
+    expect(r.level).toBe(0);
+    expect(r.missing[0].rule.id).toBe('v5.0.0-6.2.5');
+    expect(r.missing[0].actual).toBe('mayúscula, número');
+  });
+
   it('is below L1 when a password rule fails', () => {
     const r = evaluateAsvs(base({ policy: { ...base().policy, pwdMinLength: 6 } }));
     expect(r.level).toBe(0);

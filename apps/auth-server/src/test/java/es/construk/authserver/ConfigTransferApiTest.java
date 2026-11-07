@@ -255,6 +255,40 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void brandingTravelsWithTheAppAndOnlyWhenPresent() throws Exception {
+    var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(m(l(plain.get("apps")).get(0)).get("branding"), "an app without branding exports none");
+
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/branding",
+        Map.of("title", "Mi marca", "color", "#112233", "message", "Hola"));
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> app = m(l(doc.get("apps")).get(0));
+    assertEquals("Mi marca", m(app.get("branding")).get("title"));
+
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    m(app.get("branding")).put("title", "Otra marca");
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("MARCA:ACTUALIZAR"), done.toString());
+    assertEquals("Otra marca", apps.findByCode(code).orElseThrow().getBrandingTitle());
+
+    app.remove("branding");
+    json.readTree(importCall(Map.of("documento", doc), true));
+    assertEquals("Otra marca", apps.findByCode(code).orElseThrow().getBrandingTitle(), "absent means unchanged");
+
+    app.put("branding", new HashMap<>(Map.of("color", "rojo")));
+    var bad = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(bad.get("ok").asBoolean(), "invalid branding is rejected by the dry run");
+  }
+
+  @Test
   void importAppliesDefaultsToAMinimalDocument() throws Exception {
     String fresh = code + "M";
     Map<String, Object> minimal =
