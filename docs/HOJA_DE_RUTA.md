@@ -26,7 +26,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 ## Decisiones de producto del 5 de noviembre de 2026
 
 - **Límites (P2.3):** una sola contraseña por usuario. Fortaleza e historial son globales; intentos, bloqueo, caducidad y MFA obligatorio se resuelven cliente > aplicación > global y el global fija topes. Análisis en el proyecto, guía en [Límites por ámbito](LIMITES_POR_AMBITO.md).
-- **Ensayos:** Cons autoriza ejecutar y documentar el ensayo cronometrado de recuperación (OPS-01), la revisión a fondo de ConsGest (CONS-01/02) y el ensayo de actualización y rollback (OPS-02), aunque cree que ya funcionan. Los ensayos sobre la VPS requieren que Cons los lance desde su sesión de gestión.
+- **Ensayos:** Cons autoriza ejecutar y documentar el ensayo cronometrado de recuperación (OPS-01), la revisión a fondo de ConsGest (CONS-01/02) y el ensayo de actualización y rollback (OPS-02), aunque cree que ya funcionan. Desde el 6 de noviembre de 2026 los ensayos sobre la VPS se lanzan desde la sesión remota del proyecto con confirmación escrita de Cons.
 - **SDK-01:** se hará un **proyecto aparte de integración** con aplicaciones consumidoras (Java, y SDK adicionales en JavaScript, TypeScript, Python u otros) que ejecute todos los métodos de inicio de sesión: contraseña, MFA, passkeys, enlace, código en pantalla y cualquier variante futura. Véase [la propuesta](plan/SUITE_INTEGRACION.md).
 - **GOV-01:** Cons cree que `main` ya está protegida; se verificará en GitHub y, si no, la protegerá él.
 
@@ -84,7 +84,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Qué debe hacerse:** cronometrar una recuperación completa desde la declaración de indisponibilidad hasta que el servicio restaurado está healthy, incluyendo base de datos, secretos, configuración y comprobaciones funcionales. Comprobar que la copia recuperada satisface el RPO aprobado de 24 horas.
 
-**Pendiente:** realizar el ensayo con datos representativos y conservar hora de inicio y fin, pasos, dependencias, resultado y desviaciones. La restauración aislada de una copia en 22 segundos no mide por sí sola el RTO completo. Confirmar antigüedad de la copia y demostrar RPO ≤24 horas.
+**Hecho (6 de noviembre de 2026):** ensayo aislado con restauración de las dos bases en 12 s y auth-server `UP` a los 29 s, con RPO de 0 h ([resultados](ENSAYOS_OPERATIVOS.md#resultados-de-los-ensayos-6-y-7-de-noviembre-de-2026)). La restauración desde Drive (7 de noviembre) también funcionó en 15 s. **Pendiente:** cronometrar una recuperación completa partiendo solo de Drive en un servidor vacío y medir con exposición por Cloudflare.
 
 **Cierre:** la recuperación completa cumple el RTO de 30 minutos y RPO de 24 horas aprobados por Cons, o Cons registra objetivos revisados y acepta las medidas necesarias.
 
@@ -92,7 +92,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 **Qué debe hacerse:** actualizar entre versiones usando datos representativos y comprobar qué ocurre con migraciones, configuración, sesiones y revocaciones.
 
-**Pendiente:** documentar respaldo previo, migraciones, criterios de interrupción y rollback; demostrar que las sesiones válidas se conservan y que las revocadas no reaparecen. Registrar qué cambios no admiten rollback directo.
+**Hecho (6 de noviembre de 2026):** bajada a #155 y vuelta a `main` con cortes de unos 25 s y 19 s, sesiones intactas y revocadas sin reaparecer; las migraciones recientes son aditivas y admiten rollback ([resultados](ENSAYOS_OPERATIVOS.md#resultados-de-los-ensayos-6-y-7-de-noviembre-de-2026)). **Pendiente:** ensayar con una migración no aditiva cuando exista.
 
 **Cierre:** ensayo reproducible aceptado, con recuperación ensayada y sin pérdida de revocaciones.
 
