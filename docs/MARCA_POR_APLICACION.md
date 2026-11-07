@@ -20,9 +20,13 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 
 El correo con el código de inicio de sesión (MFA por correo) usa la marca de la aplicación que inició el login: el nombre (título) en el asunto y en la cabecera, y el color como franja superior. El cliente de origen se guarda en la sesión del flujo (`origin.client`) al empezar el login. El logo no se incrusta en los correos porque muchos clientes de correo bloquean imágenes `data:`. Los correos de verificación de dirección y de recuperación de contraseña son de la cuenta, no de una aplicación, y mantienen la marca de la plataforma.
 
+## Idiomas
+
+Las pantallas alojadas (login, MFA, cambio y recuperación de contraseña, consentimiento, invitación, dispositivo y cierre de sesión) están escritas en español y tienen traducción al inglés en `assets/i18n.js`. El idioma sale de `?lang=es|en` (se recuerda en ese navegador) y por defecto es español, sin mirar el idioma del navegador; un botón «English»/«Español» al pie lo cambia. Solo se sustituyen textos que coinciden exactamente con el diccionario, así que los nombres de marca y los mensajes de la aplicación no se tocan. Para añadir un idioma o un texto nuevo, se añade su entrada al diccionario (la clave es el texto en español).
+
 ## Pendiente
 
-Idiomas y textos alternativos por idioma (las pantallas alojadas están solo en español y necesitan un catálogo de textos antes de poder variarlas por aplicación) y marca de la pantalla de consentimiento.
+Elegir el idioma por defecto por aplicación o cliente, textos de marca por idioma (título y mensaje) y marca de la pantalla de consentimiento. Las pantallas de gestión de passkeys siguen en español.
 
 ## Exportar e importar
 
