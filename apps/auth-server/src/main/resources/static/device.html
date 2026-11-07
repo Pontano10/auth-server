@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Conectar un dispositivo</title>
+    <meta name="color-scheme" content="light dark"/>
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+</head>
+<body>
+<main class="card">
+    <header class="header">
+        <div class="brand">
+            <img src="construk.svg" alt="construk.es"/>
+            <div class="brand-name">construk.es</div>
+        </div>
+        <h1>Conectar un dispositivo</h1>
+        <p class="sub" id="sub">Escribe el código que aparece en tu dispositivo.</p>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden>El código no es válido o ha caducado. Vuelve a pedirlo en tu dispositivo.</p>
+
+    <form id="entry" class="section" method="post" action="device/lookup" autocomplete="off">
+        <input type="hidden" name="_csrf" class="csrf"/>
+        <label for="user_code">Código</label>
+        <input id="user_code" name="user_code" maxlength="16" required autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"/>
+        <div class="actions"><button class="btn" type="submit">Continuar</button></div>
+    </form>
+
+    <section id="confirm" class="section" hidden>
+        <p>El dispositivo con cliente <strong id="client"></strong><span id="app"></span> pide acceso a tu cuenta.</p>
+        <p class="muted">Permisos: <span id="scopes"></span></p>
+        <p class="muted">Solicitado desde la red <span id="ip"></span>. Continúa solo si has iniciado tú esta acción en tu dispositivo.</p>
+        <form method="post" action="device/decide">
+            <input type="hidden" name="_csrf" class="csrf"/>
+            <div class="actions" style="gap:10px">
+                <button class="btn" name="decision" value="accept" type="submit">Continuar y autorizar</button>
+                <button class="btn danger" name="decision" value="deny" type="submit">Rechazar</button>
+            </div>
+        </form>
+    </section>
+
+    <p id="approved" class="section" hidden>Listo. Ya puedes volver a tu dispositivo.</p>
+    <p id="denied" class="section" hidden>Has rechazado la conexión. Puedes cerrar esta página.</p>
+</main>
+<script src="assets/device.js" defer></script>
+<script src="assets/branding.js" defer></script>
+</body>
+</html>

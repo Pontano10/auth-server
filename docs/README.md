@@ -35,6 +35,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md) | Atributos personalizados, claims e invitaciones |
 | [GRUPOS.md](GRUPOS.md) | Grupos de usuarios: roles heredados y atributos de grupo en el token |
 | [AUDITORIA_EXTERNA.md](AUDITORIA_EXTERNA.md) | Envío opcional de la auditoría a un colector externo por HTTP |
+| [DEVICE_AUTHORIZATION.md](DEVICE_AUTHORIZATION.md) | Autorización de dispositivos sin navegador (RFC 8628) |
 | [MARCA_POR_APLICACION.md](MARCA_POR_APLICACION.md) | Título, color, logo y mensaje del inicio de sesión por aplicación |
 | [PRIVACIDAD.md](PRIVACIDAD.md) | Datos personales, derechos de acceso, borrado y anonimización |
 | [POLITICA_PRIVACIDAD.md](POLITICA_PRIVACIDAD.md) | Borrador de la política de privacidad pública |

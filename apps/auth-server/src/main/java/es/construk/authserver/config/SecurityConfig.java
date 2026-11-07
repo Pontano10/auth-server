@@ -226,7 +226,7 @@ public class SecurityConfig {
                 csrf.csrfTokenRepository(repo)
                     .csrfTokenRequestHandler(requestHandler)
                     .ignoringRequestMatchers(
-                        "/authorize", "/token", "/par", "/introspect", "/revoke"))
+                        "/authorize", "/token", "/par", "/introspect", "/revoke", "/device_authorization"))
         .authorizeHttpRequests(
             auth ->
                 auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)
@@ -251,6 +251,9 @@ public class SecurityConfig {
                         "/.well-known/**",
                         "/jwks",
                         "/token",
+                        "/device_authorization",
+                        "/device.html",
+                        "/device/**",
                         "/par",
                         "/introspect",
                         "/revoke",

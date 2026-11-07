@@ -98,6 +98,10 @@ public class RetentionService {
             + " oidc_pushed_authorization_request WHERE expires_at < ?"
             + " ORDER BY expires_at LIMIT ?)",
         now);
+    batched(deleted, "oidc_device_grant",
+        "DELETE FROM oidc_device_grant WHERE id IN (SELECT id FROM oidc_device_grant"
+            + " WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
+        shortCutoff);
     batched(deleted, "identity_notification",
         "DELETE FROM identity_notification WHERE id IN (SELECT id FROM identity_notification"
             + " WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",

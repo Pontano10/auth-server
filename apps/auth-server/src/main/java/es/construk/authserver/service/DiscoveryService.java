@@ -77,6 +77,7 @@ public class DiscoveryService {
     openIdConfigurationResponse.setRequirePushedAuthorizationRequests(
         pushedAuthorizationProperties.isRequirePushedAuthorizationRequests());
     openIdConfigurationResponse.setTokenEndpoint(basePath + Constants.AuthServer.TOKEN);
+    openIdConfigurationResponse.setDeviceAuthorizationEndpoint(basePath + "/device_authorization");
     openIdConfigurationResponse.setUserInfoEndpoint(basePath + Constants.AuthServer.USERINFO);
     openIdConfigurationResponse.setJwksUri(basePath + Constants.AuthServer.JWKS);
     openIdConfigurationResponse.setResponseTypesSupported(RESPONSE_TYPES_SUPPORTED);

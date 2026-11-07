@@ -603,7 +603,8 @@ public class AdminAppService {
               "authorization_code",
               "refresh_token",
               "client_credentials",
-              TokenService.TOKEN_EXCHANGE_GRANT)
+              TokenService.TOKEN_EXCHANGE_GRANT,
+              DeviceGrantService.GRANT)
           .contains(grant))
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grant_type no soportado");
       gt.setGrantType(grant);

@@ -32,6 +32,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Niveles de seguridad L1–L3** y reglas de sesión por ámbito global, aplicación y cliente. El comportamiento implementado se describe en [Seguridad de sesión](SESSION_SECURITY.md); la decisión pendiente sobre los techos efectivos y su configurabilidad se mantiene en la hoja de ruta.
 - **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
 - **Revisión de seguridad de la cuenta** en Mi perfil: lista de correo verificado, segundo factor, sesiones sin uso reciente y permisos dados, con acceso directo a la acción correctiva.
+- **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).
 - **Marca por aplicación en el login:** título, color, logo y mensaje configurables por la superadministración. Véase [Marca por aplicación](MARCA_POR_APLICACION.md).
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.

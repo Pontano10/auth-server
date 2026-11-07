@@ -607,6 +607,33 @@
         "docs/MARCA_POR_APLICACION.md",
         "docs/HOJA_DE_RUTA.md"
       ]
+    },
+    {
+      "id": "device-authorization",
+      "title": "Autorización de dispositivos (RFC 8628)",
+      "controllers": [
+        "DeviceAuthorizationController"
+      ],
+      "portalCoverage": "hosted-and-api",
+      "screenFiles": [
+        "apps/auth-server/src/main/resources/static/device.html"
+      ],
+      "apiOnlyReason": "El endpoint de autorización de dispositivos y el canje en /token son contratos del protocolo consumidos por la CLI o el dispositivo; la persona usa la pantalla alojada device.html.",
+      "apiOnlyEndpoints": [
+        {
+          "method": "POST",
+          "path": "/device_authorization"
+        }
+      ],
+      "roles": [],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/DeviceGrantServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/controller/DeviceAuthorizationControllerTest.java"
+      ],
+      "documents": [
+        "docs/DEVICE_AUTHORIZATION.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
     }
   ],
   "roleContracts": [
@@ -1568,6 +1595,60 @@
       "path": "/consent/decide",
       "controller": "ConsentController",
       "capability": "consent"
+    },
+    {
+      "method": "POST",
+      "path": "/device_authorization",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization",
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/token",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization",
+      "params": [
+        "grant_type="
+      ],
+      "consumes": [
+        "MediaType.APPLICATION_FORM_URLENCODED_VALUE"
+      ],
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/device/lookup",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization"
+    },
+    {
+      "method": "GET",
+      "path": "/device/pending",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization",
+      "produces": [
+        "MediaType.APPLICATION_JSON_VALUE"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/device/decide",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization"
+    },
+    {
+      "method": "GET",
+      "path": "/device/callback",
+      "controller": "DeviceAuthorizationController",
+      "capability": "device-authorization"
     },
     {
       "method": "GET",

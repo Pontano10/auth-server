@@ -59,6 +59,9 @@ public class OpenIdConfigurationResponse implements Serializable {
   @JsonProperty("response_modes_supported")
   private List<String> responseModesSupported;
 
+  @JsonProperty("device_authorization_endpoint")
+  private String deviceAuthorizationEndpoint;
+
   @JsonProperty("grant_types_supported")
   private List<String> grantTypesSupported;
 
