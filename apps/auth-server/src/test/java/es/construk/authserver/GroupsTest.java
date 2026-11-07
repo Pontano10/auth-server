@@ -218,6 +218,12 @@ class GroupsTest {
     assertEquals(1, bySlug.get(g2.slug()).size());
     assertFalse(bySlug.get(g1.slug()).containsValue("otra_app"));
 
+    var onlyG1 =
+        (java.util.List<?>)
+            groupClaims.claims(client, user.getUserId(), "openid attributes group:" + g1.slug(), "x").get(GroupClaims.CLAIM);
+    assertEquals(1, onlyG1.size());
+    assertEquals(g1.slug(), ((java.util.Map<?, ?>) onlyG1.get(0)).get("slug"));
+    assertTrue(groupClaims.claims(client, user.getUserId(), "openid attributes group:ajeno", "x").isEmpty());
     groups.update(g2.id(), null, false);
     assertEquals(
         1, ((java.util.List<?>) groupClaims.claims(client, user.getUserId(), "openid attributes", "x").get(GroupClaims.CLAIM)).size());

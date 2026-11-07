@@ -59,7 +59,10 @@ Portal: **Grupos** en el menú.
 
 La copia completa de configuración incluye una sección `groups` (código, nombre, estado, roles como `APP/rol` y atributos como `APP/clave`), **sin miembros**. Al importar se crean o actualizan los grupos después de las aplicaciones (sus roles y atributos deben existir), nunca se borra nada ni se tocan los miembros. La exportación de una sola aplicación no incluye grupos.
 
+## Grupo activo
+
+Si el usuario está en varios grupos, la aplicación puede pedir el scope `group:<slug>` junto a `attributes`: el claim lleva entonces solo ese grupo. Si el usuario no pertenece a ese grupo (o está desactivado), el claim no se emite. El scope se autoriza por cliente como cualquier otro: un administrador añade exactamente `group:<slug>` a los scopes permitidos del cliente. Sin ningún scope `group:`, el claim sigue llevando todos los grupos.
+
 ## Pendiente
 
-- Grupo «activo» elegido en el login cuando el usuario está en varios. Propuesta: un scope `group:<slug>` que filtre el claim a ese grupo; requiere decidir cómo se autoriza ese scope por cliente.
 - Subgrupos: no previstos salvo necesidad real.
