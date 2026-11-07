@@ -582,6 +582,31 @@
         "docs/HOJA_DE_RUTA.md",
         "docs/OIDC_CONFIGURATION.md"
       ]
+    },
+    {
+      "id": "app-branding",
+      "title": "Marca por aplicación en el inicio de sesión",
+      "controllers": [
+        "AppBrandingController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/AppBrandingTest.java",
+        "apps/portal-admin/src/app/pages/apps/sections/app-detail-branding.component.spec.ts"
+      ],
+      "documents": [
+        "docs/MARCA_POR_APLICACION.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
     }
   ],
   "roleContracts": [
@@ -1402,6 +1427,24 @@
       "path": "/admin/user/{userId}/consents/{clientId}",
       "controller": "AdminUserSelfController",
       "capability": "user-profile-and-sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/login/branding",
+      "controller": "AppBrandingController",
+      "capability": "app-branding"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/apps/{code}/branding",
+      "controller": "AppBrandingController",
+      "capability": "app-branding"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/apps/{code}/branding",
+      "controller": "AppBrandingController",
+      "capability": "app-branding"
     },
     {
       "method": "GET",

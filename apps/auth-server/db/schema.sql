@@ -58,6 +58,10 @@ CREATE TABLE IF NOT EXISTS oidc_app (
   code varchar(64) NOT NULL,
   name varchar(128) NOT NULL,
   description varchar(255),
+  branding_title varchar(80),
+  branding_color varchar(7),
+  branding_message varchar(280),
+  branding_logo text,
   CONSTRAINT pk_oidc_app PRIMARY KEY (id),
   CONSTRAINT ux_oidc_app_code UNIQUE (code)
 );

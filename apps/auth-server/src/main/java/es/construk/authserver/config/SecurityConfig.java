@@ -234,6 +234,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/login",
                         "/login.html",
+                        "/login/branding",
                         "/login/passkey/status",
                         "/login/passkey/options",
                         "/login/passkey/verify",

@@ -7,6 +7,7 @@ import { PermissionsService } from '../../core/permissions.service';
 import { AdminApiService, AppResponse } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { AppDetailAttributesComponent } from './sections/app-detail-attributes.component';
+import { AppDetailBrandingComponent } from './sections/app-detail-branding.component';
 import { AppDetailAudiencesComponent } from './sections/app-detail-audiences.component';
 import { AppDetailClientsComponent } from './sections/app-detail-clients.component';
 import { AppDetailRolesComponent } from './sections/app-detail-roles.component';
@@ -17,8 +18,16 @@ interface TabItem {
   id: Tab;
   label: string;
 }
-type Tab = 'clients' | 'roles' | 'audiences' | 'attributes' | 'security' | 'users';
-const TABS: readonly Tab[] = ['clients', 'roles', 'audiences', 'attributes', 'security', 'users'];
+type Tab = 'clients' | 'roles' | 'audiences' | 'attributes' | 'branding' | 'security' | 'users';
+const TABS: readonly Tab[] = [
+  'clients',
+  'roles',
+  'audiences',
+  'attributes',
+  'branding',
+  'security',
+  'users',
+];
 function toTab(value: string | null): Tab {
   return TABS.includes(value as Tab) ? (value as Tab) : 'clients';
 }
@@ -29,6 +38,7 @@ function toTab(value: string | null): Tab {
   imports: [
     CommonModule,
     AppDetailAttributesComponent,
+    AppDetailBrandingComponent,
     AppDetailAudiencesComponent,
     AppDetailClientsComponent,
     AppDetailRolesComponent,
@@ -77,6 +87,11 @@ function toTab(value: string | null): Tab {
           @case ('attributes') {
             <app-detail-attributes [appCode]="appCode()" />
           }
+          @case ('branding') {
+            @if (isSuperadmin()) {
+              <app-detail-branding [appCode]="appCode()" />
+            }
+          }
           @case ('security') {
             @if (isSuperadmin()) {
               <app-detail-security [appCode]="appCode()" />
@@ -111,6 +126,7 @@ export class AppDetailPageComponent {
     { id: 'roles', label: 'Roles' },
     { id: 'audiences', label: 'Audiencias' },
     { id: 'attributes', label: 'Atributos' },
+    ...(this.isSuperadmin() ? [{ id: 'branding' as Tab, label: 'Marca' }] : []),
     ...(this.isSuperadmin() ? [{ id: 'security' as Tab, label: 'Seguridad' }] : []),
     { id: 'users', label: 'Usuarios' },
   ]);

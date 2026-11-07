@@ -28,6 +28,19 @@ public class App {
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.INHERIT;
 
+  /** Login branding (P2.2); all optional. The logo is a validated data: URI. */
+  @Column(name = "branding_title", length = 80)
+  private String brandingTitle;
+
+  @Column(name = "branding_color", length = 7)
+  private String brandingColor;
+
+  @Column(name = "branding_message", length = 280)
+  private String brandingMessage;
+
+  @Column(name = "branding_logo", columnDefinition = "TEXT")
+  private String brandingLogo;
+
   @OneToMany(mappedBy = "app", fetch = FetchType.LAZY)
   private List<Role> roles = new ArrayList<>();
 }

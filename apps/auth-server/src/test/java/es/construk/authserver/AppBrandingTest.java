@@ -1,0 +1,134 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import es.construk.authserver.controller.AppBrandingController;
+import es.construk.authserver.jpa.entity.App;
+import es.construk.authserver.jpa.entity.Client;
+import es.construk.authserver.jpa.repository.AppRepository;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.service.AppBranding;
+import es.construk.authserver.service.AuditLogService;
+import java.util.Base64;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
+
+class AppBrandingTest {
+  private static String png() {
+    byte[] b = new byte[32];
+    b[0] = (byte) 0x89;
+    b[1] = 'P';
+    b[2] = 'N';
+    b[3] = 'G';
+    return "data:image/png;base64," + Base64.getEncoder().encodeToString(b);
+  }
+
+  private static AppBranding.Values v(String t, String c, String m, String l) {
+    return new AppBranding.Values(t, c, m, l);
+  }
+
+  @Test
+  void blankValuesClearAndValidOnesAreNormalised() {
+    var empty = AppBranding.validate(v(null, " ", "", null));
+    assertNull(empty.title());
+    assertNull(empty.color());
+    assertNull(empty.message());
+    assertNull(empty.logo());
+    var ok = AppBranding.validate(v(" Acme ", "#AABBCC", "Hola", png()));
+    assertEquals("Acme", ok.title());
+    assertEquals("#aabbcc", ok.color());
+    assertEquals(png(), ok.logo());
+  }
+
+  @Test
+  void rejectsUnsafeValues() {
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v("x".repeat(81), null, null, null)));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v("a\nb", null, null, null)));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, "red", null, null)));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, "y".repeat(281), null)));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "https://x.test/a.png")));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/svg+xml;base64,PHN2Zz4=")));
+    // PNG label over non-PNG bytes
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/png;base64," + Base64.getEncoder().encodeToString(new byte[32]))));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/png;base64,AAA=" + "A")));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/png;base64," + "A".repeat(AppBranding.MAX_LOGO_BYTES * 2))));
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/png;base64,iVBO")));
+    var big = new byte[AppBranding.MAX_LOGO_BYTES + 1];
+    big[0] = (byte) 0x89; big[1] = 'P'; big[2] = 'N'; big[3] = 'G';
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/png;base64," + Base64.getEncoder().encodeToString(big))));
+  }
+
+  @Test
+  void acceptsJpegAndWebpByTheirSignature() {
+    byte[] jpg = new byte[16];
+    jpg[0] = (byte) 0xFF; jpg[1] = (byte) 0xD8; jpg[2] = (byte) 0xFF;
+    assertNotNull(AppBranding.validate(v(null, null, null, "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(jpg))).logo());
+    byte[] webp = new byte[16];
+    webp[0] = 'R'; webp[1] = 'I'; webp[2] = 'F'; webp[3] = 'F'; webp[8] = 'W'; webp[9] = 'E'; webp[10] = 'B'; webp[11] = 'P';
+    assertNotNull(AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(webp))).logo());
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(jpg))));
+    byte[] riffOnly = new byte[16];
+    riffOnly[0] = 'R'; riffOnly[1] = 'I'; riffOnly[2] = 'F'; riffOnly[3] = 'F';
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(riffOnly))));
+  }
+
+  @Test
+  void controllerStoresAndShowsOnlyConfiguredFields() {
+    var apps = mock(AppRepository.class);
+    var clients = mock(ClientRepository.class);
+    var audit = mock(AuditLogService.class);
+    var controller = new AppBrandingController(apps, clients, audit);
+    var app = new App();
+    app.setCode("A1");
+    when(apps.findByCode("A1")).thenReturn(Optional.of(app));
+    when(apps.findByCode("nope")).thenReturn(Optional.empty());
+
+    var saved = controller.put("A1", new AppBrandingController.BrandingBody("Acme", "#112233", null, null));
+    assertEquals(java.util.Map.of("title", "Acme", "color", "#112233"), saved);
+    assertEquals(saved, controller.get("A1"));
+    verify(audit).record("UPDATE_APP_BRANDING", "APP", "A1", "A1", null);
+    assertThrows(ResponseStatusException.class, () -> controller.get("nope"));
+
+    // Login page: no transaction in the session means no branding.
+    assertTrue(controller.loginBranding(new MockHttpServletRequest()).isEmpty());
+  }
+
+  @Test
+  void loginBrandingReadsTheClientOfTheCallersOwnTransaction() {
+    var apps = mock(AppRepository.class);
+    var clients = mock(ClientRepository.class);
+    var controller = new AppBrandingController(apps, clients, mock(AuditLogService.class));
+    var session = new org.springframework.mock.web.MockHttpSession();
+    var authorize =
+        new es.construk.authserver.data.request.AuthorizeRequest(
+            null, "c1", null, null, null, null, null, null, null, null, null, null, null, null,
+            null);
+    var flow = es.construk.authserver.web.PreAuthContext.start(session, authorize, null);
+    var request = new MockHttpServletRequest();
+    request.setSession(session);
+    request.setParameter("transaction_id", flow.getTransactionId());
+
+    // Unknown client, client without app, and client with a fully branded app.
+    when(clients.findById("c1")).thenReturn(Optional.empty());
+    assertTrue(controller.loginBranding(request).isEmpty());
+    var client = new Client();
+    when(clients.findById("c1")).thenReturn(Optional.of(client));
+    assertTrue(controller.loginBranding(request).isEmpty());
+    var app = new App();
+    app.setBrandingTitle("Acme");
+    app.setBrandingColor("#112233");
+    app.setBrandingMessage("Hola");
+    app.setBrandingLogo(png());
+    client.setApp(app);
+    var view = controller.loginBranding(request);
+    assertEquals(4, view.size());
+    assertEquals("Hola", view.get("message"));
+    assertEquals(png(), view.get("logo"));
+    // A clearing update empties every field again.
+    when(apps.findByCode("A1")).thenReturn(Optional.of(app));
+    assertTrue(controller.put("A1", new AppBrandingController.BrandingBody("", "", "", "")).isEmpty());
+  }
+}

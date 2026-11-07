@@ -302,6 +302,14 @@ export type OpSessionResponse = {
 
 export type SessionRevocationResponse = { currentSessionRevoked: boolean };
 
+/** Login branding of one application (P2.2); every field is optional. */
+export type AppBranding = {
+  title?: string | null;
+  color?: string | null;
+  message?: string | null;
+  logo?: string | null;
+};
+
 export type PagedResponse<T> = {
   items: T[];
   total: number;
@@ -967,6 +975,17 @@ export class AdminApiService {
 
   setGroupAttribute(id: number, defId: number, value: string): Observable<GroupDetail> {
     return this.http.put<GroupDetail>(`/groups/${id}/attributes/${defId}`, { value });
+  }
+
+  appBranding(appCode: string): Observable<AppBranding> {
+    return this.http.get<AppBranding>(`/superadmin/apps/${encodeURIComponent(appCode)}/branding`);
+  }
+
+  saveAppBranding(appCode: string, body: AppBranding): Observable<AppBranding> {
+    return this.http.put<AppBranding>(
+      `/superadmin/apps/${encodeURIComponent(appCode)}/branding`,
+      body,
+    );
   }
 
   attributeDefinitions(appCode: string): Observable<AttributeDefinition[]> {
