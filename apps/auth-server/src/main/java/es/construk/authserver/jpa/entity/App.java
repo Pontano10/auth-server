@@ -41,6 +41,10 @@ public class App {
   @Column(name = "branding_logo", columnDefinition = "TEXT")
   private String brandingLogo;
 
+  /** Default language of the hosted pages for this app ("es" or "en"); null keeps Spanish. */
+  @Column(name = "branding_lang", length = 2)
+  private String brandingLang;
+
   @OneToMany(mappedBy = "app", fetch = FetchType.LAZY)
   private List<Role> roles = new ArrayList<>();
 }

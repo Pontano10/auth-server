@@ -27,6 +27,7 @@ fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cach
             if (typeof brand.title === 'string' && brand.title.length <= 80) {
                 document.querySelectorAll('.brand-name').forEach(element => { element.textContent = brand.title; });
             }
+            if (typeof window.i18nDefault === 'function') window.i18nDefault(brand.lang);
             if (typeof brand.color === 'string' && /^#[0-9a-f]{6}$/i.test(brand.color)) {
                 document.documentElement.style.setProperty('--accent', brand.color);
                 document.documentElement.style.setProperty('--accent-hover', brand.color);

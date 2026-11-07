@@ -1,6 +1,7 @@
 // Interface language of the hosted pages. The pages are written in Spanish; English is a
-// dictionary keyed by the exact Spanish text. The language comes from ?lang=es|en (remembered in
-// this browser) and defaults to Spanish, so nobody is switched by their browser settings. Only exact matches are replaced, so
+// dictionary keyed by the exact Spanish text. Order of precedence: the person's own choice
+// (?lang=es|en or the toggle, remembered in this browser), the application's default language
+// (branding), and the browser language: Spanish for Spanish browsers, English for any other. Only exact matches are replaced, so
 // brand names and server-provided text are never altered, and everything is set via text nodes.
 (function () {
     'use strict';
@@ -115,17 +116,51 @@
         '. Continúa solo si has iniciado tú esta acción en tu dispositivo.': '. Continue only if you started this action on your device.',
         'El código no es válido o ha caducado. Vuelve a pedirlo en tu dispositivo.': 'The code is not valid or has expired. Request it again on your device.',
         'Has rechazado la conexión. Puedes cerrar esta página.': 'You declined the connection. You can close this page.',
-        'Listo. Ya puedes volver a tu dispositivo.': 'Done. You can go back to your device now.'
+        'Listo. Ya puedes volver a tu dispositivo.': 'Done. You can go back to your device now.',
+        // Passkey management and recovery
+        'Mis passkeys': 'My passkeys', 'Inscribir passkey': 'Register passkey', 'Inscribir una passkey': 'Register a passkey',
+        'Credenciales inscritas': 'Registered credentials', 'Actualizar lista': 'Refresh list',
+        'Verificar mi passkey para gestionar': 'Verify my passkey to manage them',
+        'Exigir passkeys como segundo factor de mi cuenta': 'Require passkeys as the second factor of my account',
+        'El alta y la retirada requieren contraseña reciente y, si ya tienes factores, MFA reciente. Ambas operaciones cierran tus sesiones y accesos.': 'Registering and removing require a recent password and, if you already have factors, recent MFA. Both operations sign you out of your sessions and access.',
+        'Si necesitas reautenticarte, vuelve al portal y pulsa «Volver a autenticarme».': 'If you need to sign in again, go back to the portal and press “Sign in again”.',
+        'Recuperar passkeys': 'Recover passkeys', 'Sustituir mis passkeys': 'Replace my passkeys',
+        'Tienes cinco minutos para registrar una nueva passkey con verificación de usuario. Sustituirá todas las anteriores, invalidará los códigos de recuperación y cerrará tus sesiones. Después, vuelve al portal para autenticarte con ella.': 'You have five minutes to register a new passkey with user verification. It will replace all previous ones, invalidate the recovery codes and sign you out. Afterwards, go back to the portal to sign in with it.',
+        'Todavía no tienes passkeys inscritas.': 'You have no registered passkeys yet.',
+        'admite sincronización': 'supports syncing',
+        '¿Retirar esta passkey y cerrar tus sesiones?': 'Remove this passkey and sign you out of your sessions?',
+        'Continuación no válida': 'Invalid continuation',
+        'Espera unos segundos antes de solicitar otro reto.': 'Wait a few seconds before requesting another challenge.',
+        'Este autenticador ya tiene una passkey inscrita. Usa otra llave o dispositivo.': 'This authenticator already has a registered passkey. Use another key or device.',
+        'Este navegador no dispone de WebAuthn en un contexto seguro.': 'This browser does not provide WebAuthn in a secure context.',
+        'Inscribe otra passkey antes de retirar la última requerida.': 'Register another passkey before removing the last required one.',
+        'La ceremonia se ha cancelado o ha caducado. Puedes iniciar otra.': 'The ceremony was cancelled or has expired. You can start another one.',
+        'Las passkeys no están habilitadas en este servidor.': 'Passkeys are not enabled on this server.',
+        'No se ha podido completar la operación. Actualiza el estado antes de repetir un cambio.': 'The operation could not be completed. Refresh the status before repeating a change.',
+        'No se ha podido verificar la passkey.': 'The passkey could not be verified.',
+        'Passkey inscrita. Tus sesiones y tokens se han revocado. Vuelve al portal para autenticarte de nuevo.': 'Passkey registered. Your sessions and tokens have been revoked. Go back to the portal to sign in again.',
+        'Passkey retirada. Vuelve al portal para autenticarte de nuevo.': 'Passkey removed. Go back to the portal to sign in again.',
+        'Passkey verificada. Ya puedes gestionar tus credenciales.': 'Passkey verified. You can now manage your credentials.',
+        'Vuelve al portal y autentícate de nuevo antes de continuar.': 'Go back to the portal and sign in again before continuing.'
     };
+
+    // True once this person picked a language; only then is the application's default ignored.
+    var chosen = false;
 
     function choose() {
         try {
             var q = new URLSearchParams(location.search).get('lang');
-            if (q === 'es' || q === 'en') { localStorage.setItem('lang', q); return q; }
+            if (q === 'es' || q === 'en') { chosen = true; localStorage.setItem('lang', q); return q; }
             var saved = localStorage.getItem('lang');
-            if (saved === 'es' || saved === 'en') return saved;
-        } catch (e) { /* storage unavailable: stay in Spanish */ }
-        return 'es';
+            if (saved === 'es' || saved === 'en') { chosen = true; return saved; }
+            var app = sessionStorage.getItem('lang.app');
+            if (app === 'es' || app === 'en') return app;
+        } catch (e) { /* storage unavailable: use the browser language */ }
+        return browserLang();
+    }
+
+    function browserLang() {
+        return String(navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
     }
 
     var lang = choose();
@@ -157,8 +192,11 @@
         }
     }
 
+    var toggleButton = null;
+
     function toggle() {
         var link = document.createElement('button');
+        toggleButton = link;
         link.type = 'button';
         link.className = 'link-button lang-toggle';
         link.textContent = lang === 'en' ? 'Español' : 'English';
@@ -170,20 +208,39 @@
         footer.appendChild(link);
     }
 
+    function applyEnglish() {
+        document.documentElement.lang = 'en';
+        document.title = window.t(document.title);
+        node(document.body);
+        new MutationObserver(function (records) {
+            records.forEach(function (r) {
+                if (r.type === 'characterData') node(r.target);
+                r.addedNodes.forEach(node);
+            });
+        }).observe(document.body, { childList: true, characterData: true, subtree: true });
+        if (toggleButton) toggleButton.textContent = 'Español';
+    }
+
+    var started = false;
+
     function start() {
+        started = true;
         document.documentElement.lang = lang;
-        if (lang === 'en') {
-            document.title = window.t(document.title);
-            node(document.body);
-            new MutationObserver(function (records) {
-                records.forEach(function (r) {
-                    if (r.type === 'characterData') node(r.target);
-                    r.addedNodes.forEach(node);
-                });
-            }).observe(document.body, { childList: true, characterData: true, subtree: true });
-        }
+        if (lang === 'en') applyEnglish();
         toggle();
     }
+
+    // The application's default language (from its branding, or none); a person's own choice wins.
+    // A different language than the one already shown is applied by reloading once.
+    window.i18nDefault = function (value) {
+        if (chosen) return;
+        var wanted = value === 'es' || value === 'en' ? value : browserLang();
+        try {
+            if (value === 'es' || value === 'en') sessionStorage.setItem('lang.app', value);
+            else sessionStorage.removeItem('lang.app');
+        } catch (e) { return; }
+        if (wanted !== lang) location.reload();
+    };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();

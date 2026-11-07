@@ -279,6 +279,15 @@ class ConfigTransferApiTest {
     assertTrue(done.contains("MARCA:ACTUALIZAR"), done.toString());
     assertEquals("Otra marca", apps.findByCode(code).orElseThrow().getBrandingTitle());
 
+    m(app.get("branding")).put("lang", "en");
+    var langOnly = json.readTree(importCall(Map.of("documento", doc), true));
+    var langDone = new HashSet<String>();
+    for (var action : langOnly.get("acciones"))
+      langDone.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(langDone.contains("MARCA:ACTUALIZAR"), langDone.toString());
+    assertEquals("en", apps.findByCode(code).orElseThrow().getBrandingLang());
+    m(app.get("branding")).remove("lang");
+
     app.remove("branding");
     json.readTree(importCall(Map.of("documento", doc), true));
     assertEquals("Otra marca", apps.findByCode(code).orElseThrow().getBrandingTitle(), "absent means unchanged");

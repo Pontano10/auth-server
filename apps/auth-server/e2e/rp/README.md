@@ -1,6 +1,6 @@
 # RP servidor independiente de pruebas
 
-`server.py` ejecuta un RP HTTPS en otro proceso. `provider.py` usa Authlib 1.9.1 y joserfc 1.7.5 para OAuth/OIDC y firma; la API de prueba utiliza oauth4webapi 3.8.8 en un tercer proceso, separado del OP Java. No se importan validadores ni entidades del servidor.
+`server.py` ejecuta un RP HTTPS en otro proceso. `provider.py` usa Authlib 1.9.1 y joserfc 1.8.0 para OAuth/OIDC y firma; la API de prueba utiliza oauth4webapi 3.8.8 en un tercer proceso, separado del OP Java. No se importan validadores ni entidades del servidor.
 
 El runner crea clientes, usuarios y claves exclusivamente en una H2 efímera. `rp.private.json` entrega al RP solo su registro y TLS de prueba. Access/refresh tokens se guardan en memoria; nunca se devuelven en `/me`, cookies ni endpoints públicos. El control adversarial está limitado a las tuberías privadas de los procesos.
 

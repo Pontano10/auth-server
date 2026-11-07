@@ -34,7 +34,8 @@ sessions = {}
 resource_origin = None
 lock = threading.RLock()
 logout_seen = {}
-logout_observations = {"received": 0, "duplicates": 0, "terminated": 0, "unavailable": 0}
+logout_observations = {"received": 0, "duplicates": 0, "terminated": 0, "unavailable": 0, "rejected": 0}
+logout_rejections = []  # Exception class names only, for diagnostics.
 logout_tokens = []  # Parent IPC only, never returned on HTTP or recorded in public reports.
 logout_unavailable = 0
 
@@ -79,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("AmbiguousCallback")
         sid, session = self.current()
         if url.path == "/health":
-            return self.respond(200, {"processId": os.getpid(), "validator": "Authlib@1.9.1/joserfc@1.7.5"})
+            return self.respond(200, {"processId": os.getpid(), "validator": "Authlib@1.9.1/joserfc@1.8.0"})
         if url.path == "/login":
             provider = providers[int(query.get("client", ["0"])[0])]
             oauth = provider.oauth(scope="openid" if "minimal" in query else "openid profile email offline_access")
@@ -175,6 +176,8 @@ class Handler(BaseHTTPRequestHandler):
                     logout_tokens.append(raw)
                     return self.respond(200, {})
                 except Exception as error:
+                    logout_observations["rejected"] += 1
+                    logout_rejections.append(type(error).__name__ + ":" + str(error)[:80])
                     return self.respond(400, {"error": "invalid_request", "error_type": type(error).__name__})
             sid, session = self.current()
             if not session or not session["authenticated"]:
@@ -223,7 +226,7 @@ def control(server):
                     result = sessions[command["session"]]["tokens"]
                 elif operation == "stats":
                     result = {"processId": os.getpid(), "counts": [p.faults.counts for p in providers],
-                              "backchannel": dict(logout_observations)}
+                              "backchannel": dict(logout_observations), "rejections": list(logout_rejections[-3:])}
                 elif operation == "logout_tokens":
                     result = list(logout_tokens)
                 elif operation == "logout_unavailable":

@@ -364,7 +364,7 @@ try {
   browser = await chromium.launch({
     args: ["--ignore-certificate-errors-spki-list=" + spki],
   });
-  const context = await browser.newContext();
+  const context = await browser.newContext({ locale: "es-ES" });
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on("request", (request) => {
@@ -574,7 +574,7 @@ try {
     await login(page, { minimal: true });
     ensure((await post(page, "/api/online")).status() === 403);
   });
-  const outsiderContext = await browser.newContext();
+  const outsiderContext = await browser.newContext({ locale: "es-ES" });
   const outsider = await outsiderContext.newPage();
   outsider.setDefaultTimeout(10000);
   await check("api-role-rejection", async () => {
@@ -668,7 +668,7 @@ try {
     await login(page);
     const identity = claims((await credentials(page, rp)).id_token);
     ensure(typeof identity.sid === "string" && identity.sid.length > 0);
-    const otherContext = await browser.newContext();
+    const otherContext = await browser.newContext({ locale: "es-ES" });
     const otherPage = await otherContext.newPage();
     await login(otherPage);
     const otherIdentity = claims((await credentials(otherPage, rp)).id_token);
@@ -684,10 +684,21 @@ try {
       attempt++
     )
       await new Promise((resolve) => setTimeout(resolve, 100));
-    ensure(!(await me(page)).authenticated);
-    ensure((await me(otherPage)).authenticated);
+    const first = await me(page);
+    const second = await me(otherPage);
+    const report = (await rp.call("stats")).result;
+    const stats = report.backchannel;
+    const detail = JSON.stringify({
+      firstAuthenticated: first.authenticated,
+      otherAuthenticated: second.authenticated,
+      stats,
+      rejections: report.rejections,
+    });
+    // Only booleans and counters: safe to print when the case is about to fail.
+    if (first.authenticated || !second.authenticated) console.error(detail);
+    ensure(!first.authenticated);
+    ensure(second.authenticated);
     await otherContext.close();
-    const stats = (await rp.call("stats")).result.backchannel;
     ensure(stats.received > 0 && stats.terminated > 0);
   });
   await check("backchannel-recovers-from-rp-outage", async () => {
@@ -751,7 +762,7 @@ try {
         status: "passed",
         official_suite: "not_run",
         format: lab.access_token_format,
-        validators: ["Authlib@1.9.1/joserfc@1.7.5", "oauth4webapi@3.8.8"],
+        validators: ["Authlib@1.9.1/joserfc@1.8.0", "oauth4webapi@3.8.8"],
         processes: identifiers,
         cases,
         rp_observations: (await rp.call("stats")).result,

@@ -48,7 +48,7 @@ try {
     verify(metadata.id_token_signing_alg_values_supported.includes("RS256"), "RS256 missing");
   });
   browser = await chromium.launch({ args: ["--ignore-certificate-errors-spki-list=" + spki] });
-  const context = await browser.newContext();
+  const context = await browser.newContext({ locale: "es-ES" });
   // A real loopback listener receives redirects, including redirects after POST.
   // It is a smoke-test stand-in, not an implementation of the official suite.
   const suite = new URL(lab.suite_base_url);

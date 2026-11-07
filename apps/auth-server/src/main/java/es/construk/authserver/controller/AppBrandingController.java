@@ -29,7 +29,11 @@ public class AppBrandingController {
   private final ClientRepository clients;
   private final AuditLogService audit;
 
-  public record BrandingBody(String title, String color, String message, String logo) {}
+  public record BrandingBody(String title, String color, String message, String logo, String lang) {
+    public BrandingBody(String title, String color, String message, String logo) {
+      this(title, color, message, logo, null);
+    }
+  }
 
   /** What the login page may show: only the app of the caller's own login transaction. */
   @GetMapping("/login/branding")
@@ -61,6 +65,7 @@ public class AppBrandingController {
     app.setBrandingColor(v.color());
     app.setBrandingMessage(v.message());
     app.setBrandingLogo(v.logo());
+    app.setBrandingLang(AppBranding.lang(body.lang()));
     apps.save(app);
     audit.record("UPDATE_APP_BRANDING", "APP", code, code, null);
     return publicView(app);
@@ -76,6 +81,7 @@ public class AppBrandingController {
     if (app.getBrandingColor() != null) view.put("color", app.getBrandingColor());
     if (app.getBrandingMessage() != null) view.put("message", app.getBrandingMessage());
     if (app.getBrandingLogo() != null) view.put("logo", app.getBrandingLogo());
+    if (app.getBrandingLang() != null) view.put("lang", app.getBrandingLang());
     return view;
   }
 }

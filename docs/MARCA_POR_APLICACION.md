@@ -22,11 +22,17 @@ El correo con el código de inicio de sesión (MFA por correo) usa la marca de l
 
 ## Idiomas
 
-Las pantallas alojadas (login, MFA, cambio y recuperación de contraseña, consentimiento, invitación, dispositivo y cierre de sesión) están escritas en español y tienen traducción al inglés en `assets/i18n.js`. El idioma sale de `?lang=es|en` (se recuerda en ese navegador) y por defecto es español, sin mirar el idioma del navegador; un botón «English»/«Español» al pie lo cambia. Solo se sustituyen textos que coinciden exactamente con el diccionario, así que los nombres de marca y los mensajes de la aplicación no se tocan. Para añadir un idioma o un texto nuevo, se añade su entrada al diccionario (la clave es el texto en español).
+Las pantallas alojadas (login, MFA, cambio y recuperación de contraseña, consentimiento, invitación, dispositivo, passkeys y cierre de sesión) están escritas en español y tienen traducción al inglés en `assets/i18n.js`. El idioma se decide así, de más a menos prioritario:
+
+1. La elección de la persona: `?lang=es|en` o el botón «English»/«Español» al pie; se recuerda en ese navegador.
+2. El idioma por defecto de la aplicación (en su marca: automático, español o inglés). Se aplica al cargar la marca de la transacción de login y recarga la página una vez si difiere del que se estaba mostrando.
+3. El idioma del navegador: español si es español (`es`, `es-ES`, `es-MX`…) y inglés en cualquier otro caso.
+
+Solo se sustituyen textos que coinciden exactamente con el diccionario, así que los nombres de marca y los mensajes de la aplicación no se tocan. La columna es `branding_lang` (migración `2026-11-07_branding_lang.sql`, valores `es`/`en`/vacío) y viaja en exportar/importar. Para añadir un idioma o un texto nuevo se añade su entrada al diccionario (la clave es el texto en español). La pantalla de consentimiento ya usa la marca de la transacción (título, color y logo). Los tests e2e fijan el navegador en `es-ES` porque comprueban los textos en español.
 
 ## Pendiente
 
-Elegir el idioma por defecto por aplicación o cliente, textos de marca por idioma (título y mensaje) y marca de la pantalla de consentimiento. Las pantallas de gestión de passkeys siguen en español.
+Textos de marca (título y mensaje) distintos por idioma: hoy se escriben en el idioma que quiera la aplicación.
 
 ## Exportar e importar
 

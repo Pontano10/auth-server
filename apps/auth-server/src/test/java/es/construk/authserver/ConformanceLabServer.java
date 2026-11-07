@@ -115,12 +115,14 @@ public final class ConformanceLabServer {
       System.setProperty(
           "javax.net.ssl.trustStorePassword", lab.required("keystore_password").asString());
       System.setProperty("javax.net.ssl.trustStoreType", "PKCS12");
+      // The destination policy snapshots its configuration at construction, so the approved RP
+      // origin must be bound before the context starts.
+      System.setProperty(
+          "oidc.backchannel.destinations[" + lab.required("suite_base_url").asString() + "]",
+          "127.0.0.1");
     }
     var context = new SpringApplicationBuilder(AuthServerApplication.class, TestMail.class).run();
     if (lab.has("interop")) {
-      context
-          .getBean(es.construk.authserver.config.BackchannelProperties.class)
-          .setDestinations(Map.of(lab.required("suite_base_url").asString(), List.of("127.0.0.1")));
       context.getBean(es.construk.authserver.config.OutboxProperties.class).setRetrySeconds(1);
     }
     if (!database.equals(context.getEnvironment().getRequiredProperty("spring.datasource.url"))) {

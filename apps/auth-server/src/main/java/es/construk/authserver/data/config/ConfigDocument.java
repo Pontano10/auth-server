@@ -66,7 +66,11 @@ public record ConfigDocument(
   }
 
   /** Login branding of an app (P2.2); absent in the document means "leave as is". */
-  public record Branding(String title, String color, String message, String logo) {}
+  public record Branding(String title, String color, String message, String logo, String lang) {
+    public Branding(String title, String color, String message, String logo) {
+      this(title, color, message, logo, null);
+    }
+  }
 
   public record AudienceConfig(String aud, String description, List<EndpointConfig> endpoints) {
     public AudienceConfig {

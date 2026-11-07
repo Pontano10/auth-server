@@ -622,7 +622,7 @@ test.describe("Administración contra el servidor real", () => {
       }
     ).items.find((session) => session.current)!;
     expect(current).toBeDefined();
-    const otherContext = await browser.newContext({ baseURL });
+    const otherContext = await browser.newContext({ baseURL, locale: 'es-ES' });
     try {
       const other = await otherContext.newPage();
       await login(other);
@@ -1004,7 +1004,7 @@ test.describe("Cierre de navegadores y global contra el servidor real", () => {
       }
     ).items.find((d) => d.current)!;
     expect(firstDevice).toBeDefined();
-    const context = await browser.newContext({ baseURL });
+    const context = await browser.newContext({ baseURL, locale: 'es-ES' });
     try {
       const other = await context.newPage();
       await login(other);

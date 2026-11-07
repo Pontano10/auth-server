@@ -378,7 +378,7 @@ try {
       };
       result.modules.push(item);
       save();
-      const context = await browser.newContext();
+      const context = await browser.newContext({ locale: "es-ES" });
       const page = await context.newPage();
       const visited = new Set();
       try {

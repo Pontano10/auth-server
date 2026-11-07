@@ -159,8 +159,11 @@ public class ConfigTransferService {
             app.getBrandingTitle(),
             app.getBrandingColor(),
             app.getBrandingMessage(),
-            app.getBrandingLogo());
-    return new ConfigDocument.Branding(null, null, null, null).equals(branding) ? null : branding;
+            app.getBrandingLogo(),
+            app.getBrandingLang());
+    return new ConfigDocument.Branding(null, null, null, null, null).equals(branding)
+        ? null
+        : branding;
   }
 
   private EndpointConfig exportEndpoint(EndpointPolicyResponse ep) {
@@ -276,7 +279,8 @@ public class ConfigTransferService {
             app.getBrandingColor(),
             app.getBrandingMessage(),
             app.getBrandingLogo());
-    if (current.equals(wanted)) {
+    String wantedLang = AppBranding.lang(doc.branding().lang());
+    if (current.equals(wanted) && Objects.equals(app.getBrandingLang(), wantedLang)) {
       actions.add(new Action("MARCA", code, SAME));
       return;
     }
@@ -284,6 +288,7 @@ public class ConfigTransferService {
     app.setBrandingColor(wanted.color());
     app.setBrandingMessage(wanted.message());
     app.setBrandingLogo(wanted.logo());
+    app.setBrandingLang(wantedLang);
     appRepository.save(app);
     actions.add(new Action("MARCA", code, UPDATE));
   }

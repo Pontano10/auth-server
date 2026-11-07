@@ -122,6 +122,8 @@ export default defineConfig({
     ['html', { outputFolder: resolve(reportsDirectory, `${reportName}-html`), open: 'never' }],
   ],
   use: {
+    // The hosted pages follow the browser language; the suite asserts the Spanish texts.
+    locale: 'es-ES',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

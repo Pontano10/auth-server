@@ -12,6 +12,7 @@ export function brandingProblem(b: AppBranding): string | null {
   if (b.color && !COLOR.test(b.color)) return 'El color debe tener el formato #rrggbb.';
   if ((b.title ?? '').length > 80) return 'El título admite hasta 80 caracteres.';
   if ((b.message ?? '').length > 280) return 'El mensaje admite hasta 280 caracteres.';
+  if (b.lang && b.lang !== 'es' && b.lang !== 'en') return 'El idioma debe ser es o en.';
   return null;
 }
 
@@ -51,6 +52,14 @@ export function brandingProblem(b: AppBranding): string | null {
           <label class="field"
             ><span>Mensaje bajo el título</span>
             <textarea class="input" name="message" [(ngModel)]="message" maxlength="280"></textarea>
+          </label>
+          <label class="field"
+            ><span>Idioma por defecto de las pantallas</span>
+            <select class="input" name="lang" [(ngModel)]="lang">
+              <option value="">Automático (idioma del navegador)</option>
+              <option value="es">Español</option>
+              <option value="en">English</option>
+            </select>
           </label>
           <label class="field"
             ><span>Logo</span>
@@ -103,6 +112,7 @@ export class AppDetailBrandingComponent {
   color = '';
   message = '';
   logo = '';
+  lang = '';
 
   constructor() {
     effect(() => {
@@ -126,6 +136,7 @@ export class AppDetailBrandingComponent {
     this.color = b.color ?? '';
     this.message = b.message ?? '';
     this.logo = b.logo ?? '';
+    this.lang = b.lang ?? '';
   }
 
   pickLogo(event: Event): void {
@@ -149,6 +160,7 @@ export class AppDetailBrandingComponent {
       color: this.color,
       message: this.message,
       logo: this.logo,
+      lang: this.lang,
     };
     const problem = brandingProblem(body);
     if (problem) {

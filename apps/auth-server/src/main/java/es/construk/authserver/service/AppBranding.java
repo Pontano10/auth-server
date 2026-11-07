@@ -25,6 +25,14 @@ public final class AppBranding {
         logo(in.logo()));
   }
 
+  /** The default page language of an app: blank clears it, otherwise "es" or "en". */
+  public static String lang(String value) {
+    if (value == null || value.isBlank()) return null;
+    String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+    if (!v.equals("es") && !v.equals("en")) throw bad("lang");
+    return v;
+  }
+
   private static String text(String value, int max, String field) {
     if (value == null || value.isBlank()) return null;
     String v = value.trim();

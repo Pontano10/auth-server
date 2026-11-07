@@ -92,6 +92,15 @@ class AppBrandingTest {
     verify(audit).record("UPDATE_APP_BRANDING", "APP", "A1", "A1", null);
     assertThrows(ResponseStatusException.class, () -> controller.get("nope"));
 
+    var english = controller.put("A1", new AppBrandingController.BrandingBody("Acme", null, null, null, " EN "));
+    assertEquals(java.util.Map.of("title", "Acme", "lang", "en"), english);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> controller.put("A1", new AppBrandingController.BrandingBody(null, null, null, null, "fr")));
+    assertEquals("en", app.getBrandingLang(), "a rejected update changes nothing");
+    assertNull(AppBranding.lang(" "));
+    assertEquals("es", AppBranding.lang("ES"));
+
     // Login page: no transaction in the session means no branding.
     assertTrue(controller.loginBranding(new MockHttpServletRequest()).isEmpty());
   }

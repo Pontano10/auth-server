@@ -308,6 +308,8 @@ export type AppBranding = {
   color?: string | null;
   message?: string | null;
   logo?: string | null;
+  /** Default language of the hosted pages: 'es' (default) or 'en'. */
+  lang?: string | null;
 };
 
 export type PagedResponse<T> = {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "formats": ["OPAQUE", "JWT"],
-  "validators": ["Authlib@1.9.1/joserfc@1.7.5", "oauth4webapi@3.8.8"],
+  "validators": ["Authlib@1.9.1/joserfc@1.8.0", "oauth4webapi@3.8.8"],
   "required_rejections": {
     "callback-state-mismatch": "MismatchingStateException",
     "callback-nonce-mismatch": "InvalidClaimError",
