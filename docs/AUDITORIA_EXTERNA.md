@@ -20,7 +20,7 @@ Requiere la migración `apps/auth-server/db/2026-11-07_audit_forward.sql` (tabla
 - **Orden:** por fecha y, a igualdad, por id. Una pasada envía hasta 10 lotes.
 - **Entrega al menos una vez:** el cursor solo avanza cuando el colector responde 2xx. Si el destino cae, el lote se repite en la pasada siguiente; tras un reinicio se continúa desde el cursor. El colector debe **deduplicar por `id`**.
 - **Sin redirecciones:** una respuesta 3xx cuenta como fallo.
-- **Caída del destino:** no afecta al login ni a la auditoría local. Se cuenta en `auth.audit.forward.failures` y los eventos enviados en `auth.audit.forward.sent`. Si el atraso supera la retención de auditoría (1 año) se perderían eventos del destino, no de la base local.
+- **Caída del destino:** no afecta al login ni a la auditoría local. Se cuenta en `auth.audit.forward.failures` y los eventos enviados en `auth.audit.forward.sent`; la alerta `AuthAuditForwardFailing` (`deploy/monitoring/alerts.yml`) avisa si fallan más de 3 envíos en 15 minutos. Si el atraso supera la retención de auditoría (1 año) se perderían eventos del destino, no de la base local.
 - **Datos:** se envían tal cual los campos de auditoría (`details` puede incluir identificadores de usuario). Usa un destino de confianza y TLS.
 
 ## Formato
@@ -31,4 +31,4 @@ Requiere la migración `apps/auth-server/db/2026-11-07_audit_forward.sql` (tabla
 
 ## Pendiente
 
-Transporte syslog, firma de lotes y una alerta Prometheus sobre `auth.audit.forward.failures`.
+Transporte syslog y firma de lotes.

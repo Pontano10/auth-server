@@ -67,3 +67,11 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: The data retention job has not finished a run in two hours; expired rows are piling up.
+
+  - name: auth-server-audit
+    rules:
+      - alert: AuthAuditForwardFailing
+        expr: increase(auth_audit_forward_failures_total[15m]) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: The audit forwarder could not deliver to the external collector several times in 15 minutes; events stay in the local audit and are retried (see docs/AUDITORIA_EXTERNA.md).

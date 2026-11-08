@@ -63,6 +63,9 @@ public class AuditForwardService {
     this.mapper = mapper;
     this.http = http;
     this.clock = clock;
+    // Registered up front so the series exist (at zero) for rate and increase alerts.
+    Metrics.counter("auth.audit.forward.failures");
+    Metrics.counter("auth.audit.forward.sent");
   }
 
   @Scheduled(
