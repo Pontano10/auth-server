@@ -25,6 +25,7 @@ public class IdentityMailService implements OutboxHandler {
   @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
   public static final String TYPE = "IDENTITY_MAIL";
   public static final String MFA = "MFA_EMAIL";
+  public static final String LOGIN = "LOGIN_EMAIL";
   public static final String EMAIL_VERIFY = "EMAIL_VERIFY";
   public static final String PASSWORD_RESET = "PASSWORD_RESET";
   public static final String FACTOR_EMAIL_CHANGED = "FACTOR_EMAIL_CHANGED";
@@ -112,6 +113,45 @@ public class IdentityMailService implements OutboxHandler {
             "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña.",
             brandOf(originClientId)));
     return id;
+  }
+
+  /**
+   * Sign-in code for the passwordless e-mail login: eight digits, ten minutes, five attempts. A
+   * separate purpose from MFA so that using it never enrolls the e-mail as a second factor.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public String createLoginCode(
+      String userId, String email, Instant expiresAt, String originClientId) {
+    var user = users.findByUserIdForUpdate(userId).orElseThrow(IdentityMailService::unavailable);
+    if (!user.isEnabled()
+        || !user.isEmailVerified()
+        || !Objects.equals(user.getEmail(), email)
+        || !mailbox(email)
+        || expiresAt == null
+        || !expiresAt.isAfter(Instant.now())
+        || expiresAt.isAfter(Instant.now().plusSeconds(600))) throw unavailable();
+    String id = UUID.randomUUID().toString();
+    String code = "%08d".formatted(RANDOM.nextInt(100_000_000));
+    var notification = metadata(id, LOGIN, user, email, expiresAt);
+    notification.setCredentialDigest(digest("login:" + id, code));
+    notifications.save(notification);
+    enqueue(
+        notification,
+        email,
+        OneTimeCodeMail.numeric(
+            "acceso",
+            code,
+            "Caduca en 10 minutos desde tu solicitud.",
+            "Si no has pedido entrar, ignora este mensaje: sin este código nadie puede entrar en tu cuenta.",
+            brandOf(originClientId)));
+    return id;
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public boolean verifyLoginCode(String id, String userId, String code) {
+    if (id == null || userId == null || code == null || code.length() > 128) return false;
+    var user = users.findByUserIdForUpdate(userId).orElse(null);
+    return consume(lockedCredential(id), user, LOGIN, "login:", code);
   }
 
   private MailBrand brandOf(String clientId) {
@@ -379,11 +419,13 @@ public class IdentityMailService implements OutboxHandler {
         || !n.getExpiresAt().isAfter(Instant.now())
         || user == null) return false;
     if (MFA.equals(n.getPurpose())
+        || LOGIN.equals(n.getPurpose())
         || EMAIL_VERIFY.equals(n.getPurpose())
         || PASSWORD_RESET.equals(n.getPurpose()))
       return n.getCredentialDigest() != null
           && n.getAttempts() < 5
           && user.isEnabled()
+          && (!LOGIN.equals(n.getPurpose()) || user.isEmailVerified())
           && (!PASSWORD_RESET.equals(n.getPurpose())
               || (recoverySettings.isEnabled() && user.isEmailVerified()))
           && n.getSecurityEpoch() == user.getSecurityEpoch()

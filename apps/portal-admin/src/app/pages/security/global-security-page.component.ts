@@ -218,6 +218,17 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
           </div>
         </div>
         <div class="card-surface section-box">
+          <h3>Entrar con un código por correo</h3>
+          <label class="field">
+            <span>Permitir entrar con un código enviado al correo verificado</span>
+            <input type="checkbox" [(ngModel)]="m.emailLoginEnabled" name="emailLogin" />
+          </label>
+          <small class="muted"
+            >Es un factor débil: no sustituye al MFA obligatorio ni vale para
+            administradores.</small
+          >
+        </div>
+        <div class="card-surface section-box">
           <h3>Contacto</h3>
           <label class="field">
             <span>Email de contacto</span>

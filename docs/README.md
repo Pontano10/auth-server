@@ -31,6 +31,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [FACTOR_RECOVERY.md](FACTOR_RECOVERY.md) | Recuperación de factores MFA |
 | [RECOVERY_UX.md](RECOVERY_UX.md) | Experiencia y aceptación de la recuperación |
 | [WEBAUTHN.md](WEBAUTHN.md) | Passkeys (WebAuthn) |
+| [EMAIL_LOGIN.md](EMAIL_LOGIN.md) | Entrar con un código por correo |
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |
 | [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md) | Atributos personalizados, claims e invitaciones |
 | [GRUPOS.md](GRUPOS.md) | Grupos de usuarios: roles heredados y atributos de grupo en el token |

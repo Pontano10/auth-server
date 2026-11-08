@@ -88,6 +88,22 @@
         <button type="button" id="passkeyBtn" class="btn secondary">Entrar con passkey</button>
     </section>
 
+    <section id="emailLogin" class="section" hidden aria-label="Entrar con un código por correo">
+        <p id="emailError" class="alert" role="alert" tabindex="-1" hidden></p>
+        <p id="emailInfo" class="helper-text" role="status" tabindex="-1" hidden></p>
+        <button type="button" id="emailStartBtn" class="btn secondary">Entrar con un código por correo</button>
+        <form id="emailForm" novalidate hidden>
+            <label for="emailIdentifier">Usuario o correo</label>
+            <input id="emailIdentifier" type="text" autocomplete="username" maxlength="254" />
+            <button type="button" id="emailSendBtn" class="btn secondary">Enviar código</button>
+        </form>
+        <form id="emailCodeForm" novalidate hidden>
+            <label for="emailCode">Código recibido por correo</label>
+            <input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="16" />
+            <button type="button" id="emailVerifyBtn" class="btn">Verificar código</button>
+        </form>
+    </section>
+
     <div class="helper">
         <button type="button" id="switchAccount" class="link-button" hidden>Usar otra cuenta</button>
         <a id="recoverLink" href="recover.html">He olvidado mi contraseña</a>
@@ -103,6 +119,7 @@
 <script src="assets/i18n.js" defer></script>
 <script src="assets/login.js" defer></script>
 <script src="assets/login-passkey.js" defer></script>
+<script src="assets/login-email.js" defer></script>
 <script src="assets/branding.js" defer></script>
 </body>
 </html>

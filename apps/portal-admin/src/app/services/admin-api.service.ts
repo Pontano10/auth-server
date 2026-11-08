@@ -422,6 +422,7 @@ export type GlobalSecurityPolicyResponse = {
   pwdRequireSymbol: boolean;
   pwdAllowedSymbols: string;
   guardrails: PolicyGuardrails;
+  emailLoginEnabled?: boolean;
 };
 
 export type GlobalSecurityPolicyUpdateRequest = Omit<GlobalSecurityPolicyResponse, 'guardrails'> & {

@@ -17,7 +17,8 @@ public record GlobalSecurityPolicyResponse(
         boolean pwdRequireSymbol,
         String pwdAllowedSymbols,
 
-        es.construk.authserver.security.PolicyGuardrails guardrails
+        es.construk.authserver.security.PolicyGuardrails guardrails,
+        boolean emailLoginEnabled
 ) {
 }
 

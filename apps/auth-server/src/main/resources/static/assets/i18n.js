@@ -24,6 +24,13 @@
         'Tu cuenta ha sido bloqueada temporalmente.': 'Your account has been temporarily locked.',
         ' Contacta con ': ' Contact ',
         'No se ha podido entrar con la passkey. Usa tu contraseña o inténtalo de nuevo.': 'Could not sign in with the passkey. Use your password or try again.',
+        'Entrar con un código por correo': 'Sign in with an email code', 'Usuario o correo': 'Username or email',
+        'Enviar código': 'Send code', 'Verificar código': 'Verify code', 'Código recibido por correo': 'Code received by email',
+        'Indica tu usuario o tu correo.': 'Enter your username or email.',
+        'Si la cuenta puede entrar con código, te lo hemos enviado por correo. Caduca en 10 minutos.': 'If the account can sign in with a code, we have emailed it to you. It expires in 10 minutes.',
+        'Demasiados intentos. Espera un minuto.': 'Too many attempts. Wait a minute.',
+        'No se ha podido enviar el código. Inténtalo de nuevo.': 'The code could not be sent. Try again.',
+        'El código no es correcto o ha caducado.': 'The code is not correct or has expired.',
         'Se ha cancelado la verificación con la passkey.': 'Passkey verification was cancelled.',
         // Logged out
         'Sesión cerrada': 'Signed out',

@@ -74,6 +74,11 @@ public class GlobalSecurityPolicyEntity {
   @lombok.Builder.Default
   private boolean guardRequireMfa = false;
 
+  /** Login por código de correo (P2.6); lo activa un superadministrador. */
+  @Column(name = "email_login_enabled", nullable = false)
+  @lombok.Builder.Default
+  private boolean emailLoginEnabled = false;
+
   @Column(name = "contact_email", length = 255)
   private String contactEmail;
 

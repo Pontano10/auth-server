@@ -398,6 +398,40 @@
       ]
     },
     {
+      "id": "email-login",
+      "title": "Entrar con un código por correo",
+      "controllers": [
+        "EmailLoginController"
+      ],
+      "portalCoverage": "hosted-and-api",
+      "screenFiles": [
+        "apps/auth-server/src/main/resources/static/login.html"
+      ],
+      "apiOnlyReason": "Contrato de la pantalla de login alojada; se activa desde la política global de seguridad y no tiene administración propia.",
+      "apiOnlyEndpoints": [
+        {
+          "method": "GET",
+          "path": "/login/email/status"
+        },
+        {
+          "method": "POST",
+          "path": "/login/email/request"
+        },
+        {
+          "method": "POST",
+          "path": "/login/email/verify"
+        }
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailLoginTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/EmailLoginEligibilityTest.java"
+      ],
+      "documents": [
+        "docs/EMAIL_LOGIN.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
       "id": "oidc-authorization-and-token-issuance",
       "title": "Autorización y emisión OIDC",
       "controllers": [
@@ -1673,6 +1707,24 @@
       "path": "/admin/user/{userId}/email",
       "controller": "EmailIdentityController",
       "capability": "user-email-and-factors"
+    },
+    {
+      "method": "GET",
+      "path": "/login/email/status",
+      "controller": "EmailLoginController",
+      "capability": "email-login"
+    },
+    {
+      "method": "POST",
+      "path": "/login/email/request",
+      "controller": "EmailLoginController",
+      "capability": "email-login"
+    },
+    {
+      "method": "POST",
+      "path": "/login/email/verify",
+      "controller": "EmailLoginController",
+      "capability": "email-login"
     },
     {
       "method": "GET",

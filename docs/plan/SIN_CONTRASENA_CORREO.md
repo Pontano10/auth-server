@@ -1,6 +1,6 @@
 # Diseño: inicio sin contraseña por correo (P2.6)
 
-Estado: propuesta para decidir; no hay código. Depende de una decisión de Cons sobre el nivel de garantía.
+Estado: implementado con los valores propuestos, apagado por defecto, con interruptor global para superadministradores en el portal; guía en [EMAIL_LOGIN.md](../EMAIL_LOGIN.md). Cons puede cambiar cualquiera de las decisiones de abajo. Pendiente de esta propuesta: activarlo por aplicación o cliente (hoy solo hay interruptor global).
 
 ## Propuesta
 

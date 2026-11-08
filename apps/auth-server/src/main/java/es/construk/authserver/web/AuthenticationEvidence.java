@@ -72,6 +72,15 @@ public record AuthenticationEvidence(
             clientId));
   }
 
+  /** RFC 8176 `otp`: a one-time code mailed to the user; a single weak factor, never `mfa`. */
+  public static final String EMAIL_CODE = "otp";
+
+  public static void emailCode(HttpSession session, long epoch, String clientId) {
+    session.setAttribute(
+        ATTRIBUTE,
+        new AuthenticationEvidence(Instant.now(), List.of(EMAIL_CODE), epoch, null, clientId));
+  }
+
   /** True when the sign-in itself was a user-verified passkey that is still the current proof. */
   public boolean passkeySignIn() {
     return methods.contains(PASSKEY)

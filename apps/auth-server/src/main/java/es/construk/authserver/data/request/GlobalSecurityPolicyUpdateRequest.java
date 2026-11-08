@@ -27,7 +27,8 @@ public record GlobalSecurityPolicyUpdateRequest(
         @Min(0) Integer guardLockMinutesMin,
         @Min(0) Integer guardLockMinutesMax,
         @Min(0) Integer guardMaxAgeDaysCap,
-        Boolean guardRequireMfa
+        Boolean guardRequireMfa,
+        Boolean emailLoginEnabled
 ) {
     public GlobalSecurityPolicyUpdateRequest(
             Integer maxPwdAttempts, Integer maxMfaAttempts, Integer pwdHistorySize,
@@ -38,7 +39,7 @@ public record GlobalSecurityPolicyUpdateRequest(
         this(maxPwdAttempts, maxMfaAttempts, pwdHistorySize, pwdMaxAgeDays, lockPwdMinutes,
                 lockMfaMinutes, contactEmail, pwdMinLength, pwdMaxLength, pwdRequireUpper,
                 pwdRequireLower, pwdRequireDigit, pwdRequireSymbol, pwdAllowedSymbols,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 }
 

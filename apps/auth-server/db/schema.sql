@@ -732,6 +732,7 @@ ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS guard_lock_minu
 ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS guard_lock_minutes_max integer DEFAULT 10080 NOT NULL;
 ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS guard_max_age_days_cap integer DEFAULT 0 NOT NULL;
 ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS guard_require_mfa boolean DEFAULT false NOT NULL;
+ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS email_login_enabled boolean DEFAULT false NOT NULL;
 CREATE TABLE IF NOT EXISTS oidc_client_security_policy (
   client_id varchar(100) NOT NULL,
   max_pwd_attempts integer,

@@ -72,6 +72,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
           case "/passkeys",
               "/login/passkey/options",
               "/login/passkey/verify",
+              "/login/email/verify",
               "/mfa/passkey/options",
               "/mfa/passkey/verify",
               "/mfa/passkey/recovery",
@@ -82,7 +83,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
               "/password/recovery/confirm",
               "/invitation/accept" ->
               30;
-          case "/device/lookup" -> 10;
+          case "/device/lookup", "/login/email/request" -> 10;
           case "/device_authorization" -> 30;
           case "/token", "/revoke" -> 120;
           case "/introspect" -> 600;
