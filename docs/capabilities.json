@@ -776,30 +776,6 @@
       "status": "alias",
       "canonicalEndpoint": "/admin/superadmin/keys/encrypt-existing",
       "reason": "Alias de compatibilidad del endpoint encrypt-existing; el portal utiliza la ruta canónica."
-    },
-    {
-      "method": "GET",
-      "path": "/admin/superadmin/identity-providers",
-      "controller": "AdminIdentityProviderController",
-      "capability": "federated-login",
-      "status": "gap",
-      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
-    },
-    {
-      "method": "PUT",
-      "path": "/admin/superadmin/identity-providers/{slug}",
-      "controller": "AdminIdentityProviderController",
-      "capability": "federated-login",
-      "status": "gap",
-      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
-    },
-    {
-      "method": "DELETE",
-      "path": "/admin/superadmin/identity-providers/{slug}",
-      "controller": "AdminIdentityProviderController",
-      "capability": "federated-login",
-      "status": "gap",
-      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
     }
   ],
   "endpoints": [

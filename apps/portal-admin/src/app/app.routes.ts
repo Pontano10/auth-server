@@ -57,6 +57,14 @@ export const appRoutes: Route[] = [
           ),
       },
       {
+        path: 'identity-providers',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/security/identity-providers-page.component').then(
+            (m) => m.IdentityProvidersPageComponent,
+          ),
+      },
+      {
         path: 'clients',
         pathMatch: 'full',
         redirectTo: 'apps',

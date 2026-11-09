@@ -10,7 +10,7 @@ API (`/admin/superadmin/identity-providers`, con la confirmación reforzada de l
 - `PUT /{slug}` crea o actualiza: `{name, issuer, clientId, clientSecret, scopes, enabled, appCodes}`. `issuer` es una URL https sin parámetros; `scopes` debe incluir `openid` (por defecto `openid email`); `clientSecret` es obligatorio al crear y, si se omite al actualizar, se conserva. `appCodes` son las aplicaciones cuya pantalla de login muestra el botón.
 - `DELETE /{slug}` lo borra junto con sus vínculos.
 
-En el proveedor externo hay que registrar como URL de retorno la que devuelve `callbackUri` (`{issuer}/login/federated/callback`). El secreto se guarda cifrado como el resto de secretos. La pantalla del portal para esto queda pendiente.
+En el proveedor externo hay que registrar como URL de retorno la que devuelve `callbackUri` (`{issuer}/login/federated/callback`). El secreto se guarda cifrado como el resto de secretos. Se gestiona desde el portal, en «Proveedores» (solo superadministradores; pide reautenticación), o por la API.
 
 ## Cómo entra una persona
 
@@ -28,4 +28,4 @@ En el proveedor externo hay que registrar como URL de retorno la que devuelve `c
 
 ## Pendiente
 
-Pantalla en el portal para administrar proveedores, enlace a «Cuentas vinculadas» desde Mi perfil, alta automática con dominios permitidos, proveedores «de confianza» cuyo `acr`/`amr` cuente como MFA, back-channel logout del proveedor y una prueba con un proveedor real.
+Alta automática con dominios permitidos, proveedores «de confianza» cuyo `acr`/`amr` cuente como MFA, back-channel logout del proveedor y una prueba con un proveedor real.

@@ -542,6 +542,28 @@ export interface GroupDetail {
   attributes: GroupAttributeValue[];
 }
 
+export interface IdentityProviderView {
+  slug: string;
+  name: string;
+  issuer: string;
+  clientId: string;
+  scopes: string;
+  enabled: boolean;
+  appCodes: string[];
+  callbackUri: string;
+}
+
+export interface IdentityProviderInput {
+  name: string;
+  issuer: string;
+  clientId: string;
+  /** Empty or absent keeps the stored secret. */
+  clientSecret?: string;
+  scopes: string;
+  enabled: boolean;
+  appCodes: string[];
+}
+
 export type AttributeType = 'STRING' | 'NUMBER' | 'BOOLEAN';
 
 export interface AttributeDefinition {
@@ -930,6 +952,24 @@ export class AdminApiService {
 
   revokeInvitation(id: string): Observable<void> {
     return this.http.delete<void>(`/invitations/${encodeURIComponent(id)}`);
+  }
+
+  identityProviders(): Observable<IdentityProviderView[]> {
+    return this.http.get<IdentityProviderView[]>('/superadmin/identity-providers');
+  }
+
+  saveIdentityProvider(
+    slug: string,
+    body: IdentityProviderInput,
+  ): Observable<IdentityProviderView> {
+    return this.http.put<IdentityProviderView>(
+      `/superadmin/identity-providers/${encodeURIComponent(slug)}`,
+      body,
+    );
+  }
+
+  deleteIdentityProvider(slug: string): Observable<void> {
+    return this.http.delete<void>(`/superadmin/identity-providers/${encodeURIComponent(slug)}`);
   }
 
   groups(): Observable<GroupSummary[]> {

@@ -42,6 +42,7 @@ import { PermissionsService } from './permissions.service';
           }
           @if (showSecurity()) {
             <a routerLink="/app/security" routerLinkActive="active">Seguridad</a>
+            <a routerLink="/app/identity-providers" routerLinkActive="active">Proveedores</a>
           }
           <a routerLink="/app/self" routerLinkActive="active">Mi perfil</a>
         </nav>

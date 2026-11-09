@@ -170,6 +170,7 @@ type SelfTab =
               <button class="btn secondary" type="button" (click)="selectTab('consents')">
                 Ver permisos
               </button>
+              <a class="btn secondary" [href]="auth.linkedAccountsUrl()">Cuentas vinculadas</a>
             </div>
           </div>
           @if (isStaff() && roles().length) {

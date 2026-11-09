@@ -94,6 +94,11 @@ export class AuthService {
     window.location.assign(url.href);
   }
 
+  linkedAccountsUrl(): string {
+    return new URL('linked-accounts.html', `${this.config.authServerBase.replace(/\/+$/, '')}/`)
+      .href;
+  }
+
   passkeyManagementUrl(): string {
     return new URL('passkeys', `${this.config.authServerBase.replace(/\/+$/, '')}/`).href;
   }
