@@ -78,7 +78,7 @@
   // Sin botones type=submit: el formulario principal sigue teniendo uno solo; Enter envía igualmente.
   document.getElementById("emailSendBtn").addEventListener("click", () => form.requestSubmit());
   document.getElementById("emailVerifyBtn").addEventListener("click", () => codeForm.requestSubmit());
-  fetch(base + "/login/email/status", { credentials: "same-origin" })
+  fetch(base + "/login/email/status" + query, { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : { enabled: false }))
     .then((s) => {
       if (s.enabled) section.hidden = false;

@@ -18,12 +18,19 @@ import {
 } from '../../services/admin-api.service';
 
 import { AsvsPanelComponent } from '../shared/asvs-panel.component';
+import { EmailLoginScopesComponent } from './email-login-scopes.component';
 import { SessionSecurityPanelComponent } from '../shared/session-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-global-security-page',
-  imports: [CommonModule, FormsModule, SessionSecurityPanelComponent, AsvsPanelComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    SessionSecurityPanelComponent,
+    AsvsPanelComponent,
+    EmailLoginScopesComponent,
+  ],
   template: `
     <section class="wrapper">
       <header class="header">
@@ -227,6 +234,7 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
             >Es un factor débil: no sustituye al MFA obligatorio ni vale para
             administradores.</small
           >
+          <app-email-login-scopes />
         </div>
         <div class="card-surface section-box">
           <h3>Contacto</h3>

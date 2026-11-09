@@ -84,6 +84,42 @@ class EmailLoginTest extends BrowserSessionTestSupport {
             .content(body));
   }
 
+  ResultActions offered(MockHttpSession browser, String tx) throws Exception {
+    return mvc.perform(
+        get("/auth-server/login/email/status")
+            .contextPath("/auth-server")
+            .session(browser)
+            .param("transaction_id", tx));
+  }
+
+  @Autowired EmailLoginOverrideRepository scopes;
+
+  @Test
+  void anAppOrClientSwitchTurnsItOffOnlyThere() throws Exception {
+    var f = verified();
+    var browser = new MockHttpSession();
+    String tx = page(f, browser);
+    offered(browser, tx).andExpect(content().json("{\"enabled\":true}"));
+    String appKey = AdminEmailLoginService.key("app", f.client().getApp().getCode());
+    String clientKey = AdminEmailLoginService.key("client", f.client().getClientId());
+    var row = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+    row.setScopeKey(appKey);
+    row.setEnabled(false);
+    try {
+      scopes.save(row);
+      offered(browser, tx).andExpect(content().json("{\"enabled\":false}"));
+      call(browser, "request", tx, "{\"identifier\":\"" + f.user().getUsername() + "\"}")
+          .andExpect(status().isNotFound());
+      var client = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+      client.setScopeKey(clientKey);
+      client.setEnabled(true);
+      scopes.save(client);
+      offered(browser, tx).andExpect(content().json("{\"enabled\":true}"));
+    } finally {
+      scopes.deleteAllById(List.of(appKey, clientKey));
+    }
+  }
+
   String sentCode() {
     var all = events.findAll();
     assertEquals(1, all.size());
@@ -104,9 +140,7 @@ class EmailLoginTest extends BrowserSessionTestSupport {
     var f = verified();
     var browser = new MockHttpSession();
     String tx = page(f, browser);
-    mvc.perform(get("/auth-server/login/email/status").contextPath("/auth-server"))
-        .andExpect(status().isOk())
-        .andExpect(content().json("{\"enabled\":false}"));
+    offered(browser, tx).andExpect(status().isOk()).andExpect(content().json("{\"enabled\":false}"));
     call(browser, "request", tx, "{\"identifier\":\"" + f.user().getUsername() + "\"}")
         .andExpect(status().isNotFound());
     call(browser, "verify", tx, "{\"code\":\"12345678\"}").andExpect(status().isNotFound());
@@ -116,7 +150,7 @@ class EmailLoginTest extends BrowserSessionTestSupport {
   @Test
   void withoutALoginTransactionNothingWorks() throws Exception {
     mvc.perform(get("/auth-server/login/email/status").contextPath("/auth-server"))
-        .andExpect(content().json("{\"enabled\":true}"));
+        .andExpect(content().json("{\"enabled\":false}"));
     for (String path : new String[] {"request", "verify"})
       mvc.perform(
               post("/auth-server/login/email/" + path)

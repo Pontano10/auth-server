@@ -564,6 +564,12 @@ export interface IdentityProviderInput {
   appCodes: string[];
 }
 
+export interface EmailLoginScope {
+  scope: 'app' | 'client';
+  code: string;
+  enabled: boolean;
+}
+
 export type AttributeType = 'STRING' | 'NUMBER' | 'BOOLEAN';
 
 export interface AttributeDefinition {
@@ -952,6 +958,20 @@ export class AdminApiService {
 
   revokeInvitation(id: string): Observable<void> {
     return this.http.delete<void>(`/invitations/${encodeURIComponent(id)}`);
+  }
+
+  emailLoginScopes(): Observable<EmailLoginScope[]> {
+    return this.http.get<EmailLoginScope[]>('/superadmin/email-login/overrides');
+  }
+
+  saveEmailLoginScope(body: EmailLoginScope): Observable<EmailLoginScope> {
+    return this.http.put<EmailLoginScope>('/superadmin/email-login/overrides', body);
+  }
+
+  clearEmailLoginScope(scope: string, code: string): Observable<void> {
+    return this.http.delete<void>('/superadmin/email-login/overrides', {
+      params: { scope, code },
+    });
   }
 
   identityProviders(): Observable<IdentityProviderView[]> {

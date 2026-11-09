@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 
 import es.construk.authserver.jpa.entity.GlobalSecurityPolicyEntity;
 import es.construk.authserver.jpa.entity.User;
+import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.jpa.repository.EmailLoginOverrideRepository;
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.security.AccountSecurityService;
@@ -24,7 +26,16 @@ class EmailLoginFlowTest {
   AuditLogService audit = mock(AuditLogService.class);
   GlobalSecurityPolicyRepository global = mock(GlobalSecurityPolicyRepository.class);
   EmailLoginService service =
-      new EmailLoginService(global, users, privileged, mail, policy, accounts, audit);
+      new EmailLoginService(
+          global,
+          users,
+          privileged,
+          mail,
+          policy,
+          accounts,
+          audit,
+          mock(EmailLoginOverrideRepository.class),
+          mock(ClientRepository.class));
   User user = mock(User.class);
   MockHttpSession session = new MockHttpSession();
 

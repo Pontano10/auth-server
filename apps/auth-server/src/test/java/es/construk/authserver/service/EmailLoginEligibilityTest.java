@@ -20,6 +20,8 @@ class EmailLoginEligibilityTest {
   PrivilegedAccounts privileged = new PrivilegedAccounts(roles, appAdmins);
   MfaPolicyService policy = mock(MfaPolicyService.class);
   AccountSecurityService accounts = mock(AccountSecurityService.class);
+  EmailLoginOverrideRepository overrides = mock(EmailLoginOverrideRepository.class);
+  ClientRepository clients = mock(ClientRepository.class);
   EmailLoginService service;
   User user = mock(User.class);
 
@@ -33,7 +35,9 @@ class EmailLoginEligibilityTest {
             mock(IdentityMailService.class),
             policy,
             accounts,
-            mock(AuditLogService.class));
+            mock(AuditLogService.class),
+            overrides,
+            clients);
     when(user.getUserId()).thenReturn("u1");
     when(user.isEnabled()).thenReturn(true);
     when(user.isEmailVerified()).thenReturn(true);
@@ -50,6 +54,41 @@ class EmailLoginEligibilityTest {
     assertFalse(service.enabled());
     row.setEmailLoginEnabled(true);
     assertTrue(service.enabled());
+  }
+
+  private void globalOn() {
+    var row = es.construk.authserver.jpa.entity.GlobalSecurityPolicyEntity.builder().id((short) 1).build();
+    row.setEmailLoginEnabled(true);
+    when(global.findById((short) 1)).thenReturn(java.util.Optional.of(row));
+  }
+
+  private void clientOfApp(String clientId, String appCode) {
+    var app = new es.construk.authserver.jpa.entity.App();
+    app.setCode(appCode);
+    var client = new es.construk.authserver.jpa.entity.Client();
+    client.setApp(app);
+    when(clients.findById(clientId)).thenReturn(java.util.Optional.of(client));
+  }
+
+  private static es.construk.authserver.jpa.entity.EmailLoginOverride row(String key, boolean on) {
+    var o = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+    o.setScopeKey(key);
+    o.setEnabled(on);
+    return o;
+  }
+
+  @Test
+  void perScopeSwitchesOnlyRestrictWhatTheGlobalSwitchAllows() {
+    assertFalse(service.enabledFor("c1"));
+    globalOn();
+    assertFalse(service.enabledFor(null));
+    assertFalse(service.enabledFor("nope"));
+    clientOfApp("c1", "APP");
+    assertTrue(service.enabledFor("c1"));
+    when(overrides.findById("app:APP")).thenReturn(java.util.Optional.of(row("app:APP", false)));
+    assertFalse(service.enabledFor("c1"));
+    when(overrides.findById("client:c1")).thenReturn(java.util.Optional.of(row("client:c1", true)));
+    assertTrue(service.enabledFor("c1"));
   }
 
   @Test

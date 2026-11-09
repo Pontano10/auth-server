@@ -401,13 +401,14 @@
       "id": "email-login",
       "title": "Entrar con un código por correo",
       "controllers": [
+        "AdminEmailLoginController",
         "EmailLoginController"
       ],
       "portalCoverage": "hosted-and-api",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/login.html"
       ],
-      "apiOnlyReason": "Contrato de la pantalla de login alojada; se activa desde la política global de seguridad y no tiene administración propia.",
+      "apiOnlyReason": "Contrato de la pantalla de login alojada; el interruptor global y las excepciones por aplicación o cliente se administran desde Seguridad global del portal.",
       "apiOnlyEndpoints": [
         {
           "method": "GET",
@@ -424,7 +425,8 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/EmailLoginTest.java",
-        "apps/auth-server/src/test/java/es/construk/authserver/service/EmailLoginEligibilityTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/service/EmailLoginEligibilityTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/AdminEmailLoginServiceTest.java"
       ],
       "documents": [
         "docs/EMAIL_LOGIN.md",
@@ -1087,6 +1089,24 @@
       "path": "/admin/superadmin/coordinate-card/policy",
       "controller": "AdminCoordinateCardController",
       "capability": "signing-keys-and-coordinate-cards"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/email-login/overrides",
+      "controller": "AdminEmailLoginController",
+      "capability": "email-login"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/email-login/overrides",
+      "controller": "AdminEmailLoginController",
+      "capability": "email-login"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/email-login/overrides",
+      "controller": "AdminEmailLoginController",
+      "capability": "email-login"
     },
     {
       "method": "GET",

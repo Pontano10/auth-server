@@ -10,6 +10,23 @@ import {
   receiveEmail,
 } from '../../support/mailpit';
 
+// The list reporter hides the page when a locator times out; print what the browser actually got so a
+// failing run shows the cause (error page, redirect, blank) without downloading the artifacts.
+test.afterEach(async ({ page, request }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const body = await page
+    .locator('body')
+    .innerText({ timeout: 2_000 })
+    .catch(() => '(sin cuerpo)');
+  const health = await request
+    .get(`${ISSUER}/login.html`, { timeout: 5_000 })
+    .then((r) => String(r.status()))
+    .catch((e: Error) => `error: ${e.message}`);
+  console.log(
+    `[diagnóstico] ${testInfo.title}\n  url: ${page.url()}\n  GET login.html: ${health}\n  cuerpo: ${body.slice(0, 1200).replace(/\s+/g, ' ')}`,
+  );
+});
+
 const identityTestUserIds = {
   verification: '00000000-0000-4000-8000-000000000005',
 };

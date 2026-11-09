@@ -38,18 +38,19 @@ public class EmailLoginController {
 
   @GetMapping("/login/email/status")
   @ResponseBody
-  public Map<String, Boolean> status() {
-    return Map.of("enabled", login.enabled());
+  public Map<String, Boolean> status(HttpServletRequest req) {
+    var flow = PreAuthContext.get(req);
+    return Map.of("enabled", flow != null && login.enabledFor(flow.getClientId()));
   }
 
   /** Always the same answer for an unknown, ineligible or eligible account. */
   @PostMapping("/login/email/request")
   @ResponseBody
   public ResponseEntity<?> request(@Valid @RequestBody Identifier body, HttpServletRequest req) {
-    if (!login.enabled()) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     var session = req.getSession(false);
     var flow = session == null ? null : PreAuthContext.get(req);
     if (flow == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    if (!login.enabledFor(flow.getClientId())) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     synchronized (session) {
       login.request(flow.factorSession(session), flow.getClientId(), body.identifier());
     }
@@ -60,10 +61,10 @@ public class EmailLoginController {
   @ResponseBody
   public ResponseEntity<?> verify(
       @Valid @RequestBody Code body, HttpServletRequest req, HttpServletResponse res) {
-    if (!login.enabled()) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     var session = req.getSession(false);
     var flow = session == null ? null : PreAuthContext.get(req);
     if (flow == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    if (!login.enabledFor(flow.getClientId())) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     synchronized (session) {
       String userId =
           login.verify(

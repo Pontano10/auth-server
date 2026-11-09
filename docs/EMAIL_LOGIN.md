@@ -20,5 +20,6 @@ Alternativa al formulario de contraseña (P2.6). Apagada por defecto. Un superad
 ## Límites conocidos
 
 - Los tiempos de respuesta de «enviar» pueden diferir entre una cuenta existente y una inexistente. Los límites por IP acotan el sondeo.
-- Hoy solo hay interruptor global; activar por aplicación o cliente queda pendiente.
+- El interruptor global es el maestro. Debajo, un superadministrador puede **apagarlo** para una aplicación o para un cliente (Seguridad global › «Por aplicación o cliente», o `GET/PUT/DELETE /admin/superadmin/email-login/overrides`, con confirmación reforzada y auditoría). El valor del cliente prevalece sobre el de su aplicación, y sin excepción el login sigue encendido. Un ámbito nunca puede encenderlo si el global está apagado. Las excepciones viven en `oidc_email_login_override` (migración `2026-11-09_email_login_scopes.sql`) y no viajan en la exportación de configuración.
+- La pantalla de login pregunta `GET /login/email/status?transaction_id=…` y solo muestra el botón si ese cliente puede usarlo; sin transacción de login responde que no.
 - Si el portal no responde, el interruptor se puede cambiar también con `PUT /admin/superadmin/security-policy` (campo `emailLoginEnabled`).
