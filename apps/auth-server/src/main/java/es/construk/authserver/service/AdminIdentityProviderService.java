@@ -27,7 +27,9 @@ public class AdminIdentityProviderService {
       String clientSecret,
       String scopes,
       Boolean enabled,
-      Set<String> appCodes) {}
+      Set<String> appCodes,
+      Boolean trustedEmail,
+      String autoDomains) {}
 
   /** The secret is never part of a view. */
   public record View(
@@ -38,9 +40,13 @@ public class AdminIdentityProviderService {
       String scopes,
       boolean enabled,
       Set<String> appCodes,
-      String callbackUri) {}
+      String callbackUri,
+      boolean trustedEmail,
+      String autoDomains) {}
 
   private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
+  private static final Pattern DOMAIN =
+      Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+");
   private static final Pattern SCOPES = Pattern.compile("[A-Za-z0-9_:.-]+( [A-Za-z0-9_:.-]+)*");
 
   private final IdentityProviderRepository providers;
@@ -96,6 +102,19 @@ public class AdminIdentityProviderService {
     idp.getAppCodes().clear();
     idp.getAppCodes().addAll(codes);
     idp.setEnabled(Boolean.TRUE.equals(in.enabled()));
+    idp.setTrustedEmail(Boolean.TRUE.equals(in.trustedEmail()));
+    var domains = new LinkedHashSet<String>();
+    if (in.autoDomains() != null && !in.autoDomains().isBlank())
+      for (String raw : in.autoDomains().split(",")) {
+        String domain = raw.strip().toLowerCase(java.util.Locale.ROOT);
+        if (!DOMAIN.matcher(domain).matches()) throw bad("Dominio no válido: " + raw.strip());
+        domains.add(domain);
+      }
+    String joined = String.join(",", domains);
+    if (joined.length() > 500) throw bad("Demasiados dominios");
+    if (!domains.isEmpty() && !idp.isTrustedEmail())
+      throw bad("El alta por dominio exige marcar el correo del proveedor como fiable");
+    idp.setAutoDomains(joined);
     idp.setUpdatedAt(Instant.now());
     providers.save(idp);
     audit.record(
@@ -103,7 +122,16 @@ public class AdminIdentityProviderService {
         "IDP",
         slug,
         null,
-        "issuer=" + issuer + " enabled=" + idp.isEnabled() + " apps=" + codes);
+        "issuer="
+            + issuer
+            + " enabled="
+            + idp.isEnabled()
+            + " apps="
+            + codes
+            + " trustedEmail="
+            + idp.isTrustedEmail()
+            + " autoDomains="
+            + joined);
     return view(idp);
   }
 
@@ -124,7 +152,9 @@ public class AdminIdentityProviderService {
         p.getScopes(),
         p.isEnabled(),
         Set.copyOf(p.getAppCodes()),
-        federation.callbackUri());
+        federation.callbackUri(),
+        p.isTrustedEmail(),
+        p.getAutoDomains());
   }
 
   private static boolean validIssuer(String value) {

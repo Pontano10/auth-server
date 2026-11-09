@@ -1204,6 +1204,8 @@ CREATE TABLE IF NOT EXISTS oidc_idp (
   enabled boolean DEFAULT false NOT NULL,
   created_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  trusted_email boolean DEFAULT false NOT NULL,
+  auto_domains varchar(500) DEFAULT '' NOT NULL,
   CONSTRAINT pk_oidc_idp PRIMARY KEY (slug)
 );
 CREATE TABLE IF NOT EXISTS oidc_idp_app (
@@ -1233,3 +1235,6 @@ CREATE TABLE IF NOT EXISTS oidc_email_login_override (
   updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
   CONSTRAINT pk_oidc_email_login_override PRIMARY KEY (scope_key)
 );
+-- P2.9: confianza por proveedor externo (correo verificado) y alta por dominio. Idempotente.
+ALTER TABLE oidc_idp ADD COLUMN IF NOT EXISTS trusted_email boolean DEFAULT false NOT NULL;
+ALTER TABLE oidc_idp ADD COLUMN IF NOT EXISTS auto_domains varchar(500) DEFAULT '' NOT NULL;

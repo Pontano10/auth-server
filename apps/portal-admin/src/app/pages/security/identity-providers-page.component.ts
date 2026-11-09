@@ -117,6 +117,20 @@ import { humanizeError } from '../../utils/humanize-error';
             <input class="input" name="appCodes" [(ngModel)]="form.appCodes" />
           </label>
           <label class="check">
+            <input type="checkbox" name="trustedEmail" [(ngModel)]="form.trustedEmail" />
+            <span>
+              Fiarse del correo verificado de este proveedor: une la cuenta con la que ya existe con
+              ese correo (nunca con administradores)
+            </span>
+          </label>
+          <label class="field">
+            <span>
+              Dominios que crean la cuenta en el primer acceso (separados por comas; exige fiarse
+              del correo)
+            </span>
+            <input class="input" name="autoDomains" [(ngModel)]="form.autoDomains" />
+          </label>
+          <label class="check">
             <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
             <span>Activo</span>
           </label>
@@ -160,6 +174,8 @@ export class IdentityProvidersPageComponent implements OnInit {
       scopes: 'openid',
       appCodes: '',
       enabled: true,
+      trustedEmail: false,
+      autoDomains: '',
     };
   }
 
@@ -194,6 +210,8 @@ export class IdentityProvidersPageComponent implements OnInit {
       scopes: p.scopes,
       appCodes: p.appCodes.join(', '),
       enabled: p.enabled,
+      trustedEmail: p.trustedEmail,
+      autoDomains: p.autoDomains,
     };
   }
 
@@ -213,6 +231,8 @@ export class IdentityProvidersPageComponent implements OnInit {
         clientSecret: f.clientSecret || undefined,
         scopes: f.scopes.trim(),
         enabled: f.enabled,
+        trustedEmail: f.trustedEmail,
+        autoDomains: f.autoDomains.trim(),
         appCodes: f.appCodes
           .split(',')
           .map((c) => c.trim())

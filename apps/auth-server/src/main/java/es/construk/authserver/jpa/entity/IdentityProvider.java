@@ -36,6 +36,14 @@ public class IdentityProvider {
   @Column(nullable = false)
   private boolean enabled;
 
+  /** Its verified e-mail may be matched to an existing local account. */
+  @Column(name = "trusted_email", nullable = false)
+  private boolean trustedEmail;
+
+  /** Comma-separated e-mail domains for which an account is created on first sign-in. */
+  @Column(name = "auto_domains", length = 500, nullable = false)
+  private String autoDomains = "";
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
 

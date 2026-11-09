@@ -43,9 +43,11 @@ class FederationServiceTest {
   SecretEnvelope envelope = mock(SecretEnvelope.class);
   FederationHttp http = mock(FederationHttp.class);
   AuditLogService audit = mock(AuditLogService.class);
+  org.springframework.security.crypto.password.PasswordEncoder encoder =
+      mock(org.springframework.security.crypto.password.PasswordEncoder.class);
   FederationService service =
       new FederationService(
-          providers, identities, clients, users, accounts, privileged, envelope, http, audit);
+          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder);
   IdentityProvider idp = new IdentityProvider();
   RSAKey rsa;
   ECKey ec;
@@ -278,6 +280,61 @@ class FederationServiceTest {
     assertEquals(FederationService.Kind.FAILED, finish(session, begun(session, FederationService.Mode.LOGIN, null), "code", null, "sub-1").kind());
     // an unlinked subject never signs in
     assertEquals(FederationService.Kind.FAILED, finish(session, begun(session, FederationService.Mode.LOGIN, null), "code", null, "stranger").kind());
+  }
+
+  FederationService.Outcome signIn(Consumer<JWTClaimsSet.Builder> tweak) throws Exception {
+    var session = new MockHttpSession();
+    var b = begun(session, FederationService.Mode.LOGIN, null);
+    doAnswer(i -> Map.<String, Object>of("id_token", token(JWSAlgorithm.RS256, "r1", c -> tweak.accept(c.claim("nonce", b[1])))))
+        .when(http)
+        .postForm(any(), any(), any(), any());
+    return service.complete(session, b[0], "code", null);
+  }
+
+  @Test
+  void onlyATrustedProviderAndAVerifiedAddressMatchOrCreateAnAccount() throws Exception {
+    when(users.findByEmail("ana@corp.example")).thenReturn(Optional.of(user));
+    // not trusted: never matched by e-mail
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", true)).kind());
+    idp.setTrustedEmail(true);
+    // unverified, missing or non-boolean verification: refused
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example")).kind());
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", "true")).kind());
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", false)).kind());
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "not-an-address").claim("email_verified", true)).kind());
+    // a privileged account is never merged
+    when(privileged.isPrivileged("u1")).thenReturn(true);
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", true)).kind());
+    when(privileged.isPrivileged("u1")).thenReturn(false);
+    // verified address of an existing account: merged and signed in
+    var out = signIn(c -> c.claim("email", "Ana@Corp.Example").claim("email_verified", true));
+    assertEquals(FederationService.Kind.LOGIN, out.kind());
+    assertEquals("u1", out.userId());
+    verify(identities, atLeastOnce()).save(ArgumentMatchers.<ExternalIdentity>argThat(l -> "sub-1".equals(l.getSubject()) && "u1".equals(l.getUserId())));
+    verify(audit).record(eq("IDENTITY_MERGED"), any(), eq("u1"), any(), any());
+  }
+
+  @Test
+  void anAllowedDomainCreatesTheAccountOnFirstSignIn() throws Exception {
+    idp.setTrustedEmail(true);
+    idp.setAutoDomains("corp.example,other.example");
+    when(users.findByEmail(any())).thenReturn(Optional.empty());
+    when(users.findByUsername("bea")).thenReturn(Optional.of(user));
+    when(encoder.encode(any())).thenReturn("hash");
+    when(users.save(any(User.class)))
+        .thenAnswer(
+            i -> {
+              var saved = i.<User>getArgument(0);
+              ReflectionTestUtils.setField(saved, "userId", "u1");
+              return saved;
+            });
+    var out = signIn(c -> c.claim("email", "bea@corp.example").claim("email_verified", true));
+    assertEquals(FederationService.Kind.LOGIN, out.kind());
+    verify(users).save(ArgumentMatchers.<User>argThat(u -> "bea2".equals(u.getUsername()) && "bea@corp.example".equals(u.getEmail()) && u.isEnabled()));
+    verify(audit).record(eq("IDENTITY_PROVISIONED"), any(), eq("u1"), any(), any());
+    // other domains are not created
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "eve@evil.example").claim("email_verified", true)).kind());
+    verify(users, times(1)).save(any(User.class));
   }
 
   @Test

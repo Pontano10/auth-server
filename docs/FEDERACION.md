@@ -7,7 +7,7 @@ El servidor puede actuar como cliente de un proveedor OpenID Connect externo (Go
 API (`/admin/superadmin/identity-providers`, con la confirmación reforzada de los demás cambios globales):
 
 - `GET` lista los proveedores (el secreto nunca se devuelve).
-- `PUT /{slug}` crea o actualiza: `{name, issuer, clientId, clientSecret, scopes, enabled, appCodes}`. `issuer` es una URL https sin parámetros; `scopes` debe incluir `openid` (por defecto `openid email`); `clientSecret` es obligatorio al crear y, si se omite al actualizar, se conserva. `appCodes` son las aplicaciones cuya pantalla de login muestra el botón.
+- `PUT /{slug}` crea o actualiza: `{name, issuer, clientId, clientSecret, scopes, enabled, appCodes, trustedEmail, autoDomains}`. `issuer` es una URL https sin parámetros; `scopes` debe incluir `openid` (por defecto `openid email`); `clientSecret` es obligatorio al crear y, si se omite al actualizar, se conserva. `appCodes` son las aplicaciones cuya pantalla de login muestra el botón.
 - `DELETE /{slug}` lo borra junto con sus vínculos.
 
 En el proveedor externo hay que registrar como URL de retorno la que devuelve `callbackUri` (`{issuer}/login/federated/callback`). El secreto se guarda cifrado como el resto de secretos. Se gestiona desde el portal, en «Proveedores» (solo superadministradores; pide reautenticación), o por la API.
@@ -21,7 +21,11 @@ En el proveedor externo hay que registrar como URL de retorno la que devuelve `c
 ## Reglas de seguridad
 
 - Se valida el ID token completo: firma (RS256 o ES256 con las claves del proveedor), emisor, audiencia (y `azp` si hay varias), caducidad, `nonce` y `sub`. Las llamadas salen solo a direcciones públicas por https, sin redirecciones, con límite de tamaño y tiempo.
-- No se vincula nunca por correo ni se crean cuentas automáticamente: solo vincula quien ya está dentro. Una identidad externa no se puede mover de una cuenta a otra.
+- Por defecto no se vincula por correo ni se crean cuentas: solo vincula quien ya está dentro. Una identidad externa no se puede mover de una cuenta a otra.
+- Con `trustedEmail` activado (el administrador se fía del proveedor), el primer acceso con una identidad aún no vinculada se une a la cuenta local que tenga ese correo, **solo si el token trae `email_verified: true`** (booleano) y la cuenta está activa y **no es de administración**. Queda en la auditoría como `IDENTITY_MERGED`. Si no hay cuenta con ese correo y el dominio está en `autoDomains` (lista separada por comas; exige `trustedEmail`), se crea una cuenta nueva con el correo ya verificado y sin contraseña conocida (`IDENTITY_PROVISIONED`). En cualquier otro caso el acceso se rechaza como antes.
+- Un proveedor que deje registrarse sin comprobar el correo permitiría apropiarse de cuentas ajenas: activa `trustedEmail` solo para proveedores que verifican el correo (Google con cuentas normales, por ejemplo).
+- Quien pasa a ser administrador (rol GLOBAL admin/superadmin o administrador de una aplicación) pierde el acceso por proveedor externo; si tiene cuentas vinculadas, recibe antes un correo bilingüe que se lo explica (y otro cuando deja de serlo y recupera el acceso). Queda en la auditoría como `PRIVILEGE_CHANGE_NOTICE`.
+- Pendiente: aceptar `acr`/`amr` del proveedor como segundo factor (requiere diseñar cómo cuenta ante la política MFA; hoy nunca se acepta) y cierre de sesión desde el proveedor.
 - La sesión federada lleva `amr` = `fed`: el segundo factor del proveedor no cuenta como MFA propio; si la política exige MFA, se sigue pidiendo. No vale para cuentas bloqueadas ni para administradores (rol global `admin`/`superadmin` o administrador de aplicación).
 - Cerrar sesión aquí no cierra la del proveedor.
 - Auditoría: `IDP_CREATED`, `IDP_UPDATED`, `IDP_DELETED`, `IDENTITY_LINKED`, `IDENTITY_UNLINKED` y `FEDERATED_LOGIN_FAILED` (con el motivo interno). Los vínculos salen en la exportación de datos y se borran con la cuenta.

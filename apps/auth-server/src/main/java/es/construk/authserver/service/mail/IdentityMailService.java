@@ -32,6 +32,7 @@ public class IdentityMailService implements OutboxHandler {
   public static final String FACTOR_CHANGED = "FACTOR_CHANGED";
   public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
   public static final String NEW_SIGN_IN = "NEW_SIGN_IN";
+  public static final String PRIVILEGE_CHANGED = "PRIVILEGE_CHANGED";
   private static final String LOCK = "ACCOUNT_LOCK";
   private static final SecureRandom RANDOM = new SecureRandom();
   private final IdentityNotificationRepository notifications;
@@ -343,6 +344,44 @@ public class IdentityMailService implements OutboxHandler {
             + " contiene códigos ni credenciales.</p>");
   }
 
+  /**
+   * Tells someone with linked external accounts that they can no longer sign in with them (they
+   * became an administrator) or can again (they stopped being one). Spanish and English.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void privilegeChanged(User user, boolean nowPrivileged) {
+    if (!user.isEmailVerified() || !mailbox(user.getEmail())) return;
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            PRIVILEGE_CHANGED,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    enqueue(
+        n,
+        user.getEmail(),
+        nowPrivileged
+            ? "Cambio de acceso con cuentas externas / Change to external sign-in"
+            : "Recuperas el acceso con cuentas externas / External sign-in restored",
+        nowPrivileged
+            ? "<p>Se te ha concedido un rol de administración. Por seguridad, las cuentas de"
+                + " administración ya no pueden iniciar sesión con proveedores externos (por"
+                + " ejemplo Google). Entra con tu contraseña y tu segundo factor. Si no lo"
+                + " esperabas, contacta con seguridad por un canal conocido.</p>"
+                + "<p>You have been given an administration role. For security, administrator"
+                + " accounts can no longer sign in with external providers (for example"
+                + " Google). Sign in with your password and second factor. If you did not"
+                + " expect this, contact security through a known channel.</p>"
+            : "<p>Ya no tienes un rol de administración, así que vuelves a poder iniciar sesión"
+                + " con tus cuentas externas vinculadas. Si no lo esperabas, contacta con"
+                + " seguridad por un canal conocido.</p>"
+                + "<p>You no longer have an administration role, so you can sign in again with"
+                + " your linked external accounts. If you did not expect this, contact"
+                + " security through a known channel.</p>");
+  }
+
   /** Tells the owner that a browser or device not seen before has just completed a sign-in. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void newSignIn(User user, String clientName, String userAgent, Instant at) {
@@ -434,6 +473,7 @@ public class IdentityMailService implements OutboxHandler {
     if (FACTOR_EMAIL_CHANGED.equals(n.getPurpose())) return user.isEnabled();
     if (PASSWORD_CHANGED.equals(n.getPurpose())
         || FACTOR_CHANGED.equals(n.getPurpose())
+        || PRIVILEGE_CHANGED.equals(n.getPurpose())
         || NEW_SIGN_IN.equals(n.getPurpose()))
       return user.isEnabled()
           && user.isEmailVerified()

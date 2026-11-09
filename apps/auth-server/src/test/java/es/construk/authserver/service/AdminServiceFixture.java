@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 abstract class AdminServiceFixture {
+  @Mock PrivilegeChangeNotice privilegeNotice;
   @Mock AppRepository apps;
   @Mock ClientRepository clients;
   @Mock ClientJwksValidator clientJwksValidator;

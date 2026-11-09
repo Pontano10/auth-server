@@ -12,6 +12,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import es.construk.authserver.jpa.entity.ExternalIdentity;
 import es.construk.authserver.jpa.entity.IdentityProvider;
+import es.construk.authserver.jpa.entity.User;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.ExternalIdentityRepository;
 import es.construk.authserver.jpa.repository.IdentityProviderRepository;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,6 +90,7 @@ public class FederationService {
   private final SecretEnvelope envelope;
   private final FederationHttp http;
   private final AuditLogService audit;
+  private final PasswordEncoder encoder;
 
   @Value("${oidc.issuer}")
   private String issuer;
@@ -181,14 +184,15 @@ public class FederationService {
               envelope.open(idp.getClientSecretEnc(), secretContext(idp.getSlug())));
       if (!(token.get("id_token") instanceof String idToken)) return failed(p, "NO_ID_TOKEN");
       var claims = validate(idp, metadata, idToken, p.nonce());
-      return finish(p, idp, claims.getSubject());
+      return finish(p, idp, claims);
     } catch (IllegalArgumentException | IllegalStateException | java.text.ParseException
         | com.nimbusds.jose.JOSEException ex) {
       return failed(p, "INVALID_RESPONSE");
     }
   }
 
-  private Outcome finish(Pending p, IdentityProvider idp, String subject) {
+  private Outcome finish(Pending p, IdentityProvider idp, JWTClaimsSet claims) {
+    String subject = claims.getSubject();
     var existing = identities.findByIdpSlugAndSubject(idp.getSlug(), subject).orElse(null);
     if (p.mode() == Mode.LINK) {
       if (p.userId() == null || users.findById(p.userId()).isEmpty())
@@ -206,6 +210,7 @@ public class FederationService {
       }
       return new Outcome(Kind.LINKED, p.mode(), p.transactionId(), p.userId());
     }
+    if (existing == null) existing = adopt(idp, claims, subject);
     if (existing == null) return failed(p, "NOT_LINKED");
     var user = users.findById(existing.getUserId()).orElse(null);
     if (user == null
@@ -216,6 +221,61 @@ public class FederationService {
     existing.setLastLoginAt(Instant.now());
     identities.save(existing);
     return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId());
+  }
+
+  /**
+   * First sign-in with an identity that is not linked yet. Only a provider the administrator marked
+   * as trusted for e-mail, and only a verified address, may be matched to an existing account
+   * (never a privileged one) or, for allowed domains, create a new one. Otherwise nothing happens.
+   */
+  private ExternalIdentity adopt(IdentityProvider idp, JWTClaimsSet claims, String subject) {
+    if (!idp.isTrustedEmail()) return null;
+    String email;
+    try {
+      email = claims.getStringClaim("email");
+      if (!Boolean.TRUE.equals(claims.getClaim("email_verified"))) return null;
+    } catch (java.text.ParseException ex) {
+      return null;
+    }
+    if (email == null || email.length() > 255 || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"))
+      return null;
+    email = email.strip().toLowerCase(java.util.Locale.ROOT);
+    var user = users.findByEmail(email).orElse(null);
+    String action;
+    if (user != null) {
+      if (!user.isEnabled() || privileged.isPrivileged(user.getUserId())) return null;
+      action = "IDENTITY_MERGED";
+    } else {
+      String domain = email.substring(email.indexOf('@') + 1);
+      if (!List.of(idp.getAutoDomains().split(",")).contains(domain)) return null;
+      user = provision(email);
+      action = "IDENTITY_PROVISIONED";
+    }
+    var link = new ExternalIdentity();
+    link.setId(UUID.randomUUID().toString());
+    link.setIdpSlug(idp.getSlug());
+    link.setSubject(subject);
+    link.setUserId(user.getUserId());
+    identities.save(link);
+    audit.record(action, "USER", user.getUserId(), null, "idp=" + idp.getSlug() + " email=" + email);
+    return link;
+  }
+
+  /** A new account for a trusted provider's verified address; it has no password anyone knows. */
+  private User provision(String email) {
+    String base = email.substring(0, email.indexOf('@')).replaceAll("[^a-z0-9._-]", "");
+    if (base.isEmpty()) base = "user";
+    String name = base;
+    for (int i = 2; users.findByUsername(name).isPresent(); i++) name = base + i;
+    var user = new User();
+    user.setUsername(name);
+    user.setEmail(email);
+    user.setEmailVerifiedAt(Instant.now());
+    user.setVerifiedEmailVersion(user.getEmailVersion());
+    user.setEnabled(true);
+    user.setPasswordHash(encoder.encode(random()));
+    user.setPasswordChangedAt(Instant.now());
+    return users.save(user);
   }
 
   JWTClaimsSet validate(

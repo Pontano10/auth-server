@@ -32,7 +32,7 @@ class AdminIdentityProviderServiceTest {
   }
 
   AdminIdentityProviderService.Input input(String issuer, String secret, String scopes, Set<String> apps) {
-    return new AdminIdentityProviderService.Input("Corp", issuer, "client", secret, scopes, true, apps);
+    return new AdminIdentityProviderService.Input("Corp", issuer, "client", secret, scopes, true, apps, null, null);
   }
 
   void rejects(String slug, AdminIdentityProviderService.Input in) {
@@ -40,27 +40,38 @@ class AdminIdentityProviderServiceTest {
   }
 
   @Test
+  void domainsNeedATrustedEmailAndAreNormalised() {
+    var base = input("https://idp.example.org", "secret", "openid email", Set.of("APP"));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, false, "corp.example"));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, "not a domain"));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, "localhost"));
+    var view = service.upsert("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, " Corp.Example , other.example "));
+    assertEquals("corp.example,other.example", view.autoDomains());
+    assertTrue(view.trustedEmail());
+  }
+
+  @Test
   void validatesEveryField() {
     var ok = input("https://idp.example.org", "secret", "openid email", Set.of("APP"));
     rejects(null, ok);
     rejects("A", ok);
-    rejects("corp", new AdminIdentityProviderService.Input(null, ok.issuer(), "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("x".repeat(101), ok.issuer(), "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", null, "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://" + "a".repeat(520), "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https:///nohost", "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://idp.example.org#f", "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://user@idp.example.org", "c", "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), null, "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "x".repeat(256), "s", null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "c", "s".repeat(1025), null, true, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "c", "s", "openid " + "x".repeat(260), true, null));
+    rejects("corp", new AdminIdentityProviderService.Input(null, ok.issuer(), "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("x".repeat(101), ok.issuer(), "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", null, "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://" + "a".repeat(520), "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https:///nohost", "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://idp.example.org#f", "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", "https://user@idp.example.org", "c", "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), null, "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "x".repeat(256), "s", null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "c", "s".repeat(1025), null, true, null, null, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), "c", "s", "openid " + "x".repeat(260), true, null, null, null));
     rejects("Bad Slug", ok);
-    rejects("corp", new AdminIdentityProviderService.Input(" ", ok.issuer(), "c", "s", null, true, null));
+    rejects("corp", new AdminIdentityProviderService.Input(" ", ok.issuer(), "c", "s", null, true, null, null, null));
     rejects("corp", input("http://idp.example.org", "secret", null, null));
     rejects("corp", input("https://idp.example.org?x=1", "secret", null, null));
     rejects("corp", input("not a url", "secret", null, null));
-    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), " ", "s", null, true, null));
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", ok.issuer(), " ", "s", null, true, null, null, null));
     rejects("corp", input("https://idp.example.org", null, null, null));
     rejects("corp", input("https://idp.example.org", "secret", "email profile", null));
     rejects("corp", input("https://idp.example.org", "secret", "openid <script>", null));

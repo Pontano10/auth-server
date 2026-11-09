@@ -50,6 +50,7 @@ public class AdminUsersService {
   private final AppManagementAccessService appManagementAccessService;
   private final AuthorizationRevocationService credentialRevocationService;
   private final EmailIdentityService emailIdentity;
+  private final PrivilegeChangeNotice privilegeNotice;
 
   @Transactional(readOnly = true)
   public List<UserProfileResponse> listUsers() {
@@ -177,6 +178,7 @@ public class AdminUsersService {
                                     "Rol no existe para app " + appCode + ": " + rn)))
             .toList();
 
+    boolean wasPrivileged = privilegeNotice.wasPrivileged(userId);
     List<UserRole> current = userRoleRepository.findByIdUserId(userId);
 
     Set<String> requestedNames = new HashSet<>(requested);
@@ -205,6 +207,7 @@ public class AdminUsersService {
             .sorted()
             .toList();
 
+    privilegeNotice.notifyIfChanged(userId, wasPrivileged);
     auditLogService.record(
         "UPDATE_USER_ROLES", "USER", userId, appCode, String.join(",", assigned));
     return new AppRolesResponse(appCode, assigned);

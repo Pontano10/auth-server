@@ -33,6 +33,7 @@ public class AdminAppAdminService {
   private final UserRoleRepository userRoleRepository;
   private final AppAdminUserRepository appAdminUserRepository;
   private final AuditLogService auditLogService;
+  private final PrivilegeChangeNotice privilegeNotice;
 
   @Transactional(readOnly = true)
   public List<UserProfileResponse> listAppAdminUsers(String appCode) {
@@ -66,6 +67,13 @@ public class AdminAppAdminService {
       }
     }
 
+    var affected = new LinkedHashSet<>(requested);
+    appAdminUserRepository
+        .findByAppCodeWithUser(app.getCode())
+        .forEach(aa -> affected.add(aa.getUser().getUserId()));
+    var before = new java.util.HashMap<String, Boolean>();
+    affected.forEach(id -> before.put(id, privilegeNotice.wasPrivileged(id)));
+
     appAdminUserRepository.deleteByAppCode(app.getCode());
 
     for (String userId : requested) {
@@ -83,6 +91,7 @@ public class AdminAppAdminService {
       appAdminUserRepository.save(aa);
     }
 
+    affected.forEach(id -> privilegeNotice.notifyIfChanged(id, before.get(id)));
     auditLogService.record(
         "SET_APP_ADMINS", "APP", app.getCode(), app.getCode(), String.join(",", requested));
 

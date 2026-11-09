@@ -13,6 +13,8 @@ describe('Proveedores de identidad', () => {
     enabled: true,
     appCodes: ['SOPORTE', 'GESTION'],
     callbackUri: 'https://auth.example.test/auth-server/federation/callback',
+    trustedEmail: true,
+    autoDomains: 'empresa.test',
   };
   const api = {
     identityProviders: vi.fn(),
@@ -35,6 +37,8 @@ describe('Proveedores de identidad', () => {
     f.detectChanges();
     expect(f.componentInstance.form.clientSecret).toBe('');
     expect(f.componentInstance.form.appCodes).toBe('SOPORTE, GESTION');
+    expect(f.componentInstance.form.trustedEmail).toBe(true);
+    expect(f.componentInstance.form.autoDomains).toBe('empresa.test');
     expect(f.nativeElement.textContent).toContain(provider.callbackUri);
     expect(f.componentInstance.valid()).toBe(true);
   });
@@ -53,6 +57,8 @@ describe('Proveedores de identidad', () => {
       scopes: 'openid',
       appCodes: ' A, ,B ',
       enabled: true,
+      trustedEmail: true,
+      autoDomains: ' empresa.test ',
     };
     expect(c.valid()).toBe(false);
     c.form.clientSecret = 's3cret';
@@ -65,6 +71,8 @@ describe('Proveedores de identidad', () => {
       clientSecret: 's3cret',
       scopes: 'openid',
       enabled: true,
+      trustedEmail: true,
+      autoDomains: 'empresa.test',
       appCodes: ['A', 'B'],
     });
     expect(c.callback()).toBe(provider.callbackUri);

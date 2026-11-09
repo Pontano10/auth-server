@@ -551,6 +551,8 @@ export interface IdentityProviderView {
   enabled: boolean;
   appCodes: string[];
   callbackUri: string;
+  trustedEmail: boolean;
+  autoDomains: string;
 }
 
 export interface IdentityProviderInput {
@@ -562,6 +564,9 @@ export interface IdentityProviderInput {
   scopes: string;
   enabled: boolean;
   appCodes: string[];
+  trustedEmail: boolean;
+  /** Comma-separated domains whose first sign-in creates the account. */
+  autoDomains: string;
 }
 
 export interface EmailLoginScope {
