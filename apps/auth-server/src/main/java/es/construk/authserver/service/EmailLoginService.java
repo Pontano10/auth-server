@@ -2,10 +2,8 @@ package es.construk.authserver.service;
 
 import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.User;
-import es.construk.authserver.jpa.repository.AppAdminUserRepository;
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
-import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.service.mail.IdentityMailService;
 import es.construk.authserver.web.FlowSession;
@@ -39,8 +37,7 @@ public class EmailLoginService {
 
   private final GlobalSecurityPolicyRepository policy;
   private final UserRepository users;
-  private final UserRoleRepository roles;
-  private final AppAdminUserRepository appAdmins;
+  private final PrivilegedAccounts privileged;
   private final IdentityMailService mail;
   private final MfaPolicyService mfaPolicy;
   private final AccountSecurityService accounts;
@@ -120,7 +117,7 @@ public class EmailLoginService {
     if (!user.isEnabled()
         || !user.isEmailVerified()
         || !IdentityMailService.mailbox(user.getEmail())
-        || privileged(userId)
+        || privileged.isPrivileged(userId)
         || !accounts.isMfaAllowed(userId, clientId)) return false;
     try {
       // The mailbox must not be asked again as the second factor of this very sign-in.
@@ -129,12 +126,6 @@ public class EmailLoginService {
     } catch (RuntimeException ex) {
       return false;
     }
-  }
-
-  private boolean privileged(String userId) {
-    return roles.existsByUserIdAndAppCodeAndRoleName(userId, "GLOBAL", "admin")
-        || roles.existsByUserIdAndAppCodeAndRoleName(userId, "GLOBAL", "superadmin")
-        || !appAdmins.findAppsManagedByUserId(userId).isEmpty();
   }
 
   private void clear(HttpSession factor) {

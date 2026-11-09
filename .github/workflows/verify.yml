@@ -79,7 +79,7 @@ jobs:
           persist-credentials: false
       - name: Validate workflow semantics
         run: |
-          curl --fail --silent --show-error --location \
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 \
             https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
             --output "$RUNNER_TEMP/actionlint.tar.gz"
           printf '%s  %s\n' \

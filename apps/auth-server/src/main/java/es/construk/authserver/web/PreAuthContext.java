@@ -153,6 +153,19 @@ public final class PreAuthContext implements java.io.Serializable {
     }
   }
 
+  /** The pending login with this id in the session, or null (used by redirects without a parameter). */
+  public static PreAuthContext get(HttpSession session, String id) {
+    if (session == null || id == null || !id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
+      return null;
+    synchronized (session) {
+      try {
+        return transactions(session).get(id);
+      } catch (IllegalStateException ex) {
+        return null;
+      }
+    }
+  }
+
   public static PreAuthContext authenticated(HttpServletRequest request) {
     var flow = get(request);
     var auth = SecurityContextHolder.getContext().getAuthentication();

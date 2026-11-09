@@ -59,6 +59,7 @@ public class AuthorizationSessionLockFilter extends OncePerRequestFilter {
             || under(path, "/consent")
             || under(path, "/mfa")
             || under(path, "/passkeys")
+            || under(path, "/federation")
             || under(path, "/password")
             || under(path, "/recover"));
   }

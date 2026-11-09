@@ -86,6 +86,12 @@ public class AccountDataService {
             "SELECT COUNT(*) FROM oidc_passkey WHERE user_id = ? AND revoked_at IS NULL",
             Long.class,
             userId));
+    out.put(
+        "cuentasVinculadas",
+        jdbc.queryForList(
+            "SELECT idp_slug AS proveedor, linked_at AS desde, last_login_at AS ultimoAcceso"
+                + " FROM oidc_external_identity WHERE user_id = ? ORDER BY linked_at",
+            userId));
     var logins =
         jdbc.queryForList(
             "SELECT created_at AS cuando, kind AS paso, success AS correcto, reason AS motivo,"
@@ -128,6 +134,7 @@ public class AccountDataService {
             "oidc_user_attribute",
             "oidc_user_profile",
             "oidc_user_totp",
+            "oidc_external_identity",
             "oidc_passkey_challenge",
             "oidc_passkey",
             "oidc_factor_recovery_code",

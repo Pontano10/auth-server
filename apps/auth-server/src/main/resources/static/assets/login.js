@@ -140,6 +140,8 @@
                 if (contact) message += ' Contacta con ' + contact + '.';
             } else if (!transactionId || params.get('error') === 'session') {
                 message = 'La solicitud ha caducado o no es válida. Inicia el acceso desde tu aplicación.';
+            } else if (params.get('error') === 'federated') {
+                message = 'No se ha podido entrar con ese proveedor. Usa tu método habitual.';
             } else if (params.has('error')) {
                 message = 'Usuario o contraseña incorrectos.';
             } else if (params.has('changed')) {

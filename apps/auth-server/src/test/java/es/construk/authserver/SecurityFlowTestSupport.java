@@ -63,6 +63,7 @@ abstract class SecurityFlowTestSupport {
   }
 
   @MockitoBean EmailClient mail;
+  @MockitoBean es.construk.authserver.service.FederationHttp federationHttp;
   @Autowired MockMvc mvc;
   @Autowired PasswordEncoder passwords;
   @Autowired AppRepository apps;

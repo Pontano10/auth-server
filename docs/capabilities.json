@@ -432,6 +432,67 @@
       ]
     },
     {
+      "id": "federated-login",
+      "title": "Login federado con proveedores OIDC externos",
+      "controllers": [
+        "AdminIdentityProviderController",
+        "FederationController"
+      ],
+      "portalCoverage": "hosted-and-api",
+      "screenFiles": [
+        "apps/auth-server/src/main/resources/static/login.html",
+        "apps/auth-server/src/main/resources/static/linked-accounts.html"
+      ],
+      "apiOnlyReason": "El alta de proveedores es una API de superadministrador (pantalla del portal pendiente); el resto son contratos de las pantallas alojadas de login y de cuentas vinculadas.",
+      "apiOnlyEndpoints": [
+        {
+          "method": "GET",
+          "path": "/admin/superadmin/identity-providers"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/superadmin/identity-providers/{slug}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/admin/superadmin/identity-providers/{slug}"
+        },
+        {
+          "method": "GET",
+          "path": "/login/federated/providers"
+        },
+        {
+          "method": "POST",
+          "path": "/login/federated/{slug}/start"
+        },
+        {
+          "method": "GET",
+          "path": "/login/federated/callback"
+        },
+        {
+          "method": "GET",
+          "path": "/federation/identities"
+        },
+        {
+          "method": "POST",
+          "path": "/federation/link/{slug}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/federation/identities/{id}"
+        }
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/FederationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/AdminIdentityProviderServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/FederationHttpClientTest.java"
+      ],
+      "documents": [
+        "docs/FEDERACION.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
       "id": "oidc-authorization-and-token-issuance",
       "title": "Autorización y emisión OIDC",
       "controllers": [
@@ -715,6 +776,30 @@
       "status": "alias",
       "canonicalEndpoint": "/admin/superadmin/keys/encrypt-existing",
       "reason": "Alias de compatibilidad del endpoint encrypt-existing; el portal utiliza la ruta canónica."
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/identity-providers",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login",
+      "status": "gap",
+      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/identity-providers/{slug}",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login",
+      "status": "gap",
+      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/identity-providers/{slug}",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login",
+      "status": "gap",
+      "reason": "Hueco conocido: de momento los proveedores externos se dan de alta por API; la pantalla del portal queda pendiente (docs/FEDERACION.md)."
     }
   ],
   "endpoints": [
@@ -1092,6 +1177,24 @@
       "path": "/admin/groups/{id}/attributes/{defId}",
       "controller": "AdminGroupController",
       "capability": "group-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/identity-providers",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/identity-providers/{slug}",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/identity-providers/{slug}",
+      "controller": "AdminIdentityProviderController",
+      "capability": "federated-login"
     },
     {
       "method": "GET",
@@ -1782,6 +1885,42 @@
       "consumes": [
         "application/json"
       ]
+    },
+    {
+      "method": "GET",
+      "path": "/login/federated/providers",
+      "controller": "FederationController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "POST",
+      "path": "/login/federated/{slug}/start",
+      "controller": "FederationController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "GET",
+      "path": "/login/federated/callback",
+      "controller": "FederationController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "GET",
+      "path": "/federation/identities",
+      "controller": "FederationController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "POST",
+      "path": "/federation/link/{slug}",
+      "controller": "FederationController",
+      "capability": "federated-login"
+    },
+    {
+      "method": "DELETE",
+      "path": "/federation/identities/{id}",
+      "controller": "FederationController",
+      "capability": "federated-login"
     },
     {
       "method": "POST",

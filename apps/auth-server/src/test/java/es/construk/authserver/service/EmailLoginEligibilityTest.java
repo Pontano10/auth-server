@@ -17,6 +17,7 @@ class EmailLoginEligibilityTest {
   UserRepository users = mock(UserRepository.class);
   UserRoleRepository roles = mock(UserRoleRepository.class);
   AppAdminUserRepository appAdmins = mock(AppAdminUserRepository.class);
+  PrivilegedAccounts privileged = new PrivilegedAccounts(roles, appAdmins);
   MfaPolicyService policy = mock(MfaPolicyService.class);
   AccountSecurityService accounts = mock(AccountSecurityService.class);
   EmailLoginService service;
@@ -28,8 +29,7 @@ class EmailLoginEligibilityTest {
         new EmailLoginService(
             global,
             users,
-            roles,
-            appAdmins,
+            privileged,
             mock(IdentityMailService.class),
             policy,
             accounts,

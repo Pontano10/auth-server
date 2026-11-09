@@ -1,6 +1,6 @@
 # Diseño: federación de login (P2.9) y aprovisionamiento SCIM (P2.10)
 
-Estado: propuesta; sin código. Ambos puntos solo se implementan cuando exista un proveedor o un directorio concreto con el que probar, así que se deja el diseño listo y se decide con Cons.
+Estado: P2.9 implementado en su primera parte con los valores propuestos (OIDC, vinculación solo desde una sesión abierta, sin alta automática); guía en [../FEDERACION.md](../FEDERACION.md). P2.10 (SCIM) sigue sin código: se implementa cuando exista un directorio concreto con el que probar.
 
 ## P2.9 Federación de login (Auth Server como RP/SP)
 

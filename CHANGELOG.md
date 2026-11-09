@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Login federado con proveedores OpenID Connect externos (P2.9; migración `2026-11-08_federation.sql`, guía `docs/FEDERACION.md`): botón en el login por aplicación, vinculación solo desde una sesión abierta en «Cuentas vinculadas», sin alta ni vínculo automáticos por correo y sin valer para administradores. Alta de proveedores por API de superadministrador.
 - Entrar con un código de 8 dígitos enviado al correo verificado (P2.6; apagado por defecto; los superadministradores lo activan en Seguridad global del portal (migración `2026-11-08_email_login.sql`); ver `docs/EMAIL_LOGIN.md`). Cuenta como un factor débil (`amr` `otp`), no sustituye al MFA obligatorio, no vale para administradores y responde igual exista o no la cuenta.
 - Alerta Prometheus `AuthAuditForwardFailing` si el envío de auditoría al colector falla más de 3 veces en 15 minutos; las series `auth.audit.forward.*` existen desde el arranque. Diseño propuesto de federación de login y SCIM (`docs/plan/FEDERACION_Y_SCIM.md`).
 - El correo de invitación es bilingüe (español e inglés), muestra la fecha de caducidad legible, lleva el nombre y el color de la aplicación cuando la invitación da un rol en ella, e incluye parte de texto plano.

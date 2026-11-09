@@ -81,6 +81,15 @@ public record AuthenticationEvidence(
         new AuthenticationEvidence(Instant.now(), List.of(EMAIL_CODE), epoch, null, clientId));
   }
 
+  /** Signed in through an external identity provider; its factors never count as ours. */
+  public static final String FEDERATED = "fed";
+
+  public static void federated(HttpSession session, long epoch, String clientId) {
+    session.setAttribute(
+        ATTRIBUTE,
+        new AuthenticationEvidence(Instant.now(), List.of(FEDERATED), epoch, null, clientId));
+  }
+
   /** True when the sign-in itself was a user-verified passkey that is still the current proof. */
   public boolean passkeySignIn() {
     return methods.contains(PASSKEY)
