@@ -63,6 +63,8 @@ La copia completa de configuración incluye una sección `groups` (código, nomb
 
 Si el usuario está en varios grupos, la aplicación puede pedir el scope `group:<slug>` junto a `attributes`: el claim lleva entonces solo ese grupo. Si el usuario no pertenece a ese grupo (o está desactivado), el claim no se emite. El scope se autoriza por cliente como cualquier otro: un administrador añade exactamente `group:<slug>` a los scopes permitidos del cliente. Sin ningún scope `group:`, el claim sigue llevando todos los grupos.
 
+**Dos modos de trabajo.** Sin scope `group:` la aplicación trabaja con todos los grupos a la vez: el claim lleva todos y los roles de todos se suman (grupos complementarios). Con `group:<slug>` el usuario trabaja en un grupo elegido: el claim lleva solo ese grupo y, de los roles que vienen de grupos, solo cuentan los de ese grupo. Los roles asignados directamente al usuario se conservan siempre. La aplicación sabe en qué modo está mirando el claim: un solo grupo significa que se eligió uno. Esto vale para el claim `urn:construk:auth:authorization:v1`, para `/introspect` y para `/userinfo`; el principal del inicio de sesión del portal sigue sumando todos los roles.
+
 ## Pendiente
 
 - Subgrupos: no previstos salvo necesidad real.

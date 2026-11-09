@@ -28,5 +28,11 @@ public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
           + " where :userId member of g.members and g.enabled = true")
   List<Role> findInheritedRoles(String userId);
 
+  /** Roles the user inherits from the enabled groups with one of these slugs (active group). */
+  @Query(
+      "select r from UserGroup g join g.roles r join fetch r.app"
+          + " where :userId member of g.members and g.enabled = true and g.slug in :slugs")
+  List<Role> findInheritedRolesInGroups(String userId, java.util.Collection<String> slugs);
+
   boolean existsByRoles_Id(Long roleId);
 }

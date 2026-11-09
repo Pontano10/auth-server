@@ -96,7 +96,7 @@ public class TokenIntrospectionService {
               user.getUserId(),
               t.getScopes(),
               t.getAudience()));
-    var roles = effectiveRoles.forUser(user.getUserId());
+    var roles = effectiveRoles.forUser(user.getUserId(), t.getScopes());
     // ROLE_APP_xxx_YYY
     String targetApp =
         audienceRepository

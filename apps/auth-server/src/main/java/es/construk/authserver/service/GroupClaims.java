@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
  * scope includes {@code attributes}. Each entry is {@code {slug, name, attributes}}; a user in
  * several groups gets one entry per group and the client app picks the one it needs by slug. Group
  * values never override the user's own attributes: they live in their own claim. With a scope
- * {@code group:<slug>} only that group is included (the user's active group).
+ * {@code group:<slug>} only that group is included (the user's active group), and
+ * {@link EffectiveRoles} inherits roles only from it.
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +30,15 @@ public class GroupClaims implements AccessTokenClaimsCustomizer {
   private final GroupAttributeRepository values;
   private final AudienceRepository audiences;
 
+  /** Slugs named by {@code group:<slug>} scopes; empty when the app works with all groups. */
+  public static java.util.Set<String> activeGroups(String scope) {
+    if (scope == null) return java.util.Set.of();
+    java.util.Set<String> active = new java.util.HashSet<>();
+    for (String s : OAuthScopes.parse(scope))
+      if (s.startsWith(GROUP_SCOPE_PREFIX)) active.add(s.substring(GROUP_SCOPE_PREFIX.length()));
+    return active;
+  }
+
   @Override
   @Transactional(readOnly = true)
   public Map<String, Object> claims(Client client, String subject, String scope, String audience) {
@@ -37,8 +47,7 @@ public class GroupClaims implements AccessTokenClaimsCustomizer {
     if (!scopes.contains(AttributeClaims.SCOPE)) return Map.of();
     // A scope group:<slug> makes that group the active one: only it reaches the token. The client
     // can only ask for it if an administrator added that exact scope to its allowed scopes.
-    java.util.Set<String> active = new java.util.HashSet<>();
-    for (String s : scopes) if (s.startsWith(GROUP_SCOPE_PREFIX)) active.add(s.substring(GROUP_SCOPE_PREFIX.length()));
+    var active = activeGroups(scope);
     String app =
         audiences
             .findByAud(audience)

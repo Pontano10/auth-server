@@ -175,6 +175,51 @@ class GroupsTest {
     assertTrue(effectiveRoles.forUser(user.getUserId()).isEmpty());
   }
 
+  @Test
+  void anActiveGroupScopeKeepsOwnRolesAndInheritsOnlyFromThatGroup() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    var own = newRole(app, "own");
+    var fromOne = newRole(app, "uno");
+    var fromTwo = newRole(app, "dos");
+    var user = newUser();
+    jdbc.update("insert into oidc_user_role(user_id, role_id) values (?, ?)", user.getUserId(), own.getId());
+    var one = groups.create(slug(), "Uno");
+    var two = groups.create(slug(), "Dos");
+    groups.addMember(one.id(), user.getUsername());
+    groups.addMember(two.id(), user.getUsername());
+    groups.addRole(one.id(), app.getCode(), "uno");
+    groups.addRole(two.id(), app.getCode(), "dos");
+
+    java.util.function.Function<String, java.util.Set<Long>> ids =
+        scope ->
+            effectiveRoles.forUser(user.getUserId(), scope).stream()
+                .map(r -> r.getRole().getId())
+                .collect(java.util.stream.Collectors.toSet());
+    var all = java.util.Set.of(own.getId(), fromOne.getId(), fromTwo.getId());
+    assertEquals(all, ids.apply(null));
+    assertEquals(all, ids.apply("openid attributes"));
+    assertEquals(all, effectiveRoles.forUser(user.getUserId()).stream().map(r -> r.getRole().getId()).collect(java.util.stream.Collectors.toSet()));
+    assertEquals(java.util.Set.of(own.getId(), fromOne.getId()), ids.apply("openid group:" + one.slug()));
+    assertEquals(java.util.Set.of(own.getId(), fromTwo.getId()), ids.apply("group:" + two.slug()));
+    assertEquals(all, ids.apply("group:" + one.slug() + " group:" + two.slug()));
+    assertEquals(java.util.Set.of(own.getId()), ids.apply("group:ajeno"));
+    groups.update(one.id(), null, false);
+    assertEquals(java.util.Set.of(own.getId()), ids.apply("group:" + one.slug()));
+
+    var claims =
+        new es.construk.authserver.service.ApplicationAccessClaims(
+            effectiveRoles, Mockito.mock(es.construk.authserver.jpa.repository.AudienceRepository.class));
+    var client = Mockito.mock(Client.class);
+    Mockito.when(client.getApp()).thenReturn(app);
+    var authz =
+        (java.util.Map<?, ?>)
+            claims.claims(client, user.getUserId(), "openid group:" + two.slug(), "x").get(es.construk.authserver.service.ApplicationAccessClaims.CLAIM);
+    assertEquals(
+        java.util.Set.of("ROLE_" + app.getCode() + "_own", "ROLE_" + app.getCode() + "_dos"),
+        new java.util.HashSet<>((java.util.List<?>) authz.get("roles")));
+  }
+
   private App globalApp() {
     var app = new App();
     app.setCode("GLOBAL");

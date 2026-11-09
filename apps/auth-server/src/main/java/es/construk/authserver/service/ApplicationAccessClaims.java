@@ -29,7 +29,7 @@ public class ApplicationAccessClaims implements AccessTokenClaimsCustomizer {
         CLAIM,
         Map.of(
             "roles",
-            roles(subject, app),
+            roles(effectiveRoles.forUser(subject, scope), app),
             "scopes",
             List.copyOf(es.construk.authserver.util.OAuthScopes.parse(scope))));
   }
