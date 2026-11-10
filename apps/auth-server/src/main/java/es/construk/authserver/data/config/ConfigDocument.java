@@ -6,21 +6,38 @@ import java.util.List;
 
 /**
  * Portable copy of the configuration of one or more apps (apps, roles, audiences, endpoint
- * policies and clients) and, in a full export, of the groups (without members). It never carries secrets, users, keys or tokens.
+ * policies and clients) and, in a full export, of the groups (without members) and of the e-mail login switches per app or client. It never carries secrets, users, keys or tokens.
  */
 public record ConfigDocument(
-    Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups) {
+    Integer formato,
+    Instant generadoEn,
+    List<AppConfig> apps,
+    List<GroupConfig> groups,
+    List<EmailLoginConfig> emailLogin) {
   public static final int FORMATO = 1;
 
   public ConfigDocument {
     apps = RecordCopies.immutableList(apps);
     groups = RecordCopies.immutableList(groups);
+    emailLogin = RecordCopies.immutableList(emailLogin);
   }
 
   /** A document without groups (older exports have none). */
   public ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig> apps) {
-    this(formato, generadoEn, apps, null);
+    this(formato, generadoEn, apps, null, null);
   }
+
+  /** A document without the e-mail login switches (older exports have none). */
+  public ConfigDocument(
+      Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups) {
+    this(formato, generadoEn, apps, groups, null);
+  }
+
+  /**
+   * Switch of the e-mail login for one scope ({@code app} or {@code client}); only the scopes that
+   * have an explicit value travel, and only in a full export.
+   */
+  public record EmailLoginConfig(String scope, String code, boolean enabled) {}
 
   /**
    * A group without its members: slug, name, state, the app roles it grants as {@code APP/rol}

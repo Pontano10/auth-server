@@ -66,6 +66,7 @@ public class ConfigTransferService {
   private final AppRepository appRepository;
   private final ClientRepository clientRepository;
   private final GroupService groups;
+  private final AdminEmailLoginService emailLogin;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
 
@@ -81,7 +82,14 @@ public class ConfigTransferService {
             .toList();
     // Groups span several apps, so they only travel in a full export.
     var groupConfigs = appCode == null ? groups.exportConfig() : List.<ConfigDocument.GroupConfig>of();
-    return new ConfigDocument(ConfigDocument.FORMATO, Instant.now(), result, groupConfigs);
+    var emailLoginConfigs =
+        appCode == null
+            ? emailLogin.list().stream()
+                .map(o -> new ConfigDocument.EmailLoginConfig(o.scope(), o.code(), o.enabled()))
+                .toList()
+            : List.<ConfigDocument.EmailLoginConfig>of();
+    return new ConfigDocument(
+        ConfigDocument.FORMATO, Instant.now(), result, groupConfigs, emailLoginConfigs);
   }
 
   /**
@@ -216,6 +224,18 @@ public class ConfigTransferService {
     for (ConfigDocument.GroupConfig group : nullToEmpty(document.groups())) {
       if (group == null || blank(group.slug())) throw bad("Hay un grupo sin código");
       actions.add(new Action("GRUPO", group.slug().trim(), groups.importConfig(group)));
+    }
+    // E-mail login switches after apps and clients: a switch needs its target to exist.
+    for (ConfigDocument.EmailLoginConfig login : nullToEmpty(document.emailLogin())) {
+      if (login == null || blank(login.scope()) || blank(login.code()))
+        throw bad("Hay un ajuste de acceso por correo sin ámbito o código");
+      var in =
+          new AdminEmailLoginService.Override(login.scope().trim(), login.code().trim(), login.enabled());
+      actions.add(
+          new Action(
+              "ACCESO_CORREO",
+              in.scope().toLowerCase(java.util.Locale.ROOT) + ":" + in.code(),
+              emailLogin.importConfig(in)));
     }
   }
 

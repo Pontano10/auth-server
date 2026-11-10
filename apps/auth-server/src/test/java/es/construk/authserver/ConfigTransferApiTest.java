@@ -46,6 +46,7 @@ class ConfigTransferApiTest {
   @Autowired ClientRepository clients;
   @Autowired KeyRepository signingKeys;
   @Autowired OperationalLockRepository locks;
+  @Autowired EmailLoginOverrideRepository emailLoginOverrides;
   @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
   String code;
 
@@ -141,6 +142,40 @@ class ConfigTransferApiTest {
     assertFalse(result.get("aplicado").asBoolean());
     for (var action : result.get("acciones"))
       assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+  }
+
+  @Test
+  void emailLoginSwitchesTravelInAFullExportAndImportIsIdempotent() throws Exception {
+    var doc =
+        (tools.jackson.databind.node.ObjectNode)
+            json.readTree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var switches = doc.putArray("emailLogin");
+    switches.addObject().put("scope", "app").put("code", code).put("enabled", false);
+    switches.addObject().put("scope", "client").put("code", code + "-spa").put("enabled", true);
+
+    var plan = json.readTree(importCall(Map.of("documento", doc), false));
+    assertTrue(plan.get("ok").asBoolean(), plan.toString());
+    long created = 0;
+    for (var action : plan.get("acciones"))
+      if ("ACCESO_CORREO".equals(action.get("tipo").asText())
+          && "CREAR".equals(action.get("accion").asText())) created++;
+    assertEquals(2, created, plan.toString());
+    assertFalse(emailLoginOverrides.existsById("app:" + code), "a dry run writes nothing");
+
+    assertTrue(json.readTree(importCall(Map.of("documento", doc), true)).get("aplicado").asBoolean());
+    assertFalse(emailLoginOverrides.findById("app:" + code).orElseThrow().isEnabled());
+    assertTrue(emailLoginOverrides.findById("client:" + code + "-spa").orElseThrow().isEnabled());
+
+    var exported = call("GET", "/admin/superadmin/config/export", null);
+    assertTrue(exported.contains("\"scope\":\"app\",\"code\":\"" + code + "\",\"enabled\":false"), exported);
+
+    for (var action : json.readTree(importCall(Map.of("documento", doc), false)).get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    switches.addObject().put("scope", "app").put("code", "NO-EXISTE-" + code).put("enabled", false);
+    var rejected = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(rejected.get("ok").asBoolean());
+    assertTrue(rejected.get("error").asText().contains("Desconocido"));
   }
 
   @Test

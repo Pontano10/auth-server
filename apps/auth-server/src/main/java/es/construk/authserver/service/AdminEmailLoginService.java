@@ -57,6 +57,16 @@ public class AdminEmailLoginService {
     return new Override(in.scope().toLowerCase(java.util.Locale.ROOT), in.code(), in.enabled());
   }
 
+  /** Applies one switch of a configuration import; returns CREAR, ACTUALIZAR or SIN_CAMBIOS. */
+  @Transactional
+  public String importConfig(Override in) {
+    String key = checked(in.scope(), in.code());
+    var current = overrides.findById(key);
+    if (current.isPresent() && current.get().isEnabled() == in.enabled()) return "SIN_CAMBIOS";
+    upsert(in);
+    return current.isPresent() ? "ACTUALIZAR" : "CREAR";
+  }
+
   @Transactional
   public void delete(String scope, String code) {
     String key = checked(scope, code);
