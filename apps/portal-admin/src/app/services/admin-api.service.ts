@@ -553,6 +553,7 @@ export interface IdentityProviderView {
   callbackUri: string;
   trustedEmail: boolean;
   autoDomains: string;
+  backchannelLogoutUri: string;
 }
 
 export interface IdentityProviderInput {

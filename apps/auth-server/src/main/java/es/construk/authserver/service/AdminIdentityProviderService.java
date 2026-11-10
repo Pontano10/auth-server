@@ -42,7 +42,8 @@ public class AdminIdentityProviderService {
       Set<String> appCodes,
       String callbackUri,
       boolean trustedEmail,
-      String autoDomains) {}
+      String autoDomains,
+      String backchannelLogoutUri) {}
 
   private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
   private static final Pattern DOMAIN =
@@ -154,7 +155,8 @@ public class AdminIdentityProviderService {
         Set.copyOf(p.getAppCodes()),
         federation.callbackUri(),
         p.isTrustedEmail(),
-        p.getAutoDomains());
+        p.getAutoDomains(),
+        federation.backchannelLogoutUri(p.getSlug()));
   }
 
   private static boolean validIssuer(String value) {

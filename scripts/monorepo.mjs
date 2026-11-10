@@ -18,6 +18,7 @@ import {
   isPathWithin,
   makeComposeProject,
   makeRunId,
+  staleStackProjects,
   missingLinuxX64Optionals,
   parseJavaMajor,
   quoteCmdArgument,
@@ -490,8 +491,30 @@ async function writeManifest(manifest) {
   await import('node:fs/promises').then(({ rename }) => rename(temp, join(manifest.runDirectory, 'manifest.json')));
 }
 
+// A cancelled or killed job leaves its Compose stack running inside the runner's Docker daemon, which
+// has a small memory cap: the next auth-server is then OOM-killed (exit 137) with no error line.
+// Only in CI, remove stacks of this tool that are older than a few hours.
+async function pruneStaleStacks() {
+  if (!process.env.CI) return;
+  try {
+    const listed = await capture('docker', ['ps', '-a', '--format', '{{.Label "com.docker.compose.project"}}']);
+    if (listed.code !== 0) return;
+    for (const project of staleStackProjects(listed.stdout.split(/\r?\n/).filter(Boolean))) {
+      console.log(`Se retira el stack de pruebas abandonado ${project}`);
+      const filter = `label=com.docker.compose.project=${project}`;
+      const containers = (await capture('docker', ['ps', '-aq', '--filter', filter])).stdout.split(/\s+/).filter(Boolean);
+      if (containers.length) await capture('docker', ['rm', '-f', '-v', ...containers]);
+      const networks = (await capture('docker', ['network', 'ls', '-q', '--filter', filter])).stdout.split(/\s+/).filter(Boolean);
+      if (networks.length) await capture('docker', ['network', 'rm', ...networks]);
+      const volumes = (await capture('docker', ['volume', 'ls', '-q', '--filter', filter])).stdout.split(/\s+/).filter(Boolean);
+      if (volumes.length) await capture('docker', ['volume', 'rm', '-f', ...volumes]);
+    }
+  } catch (error) { console.error(`No se pudieron retirar stacks abandonados: ${error.message}`); }
+}
+
 async function createRun(mode) {
   await mkdir(RUNS_ROOT, { recursive: true });
+  await pruneStaleStacks();
   const runId = makeRunId(new Date(), randomBytes(4).toString('hex'));
   const runDirectory = resolve(RUNS_ROOT, runId);
   const workDirectory = join(runDirectory, 'work');
@@ -872,7 +895,33 @@ async function saveComposeLogs(manifest, engine, versions) {
       }
     }
     await writeFile(join(logsDirectory, 'compose.log'), logs);
+    // The artifact is not always downloadable, so print what explains a 502 or a dead stack.
+    const interesting = logs
+      .split(/\r?\n/)
+      .filter((line) =>
+        /gateway-1.*(error|upstream|\[warn\]|\[crit\])/i.test(line) ||
+        /auth-server-1.*(ERROR|Exception|OutOfMemory|Started AuthServerApplication|Stopping|Shutdown|SIGTERM)/i.test(line),
+      )
+      .slice(-60);
+    if (interesting.length) console.error(`[diagnóstico compose] últimas líneas relevantes de gateway y auth-server:\n${interesting.join('\n')}`);
+    else console.error('[diagnóstico compose] sin líneas relevantes de gateway ni auth-server');
   } catch (error) { console.error(`No se pudieron guardar logs Compose: ${error.message}`); }
+}
+
+// Exit 137 with an empty log means the kernel killed the container: say so in the job log.
+async function reportContainerStates(manifest) {
+  try {
+    const states = await capture('docker', [
+      'ps', '-a', '--filter', `label=com.docker.compose.project=auth-mono-${manifest.runId}`,
+      '--format', '{{.Names}} {{.Status}}',
+    ]);
+    const ids = (await capture('docker', ['ps', '-aq', '--filter', `label=com.docker.compose.project=auth-mono-${manifest.runId}`])).stdout.split(/\s+/).filter(Boolean);
+    const inspected = ids.length
+      ? await capture('docker', ['inspect', '--format', '{{.Name}} oomkilled={{.State.OOMKilled}} exit={{.State.ExitCode}} mem={{.HostConfig.Memory}}', ...ids])
+      : { stdout: '' };
+    const info = await capture('docker', ['info', '--format', 'memoria del demonio: {{.MemTotal}} B; contenedores: {{.Containers}} ({{.ContainersRunning}} en marcha)']);
+    console.error(`[diagnóstico estado]\n${states.stdout.trim()}\n${inspected.stdout.trim()}\n${info.stdout.trim()}`);
+  } catch (error) { console.error(`No se pudo leer el estado de los contenedores: ${error.message}`); }
 }
 
 async function stopCompose(manifest, engine, versions) {
@@ -966,7 +1015,10 @@ async function closeRun(manifest, { failed = false } = {}) {
   }
   const versions = await readVersions();
   const engine = manifest.engine ?? 'postgresql';
-  if (failed) await saveComposeLogs(manifest, engine, versions);
+  if (failed) {
+    await saveComposeLogs(manifest, engine, versions);
+    await reportContainerStates(manifest);
+  }
   try {
     await stopCompose(manifest, engine, versions);
     await removeRunImages(manifest);

@@ -1895,6 +1895,15 @@
       "capability": "federated-login"
     },
     {
+      "method": "POST",
+      "path": "/login/federated/{slug}/backchannel-logout",
+      "controller": "FederationController",
+      "capability": "federated-login",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/login/federated/callback",
       "controller": "FederationController",

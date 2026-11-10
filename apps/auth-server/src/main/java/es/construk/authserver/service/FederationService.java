@@ -91,6 +91,7 @@ public class FederationService {
   private final FederationHttp http;
   private final AuditLogService audit;
   private final PasswordEncoder encoder;
+  private final AuthorizationRevocationService revocations;
 
   @Value("${oidc.issuer}")
   private String issuer;
@@ -150,6 +151,10 @@ public class FederationService {
         + "&code_challenge="
         + enc(challenge(verifier))
         + "&code_challenge_method=S256";
+  }
+
+  public String backchannelLogoutUri(String slug) {
+    return issuer.replaceAll("/+$", "") + "/login/federated/" + slug + "/backchannel-logout";
   }
 
   public String callbackUri() {
@@ -223,6 +228,69 @@ public class FederationService {
     return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId());
   }
 
+  public static final String BACKCHANNEL_EVENT = "http://schemas.openid.net/event/backchannel-logout";
+  private static final Duration LOGOUT_TOKEN_SKEW = Duration.ofMinutes(2);
+
+  /**
+   * OpenID Connect Back-Channel Logout 1.0: the provider tells us the person signed out there. The
+   * logout token is verified like an ID token (signature, issuer, audience) and must be recent,
+   * carry the logout event and no nonce. It ends every local session of the linked account, but only
+   * when that account has signed in through this provider before. A valid token for a subject with
+   * no local session is an idempotent success, as required by the logout protocol.
+   */
+  @Transactional
+  public boolean backchannelLogout(String slug, String logoutToken) {
+    var idp = slug == null ? null : providers.findById(slug).orElse(null);
+    if (idp == null || !idp.isEnabled() || logoutToken == null || logoutToken.length() > 8192)
+      return rejectedLogout(slug, "PROVIDER_OR_TOKEN");
+    try {
+      var claims = signedClaims(idp, discovery(idp), logoutToken);
+      var audiences = claims.getAudience();
+      Instant now = Instant.now();
+      @SuppressWarnings("unchecked")
+      var events = claims.getClaim("events") instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
+      Object logoutEvent = events == null ? null : events.get(BACKCHANNEL_EVENT);
+      String subject = claims.getSubject();
+      var expiration = claims.getExpirationTime();
+      var notBefore = claims.getNotBeforeTime();
+      Object authorizedParty = claims.getClaim("azp");
+      if (!idp.getIssuer().equals(claims.getIssuer())
+          || audiences == null
+          || !audiences.contains(idp.getClientId())
+          || audiences.size() > 1 && !idp.getClientId().equals(authorizedParty)
+          || authorizedParty != null && !idp.getClientId().equals(authorizedParty)
+          || claims.getIssueTime() == null
+          || claims.getIssueTime().toInstant().isBefore(now.minus(LOGOUT_TOKEN_SKEW))
+          || claims.getIssueTime().toInstant().isAfter(now.plus(LOGOUT_TOKEN_SKEW))
+          || expiration == null
+          || expiration.toInstant().plusSeconds(60).isBefore(now)
+          || notBefore != null && notBefore.toInstant().minusSeconds(60).isAfter(now)
+          || claims.getJWTID() == null
+          || claims.getClaim("nonce") != null
+          || events == null
+          || !(logoutEvent instanceof Map<?, ?>)
+          || subject == null
+          || subject.isBlank()
+          || subject.length() > 255) return rejectedLogout(slug, "INVALID_TOKEN");
+      var link = identities.findByIdpSlugAndSubject(slug, subject).orElse(null);
+      if (link == null || link.getLastLoginAt() == null) {
+        audit.record("FEDERATED_LOGOUT_NOOP", "IDP", slug, null, "NO_LOCAL_SESSION");
+        return true;
+      }
+      revocations.revokeAllSessions(link.getUserId());
+      audit.record("FEDERATED_LOGOUT", "USER", link.getUserId(), null, "idp=" + slug);
+      return true;
+    } catch (IllegalArgumentException | IllegalStateException | java.text.ParseException
+        | com.nimbusds.jose.JOSEException ex) {
+      return rejectedLogout(slug, "INVALID_TOKEN");
+    }
+  }
+
+  private boolean rejectedLogout(String slug, String reason) {
+    audit.record("FEDERATED_LOGOUT_REJECTED", "IDP", slug, null, reason);
+    return false;
+  }
+
   /**
    * First sign-in with an identity that is not linked yet. Only a provider the administrator marked
    * as trusted for e-mail, and only a verified address, may be matched to an existing account
@@ -278,10 +346,11 @@ public class FederationService {
     return users.save(user);
   }
 
-  JWTClaimsSet validate(
-      IdentityProvider idp, Map<String, Object> metadata, String idToken, String nonce)
+  /** Parses a provider-signed JWT and returns its claims once the signature has been verified. */
+  private JWTClaimsSet signedClaims(
+      IdentityProvider idp, Map<String, Object> metadata, String token)
       throws java.text.ParseException, com.nimbusds.jose.JOSEException {
-    var jwt = SignedJWT.parse(idToken);
+    var jwt = SignedJWT.parse(token);
     var alg = jwt.getHeader().getAlgorithm();
     if (!JWSAlgorithm.RS256.equals(alg) && !JWSAlgorithm.ES256.equals(alg))
       throw new IllegalArgumentException("algorithm");
@@ -299,7 +368,13 @@ public class FederationService {
                 ? new ECDSAVerifier(ec)
                 : null;
     if (verifier == null || !jwt.verify(verifier)) throw new IllegalArgumentException("signature");
-    var claims = jwt.getJWTClaimsSet();
+    return jwt.getJWTClaimsSet();
+  }
+
+  JWTClaimsSet validate(
+      IdentityProvider idp, Map<String, Object> metadata, String idToken, String nonce)
+      throws java.text.ParseException, com.nimbusds.jose.JOSEException {
+    var claims = signedClaims(idp, metadata, idToken);
     var audiences = claims.getAudience();
     Instant now = Instant.now();
     if (!idp.getIssuer().equals(claims.getIssuer())

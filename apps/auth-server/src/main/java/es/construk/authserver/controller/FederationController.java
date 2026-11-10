@@ -75,6 +75,23 @@ public class FederationController {
                 null));
   }
 
+  /**
+   * Back-Channel Logout receiver (OIDC Back-Channel Logout 1.0). Called by the provider, not by a
+   * browser: no cookies, no CSRF token; the signed logout token is the credential.
+   */
+  @PostMapping(
+      value = "/login/federated/{slug}/backchannel-logout",
+      consumes = "application/x-www-form-urlencoded")
+  @ResponseBody
+  public ResponseEntity<Void> backchannelLogout(
+      @PathVariable String slug, @RequestParam(name = "logout_token", required = false) String token) {
+    return (federation.backchannelLogout(slug, token)
+            ? ResponseEntity.ok()
+            : ResponseEntity.badRequest())
+        .header("Cache-Control", "no-store")
+        .build();
+  }
+
   @GetMapping("/login/federated/callback")
   public void callback(
       @RequestParam(required = false) String state,

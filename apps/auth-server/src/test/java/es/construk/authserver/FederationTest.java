@@ -325,4 +325,55 @@ class FederationTest extends BrowserSessionTestSupport {
     mvc.perform(post("/auth-server/federation/link/" + SLUG).contextPath("/auth-server").session(browser).with(csrf()))
         .andExpect(status().isForbidden());
   }
+
+  String logoutToken(String sub) throws Exception {
+    var claims =
+        new JWTClaimsSet.Builder()
+            .issuer(ISSUER)
+            .audience("rp-client")
+            .subject(sub)
+            .jwtID(UUID.randomUUID().toString())
+            .claim("events", Map.of(FederationService.BACKCHANNEL_EVENT, Map.of()))
+            .issueTime(new Date())
+            .expirationTime(new Date(System.currentTimeMillis() + 60_000))
+            .build();
+    var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("k1").build(), claims);
+    jwt.sign(new RSASSASigner(key));
+    return jwt.serialize();
+  }
+
+  long epoch() {
+    return jdbc.queryForObject(
+        "select security_epoch from oidc_user where user_id = ?", Long.class, f.user().getUserId());
+  }
+
+  @Test
+  void theProviderCanEndOurSessionsWithoutACookieOrCsrfToken() throws Exception {
+    link(subject);
+    var linked = identities.findByIdpSlugAndSubject(SLUG, subject).orElseThrow();
+    linked.setLastLoginAt(java.time.Instant.now());
+    identities.save(linked);
+    long before = epoch();
+    mvc.perform(
+            post("/auth-server/login/federated/" + SLUG + "/backchannel-logout")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("logout_token", logoutToken(subject)))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"));
+    assertEquals(before + 1, epoch());
+    // a stranger or a malformed token changes nothing and says so
+    mvc.perform(
+            post("/auth-server/login/federated/" + SLUG + "/backchannel-logout")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .param("logout_token", logoutToken("stranger")))
+        .andExpect(status().isOk());
+    mvc.perform(
+            post("/auth-server/login/federated/" + SLUG + "/backchannel-logout")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded"))
+        .andExpect(status().isBadRequest());
+    assertEquals(before + 1, epoch());
+  }
 }

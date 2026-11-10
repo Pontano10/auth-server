@@ -43,11 +43,12 @@ class FederationServiceTest {
   SecretEnvelope envelope = mock(SecretEnvelope.class);
   FederationHttp http = mock(FederationHttp.class);
   AuditLogService audit = mock(AuditLogService.class);
+  AuthorizationRevocationService revocations = mock(AuthorizationRevocationService.class);
   org.springframework.security.crypto.password.PasswordEncoder encoder =
       mock(org.springframework.security.crypto.password.PasswordEncoder.class);
   FederationService service =
       new FederationService(
-          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder);
+          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder, revocations);
   IdentityProvider idp = new IdentityProvider();
   RSAKey rsa;
   ECKey ec;
@@ -335,6 +336,66 @@ class FederationServiceTest {
     // other domains are not created
     assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "eve@evil.example").claim("email_verified", true)).kind());
     verify(users, times(1)).save(any(User.class));
+  }
+
+  String logoutToken(Consumer<JWTClaimsSet.Builder> tweak) throws Exception {
+    return token(
+        JWSAlgorithm.RS256,
+        "r1",
+        c -> {
+          c.claim("nonce", null)
+              .jwtID("j1")
+              .claim("events", Map.of(FederationService.BACKCHANNEL_EVENT, Map.of()));
+          tweak.accept(c);
+        });
+  }
+
+  @Test
+  void aValidLogoutTokenEndsTheSessionsOfAPersonWhoSignedInThroughTheProvider() throws Exception {
+    var link = new ExternalIdentity();
+    link.setUserId("u1");
+    link.setLastLoginAt(java.time.Instant.now());
+    when(identities.findByIdpSlugAndSubject("corp", "sub-1")).thenReturn(Optional.of(link));
+    assertTrue(service.backchannelLogout("corp", logoutToken(c -> {})));
+    verify(revocations).revokeAllSessions("u1");
+    verify(audit).record(eq("FEDERATED_LOGOUT"), eq("USER"), eq("u1"), any(), any());
+  }
+
+  @Test
+  void logoutTokensThatAreNotExactlyRightAreIgnored() throws Exception {
+    var link = new ExternalIdentity();
+    link.setUserId("u1");
+    link.setLastLoginAt(java.time.Instant.now());
+    when(identities.findByIdpSlugAndSubject("corp", "sub-1")).thenReturn(Optional.of(link));
+    var old = new Date(System.currentTimeMillis() - 600_000);
+    for (var bad :
+        List.<Consumer<JWTClaimsSet.Builder>>of(
+            c -> c.claim("nonce", "n1"), // an ID token, not a logout token
+            c -> c.claim("events", Map.of("other", Map.of())),
+            c -> c.jwtID(null),
+            c -> c.issueTime(old),
+            c -> c.issueTime(null),
+            c -> c.audience("someone-else"),
+            c -> c.issuer("https://evil.example"),
+            c -> c.subject(null),
+            c -> c.expirationTime(old), // expired beyond the 60 s allowance
+            c -> c.expirationTime(null), // an expiry is required
+            c -> c.claim("events", Map.of(FederationService.BACKCHANNEL_EVENT, "not-an-object")),
+            c -> c.audience(List.of("rp", "other")), // several audiences need azp = this client
+            c -> c.claim("azp", "other-client"))) {
+      assertFalse(service.backchannelLogout("corp", logoutToken(bad)));
+    }
+    assertFalse(service.backchannelLogout("corp", "not-a-jwt"));
+    assertFalse(service.backchannelLogout("corp", null));
+    assertFalse(service.backchannelLogout("missing", logoutToken(c -> {})));
+    idp.setEnabled(false);
+    assertFalse(service.backchannelLogout("corp", logoutToken(c -> {})));
+    idp.setEnabled(true);
+    // never signed in through this provider, or not linked at all
+    link.setLastLoginAt(null);
+    assertTrue(service.backchannelLogout("corp", logoutToken(c -> {})));
+    assertTrue(service.backchannelLogout("corp", logoutToken(c -> c.subject("stranger"))));
+    verify(revocations, never()).revokeAllSessions(any());
   }
 
   @Test

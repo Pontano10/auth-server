@@ -20,6 +20,7 @@ import {
   readDirectPomVersion,
   readProperty,
   sanitizeDiagnosticLogs,
+  staleStackProjects,
   startTcpForwarder,
   supportsNode,
   validateRunManifest,
@@ -186,4 +187,22 @@ test('Windows command quoting preserves arguments with spaces and shell characte
   assert.equal(quoteCmdArgument('verify'), 'verify');
   assert.equal(quoteCmdArgument('C:\\Program Files\\Java'), '"C:\\Program Files\\Java"');
   assert.match(quoteCmdArgument('a&b'), /^".*"$/);
+});
+
+test('solo se consideran abandonados los stacks propios de más de tres horas', () => {
+  const now = new Date('2026-11-10T12:00:00Z');
+  const projects = [
+    'auth-mono-20261110101112-ab12cd34', // 2 h: en uso
+    'auth-mono-20261110080000-ab12cd34', // 4 h: abandonado
+    'auth-mono-20261108070209-36db31ea', // abandonado
+    'auth-mono-20261108070209-36db31ea', // duplicado
+    'gestion',
+    'auth-mono-build-xyz',
+    'auth-audit-20261101000000-aaaa',
+  ];
+  assert.deepEqual(staleStackProjects(projects, now), [
+    'auth-mono-20261110080000-ab12cd34',
+    'auth-mono-20261108070209-36db31ea',
+  ]);
+  assert.deepEqual(staleStackProjects([], now), []);
 });

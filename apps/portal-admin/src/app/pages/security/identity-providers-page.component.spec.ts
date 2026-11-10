@@ -15,6 +15,8 @@ describe('Proveedores de identidad', () => {
     callbackUri: 'https://auth.example.test/auth-server/federation/callback',
     trustedEmail: true,
     autoDomains: 'empresa.test',
+    backchannelLogoutUri:
+      'https://auth.example.test/auth-server/login/federated/empresa/backchannel-logout',
   };
   const api = {
     identityProviders: vi.fn(),
@@ -40,6 +42,7 @@ describe('Proveedores de identidad', () => {
     expect(f.componentInstance.form.trustedEmail).toBe(true);
     expect(f.componentInstance.form.autoDomains).toBe('empresa.test');
     expect(f.nativeElement.textContent).toContain(provider.callbackUri);
+    expect(f.nativeElement.textContent).toContain(provider.backchannelLogoutUri);
     expect(f.componentInstance.valid()).toBe(true);
   });
 

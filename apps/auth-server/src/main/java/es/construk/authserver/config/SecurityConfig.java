@@ -226,7 +226,13 @@ public class SecurityConfig {
                 csrf.csrfTokenRepository(repo)
                     .csrfTokenRequestHandler(requestHandler)
                     .ignoringRequestMatchers(
-                        "/authorize", "/token", "/par", "/introspect", "/revoke", "/device_authorization"))
+                        "/authorize",
+                        "/token",
+                        "/par",
+                        "/introspect",
+                        "/revoke",
+                        "/device_authorization",
+                        "/login/federated/*/backchannel-logout"))
         .authorizeHttpRequests(
             auth ->
                 auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)

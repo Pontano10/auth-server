@@ -137,6 +137,17 @@ export function makeRunId(now = new Date(), randomHex = Math.random().toString(1
   return `${stamp}-${suffix}`;
 }
 
+const STACK_PROJECT = /^auth-mono-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})-[0-9a-f]+$/;
+
+/** Compose projects of this tool whose run id (a UTC timestamp) is older than `hours`. */
+export function staleStackProjects(projects, now = new Date(), hours = 3) {
+  const limit = now.getTime() - hours * 3_600_000;
+  return [...new Set(projects)].filter((name) => {
+    const m = STACK_PROJECT.exec(name);
+    return m !== null && Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) < limit;
+  });
+}
+
 export function makeComposeProject(runId) {
   if (!/^[a-z0-9][a-z0-9-]{3,48}$/.test(runId)) throw new Error('Identificador de ejecución inválido.');
   const value = `auth-mono-${runId}`;

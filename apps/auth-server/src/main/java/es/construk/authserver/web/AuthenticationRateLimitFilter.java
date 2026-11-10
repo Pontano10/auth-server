@@ -67,6 +67,8 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     String path = request.getRequestURI().substring(request.getContextPath().length());
     if (path.startsWith("/passkeys/")) path = "/passkeys";
     if (path.startsWith("/login/federated/") && path.endsWith("/start")) path = "/login/federated/start";
+    if (path.startsWith("/login/federated/") && path.endsWith("/backchannel-logout"))
+      path = "/login/federated/backchannel-logout";
     if (path.startsWith("/federation/link/")) path = "/federation/link";
     int limit =
         switch (path) {
@@ -88,6 +90,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
               "/invitation/accept" ->
               30;
           case "/device/lookup", "/login/email/request" -> 10;
+          case "/login/federated/backchannel-logout" -> 60;
           case "/device_authorization" -> 30;
           case "/token", "/revoke" -> 120;
           case "/introspect" -> 600;

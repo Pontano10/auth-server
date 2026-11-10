@@ -139,6 +139,12 @@ import { humanizeError } from '../../utils/humanize-error';
               Registra esta dirección de retorno en el proveedor: <code>{{ callback() }}</code>
             </p>
           }
+          @if (logoutUri()) {
+            <p class="muted">
+              Si el proveedor admite cierre de sesión por canal trasero (back-channel logout),
+              registra esta dirección: <code>{{ logoutUri() }}</code>
+            </p>
+          }
           <div class="row gap">
             <button class="btn primary" type="submit" [disabled]="busy() || !valid()">
               Guardar
@@ -159,6 +165,7 @@ export class IdentityProvidersPageComponent implements OnInit {
   readonly list = signal<IdentityProviderView[]>([]);
   readonly editing = signal(false);
   readonly callback = signal('');
+  readonly logoutUri = signal('');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -201,6 +208,7 @@ export class IdentityProvidersPageComponent implements OnInit {
   edit(p: IdentityProviderView): void {
     this.editing.set(true);
     this.callback.set(p.callbackUri);
+    this.logoutUri.set(p.backchannelLogoutUri);
     this.form = {
       slug: p.slug,
       name: p.name,
@@ -218,6 +226,7 @@ export class IdentityProvidersPageComponent implements OnInit {
   reset(): void {
     this.editing.set(false);
     this.callback.set('');
+    this.logoutUri.set('');
     this.form = IdentityProvidersPageComponent.blank();
   }
 
@@ -241,6 +250,7 @@ export class IdentityProvidersPageComponent implements OnInit {
       (saved) => {
         this.reset();
         this.callback.set(saved.callbackUri);
+        this.logoutUri.set(saved.backchannelLogoutUri);
         this.reload();
       },
     );
