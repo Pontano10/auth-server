@@ -29,7 +29,21 @@ public class AdminIdentityProviderService {
       Boolean enabled,
       Set<String> appCodes,
       Boolean trustedEmail,
-      String autoDomains) {}
+      String autoDomains,
+      Boolean trustedMfa) {
+    public Input(
+        String name,
+        String issuer,
+        String clientId,
+        String clientSecret,
+        String scopes,
+        Boolean enabled,
+        Set<String> appCodes,
+        Boolean trustedEmail,
+        String autoDomains) {
+      this(name, issuer, clientId, clientSecret, scopes, enabled, appCodes, trustedEmail, autoDomains, null);
+    }
+  }
 
   /** The secret is never part of a view. */
   public record View(
@@ -43,7 +57,8 @@ public class AdminIdentityProviderService {
       String callbackUri,
       boolean trustedEmail,
       String autoDomains,
-      String backchannelLogoutUri) {}
+      String backchannelLogoutUri,
+      boolean trustedMfa) {}
 
   private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
   private static final Pattern DOMAIN =
@@ -104,6 +119,7 @@ public class AdminIdentityProviderService {
     idp.getAppCodes().addAll(codes);
     idp.setEnabled(Boolean.TRUE.equals(in.enabled()));
     idp.setTrustedEmail(Boolean.TRUE.equals(in.trustedEmail()));
+    idp.setTrustedMfa(Boolean.TRUE.equals(in.trustedMfa()));
     var domains = new LinkedHashSet<String>();
     if (in.autoDomains() != null && !in.autoDomains().isBlank())
       for (String raw : in.autoDomains().split(",")) {
@@ -131,6 +147,8 @@ public class AdminIdentityProviderService {
             + codes
             + " trustedEmail="
             + idp.isTrustedEmail()
+            + " trustedMfa="
+            + idp.isTrustedMfa()
             + " autoDomains="
             + joined);
     return view(idp);
@@ -156,7 +174,8 @@ public class AdminIdentityProviderService {
         federation.callbackUri(),
         p.isTrustedEmail(),
         p.getAutoDomains(),
-        federation.backchannelLogoutUri(p.getSlug()));
+        federation.backchannelLogoutUri(p.getSlug()),
+        p.isTrustedMfa());
   }
 
   private static boolean validIssuer(String value) {

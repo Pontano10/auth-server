@@ -123,6 +123,13 @@ import { humanizeError } from '../../utils/humanize-error';
               ese correo (nunca con administradores)
             </span>
           </label>
+          <label class="check">
+            <input type="checkbox" name="trustedMfa" [(ngModel)]="form.trustedMfa" />
+            <span>
+              Fiarse del segundo factor de este proveedor: si su respuesta indica que la persona usó
+              MFA y la aplicación no exige un método concreto, no se vuelve a pedir
+            </span>
+          </label>
           <label class="field">
             <span>
               Dominios que crean la cuenta en el primer acceso (separados por comas; exige fiarse
@@ -182,6 +189,7 @@ export class IdentityProvidersPageComponent implements OnInit {
       appCodes: '',
       enabled: true,
       trustedEmail: false,
+      trustedMfa: false,
       autoDomains: '',
     };
   }
@@ -219,6 +227,7 @@ export class IdentityProvidersPageComponent implements OnInit {
       appCodes: p.appCodes.join(', '),
       enabled: p.enabled,
       trustedEmail: p.trustedEmail,
+      trustedMfa: p.trustedMfa,
       autoDomains: p.autoDomains,
     };
   }
@@ -241,6 +250,7 @@ export class IdentityProvidersPageComponent implements OnInit {
         scopes: f.scopes.trim(),
         enabled: f.enabled,
         trustedEmail: f.trustedEmail,
+        trustedMfa: f.trustedMfa,
         autoDomains: f.autoDomains.trim(),
         appCodes: f.appCodes
           .split(',')

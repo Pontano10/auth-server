@@ -85,9 +85,32 @@ public record AuthenticationEvidence(
   public static final String FEDERATED = "fed";
 
   public static void federated(HttpSession session, long epoch, String clientId) {
+    federated(session, epoch, clientId, false);
+  }
+
+  /**
+   * RFC 8176 values never reach local checks: the provider's second factor is its own marker, not
+   * {@code mfa}, so it cannot satisfy anything that asks for a local factor (step-up, passkeys).
+   */
+  public static final String FEDERATED_MFA = "fedmfa";
+
+  public static void federated(
+      HttpSession session, long epoch, String clientId, boolean providerMfa) {
     session.setAttribute(
         ATTRIBUTE,
-        new AuthenticationEvidence(Instant.now(), List.of(FEDERATED), epoch, null, clientId));
+        new AuthenticationEvidence(
+            Instant.now(),
+            providerMfa ? List.of(FEDERATED, FEDERATED_MFA) : List.of(FEDERATED),
+            epoch,
+            null,
+            clientId));
+  }
+
+  /** The provider asserted a second factor during this very sign-in and we trust it for that. */
+  public boolean providerMfaFresh(java.time.Duration window) {
+    return methods.contains(FEDERATED_MFA)
+        && authenticatedAt != null
+        && !authenticatedAt.isBefore(Instant.now().minus(window));
   }
 
   /** True when the sign-in itself was a user-verified passkey that is still the current proof. */

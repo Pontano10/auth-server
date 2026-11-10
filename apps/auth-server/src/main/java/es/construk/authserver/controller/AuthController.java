@@ -223,9 +223,17 @@ public class AuthController {
           && !passkeySignIn
           && authLoginEventService.requireRiskStepUp(userId, ip(httpReq), ua(httpReq)))
         ctx.setRiskStepUp(true);
+      // A second factor the external provider vouched for in this very sign-in counts only when no
+      // specific method is configured and there is no risk step-up.
+      boolean providerMfa =
+          evidence != null
+              && evidence.providerMfaFresh(java.time.Duration.ofMinutes(5))
+              && !ctx.isRiskStepUp()
+              && mfaPolicyService.anyMethodAccepted(userId, clientId);
       boolean needMfa =
           mfaPolicyService.isMfaRequired(userId, clientId, ctx.isRiskStepUp())
               && !passkeySignIn
+              && !providerMfa
               && !passkeys.satisfies(
                   userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);
       boolean consentStillCurrent =

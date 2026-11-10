@@ -40,6 +40,10 @@ public class IdentityProvider {
   @Column(name = "trusted_email", nullable = false)
   private boolean trustedEmail;
 
+  /** Its {@code amr} may carry {@code mfa}: that then counts as the second factor of a sign-in. */
+  @Column(name = "trusted_mfa", nullable = false)
+  private boolean trustedMfa;
+
   /** Comma-separated e-mail domains for which an account is created on first sign-in. */
   @Column(name = "auto_domains", length = 500, nullable = false)
   private String autoDomains = "";

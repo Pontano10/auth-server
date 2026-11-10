@@ -31,6 +31,20 @@ public class MfaPolicyService {
     return policies.forClient(clientId).requireMfa();
   }
 
+  /**
+   * True when nothing specific is configured for this sign-in (neither the user nor the client names
+   * a method), so any second factor, including the one an external provider vouched for, fits.
+   */
+  public boolean anyMethodAccepted(String userId, String clientId) {
+    var user = userRepo.getReferenceById(userId);
+    var client = clientRepo.getReferenceById(clientId);
+    return unspecified(user.getMfaMethod()) && unspecified(client.getMfaMethod());
+  }
+
+  private static boolean unspecified(String method) {
+    return method == null || method.isBlank() || "NONE".equalsIgnoreCase(method);
+  }
+
   /** A risk step-up asks for a second factor even where policy does not. */
   public boolean isMfaRequired(String userId, String clientId, boolean riskStepUp) {
     return riskStepUp || isMfaRequired(userId, clientId);

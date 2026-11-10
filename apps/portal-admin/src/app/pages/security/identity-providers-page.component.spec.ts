@@ -14,6 +14,7 @@ describe('Proveedores de identidad', () => {
     appCodes: ['SOPORTE', 'GESTION'],
     callbackUri: 'https://auth.example.test/auth-server/federation/callback',
     trustedEmail: true,
+    trustedMfa: false,
     autoDomains: 'empresa.test',
     backchannelLogoutUri:
       'https://auth.example.test/auth-server/login/federated/empresa/backchannel-logout',
@@ -61,6 +62,7 @@ describe('Proveedores de identidad', () => {
       appCodes: ' A, ,B ',
       enabled: true,
       trustedEmail: true,
+      trustedMfa: true,
       autoDomains: ' empresa.test ',
     };
     expect(c.valid()).toBe(false);
@@ -75,6 +77,7 @@ describe('Proveedores de identidad', () => {
       scopes: 'openid',
       enabled: true,
       trustedEmail: true,
+      trustedMfa: true,
       autoDomains: 'empresa.test',
       appCodes: ['A', 'B'],
     });

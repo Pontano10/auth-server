@@ -61,7 +61,12 @@ public class FederationService {
   }
 
   /** Outcome of a callback; {@code userId} is set for LOGIN and LINKED. */
-  public record Outcome(Kind kind, Mode mode, String transactionId, String userId) {}
+  public record Outcome(
+      Kind kind, Mode mode, String transactionId, String userId, boolean providerMfa) {
+    public Outcome(Kind kind, Mode mode, String transactionId, String userId) {
+      this(kind, mode, transactionId, userId, false);
+    }
+  }
 
   public record ProviderView(String slug, String name) {}
 
@@ -225,7 +230,16 @@ public class FederationService {
       return failed(p, "ACCOUNT_NOT_ELIGIBLE");
     existing.setLastLoginAt(Instant.now());
     identities.save(existing);
-    return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId());
+    // The provider's own second factor counts only if the administrator trusts it for that and
+    // the freshly validated ID token says so ({@code amr} contains {@code mfa}).
+    boolean providerMfa = idp.isTrustedMfa() && amrHasMfa(claims);
+    if (providerMfa)
+      audit.record("FEDERATED_MFA_ACCEPTED", "USER", user.getUserId(), null, "idp=" + idp.getSlug());
+    return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId(), providerMfa);
+  }
+
+  static boolean amrHasMfa(JWTClaimsSet claims) {
+    return claims.getClaim("amr") instanceof java.util.Collection<?> amr && amr.contains("mfa");
   }
 
   public static final String BACKCHANNEL_EVENT = "http://schemas.openid.net/event/backchannel-logout";

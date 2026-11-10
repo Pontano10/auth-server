@@ -554,6 +554,7 @@ export interface IdentityProviderView {
   trustedEmail: boolean;
   autoDomains: string;
   backchannelLogoutUri: string;
+  trustedMfa: boolean;
 }
 
 export interface IdentityProviderInput {
@@ -568,6 +569,8 @@ export interface IdentityProviderInput {
   trustedEmail: boolean;
   /** Comma-separated domains whose first sign-in creates the account. */
   autoDomains: string;
+  /** Accept the provider's second factor (amr with mfa) when no specific method is required. */
+  trustedMfa: boolean;
 }
 
 export interface EmailLoginScope {

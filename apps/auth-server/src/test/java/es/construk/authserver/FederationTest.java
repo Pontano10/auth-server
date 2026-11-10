@@ -89,15 +89,22 @@ class FederationTest extends BrowserSessionTestSupport {
 
   String idToken(String nonce, String sub, String audience, String issuer, long ttl)
       throws Exception {
-    var claims =
+    return idToken(nonce, sub, audience, issuer, ttl, null);
+  }
+
+  String idToken(
+      String nonce, String sub, String audience, String issuer, long ttl, List<String> amr)
+      throws Exception {
+    var builder =
         new JWTClaimsSet.Builder()
             .issuer(issuer)
             .audience(audience)
             .subject(sub)
             .claim("nonce", nonce)
             .issueTime(new Date())
-            .expirationTime(new Date(System.currentTimeMillis() + ttl))
-            .build();
+            .expirationTime(new Date(System.currentTimeMillis() + ttl));
+    if (amr != null) builder.claim("amr", amr);
+    var claims = builder.build();
     var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("k1").build(), claims);
     jwt.sign(new RSASSASigner(key));
     return jwt.serialize();
@@ -196,6 +203,46 @@ class FederationTest extends BrowserSessionTestSupport {
     callback(browser, query.get("state"), idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000))
         .andExpect(status().isFound())
         .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("error=")));
+  }
+
+  @Test
+  void theProvidersSecondFactorIsRecordedOnlyWhenTrustedAndAsserted() throws Exception {
+    link(subject);
+    var amr = List.of("pwd", "mfa");
+    // Not trusted (default): the assertion is ignored.
+    var browser = new MockHttpSession();
+    var query = startLogin(browser, page(browser));
+    callback(
+            browser,
+            query.get("state"),
+            idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000, amr))
+        .andExpect(status().isFound());
+    assertEquals(List.of("fed"), AuthenticationEvidence.get(browser).methods());
+
+    var idp = providers.findById(SLUG).orElseThrow();
+    idp.setTrustedMfa(true);
+    providers.save(idp);
+    federation.forget(ISSUER);
+
+    // Trusted but the token carries no mfa: still nothing.
+    var plain = new MockHttpSession();
+    query = startLogin(plain, page(plain));
+    callback(
+            plain,
+            query.get("state"),
+            idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000, List.of("pwd")))
+        .andExpect(status().isFound());
+    assertEquals(List.of("fed"), AuthenticationEvidence.get(plain).methods());
+
+    // Trusted and asserted: its own marker, never the local `mfa`.
+    var trusted = new MockHttpSession();
+    query = startLogin(trusted, page(trusted));
+    callback(
+            trusted,
+            query.get("state"),
+            idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000, amr))
+        .andExpect(status().isFound());
+    assertEquals(List.of("fed", "fedmfa"), AuthenticationEvidence.get(trusted).methods());
   }
 
   @Test

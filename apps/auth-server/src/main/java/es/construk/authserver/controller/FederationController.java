@@ -134,7 +134,8 @@ public class FederationController {
       new HttpSessionSecurityContextRepository().saveContext(context, req, res);
       session.setAttribute(BrowserLabel.ATTRIBUTE, BrowserLabel.of(AuthHandlers.ua(req)));
       flow.authenticatedAs(session, user.getUserId());
-      AuthenticationEvidence.federated(session, user.getSecurityEpoch(), flow.getClientId());
+      AuthenticationEvidence.federated(
+          session, user.getSecurityEpoch(), flow.getClientId(), outcome.providerMfa());
     }
     res.sendRedirect(base + flow.continuation());
   }

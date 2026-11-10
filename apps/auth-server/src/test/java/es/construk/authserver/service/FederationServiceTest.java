@@ -293,6 +293,26 @@ class FederationServiceTest {
   }
 
   @Test
+  void theProvidersSecondFactorCountsOnlyWhenTrustedAndAsserted() throws Exception {
+    var link = new ExternalIdentity();
+    link.setUserId("u1");
+    link.setIdpSlug("corp");
+    link.setSubject("sub-1");
+    when(identities.findByIdpSlugAndSubject("corp", "sub-1")).thenReturn(Optional.of(link));
+    var mfa = List.of("pwd", "mfa");
+    // not trusted for MFA: even an amr with mfa is ignored
+    assertFalse(signIn(c -> c.claim("amr", mfa)).providerMfa());
+    idp.setTrustedMfa(true);
+    assertTrue(signIn(c -> c.claim("amr", mfa)).providerMfa());
+    verify(audit).record(eq("FEDERATED_MFA_ACCEPTED"), eq("USER"), eq("u1"), any(), any());
+    // trusted, but the token does not say it: Google sends no amr at all
+    assertFalse(signIn(c -> {}).providerMfa());
+    assertFalse(signIn(c -> c.claim("amr", List.of("pwd"))).providerMfa());
+    assertFalse(signIn(c -> c.claim("amr", "mfa")).providerMfa());
+    assertFalse(signIn(c -> c.claim("amr", List.of("MFA"))).providerMfa());
+  }
+
+  @Test
   void onlyATrustedProviderAndAVerifiedAddressMatchOrCreateAnAccount() throws Exception {
     when(users.findByEmail("ana@corp.example")).thenReturn(Optional.of(user));
     // not trusted: never matched by e-mail

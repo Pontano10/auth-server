@@ -122,6 +122,24 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
     assertThrows(NotImplementedException.class, () -> service.preferredMethod("user", "client"));
   }
 
+  @Test
+  void aProvidersSecondFactorFitsOnlyWhereNoSpecificMethodIsConfigured() {
+    var service = new MfaPolicyService(users, clients, mock(TotpService.class), policies());
+    when(users.getReferenceById("user")).thenReturn(user);
+    when(clients.getReferenceById("client")).thenReturn(client);
+    for (String none : Arrays.asList(null, "", " ", "NONE", "none")) {
+      user.setMfaMethod(none);
+      client.setMfaMethod(none);
+      assertTrue(service.anyMethodAccepted("user", "client"), String.valueOf(none));
+    }
+    user.setMfaMethod(null);
+    client.setMfaMethod("EMAIL_CODE");
+    assertFalse(service.anyMethodAccepted("user", "client"));
+    user.setMfaMethod("TOTP");
+    client.setMfaMethod(null);
+    assertFalse(service.anyMethodAccepted("user", "client"));
+  }
+
   Authentication auth(String user, String authority) {
     var a =
         new UsernamePasswordAuthenticationToken(
