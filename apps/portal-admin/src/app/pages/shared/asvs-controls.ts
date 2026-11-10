@@ -11,6 +11,9 @@ export type AsvsInput = {
     | 'pwdRequireDigit'
     | 'pwdRequireSymbol'
     | 'maxPwdAttempts'
+    | 'maxMfaAttempts'
+    | 'lockMfaMinutes'
+    | 'pwdMaxAgeDays'
   > & { guardrails: Pick<GlobalSecurityPolicyResponse['guardrails'], 'requireMfa'> };
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
@@ -83,6 +86,25 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     target: 'Activado',
     met: (i) => i.policy.guardrails.requireMfa,
     actual: (i) => (i.policy.guardrails.requireMfa ? 'Activado' : 'Desactivado'),
+  },
+  {
+    id: 'v5.0.0-6.2.10',
+    level: 2,
+    title: 'Contraseña sin caducidad periódica',
+    setting: 'Contraseñas · caducidad (días)',
+    target: '0 (no caduca)',
+    met: (i) => i.policy.pwdMaxAgeDays === 0,
+    actual: (i) => (i.policy.pwdMaxAgeDays === 0 ? 'No caduca' : `${i.policy.pwdMaxAgeDays} días`),
+  },
+  {
+    id: 'v5.0.0-6.6.3',
+    level: 2,
+    title: 'Límite de intentos de códigos de segundo factor',
+    setting: 'Contraseñas · intentos de MFA y bloqueo de MFA',
+    target: '10 intentos o menos y bloqueo mayor que 0 min',
+    met: (i) =>
+      i.policy.maxMfaAttempts > 0 && i.policy.maxMfaAttempts <= 10 && i.policy.lockMfaMinutes > 0,
+    actual: (i) => `${i.policy.maxMfaAttempts} intentos, bloqueo ${i.policy.lockMfaMinutes} min`,
   },
   {
     id: 'v5.0.0-7.3.2',

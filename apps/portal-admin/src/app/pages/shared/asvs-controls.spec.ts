@@ -9,6 +9,9 @@ const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
     pwdRequireDigit: false,
     pwdRequireSymbol: false,
     maxPwdAttempts: 5,
+    maxMfaAttempts: 5,
+    lockMfaMinutes: 15,
+    pwdMaxAgeDays: 0,
     guardrails: { requireMfa: true },
   },
   sessionMaxSeconds: 12 * 3600,
@@ -52,5 +55,16 @@ describe('evaluateAsvs', () => {
     const r = evaluateAsvs(base({ policy: { ...base().policy, pwdMinLength: 6 } }));
     expect(r.level).toBe(0);
     expect(r.missing[0].rule.id).toBe('v5.0.0-6.2.1');
+  });
+
+  it('exige que la contraseña no caduque (6.2.10) y límite de intentos de MFA con bloqueo (6.6.3) para L2', () => {
+    const aging = evaluateAsvs(base({ policy: { ...base().policy, pwdMaxAgeDays: 90 } }));
+    expect(aging.level).toBe(1);
+    expect(aging.missing.map((m) => m.rule.id)).toEqual(['v5.0.0-6.2.10']);
+    const noLock = evaluateAsvs(base({ policy: { ...base().policy, lockMfaMinutes: 0 } }));
+    expect(noLock.level).toBe(1);
+    expect(noLock.missing.map((m) => m.rule.id)).toEqual(['v5.0.0-6.6.3']);
+    const many = evaluateAsvs(base({ policy: { ...base().policy, maxMfaAttempts: 50 } }));
+    expect(many.level).toBe(1);
   });
 });

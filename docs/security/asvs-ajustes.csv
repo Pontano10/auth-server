@@ -6,3 +6,5 @@ v5.0.0-6.2.9,1,pwdMaxLength,"longitud máxima >= 64 caracteres",portal ASVS (asv
 v5.0.0-6.3.1,1,maxPwdAttempts,"intentos de contraseña antes de bloquear >0 y <=10",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.3.3,2,guardrails.requireMfa,"MFA obligatorio fijado en los topes globales",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.2.5,1,pwdRequireUpper;pwdRequireLower;pwdRequireDigit;pwdRequireSymbol,"sin reglas de composición de caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.2.10,2,pwdMaxAgeDays,"sin caducidad periódica (0 = no caduca)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.6.3,2,maxMfaAttempts;lockMfaMinutes,"intentos de MFA >0 y <=10 con bloqueo >0 min",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
