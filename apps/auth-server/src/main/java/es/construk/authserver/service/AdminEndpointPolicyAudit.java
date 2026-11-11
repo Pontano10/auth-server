@@ -56,6 +56,8 @@ public class AdminEndpointPolicyAudit {
                 new StaticRule("/admin/superadmin/**", "SecurityConfig: solo superadmin"),
                 new StaticRule("/admin/apps/**", "SecurityConfig: admin o superadmin"),
                 new StaticRule("/admin/clients/**", "SecurityConfig: admin o superadmin"),
+                new StaticRule("/admin/groups/**", "SecurityConfig: admin o superadmin"),
+                new StaticRule("/admin/invitations/**", "SecurityConfig: admin o superadmin"),
                 new StaticRule("/admin/user/**", "SecurityConfig: user, admin o superadmin")
         );
 

@@ -161,6 +161,25 @@ class AdminApiIntegrationTest {
   }
 
   @Test
+  void groupsAndInvitationsAreReachableThroughTheAdminChain() throws Exception {
+    // These routes are not in the static matchers of SecurityConfig: without an explicit rule the
+    // default-deny endpoint policy answered 403 even to a superadmin.
+    call("GET", "/admin/groups", null);
+    call("GET", "/admin/invitations", null);
+    mvc.perform(
+            get("/admin/groups")
+                .with(
+                    opaqueToken()
+                        .attributes(
+                            a -> {
+                              a.put("sub", "plain-user");
+                              a.put("aud", "GLOBAL_ADMIN");
+                            })
+                        .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_user"))))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void applicationClientAndRoleCrudUsesRealPersistence() throws Exception {
     call("GET", "/admin/apps", null);
     call("GET", "/admin/apps/" + code, null);

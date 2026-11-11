@@ -85,6 +85,10 @@ public class SecurityConfig {
               auth.requestMatchers("/admin/superadmin/**").hasAuthority("ROLE_GLOBAL_superadmin");
               auth.requestMatchers("/admin/apps/**", "/admin/clients/**")
                   .hasAnyAuthority("ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin");
+              auth.requestMatchers("/admin/groups", "/admin/groups/**")
+                  .hasAnyAuthority("ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin");
+              auth.requestMatchers("/admin/invitations", "/admin/invitations/**")
+                  .hasAnyAuthority("ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin");
               auth.requestMatchers("/admin/user/**")
                   .hasAnyAuthority(
                       "ROLE_GLOBAL_superadmin", "ROLE_GLOBAL_admin", "ROLE_GLOBAL_user");
