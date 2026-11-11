@@ -22,6 +22,27 @@ public class AuthLoginEventService {
   @Value("${identity.risk.step-up:true}")
   private boolean riskStepUp = true;
 
+  /** Failed password attempts within the window after which the next sign-in is challenged; 0 off. */
+  @Value("${identity.risk.failed-burst:5}")
+  private int failedBurst = 5;
+
+  @Value("${identity.risk.failed-window-minutes:30}")
+  private int failedWindowMinutes = 30;
+
+  /** Challenge sign-ins whose User-Agent names a script or HTTP library instead of a browser. */
+  @Value("${identity.risk.automated-agents:true}")
+  private boolean automatedAgents = true;
+
+  private static final java.util.regex.Pattern AUTOMATED_AGENT =
+      java.util.regex.Pattern.compile(
+          "curl/|wget/|python-requests|python-urllib|aiohttp|httpx|go-http-client|apache-httpclient"
+              + "|java-http-client|libwww-perl|scrapy|node-fetch|axios/|phantomjs|selenium",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+
+  static boolean automatedAgent(String ua) {
+    return ua != null && AUTOMATED_AGENT.matcher(ua).find();
+  }
+
   @Value("${app.pepper}")
   private String pepper; // para hash ip/ua/device
 
@@ -46,21 +67,34 @@ public class AuthLoginEventService {
 
   /**
    * A sign-in is unusual when the person has signed in before but neither this browser nor this
-   * network address has ever been seen for them. Hashes only: nothing readable is compared. Without
-   * a verified mailbox there is nothing to send a code to, so the sign-in is not challenged.
-   * Returns true at most once per decision; the caller keeps the answer for the whole flow.
+   * network address has ever been seen for them, when a burst of failed passwords precedes it, or
+   * when the User-Agent is a script or HTTP library. Hashes only: nothing readable is compared.
+   * Without a verified mailbox there is nothing to send a code to, so the sign-in is not
+   * challenged. Returns true at most once per decision; the caller keeps the answer for the whole
+   * flow. A challenge only asks for a second factor; it never blocks.
    */
   @Transactional
   public boolean requireRiskStepUp(String userId, String ip, String ua) {
     if (!riskStepUp) return false;
-    byte[] ipHash = hash(ip);
-    byte[] uaHash = hash(ua);
-    if (ipHash == null || uaHash == null || !successRepo.existsByUserId(userId)) return false;
     var user = users.findById(userId).orElse(null);
     if (user == null || !user.isEmailVerified() || user.getEmail() == null) return false;
-    if (successRepo.existsByUserIdAndUaHash(userId, uaHash)
-        || successRepo.existsByUserIdAndIpHash(userId, ipHash)) return false;
-    audit.record("RISK_STEP_UP", "USER", userId, null, null);
+    byte[] ipHash = hash(ip);
+    byte[] uaHash = hash(ua);
+    String signal = null;
+    if (ipHash != null
+        && uaHash != null
+        && successRepo.existsByUserId(userId)
+        && !successRepo.existsByUserIdAndUaHash(userId, uaHash)
+        && !successRepo.existsByUserIdAndIpHash(userId, ipHash)) signal = "NEW_BROWSER_AND_NETWORK";
+    else if (failedBurst > 0
+        && eventsRepo.countByUserIdAndKindAndSuccessFalseAndCreatedAtAfter(
+                userId,
+                es.construk.authserver.jpa.entity.AuthEventKind.PASSWORD,
+                java.time.Instant.now().minus(java.time.Duration.ofMinutes(failedWindowMinutes)))
+            >= failedBurst) signal = "FAILED_BURST";
+    else if (automatedAgents && automatedAgent(ua)) signal = "AUTOMATED_AGENT";
+    if (signal == null) return false;
+    audit.record("RISK_STEP_UP", "USER", userId, null, signal);
     return true;
   }
 

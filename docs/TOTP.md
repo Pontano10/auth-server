@@ -64,6 +64,18 @@ vez queda en la auditoría como `RISK_STEP_UP`; el correo «nuevo inicio de sesi
 aparte. Con `prompt=none` el cliente recibe `interaction_required`. Se desactiva con
 `IDENTITY_RISK_STEP_UP=false`.
 
+Se piden el mismo segundo factor, con la misma auditoría (`RISK_STEP_UP`, con el motivo en el detalle:
+`NEW_BROWSER_AND_NETWORK`, `FAILED_BURST` o `AUTOMATED_AGENT`), en otros dos casos:
+
+- **Ráfaga de fallos:** al menos `IDENTITY_RISK_FAILED_BURST` (por defecto 5; 0 lo desactiva) contraseñas
+  erróneas de esa cuenta en los últimos `IDENTITY_RISK_FAILED_WINDOW_MINUTES` (30) minutos, aunque el
+  navegador y la red sean conocidos.
+- **Navegador automatizado:** el User-Agent es de un script o biblioteca HTTP (curl, wget, python-requests,
+  Go, axios, Selenium, etc.). Se desactiva con `IDENTITY_RISK_AUTOMATED_AGENTS=false`. Es solo una capa
+  más: un atacante puede cambiar el User-Agent.
+
+Ninguna señal bloquea nunca el acceso y todas exigen correo verificado (o TOTP) para poder pedir el código.
+
 ## Contraseñas filtradas
 
 Al fijar o cambiar una contraseña (cambio propio, recuperación, alta por administrador) se

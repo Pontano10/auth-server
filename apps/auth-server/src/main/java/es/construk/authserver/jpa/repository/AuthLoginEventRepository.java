@@ -6,6 +6,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface AuthLoginEventRepository extends JpaRepository<AuthLoginEvent, Long> {
 
+    /** Failed attempts of one kind for a person since a point in time (risk signal). */
+    long countByUserIdAndKindAndSuccessFalseAndCreatedAtAfter(
+            String userId, es.construk.authserver.jpa.entity.AuthEventKind kind, java.time.Instant since);
+
     /** INSERT nativo rápido (evita materializar entidad). */
     @Modifying
     @Query(value = """

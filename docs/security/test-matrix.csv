@@ -13,16 +13,16 @@ SEC-INPUT-11,INPUT,V1;V2;V4,Parámetros OAuth duplicados en query y body; invali
 SEC-INPUT-12,INPUT,V1;V2;V4,"Errores de validación y base de datos; no divulgar SQL, stack, secretos o datos de terceros",Backend / Frontend,PLANIFICADO,
 SEC-AUTHN-01,AUTHN,V6;V2,Login válido y contraseña errónea; sesión solamente tras autenticación correcta,Backend / IAM,PLANIFICADO,
 SEC-AUTHN-02,AUTHN,V6;V2,"Enumeración: usuario inexistente, bloqueado y contraseña errónea; comparar cuerpo y tiempos",Backend / IAM,PLANIFICADO,
-SEC-AUTHN-03,AUTHN,V6;V2,Brute force por cuenta e IP; límites se mantienen con concurrencia,Backend / IAM,PLANIFICADO,
-SEC-AUTHN-04,AUTHN,V6;V2,X-Forwarded-For y Forwarded falsificados; no reinician el presupuesto de login,Backend / IAM,PLANIFICADO,
+SEC-AUTHN-03,AUTHN,V6;V2,Brute force por cuenta e IP; límites se mantienen con concurrencia,Backend / IAM,EJECUTADO_LOCAL,AuthenticationRateLimitFilterTest.concurrentRequestsCannotOverspendTheLoginBudget; oneAccountHasABudgetAcrossAddresses; accountBudgetIsNotSpentWhenTheAddressIsAlreadyLimited
+SEC-AUTHN-04,AUTHN,V6;V2,X-Forwarded-For y Forwarded falsificados; no reinician el presupuesto de login,Backend / IAM,EJECUTADO_LOCAL,AuthenticationRateLimitFilterTest.forgedForwardedHeadersCannotResetTheBudget; TrustedProxyTest.forgedForwardedForDoesNotChangeTheKey
 SEC-AUTHN-05,AUTHN,V6;V2,Password spraying entre cuentas e IPs; evaluar límite global y alerta compartida,Backend / IAM,PLANIFICADO,
 SEC-AUTHN-06,AUTHN,V6;V2,"Contraseñas largas, Unicode y reutilizadas; política consistente y límites antes de Argon2",Backend / IAM,PLANIFICADO,
 SEC-AUTHN-07,AUTHN,V6;V2,"Hashes Argon2: coste, salt aleatorio y migración de parámetros documentados",Backend / IAM,PLANIFICADO,
-SEC-AUTHN-08,AUTHN,V6;V2,"Cambio de contraseña: contraseña actual, CSRF y autorización de identidad",Backend / IAM,PLANIFICADO,
-SEC-AUTHN-09,AUTHN,V6;V2,"Cambio de contraseña invalida tokens, códigos y sesiones antiguas",Backend / IAM,PLANIFICADO,
-SEC-AUTHN-10,AUTHN,V6;V2,"Contraseña temporal: cambio obligatorio, caducidad y no exposición en logs",Backend / IAM,PLANIFICADO,
+SEC-AUTHN-08,AUTHN,V6;V2,"Cambio de contraseña: contraseña actual, CSRF y autorización de identidad",Backend / IAM,EJECUTADO_PARCIAL,InteractiveFlowCoverageTest.passwordChangesHandleInvalidOldPasswordPolicyAndClearAuthentication (contraseña actual y política; CSRF y autorización de identidad pendientes de prueba propia)
+SEC-AUTHN-09,AUTHN,V6;V2,"Cambio de contraseña invalida tokens, códigos y sesiones antiguas",Backend / IAM,EJECUTADO_LOCAL,RevocationBarrierTest.passwordChangePreservesItsOwnMutationAndRevokesEveryPriorAuthentication; SecurityFlowTest.passwordChangeRevokesIssuedTokensAndPendingCodes
+SEC-AUTHN-10,AUTHN,V6;V2,"Contraseña temporal: cambio obligatorio, caducidad y no exposición en logs",Backend / IAM,EJECUTADO_PARCIAL,AccountSecurityServiceTest.enforcePasswordAgeOrThrow_temporaryPasswordAlwaysExpires; PasswordRecoveryTest.temporaryPasswordChangesAndGlobalRevocationInvalidateOlderQueuedRequests (no exposición en logs pendiente)
 SEC-AUTHN-11,AUTHN,V6;V2,Recuperación de cuenta: ausencia de alta/reset público no autorizado,Backend / IAM,PLANIFICADO,
-SEC-AUTHN-12,AUTHN,V6;V2,"Cuenta deshabilitada: login, canje, refresh e introspección rechazados",Backend / IAM,PLANIFICADO,
+SEC-AUTHN-12,AUTHN,V6;V2,"Cuenta deshabilitada: login, canje, refresh e introspección rechazados",Backend / IAM,EJECUTADO_PARCIAL,SecurityFlowTest.wrongPkceAndDisabledUserCannotExchangeCode; TokenExchangeCoverageTest.exchangeRejectsConsumedExpiredDisabledMismatchedAndLockedCredentials; PasskeyFlowTest.aRevokedPasskeyOrDisabledAccountCannotSignInWithoutPassword (refresh e introspección pendientes de prueba propia)
 SEC-MFA-01,MFA,V6;V7;V10,"MFA obligatorio con NONE, método inexistente o sin email; denegación cerrada",Backend / IAM,PLANIFICADO,
 SEC-MFA-02,MFA,V6;V7;V10,"OTP correcto, erróneo, expirado y ya usado; válido una sola vez",Backend / IAM,PLANIFICADO,
 SEC-MFA-03,MFA,V6;V7;V10,Verificación OTP concurrente; solo una petición consume el reto,Backend / IAM,PLANIFICADO,

@@ -54,7 +54,9 @@ contenedor="auth-server-auth-server-1"
 # Falla en rojo si lo que corre no es lo que se acaba de desplegar.
 comprobar() {
   echo "Esperando a que auth-server esté sano..."
-  compose up -d --no-deps --wait auth-server
+  # Se recrea siempre: el portal se monta por el enlace `portal/actual` y Docker lo resuelve al crear el
+  # contenedor, así que con la misma imagen Java seguiría sirviendo el portal anterior.
+  compose up -d --no-build --no-deps --force-recreate --wait auth-server
   curl -fsS "http://127.0.0.1:$puerto/auth-server/.well-known/openid-configuration" >/dev/null
   curl -fsS -o /dev/null "http://127.0.0.1:$puerto/auth-server/portal-admin/"
   proyecto="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$contenedor")"

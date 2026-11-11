@@ -52,4 +52,72 @@ class RiskStepUpTest extends BrowserSessionTestSupport {
     assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.9", "Safari/18"));
     assertFalse(loginEvents.requireRiskStepUp("no-such-user", "10.0.0.9", "Safari/18"));
   }
+
+  private void withRisk(int burst, boolean automated, Runnable body) {
+    Object target = org.springframework.test.util.AopTestUtils.getTargetObject(loginEvents);
+    org.springframework.test.util.ReflectionTestUtils.setField(target, "failedBurst", burst);
+    org.springframework.test.util.ReflectionTestUtils.setField(target, "automatedAgents", automated);
+    try {
+      body.run();
+    } finally {
+      org.springframework.test.util.ReflectionTestUtils.setField(target, "failedBurst", 0);
+      org.springframework.test.util.ReflectionTestUtils.setField(target, "automatedAgents", false);
+    }
+  }
+
+  @Test
+  void aBurstOfFailedPasswordsChallengesTheNextSignInEvenFromAKnownBrowser() throws Exception {
+    String id = verifiedUser(true);
+    String client = fixture(false).client().getClientId();
+    loginEvents.logSuccessLogin(id, client, "10.0.0.1", "Firefox/130", null, null, null);
+    withRisk(
+        3,
+        false,
+        () -> {
+          for (int i = 0; i < 2; i++)
+            loginEvents.logEvent(id, client, "PASSWORD", false, "BAD_PASSWORD", "10.0.0.50", "Firefox/130");
+          assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", "Firefox/130"), "below the burst");
+          loginEvents.logEvent(id, client, "PASSWORD", false, "BAD_PASSWORD", "10.0.0.51", "Firefox/130");
+          assertTrue(loginEvents.requireRiskStepUp(id, "10.0.0.1", "Firefox/130"));
+          assertTrue(
+              auditLog.findAll().stream()
+                  .anyMatch(
+                      a ->
+                          "RISK_STEP_UP".equals(a.getAction())
+                              && id.equals(a.getTargetId())
+                              && "FAILED_BURST".equals(a.getDetails())));
+        });
+    assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", "Firefox/130"), "signal switched off");
+  }
+
+  @Test
+  void aScriptUserAgentIsChallengedButBrowsersAndMissingAgentsAreNot() throws Exception {
+    String id = verifiedUser(true);
+    String client = fixture(false).client().getClientId();
+    loginEvents.logSuccessLogin(id, client, "10.0.0.1", "curl/8.5.0", null, null, null);
+    assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", "curl/8.5.0"), "signal off by default");
+    withRisk(
+        0,
+        true,
+        () -> {
+          assertTrue(loginEvents.requireRiskStepUp(id, "10.0.0.1", "curl/8.5.0"));
+          assertTrue(loginEvents.requireRiskStepUp(id, "10.0.0.1", "python-requests/2.32"));
+          assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", "Mozilla/5.0 Chrome/130"));
+          assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", null));
+          assertFalse(loginEvents.requireRiskStepUp("no-such-user", "10.0.0.1", "curl/8.5.0"));
+        });
+  }
+
+  @Test
+  void theNewSignalsNeedAVerifiedMailboxToo() throws Exception {
+    String id = verifiedUser(false);
+    String client = fixture(false).client().getClientId();
+    withRisk(
+        1,
+        true,
+        () -> {
+          loginEvents.logEvent(id, client, "PASSWORD", false, "BAD_PASSWORD", "10.0.0.50", "curl/8");
+          assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.1", "curl/8"));
+        });
+  }
 }
