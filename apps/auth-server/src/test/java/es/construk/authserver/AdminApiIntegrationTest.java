@@ -136,6 +136,110 @@ class AdminApiIntegrationTest {
             "requireMfa", false));
   }
 
+  @Test
+  void groupRoleAndAttributeChangesRequireRecentAuthentication() throws Exception {
+    String groupId =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/groups",
+                    Map.of(
+                        "slug", "g" + UUID.randomUUID().toString().substring(0, 8),
+                        "name", "Privileged group")))
+            .get("id")
+            .asText();
+    String path = "/admin/groups/" + groupId;
+    long attributeId =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/apps/" + code + "/attributes",
+                    Map.of("key", "group_access", "label", "Group access", "type", "STRING")))
+            .get("id")
+            .asLong();
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    call("POST", path + "/members", Map.of("username", code));
+    call("POST", path + "/roles", Map.of("appCode", code, "name", "reader"));
+
+    org.mockito.Mockito.doThrow(
+            new es.construk.authserver.exception.IdentityReauthenticationRequiredException())
+        .when(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.argThat(action -> action.startsWith("GROUP_")),
+            org.mockito.ArgumentMatchers.any());
+
+    for (var change :
+        List.<Object[]>of(
+            new Object[] {HttpMethod.POST, path + "/roles", Map.of("appCode", code, "name", "reader")},
+            new Object[] {HttpMethod.DELETE, path + "/roles/" + code + "/reader", null},
+            new Object[] {HttpMethod.PUT, path + "/attributes/" + attributeId, Map.of("value", "admin")})) {
+      HttpMethod method = (HttpMethod) change[0];
+      String target = (String) change[1];
+      Object body = change[2];
+      var request = request(method, target).with(identity(id, "superadmin"));
+      if (body != null)
+        request.contentType("application/json").content(json.writeValueAsString(body));
+      mvc.perform(request)
+          .andExpect(status().isForbidden())
+          .andExpect(jsonPath("$.error").value("reauthentication_required"));
+    }
+
+    org.mockito.Mockito.doAnswer(
+            invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())
+        .when(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.argThat(action -> action.startsWith("GROUP_")),
+            org.mockito.ArgumentMatchers.any());
+    call("PUT", path + "/attributes/" + attributeId, Map.of("value", "admin"));
+    var detail = json.readTree(call("GET", path, null));
+    assertEquals("admin", detail.get("attributes").get(0).get("value").asText());
+    assertEquals(1, detail.get("roles").size());
+  }
+
+  @Test
+  void appAdminCannotReadGlobalUserDirectoryButKeepsScopedAccess() throws Exception {
+    String foreignApp = code + "FOREIGN";
+    call("POST", "/admin/superadmin/apps", Map.of("code", foreignApp, "name", "Foreign app"));
+    String foreignUserId =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/users",
+                    Map.of(
+                        "username", foreignApp,
+                        "email", foreignApp + "@example.test",
+                        "tempPassword", "Integration123!")))
+            .get("userId")
+            .asText();
+    call("POST", "/admin/superadmin/apps/" + foreignApp + "/roles", Map.of("name", "reader"));
+    call(
+        "PUT",
+        "/admin/apps/" + foreignApp + "/users/" + foreignUserId + "/roles",
+        Map.of("roles", List.of("reader")));
+
+    var ownApp = apps.findByCode(code).orElseThrow();
+    var manager = new AppAdminUser();
+    manager.setId(new AppAdminUserId(ownApp.getId(), id));
+    manager.setApp(ownApp);
+    manager.setUser(users.findById(id).orElseThrow());
+    managers.save(manager);
+
+    for (String path :
+        List.of(
+            "/admin/users",
+            "/admin/users/page?q=" + foreignApp,
+            "/admin/users/" + foreignUserId)) {
+      mvc.perform(get(path).with(identity(id, "admin"))).andExpect(status().isForbidden());
+      mvc.perform(get(path).with(identity(id, "superadmin"))).andExpect(status().isOk());
+    }
+    mvc.perform(get("/admin/apps/" + code + "/users").with(identity(id, "admin")))
+        .andExpect(status().isOk());
+    mvc.perform(get("/admin/apps/" + foreignApp + "/users").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/admin/users/" + id + "/attributes").with(identity(id, "admin")))
+        .andExpect(status().isOk());
+  }
+
   RequestPostProcessor identity(String user, String role) {
     return opaqueToken()
         .attributes(

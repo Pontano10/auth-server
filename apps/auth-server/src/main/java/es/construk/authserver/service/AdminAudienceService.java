@@ -337,7 +337,7 @@ public class AdminAudienceService {
   public List<AudienceResponse> setClientAudiences(
       String appCode, String clientId, ClientAudiencesUpdateRequest req) {
     appManagementAccessService.requireCanManageApp(appCode);
-    Client client = findClientInApp(appCode, clientId);
+    Client client = findClientInAppForUpdate(appCode, clientId);
     clientAudienceRepository.deleteByIdClientId(client.getClientId());
 
     List<Long> ids = req == null || req.audienceIds() == null ? List.of() : req.audienceIds();
@@ -406,6 +406,20 @@ public class AdminAudienceService {
     Client client =
         clientRepository
             .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    if (client.getApp() == null
+        || client.getApp().getCode() == null
+        || !appCode.equals(client.getApp().getCode())) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
+    }
+    return client;
+  }
+
+  private Client findClientInAppForUpdate(String appCode, String clientId) {
+    Client client =
+        clientRepository
+            .findByClientIdForUpdate(clientId)
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
     if (client.getApp() == null

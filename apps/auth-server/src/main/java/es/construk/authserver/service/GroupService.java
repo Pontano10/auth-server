@@ -174,7 +174,7 @@ public class GroupService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
     if (g.getRoles().add(role))
       audit.record("ADD_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
-    return toDetail(groups.save(g));
+    return toMutationDetail(groups.save(g));
   }
 
   @Transactional
@@ -183,7 +183,7 @@ public class GroupService {
     access.requireCanManageApp(appCode);
     if (g.getRoles().removeIf(r -> r.getApp().getCode().equals(appCode) && r.getName().equals(roleName)))
       audit.record("REMOVE_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
-    return toDetail(groups.save(g));
+    return toMutationDetail(groups.save(g));
   }
 
   /** Sets (or, with an empty value, clears) the group's value for one attribute of an app. */
@@ -210,7 +210,7 @@ public class GroupService {
       // The value stays out of the audit log, like user attributes.
       audit.record("SET_GROUP_ATTRIBUTE", "GROUP", g.getSlug(), code, def.getKey());
     }
-    return toDetail(g);
+    return toMutationDetail(g);
   }
 
   /** Every group without members, for the configuration export. Superadmin only. */
@@ -291,15 +291,26 @@ public class GroupService {
   }
 
   private Detail toDetail(UserGroup g) {
+    return toDetail(g, true);
+  }
+
+  private Detail toMutationDetail(UserGroup g) {
+    return toDetail(g, canViewGroupDetails(g));
+  }
+
+  private Detail toDetail(UserGroup g, boolean includeGroupDetails) {
     var members = new ArrayList<Member>();
-    for (String userId : g.getMembers()) {
-      var u = users.findById(userId).orElse(null);
-      if (u != null)
-        members.add(new Member(userId, u.getUsername(), u.getEmail(), g.getAdmins().contains(userId)));
+    if (includeGroupDetails) {
+      for (String userId : g.getMembers()) {
+        var u = users.findById(userId).orElse(null);
+        if (u != null)
+          members.add(new Member(userId, u.getUsername(), u.getEmail(), g.getAdmins().contains(userId)));
+      }
+      members.sort(Comparator.comparing(Member::username));
     }
-    members.sort(Comparator.comparing(Member::username));
     var roleRefs =
         g.getRoles().stream()
+            .filter(r -> includeGroupDetails || canManage(r.getApp().getCode()))
             .map(r -> new RoleRef(r.getApp().getCode(), r.getName()))
             .sorted(Comparator.comparing(RoleRef::appCode).thenComparing(RoleRef::name))
             .toList();
@@ -349,11 +360,15 @@ public class GroupService {
   }
 
   private void requireSuperadminOrGroupAdmin(UserGroup g) {
-    var auth = auth();
-    if (access.isSuperadmin(auth)) return;
-    String me = access.currentUserId(auth);
-    if (!access.isAdmin(auth) || me == null || !g.getAdmins().contains(me))
+    if (!canViewGroupDetails(g))
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No autorizado");
+  }
+
+  private boolean canViewGroupDetails(UserGroup g) {
+    var auth = auth();
+    if (access.isSuperadmin(auth)) return true;
+    String me = access.currentUserId(auth);
+    return access.isAdmin(auth) && me != null && g.getAdmins().contains(me);
   }
 
   private static Authentication auth() {

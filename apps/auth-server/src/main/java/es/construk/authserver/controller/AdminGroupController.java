@@ -1,6 +1,7 @@
 package es.construk.authserver.controller;
 
 import es.construk.authserver.service.GroupService;
+import es.construk.authserver.service.PrivilegedStepUp;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +24,7 @@ public class AdminGroupController {
   public record ValueRequest(String value) {}
 
   private final GroupService groups;
+  private final PrivilegedStepUp stepUp;
 
   @GetMapping
   public List<GroupService.Summary> list() {
@@ -41,44 +43,53 @@ public class AdminGroupController {
 
   @PutMapping("/{id}")
   public GroupService.Detail update(@PathVariable Long id, @RequestBody GroupRequest request) {
-    return groups.update(id, request.name(), request.enabled());
+    return stepUp.execute(
+        "GROUP_UPDATE", () -> groups.update(id, request.name(), request.enabled()));
   }
 
   @DeleteMapping("/{id}")
   public void delete(@PathVariable Long id) {
-    groups.delete(id);
+    stepUp.execute(
+        "GROUP_DELETE",
+        () -> {
+          groups.delete(id);
+          return null;
+        });
   }
 
   @PostMapping("/{id}/members")
   public GroupService.Detail addMember(@PathVariable Long id, @RequestBody MemberRequest request) {
-    return groups.addMember(id, request.username());
+    return stepUp.execute("GROUP_MEMBER_ADD", () -> groups.addMember(id, request.username()));
   }
 
   @DeleteMapping("/{id}/members/{userId}")
   public GroupService.Detail removeMember(@PathVariable Long id, @PathVariable String userId) {
-    return groups.removeMember(id, userId);
+    return stepUp.execute("GROUP_MEMBER_REMOVE", () -> groups.removeMember(id, userId));
   }
 
   @PutMapping("/{id}/members/{userId}/admin")
   public GroupService.Detail setAdmin(
       @PathVariable Long id, @PathVariable String userId, @RequestBody GroupAdminRequest request) {
-    return groups.setGroupAdmin(id, userId, request.admin());
+    return stepUp.execute(
+        "GROUP_ADMIN_SET", () -> groups.setGroupAdmin(id, userId, request.admin()));
   }
 
   @PostMapping("/{id}/roles")
   public GroupService.Detail addRole(@PathVariable Long id, @RequestBody RoleRequest request) {
-    return groups.addRole(id, request.appCode(), request.name());
+    return stepUp.execute(
+        "GROUP_ROLE_ADD", () -> groups.addRole(id, request.appCode(), request.name()));
   }
 
   @DeleteMapping("/{id}/roles/{appCode}/{name}")
   public GroupService.Detail removeRole(
       @PathVariable Long id, @PathVariable String appCode, @PathVariable String name) {
-    return groups.removeRole(id, appCode, name);
+    return stepUp.execute("GROUP_ROLE_REMOVE", () -> groups.removeRole(id, appCode, name));
   }
 
   @PutMapping("/{id}/attributes/{defId}")
   public GroupService.Detail setAttribute(
       @PathVariable Long id, @PathVariable Long defId, @RequestBody ValueRequest request) {
-    return groups.setAttribute(id, defId, request.value());
+    return stepUp.execute(
+        "GROUP_ATTRIBUTE_SET", () -> groups.setAttribute(id, defId, request.value()));
   }
 }

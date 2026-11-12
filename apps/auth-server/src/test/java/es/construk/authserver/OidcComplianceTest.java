@@ -25,6 +25,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class OidcComplianceTest extends SecurityFlowTestSupport {
   private static final String SCOPES = "openid profile email offline_access";
 
+  @org.springframework.beans.factory.annotation.Autowired
+  org.springframework.transaction.PlatformTransactionManager transactionManager;
+
   @org.junit.jupiter.api.BeforeEach
   void ensurePushedAuthorizationStorage() {
     jdbc.execute(
@@ -421,6 +424,85 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.error").value("invalid_target"));
   }
 
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {"custom-", "https://api.test/#fragment-"})
+  void withdrawnNonResourceAudienceCannotBeRefreshed(String audiencePrefix) throws Exception {
+    var f = fixture(false);
+    var custom = new es.construk.authserver.jpa.entity.Audience();
+    custom.setApp(f.client().getApp());
+    custom.setAud(audiencePrefix + java.util.UUID.randomUUID());
+    custom = audiences.save(custom);
+    bindResource(f, custom);
+
+    var issued = exchange(f);
+    assertEquals(
+        custom.getAud(),
+        tokenIntrospection
+            .introspect((String) issued.get("access_token"), "access_token")
+            .audience());
+    var rotated =
+        tokenService.exchangeRefreshToken(
+            null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
+    String refresh = (String) rotated.get("refresh_token");
+    assertEquals(
+        custom.getAud(),
+        tokenIntrospection
+            .introspect((String) rotated.get("access_token"), "access_token")
+            .audience());
+
+    clientAudiences.deleteById(
+        new es.construk.authserver.jpa.entity.ClientAudienceId(
+            f.client().getClientId(), custom.getId()));
+    clientAudiences.flush();
+    var denied =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () -> tokenService.exchangeRefreshToken(null, refresh, f.client().getClientId(), null));
+    assertEquals("invalid_target", denied.getCode());
+    assertFalse(tokens.findByRefreshToken(TokenDigests.digest(refresh)).orElseThrow().isRevoked());
+
+    var replacement = new es.construk.authserver.jpa.entity.Audience();
+    replacement.setApp(f.client().getApp());
+    replacement.setAud("replacement-" + java.util.UUID.randomUUID());
+    replacement = audiences.save(replacement);
+    bindResource(f, replacement);
+    var stillDenied =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () -> tokenService.exchangeRefreshToken(null, refresh, f.client().getClientId(), null));
+    assertEquals("invalid_target", stillDenied.getCode());
+
+    bindResource(f, custom);
+    var restored = tokenService.exchangeRefreshToken(null, refresh, f.client().getClientId(), null);
+    assertEquals(
+        custom.getAud(),
+        tokenIntrospection
+            .introspect((String) restored.get("access_token"), "access_token")
+            .audience());
+  }
+
+  @Test
+  void removingLegacyAudienceAssignmentKeepsFallbackRefresh() throws Exception {
+    var f = fixture(false);
+    var legacy = audiences.findByAud(f.client().getApp().getCode()).orElseThrow();
+    bindResource(f, legacy);
+    var issued = exchange(f);
+    clientAudiences.deleteById(
+        new es.construk.authserver.jpa.entity.ClientAudienceId(
+            f.client().getClientId(), legacy.getId()));
+    clientAudiences.flush();
+
+    var refreshed =
+        tokenService.exchangeRefreshToken(
+            null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
+    assertEquals(
+        f.client().getApp().getCode(),
+        tokenIntrospection
+            .introspect((String) refreshed.get("access_token"), "access_token")
+            .audience());
+  }
+
   private void bindResource(
       SecurityFlowTestSupport.Fixture fixture, es.construk.authserver.jpa.entity.Audience resource) {
     var binding = new es.construk.authserver.jpa.entity.ClientAudience();
@@ -614,6 +696,105 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
         tokenService.exchangeRefreshToken(
             null, (String) restored.get("refresh_token"), f.client().getClientId(), null, "");
     assertEquals(SCOPES, emptyScope.get("scope"));
+  }
+
+  @Test
+  void codeCannotRedeemScopesRemovedAfterAuthorization() throws Exception {
+    var f = fixture(false);
+    long existingTokens = tokens.count();
+    removeClientScope(f, "profile");
+
+    var denied =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class, () -> exchange(f));
+    assertEquals("invalid_grant", denied.getCode());
+    assertFalse(codes.findById(TokenDigests.digest(f.code())).orElseThrow().isUsed());
+    assertEquals(existingTokens, tokens.count());
+  }
+
+  @Test
+  void refreshCanOnlyRequestScopesStillAllowedToTheClient() throws Exception {
+    var f = fixture(false);
+    var issued = exchange(f);
+    String refresh = (String) issued.get("refresh_token");
+    removeClientScope(f, "profile");
+
+    var omitted =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () -> tokenService.exchangeRefreshToken(null, refresh, f.client().getClientId(), null));
+    assertEquals("invalid_scope", omitted.getCode());
+    var empty =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () -> tokenService.exchangeRefreshToken(null, refresh, f.client().getClientId(), null, ""));
+    assertEquals("invalid_scope", empty.getCode());
+    var explicit =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () ->
+                tokenService.exchangeRefreshToken(
+                    null, refresh, f.client().getClientId(), null, "openid profile"));
+    assertEquals("invalid_scope", explicit.getCode());
+    assertFalse(tokens.findByRefreshToken(TokenDigests.digest(refresh)).orElseThrow().isRevoked());
+
+    var narrowed =
+        tokenService.exchangeRefreshToken(
+            null, refresh, f.client().getClientId(), null, "openid email");
+    assertEquals("openid email", narrowed.get("scope"));
+    assertEquals(
+        "openid email",
+        tokenIntrospection
+            .introspect((String) narrowed.get("access_token"), "access_token")
+            .scope());
+
+    restoreClientScope(f, "profile");
+    var restored =
+        tokenService.exchangeRefreshToken(
+            null, (String) narrowed.get("refresh_token"), f.client().getClientId(), null);
+    assertEquals(SCOPES, restored.get("scope"));
+  }
+
+  @Test
+  void removingOfflineAccessStopsRefreshEvenWhenAccessScopeIsReduced() throws Exception {
+    var f = fixture(false);
+    var issued = exchange(f);
+    removeClientScope(f, "offline_access");
+
+    var denied =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () ->
+                tokenService.exchangeRefreshToken(
+                    null,
+                    (String) issued.get("refresh_token"),
+                    f.client().getClientId(),
+                    null,
+                    "openid email"));
+    assertEquals("invalid_scope", denied.getCode());
+  }
+
+  private void removeClientScope(Fixture f, String scope) {
+    new org.springframework.transaction.support.TransactionTemplate(transactionManager)
+        .executeWithoutResult(
+            ignored -> {
+              var client = clients.findById(f.client().getClientId()).orElseThrow();
+              client.getAllowedScopes().removeIf(s -> scope.equals(s.getScope()));
+              clients.saveAndFlush(client);
+            });
+  }
+
+  private void restoreClientScope(Fixture f, String scope) {
+    new org.springframework.transaction.support.TransactionTemplate(transactionManager)
+        .executeWithoutResult(
+            ignored -> {
+              var client = clients.findById(f.client().getClientId()).orElseThrow();
+              var allowed = new es.construk.authserver.jpa.entity.client.ClientScope();
+              allowed.setClient(client);
+              allowed.setScope(scope);
+              client.getAllowedScopes().add(allowed);
+              clients.saveAndFlush(client);
+            });
   }
 
   @Test

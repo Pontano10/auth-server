@@ -34,11 +34,13 @@ public class AdminUsersController {
   private final AdminUserService adminUserService;
 
   @GetMapping("/users")
+  @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public List<UserProfileResponse> listUsers() {
     return adminUsersService.listUsers();
   }
 
   @GetMapping("/users/page")
+  @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public PagedResponse<UserProfileResponse> listUsersPage(
       @RequestParam(required = false) String q,
       @RequestParam(defaultValue = "0") int page,
@@ -47,6 +49,7 @@ public class AdminUsersController {
   }
 
   @GetMapping("/users/{userId}")
+  @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   public AdminUserDetailsResponse getUser(@PathVariable String userId) {
     return adminUsersService.getUserDetails(userId);
   }

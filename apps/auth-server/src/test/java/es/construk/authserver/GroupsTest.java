@@ -102,6 +102,12 @@ class GroupsTest {
     return assertThrows(ResponseStatusException.class, r::run).getStatusCode().value();
   }
 
+  private static void assertAppScopedDetail(GroupService.Detail detail, String appCode) {
+    assertTrue(detail.members().isEmpty());
+    assertTrue(detail.roles().stream().allMatch(role -> appCode.equals(role.appCode())));
+    assertTrue(detail.attributes().stream().allMatch(attribute -> appCode.equals(attribute.appCode())));
+  }
+
   @Test
   void onlyASuperadminCreatesGroupsAndTheSlugIsValidatedAndUnique() {
     actAs("superadmin", newUser());
@@ -281,10 +287,12 @@ class GroupsTest {
   }
 
   @Test
-  void anAppAdminSetsOnlyTheValuesOfTheirApp() {
+  void appScopedMutationsReturnOnlyGroupDetailsTheCallerCanRead() {
     actAs("superadmin", newUser());
     var mine = newApp();
     var other = newApp();
+    var mineRole = newRole(mine, "operator");
+    var otherRole = newRole(other, "auditor");
     var myDef = attributes.create(mine.getCode(), "db_schema", "Esquema", "STRING");
     var otherDef = attributes.create(other.getCode(), "db_schema", "Esquema", "STRING");
     var admin = newUser();
@@ -294,11 +302,108 @@ class GroupsTest {
     link.setUser(admin);
     appAdmins.save(link);
     var g = groups.create(slug(), "G");
+    var member = newUser();
+    groups.addMember(g.id(), member.getUsername());
+    groups.setGroupAdmin(g.id(), member.getUserId(), true);
+    groups.addRole(g.id(), other.getCode(), otherRole.getName());
+    groups.setAttribute(g.id(), otherDef.id(), "other-app-value");
+
     actAs("admin", admin);
     // An app administrator is not a group administrator, but may set their own app's values.
     assertEquals(403, statusOf(() -> groups.detail(g.id())));
-    groups.setAttribute(g.id(), myDef.id(), "x");
+    var addedRole = groups.addRole(g.id(), mine.getCode(), mineRole.getName());
+    assertTrue(addedRole.members().isEmpty());
+    assertEquals(
+        java.util.List.of(new GroupService.RoleRef(mine.getCode(), mineRole.getName())),
+        addedRole.roles());
+    assertEquals(
+        java.util.List.of(mine.getCode()),
+        addedRole.attributes().stream().map(GroupService.AttributeValue::appCode).distinct().toList());
+
+    var noOpRemoval = groups.removeRole(g.id(), mine.getCode(), "missing-role");
+    assertTrue(noOpRemoval.members().isEmpty());
+    assertEquals(
+        java.util.List.of(new GroupService.RoleRef(mine.getCode(), mineRole.getName())),
+        noOpRemoval.roles());
+
+    var setValue = groups.setAttribute(g.id(), myDef.id(), "x");
+    assertTrue(setValue.members().isEmpty());
+    assertEquals(
+        java.util.List.of(new GroupService.RoleRef(mine.getCode(), mineRole.getName())),
+        setValue.roles());
+    assertTrue(setValue.attributes().stream().allMatch(v -> v.appCode().equals(mine.getCode())));
+    assertEquals(
+        "x",
+        setValue.attributes().stream()
+            .filter(v -> v.defId().equals(myDef.id()))
+            .findFirst()
+            .orElseThrow()
+            .value());
+
     assertEquals(403, statusOf(() -> groups.setAttribute(g.id(), otherDef.id(), "y")));
+
+    // A caller who also administers the group retains the full response they can read via GET.
+    actAs("superadmin", newUser());
+    groups.addMember(g.id(), admin.getUsername());
+    groups.setGroupAdmin(g.id(), admin.getUserId(), true);
+    actAs("admin", admin);
+    var groupAdminResponse = groups.removeRole(g.id(), mine.getCode(), "missing-role");
+    assertEquals(2, groupAdminResponse.members().size());
+    assertTrue(
+        groupAdminResponse.roles()
+            .contains(new GroupService.RoleRef(other.getCode(), otherRole.getName())));
+  }
+
+  @Test
+  void appScopedGroupMutationsDoNotReturnMembersOrForeignRoles() {
+    actAs("superadmin", newUser());
+    var mine = newApp();
+    var other = newApp();
+    newRole(mine, "own");
+    newRole(mine, "write");
+    newRole(other, "foreign");
+    var myDef = attributes.create(mine.getCode(), "private", "Privado", "STRING");
+    var otherDef = attributes.create(other.getCode(), "private", "Privado", "STRING");
+    var member = newUser();
+    var groupAdmin = newUser();
+    var g = groups.create(slug(), "G");
+    groups.addMember(g.id(), member.getUsername());
+    groups.addMember(g.id(), groupAdmin.getUsername());
+    groups.setGroupAdmin(g.id(), groupAdmin.getUserId(), true);
+    groups.addRole(g.id(), mine.getCode(), "own");
+    groups.addRole(g.id(), other.getCode(), "foreign");
+    groups.setAttribute(g.id(), myDef.id(), "my-secret");
+    groups.setAttribute(g.id(), otherDef.id(), "foreign-secret");
+
+    var appAdmin = newUser();
+    var link = new AppAdminUser();
+    link.setId(new AppAdminUserId(mine.getId(), appAdmin.getUserId()));
+    link.setApp(mine);
+    link.setUser(appAdmin);
+    appAdmins.save(link);
+
+    actAs("admin", appAdmin);
+    assertEquals(403, statusOf(() -> groups.detail(g.id())));
+    var added = groups.addRole(g.id(), mine.getCode(), "write");
+    assertAppScopedDetail(added, mine.getCode());
+    assertTrue(added.roles().stream().anyMatch(role -> "write".equals(role.name())));
+
+    var removed = groups.removeRole(g.id(), mine.getCode(), "own");
+    assertAppScopedDetail(removed, mine.getCode());
+    assertFalse(removed.roles().stream().anyMatch(role -> "own".equals(role.name())));
+
+    var updated = groups.setAttribute(g.id(), myDef.id(), "my-updated-secret");
+    assertAppScopedDetail(updated, mine.getCode());
+    assertEquals(
+        "my-updated-secret",
+        updated.attributes().stream()
+            .filter(attribute -> attribute.defId().equals(myDef.id()))
+            .findFirst().orElseThrow().value());
+
+    actAs("admin", groupAdmin);
+    var full = groups.detail(g.id());
+    assertEquals(2, full.members().size());
+    assertTrue(full.roles().stream().anyMatch(role -> other.getCode().equals(role.appCode())));
   }
 
   @Test

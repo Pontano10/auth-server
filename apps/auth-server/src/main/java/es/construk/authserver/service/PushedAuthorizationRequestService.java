@@ -137,14 +137,7 @@ public class PushedAuthorizationRequestService {
           throw new OAuthJsonException("invalid_request");
       }
       if (properties.isRequirePushedAuthorizationRequests()) {
-        try {
-          authorization.validateAuthorizeParams(ordinary);
-        } catch (OAuthRedirectException ex) {
-          throw ex;
-        } catch (UnsupportedResponseModeException ex) {
-          throw new OAuthRedirectException(
-              "invalid_request", ordinary.getRedirectUri(), ordinary.getState());
-        }
+        authorization.validateAuthorizeParams(ordinary);
         throw new OAuthRedirectException(
             "invalid_request", ordinary.getRedirectUri(), ordinary.getState());
       }

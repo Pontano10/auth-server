@@ -65,6 +65,7 @@ public class TokenService {
     Client client =
         clientAuthenticationService.authenticate(
             authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
+    lockClientPolicy(client);
     if (!client.isConfidential())
       throw new es.construk.authserver.exception.OAuthClientAuthException();
     authorizationService.validateGrant(client, "client_credentials");
@@ -76,10 +77,7 @@ public class TokenService {
     Set<String> scopes = OAuthScopes.parse(requestedScope);
     if (scopes.contains("openid")
         || scopes.contains("offline_access")
-        || !client.getAllowedScopes().stream()
-            .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
-            .collect(java.util.stream.Collectors.toSet())
-            .containsAll(scopes)) {
+        || !currentClientScopes(client).containsAll(scopes)) {
       throw oauth("invalid_scope");
     }
     String scope = String.join(" ", scopes);
@@ -138,6 +136,7 @@ public class TokenService {
     Client client =
         clientAuthenticationService.authenticate(
             authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
+    lockClientPolicy(client);
     if (!client.isConfidential())
       throw new es.construk.authserver.exception.OAuthClientAuthException();
     authorizationService.validateGrant(client, TOKEN_EXCHANGE_GRANT);
@@ -171,10 +170,7 @@ public class TokenService {
     Set<String> available = new java.util.LinkedHashSet<>(OAuthScopes.parse(subject.getScopes()));
     available.remove("openid");
     available.remove("offline_access");
-    available.retainAll(
-        client.getAllowedScopes().stream()
-            .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
-            .collect(java.util.stream.Collectors.toSet()));
+    available.retainAll(currentClientScopes(client));
     Set<String> scopes = available;
     if (requestedScope != null) {
       if (!OAuthScopes.isValid(requestedScope)) throw oauth("invalid_scope");
@@ -302,6 +298,7 @@ public class TokenService {
     }
 
     Client client = ac.getClient();
+    lockClientPolicy(client);
 
     // PKCE
     if (!pkceMatches(
@@ -327,6 +324,7 @@ public class TokenService {
     authorizationService.validateCodeState(ac);
     enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
     validateClaimsForGrant(ac.getScopes(), ac.getClaimsRequest(), client);
+    requireCurrentClientScopes(client, ac.getScopes(), "invalid_grant");
 
     String audience = resolveAudience(client, ac.getResource());
     String resource = ResourceIndicators.validate(requestedResource);
@@ -486,6 +484,7 @@ public class TokenService {
     }
 
     Client client = old.getClient();
+    lockClientPolicy(client);
     var family = old.getFamily();
     if (family == null || !OAuthScopes.isValid(family.getGrant().getScopes()))
       throw oauth("invalid_grant");
@@ -519,7 +518,13 @@ public class TokenService {
     // Rotación: crear nuevo par tokens
     String grantedScope = family.getGrant().getScopes();
     String effectiveScope = effectiveScope(grantedScope, requestedScope);
-    validateClaimsForGrant(grantedScope, family.getGrant().getClaimsRequest(), client);
+    Set<String> allowedScopes = currentClientScopes(client);
+    Set<String> grantedScopes = OAuthScopes.parse(grantedScope);
+    if (!allowedScopes.containsAll(OAuthScopes.parse(effectiveScope))
+        || (grantedScopes.contains("openid") && !allowedScopes.contains("openid"))
+        || (grantedScopes.contains("offline_access")
+            && !allowedScopes.contains("offline_access"))) throw oauth("invalid_scope");
+    validateClaimsForGrant(effectiveScope, family.getGrant().getClaimsRequest(), client);
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
@@ -544,7 +549,7 @@ public class TokenService {
             family.getGrant().getAuthenticationMethods(),
             family.getGrant().getBinding(),
             old.getUser(),
-            grantedScope,
+            effectiveScope,
             family.getGrant().getClaimsRequest()));
     neo.setRefreshToken(TokenDigests.digest(newRefresh));
     neo.setClient(client);
@@ -714,6 +719,37 @@ public class TokenService {
     }
   }
 
+  /** Serialize token issuance with administrative updates to client policy. */
+  private void lockClientPolicy(Client client) {
+    if (entityManager == null) return;
+    try {
+      entityManager.refresh(
+          client, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    } catch (jakarta.persistence.EntityNotFoundException deletedConcurrently) {
+      throw new es.construk.authserver.exception.OAuthClientAuthException();
+    }
+  }
+
+  private Set<String> currentClientScopes(Client client) {
+    // Query child rows after taking the client lock; the managed collection may be stale.
+    if (entityManager != null) {
+      return new HashSet<>(
+          entityManager
+              .createQuery(
+                  "select s.scope from ClientScope s where s.client.clientId = :clientId",
+                  String.class)
+              .setParameter("clientId", client.getClientId())
+              .getResultList());
+    }
+    return client.getAllowedScopes().stream()
+        .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  private void requireCurrentClientScopes(Client client, String scope, String error) {
+    if (!currentClientScopes(client).containsAll(OAuthScopes.parse(scope))) throw oauth(error);
+  }
+
   private static OAuthJsonException oauth(String code) {
     return new OAuthJsonException(code); // tu @ControllerAdvice → {"error": code}
   }
@@ -741,6 +777,10 @@ public class TokenService {
     if (!audValues.isEmpty()) {
       return audValues.get(0);
     }
+    return fallbackAudience(client);
+  }
+
+  private String fallbackAudience(Client client) {
     if (client.getApp() != null && client.getApp().getCode() != null) {
       return client.getApp().getCode();
     }
@@ -748,15 +788,10 @@ public class TokenService {
   }
 
   private boolean isAuthorizedAudienceForRefresh(Client client, String audience) {
-    if (audienceRepository.findAudValuesByClientId(client.getClientId()).contains(audience))
-      return true;
-    try {
-      ResourceIndicators.validate(audience);
-      return false;
-    } catch (OAuthJsonException exception) {
-      // Existing abstract audiences are not Resource Indicators and retain their legacy contract.
-      return true;
-    }
+    List<String> authorized = audienceRepository.findAudValuesByClientId(client.getClientId());
+    // Keep the legacy fallback only while the client has no assigned audiences.
+    return authorized.contains(audience)
+        || (authorized.isEmpty() && fallbackAudience(client).equals(audience));
   }
 
   private String resolveServiceAudience(Client client, String resource) {

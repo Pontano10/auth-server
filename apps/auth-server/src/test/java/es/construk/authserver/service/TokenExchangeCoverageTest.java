@@ -69,6 +69,12 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     client.setAccessTokenTtl(900);
     client.setIdTokenTtl(900);
     client.setRefreshTokenTtl(3600);
+    for (String scope : List.of("openid", "offline_access")) {
+      var allowedScope = new es.construk.authserver.jpa.entity.client.ClientScope();
+      allowedScope.setClient(client);
+      allowedScope.setScope(scope);
+      client.getAllowedScopes().add(allowedScope);
+    }
     when(security.isPwdAllowed("user", "client")).thenReturn(true);
     when(security.isMfaAllowed("user", "client")).thenReturn(true);
     when(jwt.getIssuer()).thenReturn("https://issuer.test");
@@ -285,6 +291,8 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     for (String audience : Arrays.asList(null, "AUD")) {
       Token t = refresh();
       t.setAudience(audience);
+      when(audiences.findAudValuesByClientId("client"))
+          .thenReturn(audience == null ? List.of() : List.of(audience));
       when(tokens.findByRefreshTokenForUpdate(TokenDigests.digest(credential)))
           .thenReturn(Optional.of(t));
       var result = service.exchangeRefreshToken(null, credential, "client", null);
