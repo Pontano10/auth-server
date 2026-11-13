@@ -7,6 +7,7 @@ import es.construk.authserver.jpa.entity.AuthCode;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.ServiceAccessToken;
 import es.construk.authserver.jpa.entity.Token;
+import es.construk.authserver.jpa.entity.client.ClientScope;
 import es.construk.authserver.jpa.repository.AudienceRepository;
 import es.construk.authserver.jpa.repository.AuthCodeRepository;
 import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
@@ -164,13 +165,15 @@ public class TokenService {
         || !GrantLifecycleService.active(subject, now)) throw oauth("invalid_grant");
     String userId = subject.getUser().getUserId();
     enforceUserSecurity(userId, client.getClientId());
+    String subjectClaim = pairwiseSubjects.subjectForIssuance(client, userId);
     if (!audienceRepository.findAudValuesByClientId(client.getClientId()).contains(target))
       throw oauth("invalid_target");
 
+    Set<String> currentScopes = currentClientScopes(client);
     Set<String> available = new java.util.LinkedHashSet<>(OAuthScopes.parse(subject.getScopes()));
     available.remove("openid");
     available.remove("offline_access");
-    available.retainAll(currentClientScopes(client));
+    available.retainAll(currentScopes);
     Set<String> scopes = available;
     if (requestedScope != null) {
       if (!OAuthScopes.isValid(requestedScope)) throw oauth("invalid_scope");
@@ -179,6 +182,7 @@ public class TokenService {
     }
     if (scopes.isEmpty()) throw oauth("invalid_scope");
     String scope = String.join(" ", scopes);
+    validateGroupSelectorSubset(subject.getScopes(), scope);
 
     var format = tokenPolicy.format(client);
     long ttl =
@@ -187,7 +191,6 @@ public class TokenService {
             java.time.Duration.between(now, subject.getExpiresAt()).getSeconds());
     if (ttl <= 0) throw oauth("invalid_grant");
     Instant expiresAt = now.plusSeconds(ttl);
-    String subjectClaim = pairwiseSubjects.subjectForIssuance(client, userId);
     String accessToken =
         accessToken(client, userId, subjectClaim, scope, target, now, expiresAt, format);
 
@@ -326,6 +329,8 @@ public class TokenService {
     validateClaimsForGrant(ac.getScopes(), ac.getClaimsRequest(), client);
     requireCurrentClientScopes(client, ac.getScopes(), "invalid_grant");
 
+    String userId = ac.getUser().getUserId();
+    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     String audience = resolveAudience(client, ac.getResource());
     String resource = ResourceIndicators.validate(requestedResource);
     if (resource != null
@@ -340,8 +345,6 @@ public class TokenService {
 
     // Emitir tokens
     Instant now = Instant.now();
-    String userId = ac.getUser().getUserId();
-    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     boolean wantsOffline = OAuthScopes.parse(ac.getScopes()).contains("offline_access");
 
     var format = tokenPolicy.format(client);
@@ -509,6 +512,8 @@ public class TokenService {
       throw oauth("invalid_grant");
     }
 
+    String userId = old.getUser().getUserId();
+    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     String resource = ResourceIndicators.validate(requestedResource);
     String audience = old.getAudience() != null ? old.getAudience() : resolveAudience(client);
     if (!isAuthorizedAudienceForRefresh(client, audience)
@@ -524,12 +529,11 @@ public class TokenService {
         || (grantedScopes.contains("openid") && !allowedScopes.contains("openid"))
         || (grantedScopes.contains("offline_access")
             && !allowedScopes.contains("offline_access"))) throw oauth("invalid_scope");
-    validateClaimsForGrant(effectiveScope, family.getGrant().getClaimsRequest(), client);
+    validateGroupSelectorSubset(grantedScope, effectiveScope);
+    validateClaimsForGrant(grantedScope, family.getGrant().getClaimsRequest(), client);
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
-    String userId = old.getUser().getUserId();
-    String subject = pairwiseSubjects.subjectForIssuance(client, userId);
     String newAccess =
         accessToken(
             client, userId, subject, effectiveScope, audience, now, atExp, format);
@@ -673,6 +677,30 @@ public class TokenService {
     }
   }
 
+  private Set<String> currentClientScopes(Client client) {
+    // Read child rows after subjectForIssuance locks the client; a managed collection may be stale.
+    if (entityManager != null) {
+      return new HashSet<>(
+          entityManager
+              .createQuery(
+                  "select s.scope from ClientScope s where s.client.clientId = :clientId",
+                  String.class)
+              .setParameter("clientId", client.getClientId())
+              .getResultList());
+    }
+    return client.getAllowedScopes().stream()
+        .map(ClientScope::getScope)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  private void requireCurrentClientScopes(Client client, String scope, String error) {
+    if (!currentClientScopes(client).containsAll(OAuthScopes.parse(scope))) throw oauth(error);
+  }
+
+  private static void validateGroupSelectorSubset(String parentScope, String derivedScope) {
+    if (!GroupClaims.groupSelectorsAreSubset(parentScope, derivedScope)) throw oauth("invalid_scope");
+  }
+
   private static String effectiveScope(String granted, String requested) {
     if (OAuthParameters.optional(requested) == null) return OAuthScopes.canonical(granted);
     var scopes = OAuthScopes.parse(requested);
@@ -730,26 +758,6 @@ public class TokenService {
     }
   }
 
-  private Set<String> currentClientScopes(Client client) {
-    // Query child rows after taking the client lock; the managed collection may be stale.
-    if (entityManager != null) {
-      return new HashSet<>(
-          entityManager
-              .createQuery(
-                  "select s.scope from ClientScope s where s.client.clientId = :clientId",
-                  String.class)
-              .setParameter("clientId", client.getClientId())
-              .getResultList());
-    }
-    return client.getAllowedScopes().stream()
-        .map(es.construk.authserver.jpa.entity.client.ClientScope::getScope)
-        .collect(java.util.stream.Collectors.toSet());
-  }
-
-  private void requireCurrentClientScopes(Client client, String scope, String error) {
-    if (!currentClientScopes(client).containsAll(OAuthScopes.parse(scope))) throw oauth(error);
-  }
-
   private static OAuthJsonException oauth(String code) {
     return new OAuthJsonException(code); // tu @ControllerAdvice → {"error": code}
   }
@@ -777,6 +785,7 @@ public class TokenService {
     if (!audValues.isEmpty()) {
       return audValues.get(0);
     }
+    if (client.isAudiencePolicyConfigured()) throw oauth("invalid_target");
     return fallbackAudience(client);
   }
 
@@ -789,9 +798,11 @@ public class TokenService {
 
   private boolean isAuthorizedAudienceForRefresh(Client client, String audience) {
     List<String> authorized = audienceRepository.findAudValuesByClientId(client.getClientId());
-    // Keep the legacy fallback only while the client has no assigned audiences.
+    // The legacy fallback is issuable only while the client has no assigned audience.
     return authorized.contains(audience)
-        || (authorized.isEmpty() && fallbackAudience(client).equals(audience));
+        || (!client.isAudiencePolicyConfigured()
+            && authorized.isEmpty()
+            && fallbackAudience(client).equals(audience));
   }
 
   private String resolveServiceAudience(Client client, String resource) {

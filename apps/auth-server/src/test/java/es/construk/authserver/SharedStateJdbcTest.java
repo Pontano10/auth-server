@@ -398,7 +398,7 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
 
     BffLoginTransactions.Transaction tx =
         new BffLoginTransactions.Transaction("state-secret", "nonce-secret", "pkce-secret", "/", false, loginTransactions.now());
-    String transactionId = loginTransactions.start(tx);
+    String transactionId = loginTransactions.start(keyHasher.bffLoginSource("192.0.2.1"), tx);
     String transactionPayload =
         jdbc.queryForObject("SELECT payload FROM auth_bff_login_transaction", String.class);
     assertTrue(transactionPayload.startsWith("enc:v2:"));
@@ -417,7 +417,7 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
             "/",
             false,
             loginTransactions.now().minus(BffLoginTransactions.LIFETIME));
-    String expiredTransactionId = loginTransactions.start(expiredTx);
+    String expiredTransactionId = loginTransactions.start(keyHasher.bffLoginSource("192.0.2.1"), expiredTx);
     assertTrue(loginTransactions.consume(expiredTransactionId).isEmpty());
     loginTransactions.purgeExpired();
   }
@@ -478,6 +478,27 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
     assertEquals(
         0,
         jdbc.queryForObject("SELECT COUNT(*) FROM auth_bff_login_transaction", Integer.class));
+  }
+
+  @Test
+  void jdbcLoginTransactionsIsolatePendingSourceBudgets() {
+    jdbc.update("DELETE FROM auth_bff_login_transaction");
+    String sourceA = keyHasher.bffLoginSource("192.0.2.1");
+    String sourceB = keyHasher.bffLoginSource("192.0.2.2");
+    Instant now = loginTransactions.now();
+    var tx = new BffLoginTransactions.Transaction("s", "n", "v", "/", false, now);
+    var ids = new ArrayList<String>();
+    for (int i = 0; i < BffLoginTransactions.MAX_PENDING_PER_SOURCE; i++)
+      ids.add(loginTransactions.start(sourceA, tx));
+    assertTrue(assertThrows(BffLoginTransactions.CapacityExceededException.class,
+        () -> loginTransactions.start(sourceA, tx)).sourceLimit());
+    assertNotNull(loginTransactions.start(sourceB, tx));
+    assertEquals(tx, loginTransactions.consume(ids.get(0)).orElseThrow());
+    assertNotNull(loginTransactions.start(sourceA, tx));
+    jdbc.update("UPDATE auth_bff_login_transaction SET expires_at = ? WHERE source_hash = ?",
+        java.sql.Timestamp.from(now.minusSeconds(1)), sourceA);
+    assertNotNull(loginTransactions.start(sourceA, tx));
+    assertThrows(IllegalArgumentException.class, () -> loginTransactions.start(null, tx));
   }
 
   @Test

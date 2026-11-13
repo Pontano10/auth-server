@@ -6,6 +6,8 @@ import es.construk.authserver.jpa.repository.IdentityProviderRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.service.AuditLogService;
 import es.construk.authserver.service.FederationService;
+import es.construk.authserver.service.MfaPolicyService;
+import es.construk.authserver.security.FactorProviderRegistry;
 import es.construk.authserver.web.AuthHandlers;
 import es.construk.authserver.web.AuthenticationEvidence;
 import es.construk.authserver.web.BrowserLabel;
@@ -48,6 +50,7 @@ public class FederationController {
   private final ExternalIdentityRepository identities;
   private final IdentityProviderRepository providers;
   private final AuditLogService audit;
+  private final MfaPolicyService mfaPolicy;
 
   public record LinkedIdentity(String id, String provider, Instant linkedAt) {}
 
@@ -167,10 +170,41 @@ public class FederationController {
     String userId = currentUser();
     var session = req.getSession(false);
     var evidence = AuthenticationEvidence.get(session);
-    if (evidence == null || evidence.authenticatedAt().plus(LINK_FRESHNESS).isBefore(Instant.now()))
+    Instant now = Instant.now();
+    var account = users.findById(userId).orElse(null);
+    boolean policyRequiresMfa =
+        account != null
+            && (account.isRequireMfa()
+                || (evidence != null
+                    && evidence.primaryClientId() != null
+                    && mfaPolicy.isMfaRequired(userId, evidence.primaryClientId())));
+    boolean federatedSignInStillPending =
+        evidence != null
+            && evidence.methods().contains(AuthenticationEvidence.FEDERATED)
+            && !hasRecentMfaEvidence(evidence, now)
+            && PreAuthContext.hasPendingForUser(session, userId);
+    if (account == null
+        || evidence == null
+        || evidence.authenticatedAt() == null
+        || evidence.authenticatedAt().isAfter(now)
+        || evidence.authenticatedAt().plus(LINK_FRESHNESS).isBefore(now)
+        || federatedSignInStillPending
+        || (policyRequiresMfa && !hasRecentMfaEvidence(evidence, now)))
       return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "reauthentication_required"));
     return redirectTo(
         () -> federation.begin(session, slug, FederationService.Mode.LINK, null, null, userId));
+  }
+
+  private static boolean hasRecentMfaEvidence(AuthenticationEvidence evidence, Instant now) {
+    var proof = evidence.factorProof();
+    if (!evidence.methods().contains("mfa")
+        || proof == null
+        || !FactorProviderRegistry.currentMfaMethod(proof.getMethod())
+        || proof.getVerifiedAt() == null
+        || proof.getVerifiedAt().isAfter(now)
+        || proof.getVerifiedAt().isBefore(now.minus(LINK_FRESHNESS))) return false;
+    return !FactorProviderRegistry.WEBAUTHN_AMR.equals(proof.getMethod())
+        || Boolean.TRUE.equals(proof.getUv());
   }
 
   @DeleteMapping("/federation/identities/{id}")

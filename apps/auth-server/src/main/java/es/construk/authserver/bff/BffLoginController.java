@@ -1,12 +1,16 @@
 package es.construk.authserver.bff;
 
 import com.nimbusds.jwt.JWTClaimsSet;
+import es.construk.authserver.ops.AuthMetrics;
+import es.construk.authserver.web.RateLimitStore;
+import es.construk.authserver.web.SharedStateKeyHasher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
@@ -27,21 +31,28 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(BffPortalAdminProperties.PATH)
 public class BffLoginController {
   static final String SCOPE = "openid profile email offline_access";
+  private static final int STARTS_PER_MINUTE = 20;
 
   private final BffPortalAdminProperties properties;
   private final BffOidcClient oidc;
   private final BffLoginTransactions transactions;
   private final BffSessionStore sessions;
+  private final RateLimitStore rateLimits;
+  private final SharedStateKeyHasher sourceHasher;
 
   public BffLoginController(
       BffPortalAdminProperties properties,
       BffOidcClient oidc,
       BffLoginTransactions transactions,
-      BffSessionStore sessions) {
+      BffSessionStore sessions,
+      RateLimitStore rateLimits,
+      SharedStateKeyHasher sourceHasher) {
     this.properties = properties;
     this.oidc = oidc;
     this.transactions = transactions;
     this.sessions = sessions;
+    this.rateLimits = rateLimits;
+    this.sourceHasher = sourceHasher;
   }
 
   @GetMapping("/login")
@@ -49,6 +60,7 @@ public class BffLoginController {
       @RequestParam(required = false) String returnTo,
       @RequestParam(required = false) String prompt,
       @RequestParam(name = "max_age", required = false) String maxAge,
+      HttpServletRequest request,
       HttpServletResponse response) {
     if (!properties.isEnabled()) return ResponseEntity.notFound().build();
     String target = returnTo == null ? portalHome() : returnTo;
@@ -56,6 +68,14 @@ public class BffLoginController {
         || (prompt != null && !"login".equals(prompt))
         || (maxAge != null && !"0".equals(maxAge))) {
       return ResponseEntity.badRequest().build();
+    }
+    String remoteAddress = request.getRemoteAddr();
+    if (!rateLimits.allow(
+        sourceHasher.rateLimitKey("bff-login-start:" + remoteAddress),
+        STARTS_PER_MINUTE,
+        Duration.ofMinutes(1))) {
+      AuthMetrics.rateLimited(BffPortalAdminProperties.PATH + "/login");
+      return unavailable(HttpStatus.TOO_MANY_REQUESTS, "60");
     }
     BffOidcClient.Discovery discovery;
     try {
@@ -68,10 +88,18 @@ public class BffLoginController {
     String nonce = InMemoryBffSessionStore.newId();
     String verifier = InMemoryBffSessionStore.newId();
     boolean stepUp = prompt != null || maxAge != null;
-    String txId =
-        transactions.start(
+    String txId;
+    try {
+      txId = transactions.start(
+            sourceHasher.bffLoginSource(remoteAddress),
             new BffLoginTransactions.Transaction(
                 state, nonce, verifier, target, stepUp, transactions.now()));
+    } catch (BffLoginTransactions.CapacityExceededException ex) {
+      AuthMetrics.rateLimited(BffPortalAdminProperties.PATH + "/login");
+      return unavailable(
+          ex.sourceLimit() ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.SERVICE_UNAVAILABLE,
+          ex.sourceLimit() ? "60" : "1");
+    }
     BffCookies.writeTransaction(response, txId);
     StringBuilder authorize =
         new StringBuilder(discovery.authorization().toString())
@@ -196,6 +224,13 @@ public class BffLoginController {
   private ResponseEntity<Void> failed() {
     log.warn("BFF login rejected");
     return redirect(properties.postLogoutRedirectUri() + "?error=login_failed");
+  }
+
+  private static ResponseEntity<Void> unavailable(HttpStatus status, String retryAfter) {
+    return ResponseEntity.status(status)
+        .header(HttpHeaders.RETRY_AFTER, retryAfter)
+        .cacheControl(CacheControl.noStore())
+        .build();
   }
 
   private static ResponseEntity<Void> redirect(String location) {

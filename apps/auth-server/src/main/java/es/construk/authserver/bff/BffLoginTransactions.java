@@ -7,9 +7,24 @@ import java.util.Optional;
 /** Shared, single-use server-side transactions between BFF login start and callback. */
 public interface BffLoginTransactions {
   int MAX_PENDING = 10_000;
+  int MAX_PENDING_PER_SOURCE = 32;
   Duration LIFETIME = Duration.ofSeconds(BffCookies.TRANSACTION_MAX_AGE_SECONDS);
 
-  String start(Transaction transaction);
+  String start(String sourceHash, Transaction transaction);
+
+  /** Admission failure, without logging a source address or transaction secret. */
+  final class CapacityExceededException extends RuntimeException {
+    private final boolean sourceLimit;
+
+    public CapacityExceededException(boolean sourceLimit) {
+      super("Too many pending logins");
+      this.sourceLimit = sourceLimit;
+    }
+
+    public boolean sourceLimit() {
+      return sourceLimit;
+    }
+  }
 
   Optional<Transaction> consume(String id);
 

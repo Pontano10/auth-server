@@ -153,6 +153,19 @@ public final class PreAuthContext implements java.io.Serializable {
     }
   }
 
+  /** Whether this browser still has an unfinished sign-in transaction for the subject. */
+  public static boolean hasPendingForUser(HttpSession session, String userId) {
+    if (session == null || userId == null) return false;
+    synchronized (session) {
+      try {
+        return transactions(session).values().stream()
+            .anyMatch(flow -> Objects.equals(flow.userId, userId));
+      } catch (IllegalStateException ex) {
+        return false; // Logout may have invalidated the session while this request waited.
+      }
+    }
+  }
+
   /** The pending login with this id in the session, or null (used by redirects without a parameter). */
   public static PreAuthContext get(HttpSession session, String id) {
     if (session == null || id == null || !id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))

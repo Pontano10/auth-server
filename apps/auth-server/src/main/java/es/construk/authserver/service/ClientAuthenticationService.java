@@ -16,6 +16,7 @@ import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.client.ClientAuthMethod;
 import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.web.AuthenticationRateLimitFilter;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
@@ -45,6 +46,8 @@ public class ClientAuthenticationService {
   private final JwtService jwtService;
   private final ClientAssertionReplayService replayService;
   private final ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
+  private final ClientSecretVerificationGate secretVerificationGate;
+  private final AuthenticationRateLimitFilter rateLimit;
 
   public Client authenticate(
       String authorization,
@@ -91,7 +94,7 @@ public class ClientAuthenticationService {
     if (!clientIdMetadataPolicy.accepts(client)) throw invalidClient();
     ClientAuthMethod method = registeredMethod(client);
 
-    return switch (method) {
+    Client authenticated = switch (method) {
       case CLIENT_SECRET_BASIC -> {
         rejectAssertion(assertionType, assertion);
         if (authorization == null || requestedSecret != null) throw invalidClient();
@@ -117,6 +120,8 @@ public class ClientAuthenticationService {
         yield client;
       }
     };
+    rateLimit.chargeAuthenticatedClient(authenticated);
+    return authenticated;
   }
 
   /** Authenticates the Basic-only legacy API without duplicating the registered-method rules. */
@@ -146,8 +151,13 @@ public class ClientAuthenticationService {
         || secret == null
         || secret.isBlank()
         || secret.length() > 256
-        || client.getClientSecretHash() == null
-        || !passwordEncoder.matches(secret, client.getClientSecretHash())) throw invalidClient();
+        || client.getClientSecretHash() == null) throw invalidClient();
+    if (!secretVerificationGate.tryAcquire()) throw invalidClient();
+    try {
+      if (!passwordEncoder.matches(secret, client.getClientSecretHash())) throw invalidClient();
+    } finally {
+      secretVerificationGate.release();
+    }
   }
 
   private String[] parseBasic(String authorization) {

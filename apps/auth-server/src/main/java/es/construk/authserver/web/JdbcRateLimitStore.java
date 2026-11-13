@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 /** Atomic PostgreSQL fixed-window counters; database errors propagate and never fall back locally. */
 @Component
@@ -46,7 +47,7 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Override
-  @Transactional
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public boolean allow(String keyDigest, int limit, Duration window) {
     if (keyDigest == null
         || !keyDigest.matches("[0-9a-f]{64}")

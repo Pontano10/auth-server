@@ -11,6 +11,7 @@ import es.construk.authserver.jpa.entity.UserRoleId;
 import es.construk.authserver.jpa.repository.RoleRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.jpa.repository.UserRoleRepository;
+import es.construk.authserver.jpa.repository.UserGroupRepository;
 import es.construk.authserver.security.PasswordHistoryService;
 import es.construk.authserver.security.PasswordStrengthService;
 import es.construk.authserver.security.TemporaryPasswordSupport;
@@ -35,6 +36,7 @@ public class ProvisioningService {
   private final UserRepository userRepository;
   private final RoleRepository roleRepository;
   private final UserRoleRepository userRoleRepository;
+  private final UserGroupRepository userGroupRepository;
   private final PasswordEncoder passwordEncoder;
   private final PasswordStrengthService passwordStrengthService;
   private final PasswordHistoryService passwordHistoryService;
@@ -159,18 +161,25 @@ public class ProvisioningService {
               .findByUserIdForUpdate(existing.getUserId())
               .orElseThrow(
                   () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+      var directRoles = userRoleRepository.findByIdUserId(existing.getUserId());
+      var inheritedRoles =
+          Optional.ofNullable(userGroupRepository.findInheritedRoles(existing.getUserId()))
+              .orElseGet(List::of);
+      boolean belongsToApp =
+          directRoles.stream().anyMatch(ur -> appCode.equals(ur.getRole().getApp().getCode()))
+              || inheritedRoles.stream().anyMatch(role -> appCode.equals(role.getApp().getCode()));
       boolean otherApp =
-          userRoleRepository.findByIdUserId(existing.getUserId()).stream()
-              .anyMatch(ur -> !appCode.equals(ur.getRole().getApp().getCode()));
+          directRoles.stream().anyMatch(ur -> !appCode.equals(ur.getRole().getApp().getCode()))
+              || inheritedRoles.stream().anyMatch(role -> !appCode.equals(role.getApp().getCode()));
       var auth = SecurityContextHolder.getContext().getAuthentication();
       boolean superadmin =
           auth != null
               && auth.getAuthorities().stream()
                   .anyMatch(a -> "ROLE_GLOBAL_superadmin".equals(a.getAuthority()));
-      if (otherApp && !superadmin)
+      if ((!belongsToApp || otherApp) && !superadmin)
         throw new ResponseStatusException(
             HttpStatus.FORBIDDEN,
-            "La identidad pertenece a otras aplicaciones; requiere superadmin");
+            "La identidad no pertenece exclusivamente a esta aplicación; requiere superadmin");
       applyUserChanges(existing, req);
       return userRepository.save(existing);
     }

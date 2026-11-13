@@ -29,7 +29,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 ## Sesiones, autoservicio y privacidad
 
-- **Niveles de seguridad L1–L3** y reglas de sesión por ámbito global, aplicación y cliente. El comportamiento implementado se describe en [Seguridad de sesión](SESSION_SECURITY.md); la decisión pendiente sobre los techos efectivos y su configurabilidad se mantiene en la hoja de ruta.
+- **Niveles de seguridad L1–L3** y duración máxima e inactividad de sesión configurables por ámbito, con precedencia cliente > aplicación > global. `/authorize` exige autenticación nueva al superar los valores efectivos; el portal distingue el ajuste heredado del máximo impuesto por servidor. Véase [Seguridad de sesión](SESSION_SECURITY.md).
 - **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
 - **Revisión de seguridad de la cuenta** en Mi perfil: lista de correo verificado, segundo factor, sesiones sin uso reciente y permisos dados, con acceso directo a la acción correctiva.
 - **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).

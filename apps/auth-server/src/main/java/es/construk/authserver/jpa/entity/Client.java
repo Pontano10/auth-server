@@ -109,6 +109,10 @@ public class Client {
   @Column(name = "subject_identifier_issued", nullable = false)
   private boolean subjectIdentifierIssued;
 
+  /** Once administrators manage audiences, an empty assignment set means explicitly none. */
+  @Column(name = "audience_policy_configured", nullable = false)
+  private boolean audiencePolicyConfigured;
+
   public Client(String clientId) {
     this.clientId = clientId;
   }

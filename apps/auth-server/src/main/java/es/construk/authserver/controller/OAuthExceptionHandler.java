@@ -4,6 +4,7 @@ import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.exception.OAuthJsonException;
 import es.construk.authserver.exception.OAuthRedirectException;
 import es.construk.authserver.util.OAuthUris;
+import es.construk.authserver.web.AuthenticationRateLimitFilter.ClientRateLimitExceededException;
 import java.net.URI;
 import java.util.Map;
 import org.springframework.http.*;
@@ -90,5 +91,13 @@ public class OAuthExceptionHandler {
     HttpHeaders headers = new HttpHeaders();
     headers.add(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"token\", error=\"invalid_client\"");
     return new ResponseEntity<>(Map.of("error", e.getCode()), headers, HttpStatus.UNAUTHORIZED);
+  }
+
+  @ExceptionHandler(ClientRateLimitExceededException.class)
+  public ResponseEntity<Map<String, Object>> clientRateLimited() {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, "60")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("error", "temporarily_unavailable"));
   }
 }

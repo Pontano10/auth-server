@@ -4,12 +4,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 
 @Slf4j
 public final class DynamicAuthConfigurer {
@@ -140,10 +143,32 @@ public final class DynamicAuthConfigurer {
   }
 
   private static RequestMatcher pathMatcher(String pattern) {
-    return new AntPathRequestMatcher(pattern);
+    PathPattern pathPattern = PathPatternParser.defaultInstance.parse(pattern);
+    return request -> matches(pathPattern, request);
   }
 
   private static RequestMatcher pathMatcher(HttpMethod method, String pattern) {
-    return new AntPathRequestMatcher(pattern, method.name());
+    RequestMatcher pathMatcher = pathMatcher(pattern);
+    return request ->
+        method.equals(HttpMethod.resolve(request.getMethod())) && pathMatcher.matches(request);
+  }
+
+  private static boolean matches(PathPattern pattern, HttpServletRequest request) {
+    String path = request.getServletPath();
+    if (path == null) {
+      path = "";
+    }
+    String pathInfo = request.getPathInfo();
+    if (pathInfo != null) {
+      path += pathInfo;
+    }
+    if (path.isEmpty()) {
+      path = "/";
+    }
+    try {
+      return pattern.matches(PathContainer.parsePath(path));
+    } catch (IllegalArgumentException invalidRequestPath) {
+      return false;
+    }
   }
 }

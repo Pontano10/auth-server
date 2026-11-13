@@ -60,8 +60,18 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
   record Login(String txCookie, Map<String, String> params) {}
 
   Login login(String query) throws Exception {
+    return login(query, "192.0.2.250");
+  }
+
+  Login login(String query, String remoteAddress) throws Exception {
     var result =
-        mvc.perform(get("/bff/portal-admin/login" + query))
+        mvc.perform(
+                get("/bff/portal-admin/login" + query)
+                    .with(
+                        request -> {
+                          request.setRemoteAddr(remoteAddress);
+                          return request;
+                        }))
             .andExpect(status().isFound())
             .andReturn();
     String location = result.getResponse().getHeader("Location");
@@ -202,8 +212,9 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
             c -> c.audience(List.of("portal-admin-bff", "other")),
             c -> c.expirationTime(Date.from(Instant.now().minusSeconds(600))),
             c -> c.claim("nonce", "wrong"));
-    for (var bad : badTokens) {
-      Login login = login("");
+    for (int i = 0; i < badTokens.size(); i++) {
+      var bad = badTokens.get(i);
+      Login login = login("", "198.51.100." + (10 + i));
       tokenResponse(idToken(c -> {
         c.claim("nonce", login.params().get("nonce"));
         bad.accept(c);
@@ -213,12 +224,12 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
           .andExpect(header().stringValues("Set-Cookie", org.hamcrest.Matchers.everyItem(
               org.hamcrest.Matchers.not(org.hamcrest.Matchers.startsWith(BffCookies.SESSION + "=x")))));
     }
-    Login wrongState = login("");
+    Login wrongState = login("", "198.51.100.20");
     callback(wrongState, "?code=c&state=nope").andExpect(header().string("Location", failure));
-    Login wrongIss = login("");
+    Login wrongIss = login("", "198.51.100.21");
     callback(wrongIss, "?code=c&state=" + wrongIss.params().get("state") + "&iss=https://evil.test")
         .andExpect(header().string("Location", failure));
-    Login opError = login("");
+    Login opError = login("", "198.51.100.22");
     callback(opError, "?error=access_denied&state=" + opError.params().get("state"))
         .andExpect(header().string("Location", failure));
     mvc.perform(get("/bff/portal-admin/callback?code=c&state=x"))
@@ -256,6 +267,7 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
 
   @Test
   void loginRejectsUnsafeTargetsAndParameters() throws Exception {
+    int source = 10;
     for (String query :
         List.of(
             "?returnTo=https://evil.test/",
@@ -266,9 +278,23 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
             "?returnTo=/auth-server/portal-admin\\evil",
             "?prompt=none",
             "?max_age=60")) {
-      mvc.perform(get("/bff/portal-admin/login" + query)).andExpect(status().isBadRequest());
+      int sourceIp = source++;
+      mvc.perform(
+              get("/bff/portal-admin/login" + query)
+                  .with(
+                      request -> {
+                        request.setRemoteAddr("198.51.100." + sourceIp);
+                        return request;
+                      }))
+          .andExpect(status().isBadRequest());
     }
-    mvc.perform(get("/bff/portal-admin/login?returnTo=/auth-server/portal-admin"))
+    mvc.perform(
+            get("/bff/portal-admin/login?returnTo=/auth-server/portal-admin")
+                .with(
+                    request -> {
+                      request.setRemoteAddr("198.51.100.30");
+                      return request;
+                    }))
         .andExpect(status().isFound());
   }
 

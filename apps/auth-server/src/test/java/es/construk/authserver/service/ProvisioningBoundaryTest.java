@@ -108,6 +108,24 @@ class ProvisioningBoundaryTest extends AdminServiceFixture {
   }
 
   @Test
+  void appProvisionerCannotClaimRolelessOrForeignGroupOnlyAccounts() {
+    when(users.findByUsername("alice")).thenReturn(Optional.of(user));
+    when(userRoles.findByIdUserId("user")).thenReturn(List.of());
+    when(userGroups.findInheritedRoles("user")).thenReturn(List.of());
+    status(403, () -> service.provisionUser("APP", request("user", "alice", null, List.of())));
+
+    Role foreign = role(9L, "foreign");
+    foreign.setApp(app(9L, "OTHER"));
+    when(userGroups.findInheritedRoles("user")).thenReturn(List.of(foreign));
+    status(403, () -> service.provisionUser("APP", request("user", "alice", null, List.of())));
+
+    Role local = role(10L, "local");
+    when(userGroups.findInheritedRoles("user")).thenReturn(List.of(local));
+    service.provisionUser("APP", request("user", "alice", null, List.of()));
+    verify(users).save(user);
+  }
+
+  @Test
   void readModelsFilterRolesAndDoNotExposeForeignUsers() {
     Role z = role(2L, "z");
     Role a = role(1L, "a");

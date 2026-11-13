@@ -251,6 +251,7 @@ class GroupsTest {
     groups.setAttribute(g1.id(), foreign.id(), "otra_app");
     groups.setAttribute(g2.id(), schema.id(), "cliente_dos");
     assertEquals(400, statusOf(() -> groups.setAttribute(g1.id(), seats.id(), "many")));
+    assertEquals(400, statusOf(() -> groups.setAttribute(g1.id(), seats.id(), "1e1000000000")));
     assertEquals(404, statusOf(() -> groups.setAttribute(g1.id(), 999_999L, "x")));
 
     var client = Mockito.mock(Client.class);

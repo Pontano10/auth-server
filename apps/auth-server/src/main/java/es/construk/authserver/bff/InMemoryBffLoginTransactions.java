@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "app.shared-state.mode", havingValue = "memory")
 public class InMemoryBffLoginTransactions implements BffLoginTransactions {
-  private final Map<String, Transaction> pending = new ConcurrentHashMap<>();
+  private final Map<String, Pending> pending = new ConcurrentHashMap<>();
   private final Clock clock;
 
   public InMemoryBffLoginTransactions() {
@@ -26,21 +26,25 @@ public class InMemoryBffLoginTransactions implements BffLoginTransactions {
   }
 
   @Override
-  public String start(Transaction transaction) {
+  public synchronized String start(String sourceHash, Transaction transaction) {
+    if (sourceHash == null || !sourceHash.matches("[0-9a-f]{64}"))
+      throw new IllegalArgumentException("Invalid login source");
     purgeExpired();
-    if (pending.size() >= MAX_PENDING) throw new IllegalStateException("Too many pending logins");
+    long sourcePending = pending.values().stream().filter(p -> sourceHash.equals(p.sourceHash())).count();
+    if (sourcePending >= MAX_PENDING_PER_SOURCE) throw new CapacityExceededException(true);
+    if (pending.size() >= MAX_PENDING) throw new CapacityExceededException(false);
     String id = InMemoryBffSessionStore.newId();
-    pending.put(TokenDigests.digest(id), transaction);
+    pending.put(TokenDigests.digest(id), new Pending(sourceHash, transaction));
     return id;
   }
 
   @Override
   public Optional<Transaction> consume(String id) {
     if (id == null || !TokenDigests.isCredential(id) || id.length() != 43) return Optional.empty();
-    Transaction transaction = pending.remove(TokenDigests.digest(id));
-    if (transaction == null || !clock.instant().isBefore(transaction.startedAt().plus(LIFETIME)))
+    Pending entry = pending.remove(TokenDigests.digest(id));
+    if (entry == null || !clock.instant().isBefore(entry.transaction().startedAt().plus(LIFETIME)))
       return Optional.empty();
-    return Optional.of(transaction);
+    return Optional.of(entry.transaction());
   }
 
   @Override
@@ -50,8 +54,10 @@ public class InMemoryBffLoginTransactions implements BffLoginTransactions {
 
   @Override
   @Scheduled(fixedDelay = 60_000)
-  public void purgeExpired() {
+  public synchronized void purgeExpired() {
     Instant limit = clock.instant().minus(LIFETIME);
-    pending.values().removeIf(t -> !t.startedAt().isAfter(limit));
+    pending.values().removeIf(p -> !p.transaction().startedAt().isAfter(limit));
   }
+
+  private record Pending(String sourceHash, Transaction transaction) {}
 }

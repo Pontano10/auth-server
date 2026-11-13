@@ -39,6 +39,14 @@ public class GroupClaims implements AccessTokenClaimsCustomizer {
     return active;
   }
 
+  /** True when derived scopes keep or narrow the parent's group selector restriction. */
+  public static boolean groupSelectorsAreSubset(String parentScope, String derivedScope) {
+    var parentGroups = activeGroups(parentScope);
+    if (parentGroups.isEmpty()) return true;
+    var derivedGroups = activeGroups(derivedScope);
+    return !derivedGroups.isEmpty() && parentGroups.containsAll(derivedGroups);
+  }
+
   @Override
   @Transactional(readOnly = true)
   public Map<String, Object> claims(Client client, String subject, String scope, String audience) {

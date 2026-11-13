@@ -2,7 +2,6 @@ package es.construk.authserver.web;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import es.construk.authserver.config.OidcProperties;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
@@ -28,8 +27,7 @@ class SharedStateFailureFilterTest {
     var rateLimit =
         new AuthenticationRateLimitFilter(
             unavailable,
-            new SharedStateKeyHasher("test-only-pepper-with-at-least-32-characters"),
-            new OidcProperties());
+            new SharedStateKeyHasher("test-only-pepper-with-at-least-32-characters"));
     var request = new MockHttpServletRequest("POST", "/auth-server/login");
     request.setContextPath("/auth-server");
     request.setRemoteAddr("192.0.2.1");

@@ -46,6 +46,71 @@ class ConsentClaimsTest {
   }
 
   @Test
+  void aGroupRestrictedConsentCannotBeReusedForAllGroupsAndCanBeBroadenedAfterAcceptance() {
+    var consents = mock(ConsentRepository.class);
+    var users = mock(UserRepository.class);
+    var clients = mock(ClientRepository.class);
+    var user = new User();
+    user.setUserId("user");
+    user.setEnabled(true);
+    var client = new Client("client");
+    var existing = new Consent();
+    existing.setId("receipt");
+    existing.setUser(user);
+    existing.setClient(client);
+    existing.setScopes("openid profile group:team-a");
+    when(consents.findByUserUserIdAndClientClientId("user", "client"))
+        .thenReturn(Optional.of(existing));
+    when(consents.findForUpdate("user", "client")).thenReturn(Optional.of(existing));
+    when(consents.save(existing)).thenReturn(existing);
+    when(users.findByUserIdForUpdate("user")).thenReturn(Optional.of(user));
+    var service = new ConsentService(consents, users, clients, mock(OpSessionManager.class));
+
+    assertNull(service.currentReceipt("user", "client", "openid profile"));
+    assertEquals(
+        "receipt", service.currentReceipt("user", "client", "openid profile group:team-a"));
+
+    service.saveOrMerge(user, client, "openid profile");
+    assertEquals("openid profile", existing.getScopes());
+    assertEquals("receipt", service.currentReceipt("user", "client", "openid profile"));
+  }
+
+  @Test
+  void firstAcceptedGroupRestrictionIsPersistedInsteadOfBecomingAllGroups() {
+    var consents = mock(ConsentRepository.class);
+    var users = mock(UserRepository.class);
+    var user = new User();
+    user.setUserId("user");
+    user.setEnabled(true);
+    var client = new Client("client");
+    when(users.findByUserIdForUpdate("user")).thenReturn(Optional.of(user));
+    when(consents.findForUpdate("user", "client")).thenReturn(Optional.empty());
+    when(consents.save(any(Consent.class)))
+        .thenAnswer(
+            invocation -> {
+              Consent consent = invocation.getArgument(0);
+              consent.setId("receipt");
+              return consent;
+            });
+    var service = new ConsentService(consents, users, mock(ClientRepository.class), mock(OpSessionManager.class));
+
+    service.saveOrMerge(user, client, "openid profile attributes group:team-a");
+    var captor = org.mockito.ArgumentCaptor.forClass(Consent.class);
+    verify(consents).save(captor.capture());
+    var saved = captor.getValue();
+    when(consents.findByUserUserIdAndClientClientId("user", "client"))
+        .thenReturn(Optional.of(saved));
+
+    assertEquals("openid profile attributes group:team-a", saved.getScopes());
+    assertEquals(
+        "receipt",
+        service.currentReceipt(
+            "user", "client", "openid profile attributes group:team-a"));
+    assertNull(
+        service.currentReceipt("user", "client", "openid profile attributes"));
+  }
+
+  @Test
   void acceptingClaimsStoresCanonicalRequestAndPreservesEarlierGrants() {
     var consents = mock(ConsentRepository.class);
     var users = mock(UserRepository.class);

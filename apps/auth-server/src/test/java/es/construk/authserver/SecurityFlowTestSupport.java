@@ -44,7 +44,9 @@ import org.springframework.test.web.servlet.MockMvc;
       "sendmail.smtp.username=test",
       "sendmail.smtp.password=test",
       "logging.level.root=WARN",
-      "identity.outbox.worker-enabled=false"
+      "identity.outbox.worker-enabled=false",
+      // Tests invoke RetentionService.run() directly; prevent scheduled cleanup from racing fixtures.
+      "retention.enabled=false"
     })
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

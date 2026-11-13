@@ -8,6 +8,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Validation of an attribute value against its declared type (users and groups share it). */
 final class AttributeValues {
+  private static final int MAX_NORMALIZED_NUMBER_LENGTH = 256;
+
   private AttributeValues() {}
 
   static String validate(AttributeDef.Type type, String value) {
@@ -16,8 +18,17 @@ final class AttributeValues {
       case NUMBER -> {
         if (value.length() > 32) throw bad();
         try {
-          return new BigDecimal(value).stripTrailingZeros().toPlainString();
-        } catch (NumberFormatException e) {
+          BigDecimal normalized = new BigDecimal(value).stripTrailingZeros();
+          long precision = normalized.precision();
+          long scale = normalized.scale();
+          long outputLength =
+              scale <= 0
+                  ? precision - scale
+                  : scale >= precision ? scale + 2 : precision + 1;
+          if (normalized.signum() < 0) outputLength++;
+          if (outputLength > MAX_NORMALIZED_NUMBER_LENGTH) throw bad();
+          return normalized.toPlainString();
+        } catch (NumberFormatException | ArithmeticException e) {
           throw bad();
         }
       }

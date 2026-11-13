@@ -40,6 +40,8 @@ import tools.jackson.databind.ObjectMapper;
 class AdminApiIntegrationTest {
   @MockitoBean EmailClient mail;
   @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
+  @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+  es.construk.authserver.service.EndpointPolicyService endpointPolicy;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;
@@ -240,6 +242,15 @@ class AdminApiIntegrationTest {
         .andExpect(status().isOk());
   }
 
+  private void rejectedGroupChange(HttpMethod method, String path, Object body) throws Exception {
+    var request = request(method, path).with(identity(id, "superadmin"));
+    if (body != null)
+      request.contentType("application/json").content(json.writeValueAsString(body));
+    mvc.perform(request)
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.error").value("reauthentication_required"));
+  }
+
   RequestPostProcessor identity(String user, String role) {
     return opaqueToken()
         .attributes(
@@ -263,6 +274,91 @@ class AdminApiIntegrationTest {
         .getResponse()
         .getContentAsString();
   }
+
+  @Test
+  void groupMemberAndRoleMutationsRequireStepUp() throws Exception {
+    org.mockito.Mockito.doReturn(true)
+        .when(endpointPolicy)
+        .allows(
+            org.mockito.ArgumentMatchers.eq("GLOBAL_ADMIN"),
+            org.mockito.ArgumentMatchers.argThat(
+                request -> request.getRequestURI().startsWith("/admin/groups")),
+            org.mockito.ArgumentMatchers.any());
+    String groupId =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/groups",
+                    Map.of(
+                        "slug", "g" + UUID.randomUUID().toString().substring(0, 8),
+                        "name", "Privileged group")))
+            .get("id")
+            .asText();
+    String path = "/admin/groups/" + groupId;
+    String otherUsername = "member" + UUID.randomUUID().toString().substring(0, 8);
+    String otherUserId =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/users",
+                    Map.of(
+                        "username", otherUsername,
+                        "email", otherUsername + "@example.test",
+                        "tempPassword", "Integration123!")))
+            .get("userId")
+            .asText();
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "reader"));
+    call("POST", "/admin/superadmin/apps/" + code + "/roles", Map.of("name", "writer"));
+    call("POST", path + "/members", Map.of("username", code));
+    call("POST", path + "/roles", Map.of("appCode", code, "name", "reader"));
+
+    org.mockito.Mockito.doThrow(
+            new es.construk.authserver.exception.IdentityReauthenticationRequiredException())
+        .when(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.argThat(action -> action.startsWith("GROUP_")),
+            org.mockito.ArgumentMatchers.any());
+    rejectedGroupChange(HttpMethod.POST, path + "/members", Map.of("username", otherUsername));
+    rejectedGroupChange(HttpMethod.DELETE, path + "/members/" + id, null);
+    rejectedGroupChange(
+        HttpMethod.POST, path + "/roles", Map.of("appCode", code, "name", "writer"));
+    rejectedGroupChange(HttpMethod.DELETE, path + "/roles/" + code + "/reader", null);
+    rejectedGroupChange(
+        HttpMethod.PUT, path + "/members/" + id + "/admin", Map.of("admin", true));
+    rejectedGroupChange(HttpMethod.PUT, path, Map.of("enabled", false));
+    rejectedGroupChange(HttpMethod.DELETE, path, null);
+
+    var retained = json.readTree(call("GET", path, null));
+    assertTrue(retained.get("enabled").asBoolean());
+    assertEquals(1, retained.get("members").size());
+    assertEquals(id, retained.get("members").get(0).get("userId").asText());
+    assertFalse(retained.get("members").get(0).get("groupAdmin").asBoolean());
+    assertEquals(1, retained.get("roles").size());
+    assertEquals("reader", retained.get("roles").get(0).get("name").asText());
+
+    org.mockito.Mockito.doAnswer(
+            invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get())
+        .when(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.argThat(action -> action.startsWith("GROUP_")),
+            org.mockito.ArgumentMatchers.any());
+    call("POST", path + "/members", Map.of("username", otherUsername));
+    call("DELETE", path + "/members/" + id, null);
+    call("POST", path + "/roles", Map.of("appCode", code, "name", "writer"));
+    call("DELETE", path + "/roles/" + code + "/reader", null);
+    call("PUT", path + "/members/" + otherUserId + "/admin", Map.of("admin", true));
+    call("PUT", path, Map.of("enabled", false));
+    var updated = json.readTree(call("GET", path, null));
+    assertFalse(updated.get("enabled").asBoolean());
+    assertEquals(1, updated.get("members").size());
+    assertEquals(otherUserId, updated.get("members").get(0).get("userId").asText());
+    assertTrue(updated.get("members").get(0).get("groupAdmin").asBoolean());
+    assertEquals(1, updated.get("roles").size());
+    assertEquals("writer", updated.get("roles").get(0).get("name").asText());
+    call("DELETE", path, null);
+    mvc.perform(get(path).with(identity(id, "superadmin"))).andExpect(status().isNotFound());
+  }
+
 
   @Test
   void groupsAndInvitationsAreReachableThroughTheAdminChain() throws Exception {
@@ -326,6 +422,62 @@ class AdminApiIntegrationTest {
     call("DELETE", "/admin/superadmin/apps/" + code, null);
     assertTrue(apps.findByCode(code).isEmpty());
   }
+
+  @Test
+  void delegatedAppAdminCannotOverwriteForeignClientThroughWhitespaceAlias() throws Exception {
+    String foreignAppCode = code + "V";
+    String foreignClientId = "foreign-" + code;
+    String foreignRedirect = "https://foreign.example/callback";
+    call(
+        "POST",
+        "/admin/superadmin/apps",
+        Map.of("code", foreignAppCode, "name", "Foreign app"));
+    call(
+        "POST",
+        "/admin/apps/" + foreignAppCode + "/clients",
+        Map.of(
+            "clientId",
+            foreignClientId,
+            "confidential",
+            false,
+            "requirePkce",
+            true,
+            "requireMfa",
+            false,
+            "redirectUris",
+            List.of(foreignRedirect)));
+
+    var ownApp = apps.findByCode(code).orElseThrow();
+    var manager = new AppAdminUser();
+    manager.setId(new AppAdminUserId(ownApp.getId(), id));
+    manager.setApp(ownApp);
+    manager.setUser(users.findById(id).orElseThrow());
+    managers.save(manager);
+    var original = clients.findById(foreignClientId).orElseThrow();
+    String originalSecretHash = original.getClientSecretHash();
+
+    mvc.perform(
+            post("/admin/apps/" + code + "/clients")
+                .with(identity(id, "admin"))
+                .contentType("application/json")
+                .content(
+                    json.writeValueAsString(
+                        Map.of(
+                            "clientId", " " + foreignClientId + " ",
+                            "secret", "attacker-controlled-secret",
+                            "confidential", true,
+                            "requirePkce", true,
+                            "requireMfa", false))))
+        .andExpect(status().isConflict());
+
+    assertEquals(
+        originalSecretHash,
+        clients.findById(foreignClientId).orElseThrow().getClientSecretHash());
+    var retained = json.readTree(call("GET", "/admin/clients/" + foreignClientId, null));
+    assertEquals(foreignAppCode, retained.get("appCode").asText());
+    assertEquals(foreignRedirect, retained.get("redirectUris").get(0).asText());
+  }
+
 
   @Test
   void audiencePolicyAndClientAssignmentLifecycle() throws Exception {

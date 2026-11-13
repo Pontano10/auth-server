@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import es.construk.authserver.exception.*;
 import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.entity.client.ClientScope;
 import es.construk.authserver.security.AccountSecurityService;
 import es.construk.authserver.util.TokenDigests;
 import java.nio.charset.StandardCharsets;
@@ -55,7 +56,9 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
                 jwt,
                 mock(ClientAssertionReplayService.class),
                 new ClientIdMetadataDocumentPolicy(
-                    new es.construk.authserver.config.OidcProperties())),
+                    new es.construk.authserver.config.OidcProperties()),
+                new ClientSecretVerificationGate(4),
+                mock(es.construk.authserver.web.AuthenticationRateLimitFilter.class)),
             authorization,
             audiences,
             security,
@@ -70,10 +73,10 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     client.setIdTokenTtl(900);
     client.setRefreshTokenTtl(3600);
     for (String scope : List.of("openid", "offline_access")) {
-      var allowedScope = new es.construk.authserver.jpa.entity.client.ClientScope();
-      allowedScope.setClient(client);
-      allowedScope.setScope(scope);
-      client.getAllowedScopes().add(allowedScope);
+      var allowed = new ClientScope();
+      allowed.setClient(client);
+      allowed.setScope(scope);
+      client.getAllowedScopes().add(allowed);
     }
     when(security.isPwdAllowed("user", "client")).thenReturn(true);
     when(security.isMfaAllowed("user", "client")).thenReturn(true);
@@ -278,6 +281,24 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
     when(tokens.findByRefreshToken(TokenDigests.digest(credential))).thenReturn(Optional.of(t));
     when(grants.lock("family")).thenReturn(Optional.of(t.getFamily()));
     return t;
+  }
+
+  @Test
+  void refreshKeepsClientIdFallbackWhenClientHasNoApp() {
+    client.setApp(null);
+    Token old = refresh();
+    old.setAudience("client");
+    when(tokens.findByRefreshTokenForUpdate(TokenDigests.digest(credential)))
+        .thenReturn(Optional.of(old));
+
+    var result = service.exchangeRefreshToken(null, credential, "client", null);
+    assertNotNull(result.get("refresh_token"));
+    verify(tokens)
+        .save(
+            argThat(
+                saved ->
+                    "old".equals(saved.getParentRefreshId())
+                        && "client".equals(saved.getAudience())));
   }
 
   private String basic(String clientId, String secret) {

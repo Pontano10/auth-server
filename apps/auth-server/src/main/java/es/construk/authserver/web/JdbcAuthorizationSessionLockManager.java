@@ -5,8 +5,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -26,20 +29,41 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
   private final DataSource dataSource;
   private final SharedStateKeyHasher keyHasher;
   private final Duration waitTimeout;
+  private final Semaphore connectionPermits;
 
   public JdbcAuthorizationSessionLockManager(
       DataSource dataSource,
       SharedStateKeyHasher keyHasher,
-      @Value("${app.shared-state.session-lock.wait-timeout:5s}") Duration waitTimeout) {
+      Duration waitTimeout) {
+    this(dataSource, keyHasher, waitTimeout, 10, 4, 2);
+  }
+
+  @Autowired
+  public JdbcAuthorizationSessionLockManager(
+      DataSource dataSource,
+      SharedStateKeyHasher keyHasher,
+      @Value("${app.shared-state.session-lock.wait-timeout:5s}") Duration waitTimeout,
+      @Value("${spring.datasource.hikari.maximum-pool-size:10}") int maximumPoolSize,
+      @Value("${app.shared-state.session-lock.max-concurrent-locks:4}") int maxConcurrentLocks,
+      @Value("${app.shared-state.session-lock.reserved-connections:2}") int reservedConnections) {
     if (waitTimeout == null
         || waitTimeout.isNegative()
         || waitTimeout.isZero()
         || waitTimeout.compareTo(MAX_WAIT) > 0) {
       throw new IllegalArgumentException("OP session lock timeout must be between 1 ms and 30 s");
     }
+    if (maximumPoolSize < 1
+        || maxConcurrentLocks < 1
+        || reservedConnections < 1
+        || maximumPoolSize <= reservedConnections) {
+      throw new IllegalArgumentException(
+          "OP session lock capacity must leave at least one connection for downstream queries");
+    }
     this.dataSource = dataSource;
     this.keyHasher = keyHasher;
     this.waitTimeout = waitTimeout;
+    this.connectionPermits =
+        new Semaphore(Math.min(maxConcurrentLocks, maximumPoolSize - reservedConnections), true);
   }
 
   @Override
@@ -51,17 +75,24 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
     long deadline = System.nanoTime() + waitTimeout.toNanos();
     long pauseMillis = 10;
     while (true) {
+      acquireConnectionPermit(deadline);
       Connection connection = null;
+      boolean retainedPermit = false;
       try {
         connection = dataSource.getConnection();
         connection.setAutoCommit(true);
+        boolean acquired = false;
         try (PreparedStatement statement = connection.prepareStatement(TRY_LOCK)) {
           statement.setInt(1, key.first());
           statement.setInt(2, key.second());
           statement.setQueryTimeout(2);
           try (ResultSet result = statement.executeQuery()) {
-      if (result.next() && result.getBoolean(1)) return new Lock(connection, key);
+            acquired = result.next() && result.getBoolean(1);
           }
+        }
+        if (acquired) {
+          retainedPermit = true;
+          return new Lock(connection, key, connectionPermits);
         }
         connection.close();
         connection = null;
@@ -69,6 +100,8 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
         if (connection != null) abort(connection, ex);
         closeAfterAcquireFailure(connection, ex);
         throw new LockUnavailableException(ex);
+      } finally {
+        if (!retainedPermit) connectionPermits.release();
       }
 
       long remaining = deadline - System.nanoTime();
@@ -81,6 +114,19 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
         throw new LockUnavailableException(ex);
       }
       pauseMillis = Math.min(100, pauseMillis * 2);
+    }
+  }
+
+  private void acquireConnectionPermit(long deadline) {
+    if (connectionPermits.tryAcquire()) return;
+    long remaining = deadline - System.nanoTime();
+    if (remaining <= 0) throw new LockTimeoutException();
+    try {
+      if (!connectionPermits.tryAcquire(remaining, TimeUnit.NANOSECONDS))
+        throw new LockTimeoutException();
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      throw new LockUnavailableException(ex);
     }
   }
 
@@ -120,11 +166,16 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
   private static final class Lock implements AuthorizationSessionLock.Lease {
     private final Connection connection;
     private final SharedStateKeyHasher.AdvisoryLockKey key;
+    private final Semaphore connectionPermits;
     private boolean closed;
 
-    private Lock(Connection connection, SharedStateKeyHasher.AdvisoryLockKey key) {
+    private Lock(
+        Connection connection,
+        SharedStateKeyHasher.AdvisoryLockKey key,
+        Semaphore connectionPermits) {
       this.connection = connection;
       this.key = key;
+      this.connectionPermits = connectionPermits;
     }
 
     @Override
@@ -149,6 +200,8 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
         if (failure == null) failure = ex;
         else failure.addSuppressed(ex);
         abort(connection, ex);
+      } finally {
+        connectionPermits.release();
       }
       if (failure != null) throw new LockUnavailableException(failure);
     }
