@@ -53,7 +53,7 @@ manifiesto() {
     [ -e "$db_home/$f" ] && echo "$db_home/$f"
   done
   # auth-server: secretos y configuración local; el portal se recompila desde Git.
-  for f in .env auth-server-local.yml postgres-ca.crt; do
+  for f in .env auth-server-local.yml compose.local.yaml postgres-ca.crt; do
     [ -e "$auth_home/$f" ] && echo "$auth_home/$f"
   done
   # Gestión: secretos y compose; el código está en Git.
