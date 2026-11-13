@@ -186,6 +186,7 @@ ALTER TABLE oidc_client ALTER COLUMN token_endpoint_auth_method SET DEFAULT 'non
 ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS subject_type varchar(16) DEFAULT 'PUBLIC' NOT NULL;
 ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS sector_identifier_uri varchar(512);
 ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS subject_identifier_issued boolean DEFAULT false NOT NULL;
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS audience_policy_configured boolean DEFAULT false NOT NULL;
 
 CREATE TABLE IF NOT EXISTS oidc_client_claim (
   client_id varchar(100) NOT NULL,
@@ -1160,10 +1161,13 @@ CREATE TABLE IF NOT EXISTS auth_bff_login_transaction (
   payload TEXT NOT NULL,
   payload_version SMALLINT NOT NULL CHECK (payload_version > 0),
   started_at TIMESTAMPTZ NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL
+  expires_at TIMESTAMPTZ NOT NULL,
+  source_hash VARCHAR(64)
 );
 CREATE INDEX IF NOT EXISTS ix_auth_bff_login_transaction_expiry
   ON auth_bff_login_transaction (expires_at);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_login_transaction_source
+  ON auth_bff_login_transaction (source_hash);
 
 CREATE TABLE IF NOT EXISTS auth_rate_limit_bucket (
   bucket_hash VARCHAR(64) PRIMARY KEY,

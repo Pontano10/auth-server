@@ -1,14 +1,11 @@
 package es.construk.authserver.web;
 
-import es.construk.authserver.config.OidcProperties;
+import es.construk.authserver.jpa.entity.Client;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -24,8 +23,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * is required in the clustered profile; database failures propagate to the availability filter.
  *
  * <p>Client IP uses {@link HttpServletRequest#getRemoteAddr()}, which reflects forwarded headers
- * only from configured trusted proxies. Origin buckets are added only for configured origins, so
- * arbitrary attacker supplied Origin values cannot create unbounded database keys.
+ * only from configured trusted proxies. Caller-supplied client and Origin values never select a
+ * shared bucket; a per-client bucket is charged only after confidential-client authentication.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
@@ -35,29 +34,23 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 
   private final RateLimitStore store;
   private final SharedStateKeyHasher hasher;
-  private final OidcProperties oidc;
-
   @Autowired
-  public AuthenticationRateLimitFilter(
-      RateLimitStore store, SharedStateKeyHasher hasher, OidcProperties oidc) {
+  public AuthenticationRateLimitFilter(RateLimitStore store, SharedStateKeyHasher hasher) {
     this.store = store;
     this.hasher = hasher;
-    this.oidc = oidc;
   }
 
   /** Test convenience; production always injects the configured shared implementation. */
   public AuthenticationRateLimitFilter() {
     this(
         new InMemoryRateLimitStore(),
-        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"),
-        new OidcProperties());
+        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"));
   }
 
   AuthenticationRateLimitFilter(java.util.function.LongSupplier nanoTime) {
     this(
         new InMemoryRateLimitStore(nanoTime),
-        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"),
-        new OidcProperties());
+        new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"));
   }
 
   @Override
@@ -92,17 +85,20 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
           case "/device/lookup", "/login/email/request" -> 10;
           case "/login/federated/backchannel-logout" -> 60;
           case "/device_authorization" -> 30;
+          case "/par" -> 60;
           case "/token", "/revoke" -> 120;
           case "/introspect" -> 600;
           default -> 0;
         };
-    if (limit == 0 || !"POST".equals(request.getMethod())) {
+    boolean supportedMethod =
+        "POST".equals(request.getMethod());
+    if (limit == 0 || !supportedMethod) {
       chain.doFilter(request, response);
       return;
     }
 
     for (BucketKey key : keys(request, path, limit)) {
-      if (!store.allow(hasher.rateLimitKey(key.value()), key.limit(), WINDOW)) {
+      if (!store.allow(hasher.rateLimitKey(key.value()), key.limit(), key.window())) {
         es.construk.authserver.ops.AuthMetrics.rateLimited(path);
         response.setStatus(429);
         response.setHeader("Retry-After", "60");
@@ -115,95 +111,53 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
   }
 
   private List<BucketKey> keys(HttpServletRequest request, String path, int limit) {
-    var keys = new ArrayList<BucketKey>(4);
-    keys.add(new BucketKey("ip:" + request.getRemoteAddr() + ":" + path, limit));
+    var keys = new ArrayList<BucketKey>(2);
+    String remoteAddress = request.getRemoteAddr();
+    keys.add(new BucketKey("ip:" + remoteAddress + ":" + path, limit, WINDOW));
 
     if (path.equals("/login") || path.equals("/password/recovery/request")) {
       String username = AuthHandlers.username(request);
       if (username != null && !username.isEmpty() && username.length() <= 255)
-        keys.add(new BucketKey("account:" + username.trim().toLowerCase(Locale.ROOT) + ":" + path, ACCOUNT_LIMIT));
+        keys.add(
+            new BucketKey(
+                "account:" + username.trim().toLowerCase(Locale.ROOT) + ":" + remoteAddress + ":" + path,
+                ACCOUNT_LIMIT,
+                WINDOW));
     }
-
-    String clientId = clientId(request);
-    if (clientId != null && !clientId.isBlank() && clientId.length() <= 100)
-      keys.add(new BucketKey("client:" + clientId + ":" + path, limit));
-
-    String origin = allowedOrigin(request.getHeader("Origin"));
-    if (origin != null) keys.add(new BucketKey("origin:" + origin + ":" + path, limit));
     return keys;
   }
 
-  private static String clientId(HttpServletRequest request) {
-    String form = request.getParameter("client_id");
-    if (form != null && !form.isBlank()) return form.trim();
-    String authorization = request.getHeader("Authorization");
-    if (authorization == null
-        || authorization.length() > 1024
-        || !authorization.regionMatches(true, 0, "Basic ", 0, 6)) return null;
-    try {
-      String decoded =
-          new String(
-              java.util.Base64.getDecoder().decode(authorization.substring(6).trim()),
-              StandardCharsets.UTF_8);
-      int separator = decoded.indexOf(':');
-      return separator <= 0
-          ? null
-          : URLDecoder.decode(decoded.substring(0, separator), StandardCharsets.UTF_8);
-    } catch (IllegalArgumentException ex) {
-      return null;
+  /** Charges a per-client endpoint budget only after secret or registered-key authentication. */
+  public void chargeAuthenticatedClient(Client client) {
+    if (client == null
+        || !client.isConfidential()
+        || !(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs))
+      return;
+    HttpServletRequest request = attrs.getRequest();
+    if (!"POST".equals(request.getMethod())) return;
+    String path = request.getRequestURI().substring(request.getContextPath().length());
+    int limit =
+        switch (path) {
+          case "/token", "/revoke" -> 120;
+          case "/introspect" -> 600;
+          case "/device_authorization" -> 30;
+          default -> 0;
+        };
+    if (limit == 0) return;
+    if (!store.allow(
+        hasher.rateLimitKey("client:" + client.getClientId() + ":" + path), limit, WINDOW)) {
+      es.construk.authserver.ops.AuthMetrics.rateLimited(path);
+      throw new ClientRateLimitExceededException();
     }
   }
 
-  private String allowedOrigin(String value) {
-    if (value == null || value.length() > 512 || oidc.getAllowedOrigins() == null) return null;
-    try {
-      URI candidate = URI.create(value);
-      if (!candidate.isAbsolute()
-          || candidate.getHost() == null
-          || candidate.getRawUserInfo() != null
-          || candidate.getRawQuery() != null
-          || candidate.getRawFragment() != null
-          || (candidate.getRawPath() != null && !candidate.getRawPath().isEmpty())
-          || !(candidate.getScheme().equalsIgnoreCase("http")
-              || candidate.getScheme().equalsIgnoreCase("https"))) return null;
-      String normalized = normalize(candidate);
-      return oidc.getAllowedOrigins().stream()
-              .filter(configured -> configured != null)
-              .map(AuthenticationRateLimitFilter::toUri)
-              .filter(java.util.Objects::nonNull)
-              .map(AuthenticationRateLimitFilter::normalize)
-              .anyMatch(normalized::equals)
-          ? normalized
-          : null;
-    } catch (IllegalArgumentException ex) {
-      return null;
-    }
-  }
-
-  private static URI toUri(String value) {
-    try {
-      return URI.create(value);
-    } catch (IllegalArgumentException ex) {
-      return null;
-    }
-  }
-
-  private static String normalize(URI uri) {
-    String host = uri.getHost().toLowerCase(Locale.ROOT);
-    int port = uri.getPort();
-    boolean defaultPort =
-        port == -1
-            || (port == 80 && uri.getScheme().equalsIgnoreCase("http"))
-            || (port == 443 && uri.getScheme().equalsIgnoreCase("https"));
-    return uri.getScheme().toLowerCase(Locale.ROOT)
-        + "://"
-        + host
-        + (defaultPort ? "" : ":" + port);
+  public static final class ClientRateLimitExceededException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
   }
 
   int trackedKeys() {
     return store.trackedKeys();
   }
 
-  private record BucketKey(String value, int limit) {}
+  private record BucketKey(String value, int limit, Duration window) {}
 }

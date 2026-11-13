@@ -21,6 +21,7 @@ import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.SecretEnvelope;
 import es.construk.authserver.service.FederationService;
 import es.construk.authserver.web.AuthenticationEvidence;
+import es.construk.authserver.web.PreAuthContext;
 import java.net.URI;
 import java.util.Date;
 import java.util.List;
@@ -151,6 +152,35 @@ class FederationTest extends BrowserSessionTestSupport {
             .session(browser)
             .param("state", state)
             .param("code", "abc"));
+  }
+
+  private void finishFederatedAuthorization(MockHttpSession browser, String location)
+      throws Exception {
+    for (int step = 0; step < 5; step++) {
+      if (location == null || location.startsWith("https://client.test/cb")) return;
+      if (location.contains("/consent")) {
+        location =
+            mvc.perform(
+                    post("/auth-server/consent/decide")
+                        .contextPath("/auth-server")
+                        .session(browser)
+                        .with(csrf())
+                        .param("decision", "accept")
+                        .param("transaction_id", transactionId(location)))
+                .andExpect(status().isFound())
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+      } else {
+        location =
+            mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+                .andExpect(status().isFound())
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+      }
+    }
+    fail("Federated authorization did not complete: " + location);
   }
 
   @Test
@@ -298,8 +328,11 @@ class FederationTest extends BrowserSessionTestSupport {
     var browser = new MockHttpSession();
     String tx = page(browser);
     var query = startLogin(browser, tx);
-    callback(browser, query.get("state"), idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000))
-        .andExpect(status().isFound());
+    var authenticated =
+        callback(browser, query.get("state"), idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000))
+            .andExpect(status().isFound())
+            .andReturn();
+    finishFederatedAuthorization(browser, authenticated.getResponse().getRedirectedUrl());
 
     String second = "ext-" + UUID.randomUUID();
     var body =
@@ -356,6 +389,89 @@ class FederationTest extends BrowserSessionTestSupport {
         .andExpect(status().isFound());
     mvc.perform(get("/auth-server/federation/identities").contextPath("/auth-server"))
         .andExpect(status().isFound());
+  }
+
+  @Test
+  void passwordOnlySessionCannotLinkAnIdentityBeforeRequiredMfa() throws Exception {
+    link(subject);
+    var browser = new MockHttpSession();
+    String tx = page(browser);
+    var query = startLogin(browser, tx);
+    callback(browser, query.get("state"), idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000))
+        .andExpect(status().isFound());
+
+    var account = users.findById(f.user().getUserId()).orElseThrow();
+    account.setRequireMfa(true);
+    users.saveAndFlush(account);
+    AuthenticationEvidence.password(browser, account.getSecurityEpoch(), "rp-client");
+    mvc.perform(
+            post("/auth-server/federation/link/" + SLUG)
+                .contextPath("/auth-server")
+                .session(browser)
+                .with(csrf()))
+        .andExpect(status().isForbidden());
+
+    var verifiedAt = java.time.Instant.now();
+    var proof =
+        new es.construk.authserver.jpa.entity.FactorProof(
+            es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR,
+            verifiedAt,
+            null,
+            false,
+            "TOTP");
+    AuthenticationEvidence.secondFactor(
+        browser, es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR, proof);
+    mvc.perform(
+            post("/auth-server/federation/link/" + SLUG)
+                .contextPath("/auth-server")
+                .session(browser)
+                .with(csrf()))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  void clientMfaPolicyAndPendingFederatedLoginCannotLinkBeforeSecondFactor() throws Exception {
+    link(subject);
+    f.client().setRequireMfa(true);
+    clients.saveAndFlush(f.client());
+
+    var browser = new MockHttpSession();
+    String tx = page(browser);
+    var query = startLogin(browser, tx);
+    callback(browser, query.get("state"), idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000))
+        .andExpect(status().isFound());
+    mvc.perform(
+            post("/auth-server/federation/link/" + SLUG)
+                .contextPath("/auth-server")
+                .session(browser)
+                .with(csrf()))
+        .andExpect(status().isForbidden());
+
+    // Completing the pending browser transaction still does not satisfy the client MFA policy.
+    PreAuthContext.clear(browser);
+    mvc.perform(
+            post("/auth-server/federation/link/" + SLUG)
+                .contextPath("/auth-server")
+                .session(browser)
+                .with(csrf()))
+        .andExpect(status().isForbidden());
+
+    var verifiedAt = java.time.Instant.now();
+    var proof =
+        new es.construk.authserver.jpa.entity.FactorProof(
+            es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR,
+            verifiedAt,
+            null,
+            false,
+            "TOTP");
+    AuthenticationEvidence.secondFactor(
+        browser, es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR, proof);
+    mvc.perform(
+            post("/auth-server/federation/link/" + SLUG)
+                .contextPath("/auth-server")
+                .session(browser)
+                .with(csrf()))
+        .andExpect(status().isOk());
   }
 
   @Test

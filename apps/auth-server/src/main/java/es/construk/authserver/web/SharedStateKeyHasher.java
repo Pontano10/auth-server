@@ -21,6 +21,10 @@ public final class SharedStateKeyHasher {
     return hash("auth-rate-limit/v1", value);
   }
 
+  public String bffLoginSource(String remoteAddress) {
+    return hash("auth-bff-login-source/v1", remoteAddress);
+  }
+
   public String bffSessionId(String sid) {
     return sid == null ? null : hash("auth-bff-session-sid/v1", sid);
   }

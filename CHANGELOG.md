@@ -5,7 +5,9 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 ## 0.1.0 — sin publicar
 
-Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
+Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:- Seguridad OAuth: los códigos y refresh se cotejan con los scopes y audiencias actuales; retirar una autorización impide emitir nuevos tokens con esos permisos. La emisión se serializa con los cambios de política del cliente.
+- Portal BFF: cuotas compartidas para inicios de sesión y máximo de transacciones pendientes por origen y global; se conservan las transacciones existentes al aplicar la migración.
+- SDK Java 8: configuración dinámica y validada de políticas de endpoints, con cobertura de los límites y fallos de actualización.
 
 - Arreglo: las rutas `/admin/groups` y `/admin/invitations` no figuraban en las reglas de `SecurityConfig` y caían en la política por defecto (denegar), de modo que Grupos e Invitaciones daban 403 incluso a un superadmin. Ahora admiten admin y superadmin (el servicio sigue exigiendo superadmin para crear grupos); prueba de integración incluida.
 - Login federado con proveedores OpenID Connect externos (P2.9; migración `2026-11-08_federation.sql`, guía `docs/FEDERACION.md`): botón en el login por aplicación, vinculación solo desde una sesión abierta en «Cuentas vinculadas», sin alta ni vínculo automáticos por correo y sin valer para administradores. Los proveedores se administran desde la pantalla «Proveedores» del portal (superadministrador) o por API, y Mi perfil enlaza a «Cuentas vinculadas».

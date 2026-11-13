@@ -51,6 +51,7 @@ public class ConsentService {
     if (opt.isEmpty()) return null;
     try {
       var granted = es.construk.authserver.util.OAuthScopes.parse(opt.get().getScopes());
+      if (!GroupClaims.groupSelectorsAreSubset(opt.get().getScopes(), requestedScopes)) return null;
       var requested =
           es.construk.authserver.util.OAuthScopes.parse(requestedScopes).stream()
               .filter(s -> !s.equals("openid")) // openid no se pide consentimiento
@@ -141,9 +142,20 @@ public class ConsentService {
                   return c;
                 });
 
+    var existingGroupSelectors = GroupClaims.activeGroups(consent.getScopes());
+    var requestedGroupSelectors = GroupClaims.activeGroups(requestedScopes);
     var current =
         new LinkedHashSet<>(es.construk.authserver.util.OAuthScopes.parse(consent.getScopes()));
     current.addAll(requested);
+    current.removeIf(scope -> scope.startsWith(GroupClaims.GROUP_SCOPE_PREFIX));
+    // A newly accepted all-groups request clears old restrictions. A restricted request is stored
+    // as restricted even when older consent had no selector; no selector means all groups.
+    if (!requestedGroupSelectors.isEmpty()) {
+      existingGroupSelectors.forEach(
+          slug -> current.add(GroupClaims.GROUP_SCOPE_PREFIX + slug));
+      requestedGroupSelectors.forEach(
+          slug -> current.add(GroupClaims.GROUP_SCOPE_PREFIX + slug));
+    }
     consent.setScopes(String.join(" ", current));
     OidcClaimsRequest.Request previousClaims;
     try {

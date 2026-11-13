@@ -122,6 +122,7 @@ class AttributesTest {
     assertEquals("true", attributes.set(user, flag.id(), "TRUE").value());
     assertEquals(400, statusOf(() -> attributes.set(user, number.id(), "abc")));
     assertEquals(400, statusOf(() -> attributes.set(user, number.id(), "1".repeat(33))));
+    assertEquals(400, statusOf(() -> attributes.set(user, number.id(), "1e1000000000")));
     assertEquals(400, statusOf(() -> attributes.set(user, flag.id(), "yes")));
     assertEquals(400, statusOf(() -> attributes.set(user, text.id(), "a".repeat(257))));
     assertEquals(400, statusOf(() -> attributes.set(user, text.id(), "a\u0007b")));

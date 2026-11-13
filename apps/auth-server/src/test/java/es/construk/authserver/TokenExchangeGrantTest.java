@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.exception.OAuthJsonException;
+import es.construk.authserver.jpa.entity.AuthCode;
 import es.construk.authserver.jpa.entity.Audience;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.entity.ClientAudience;
 import es.construk.authserver.jpa.entity.ClientAudienceId;
 import es.construk.authserver.jpa.entity.client.ClientGrantType;
+import es.construk.authserver.jpa.entity.client.ClientScope;
 import es.construk.authserver.service.TokenService;
+import es.construk.authserver.util.TokenDigests;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -55,6 +58,19 @@ class TokenExchangeGrantTest extends SecurityFlowTestSupport {
         audience);
   }
 
+  private void addGroupSelectors(Fixture f, String... selectors) {
+    for (String selector : selectors) {
+      ClientScope scope = new ClientScope();
+      scope.setClient(f.client());
+      scope.setScope(selector);
+      f.client().getAllowedScopes().add(scope);
+    }
+    clients.saveAndFlush(f.client());
+    AuthCode code = codes.findById(TokenDigests.digest(f.code())).orElseThrow();
+    code.setScopes("openid profile email offline_access " + String.join(" ", selectors));
+    codes.saveAndFlush(code);
+  }
+
   private static String error(Supplier<?> call) {
     return assertThrows(OAuthJsonException.class, call::get).getCode();
   }
@@ -96,6 +112,63 @@ class TokenExchangeGrantTest extends SecurityFlowTestSupport {
     jdbc.update("update oidc_token set revoked = true where family_id = ?", original.getFamilyId());
     assertFalse(tokenIntrospection.introspect(issued, "access_token").active());
     assertEquals("invalid_grant", error(() -> swap(client, subject, TYPE, null, target, null)));
+  }
+
+  @Test
+  void refreshCannotDropGrantedGroupSelectorsAndCanStillNarrowThem() throws Exception {
+    var f = fixture(true);
+    addGroupSelectors(f, "group:team-a", "group:team-b");
+    var issued = exchange(f);
+    String refresh = (String) issued.get("refresh_token");
+
+    assertEquals(
+        "invalid_scope",
+        error(
+            () ->
+                tokenService.exchangeRefreshToken(
+                    clientAuthorization(f.client(), "client-secret"),
+                    refresh,
+                    f.client().getClientId(),
+                    null,
+                    "openid profile email offline_access")));
+
+    var reduced =
+        tokenService.exchangeRefreshToken(
+            clientAuthorization(f.client(), "client-secret"),
+            refresh,
+            f.client().getClientId(),
+            null,
+            "openid profile group:team-a");
+    assertEquals("openid profile group:team-a", reduced.get("scope"));
+
+    var restored =
+        tokenService.exchangeRefreshToken(
+            clientAuthorization(f.client(), "client-secret"),
+            (String) reduced.get("refresh_token"),
+            f.client().getClientId(),
+            null);
+    assertEquals(
+        "openid profile email offline_access group:team-a group:team-b", restored.get("scope"));
+  }
+
+  @Test
+  void tokenExchangeCannotDropOrLoseSubjectGroupSelectors() throws Exception {
+    var f = fixture(true);
+    addGroupSelectors(f, "group:team-a", "group:team-b");
+    Client client = allowExchange(f.client());
+    String target = bindAudience(client, "https://api-" + client.getClientId() + ".test");
+    String subject = (String) exchange(f).get("access_token");
+
+    assertEquals(
+        "invalid_scope", error(() -> swap(client, subject, TYPE, "profile", target, null)));
+
+    var narrowed = swap(client, subject, TYPE, "profile group:team-a", target, null);
+    assertEquals("profile group:team-a", narrowed.get("scope"));
+
+    client.getAllowedScopes().removeIf(s -> s.getScope().startsWith("group:"));
+    clients.saveAndFlush(client);
+    assertEquals(
+        "invalid_scope", error(() -> swap(client, subject, TYPE, null, target, null)));
   }
 
   @Test

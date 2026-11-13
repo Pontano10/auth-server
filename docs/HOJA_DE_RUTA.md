@@ -1,8 +1,8 @@
 # Hoja de ruta de Auth Server
 
 - Estado: única lista vigente de trabajo pendiente y decisiones abiertas.
-- Revisión: 5 de noviembre de 2026.
-- Base comprobada para la iteración actual: main, commit ec36b94 (PR #142).
+- Revisión: 13 de noviembre de 2026.
+- Base comprobada para la iteración actual: `origin/main`, commit `bd06084` (PR #185).
 
 Este documento contiene únicamente trabajo no terminado: producto, seguridad, operación, adopción y decisiones pendientes. Las capacidades ya entregadas están descritas en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md) y en sus guías funcionales; no se mantienen aquí como tareas ni como inventario.
 
@@ -17,7 +17,7 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 ## Decisiones de producto del 4 de noviembre de 2026
 
-- **Sesiones:** duración configurable con precedencia cliente, aplicación y global. Queda verificar y alinear servidor, portal, documentación y pruebas.
+- **Sesiones:** duración e inactividad configurables con precedencia cliente > aplicación > global; la implementación y sus pruebas están documentadas en [Seguridad de sesión](SESSION_SECURITY.md).
 - **Seguridad:** los perfiles de seguridad deben ser configurables. Queda aclarar cómo se selecciona y evalúa el objetivo ASVS para cada perfil; la configuración por sí sola no acredita conformidad.
 - **Capacidades P2/P3:** se desean todas, configurables y activables según las necesidades de cada instalación, aplicación y cliente cuando ese ámbito sea aplicable. Definir herencia, límites y valores seguros por capacidad.
 - **Publicación:** la primera release se aplaza hasta que el propietario considere el proyecto suficientemente estable y avanzado.
@@ -31,14 +31,6 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 - **GOV-01:** Cons cree que `main` ya está protegida; se verificará en GitHub y, si no, la protegerá él.
 
 ## P1 — Preparar un uso real y una primera publicación
-
-### P1.2. AUTH-01 — Cerrar los límites de duración de sesión
-
-**Qué debe hacerse:** aplicar límites configurables con precedencia cliente > aplicación > global y aclarar los valores efectivos. Alinear el comportamiento del servidor, el portal y SESSION_SECURITY.md.
-
-**Pendiente:** integrar la implementación y su evidencia antes de cerrar la tarea. Las pruebas de integración de `/authorize` con sesión persistida comprueban la herencia y el rechazo por duración máxima e inactividad en los tres ámbitos. Una prueba E2E de portal guarda los ajustes de aplicación y cliente y comprueba la herencia al eliminarlos; el paso del tiempo en autorización se verifica en integración con tiempos controlados. La API y el portal distinguen el valor configurado del máximo aplicable por `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`, con pruebas de navegador tanto con el valor por defecto como con 12 h configuradas frente a un techo de 1 h.
-
-**Cierre:** decisión registrada, valores y precedencia documentados y pruebas que demuestran los límites.
 
 ### P1.3. SDK-01 — Validar el SDK con un consumidor independiente
 

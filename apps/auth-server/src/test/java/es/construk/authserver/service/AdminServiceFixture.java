@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import es.construk.authserver.jpa.entity.*;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.*;
+import jakarta.persistence.EntityManager;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
@@ -14,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 abstract class AdminServiceFixture {
+  @Mock EntityManager entityManager;
   @Mock PrivilegeChangeNotice privilegeNotice;
   @Mock AppRepository apps;
   @Mock ClientRepository clients;

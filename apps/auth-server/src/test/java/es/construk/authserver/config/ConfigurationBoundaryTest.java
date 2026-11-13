@@ -7,6 +7,7 @@ import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.service.ClientAssertionReplayService;
 import es.construk.authserver.service.ClientAuthenticationService;
+import es.construk.authserver.service.ClientSecretVerificationGate;
 import es.construk.authserver.service.JwtService;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -124,7 +125,9 @@ class ConfigurationBoundaryTest {
             mock(JwtService.class),
             mock(ClientAssertionReplayService.class),
             new es.construk.authserver.service.ClientIdMetadataDocumentPolicy(
-                new es.construk.authserver.config.OidcProperties()));
+                new es.construk.authserver.config.OidcProperties()),
+            new ClientSecretVerificationGate(4),
+            mock(es.construk.authserver.web.AuthenticationRateLimitFilter.class));
     ClientAuthenticationProvider provider = new ClientAuthenticationProvider(authenticationService);
     Client client = new Client("c");
     when(clients.findById("c")).thenReturn(Optional.of(client));

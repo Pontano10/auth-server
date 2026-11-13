@@ -21,7 +21,7 @@ Cada step-up satisfecho se audita (`STEP_UP`) con acción, nivel y versión de p
 resuelve con `prompt=login&max_age=0`.
 
 Operaciones cubiertas: claves de firma (alta, activación, publicación, cifrado), clientes (alta,
-cambio, borrado), administradores de aplicación, roles de usuario, alta y edición de usuarios,
+cambio, borrado), administradores de aplicación, cambios de grupos (miembros, administradores, roles, atributos, edición y borrado), roles de usuario, alta y edición de usuarios,
 tarjeta de coordenadas (emisión y política) y políticas de seguridad global y por aplicación.
 La recuperación de factores ya aplicaba `requireMfa` (REC-04) y no cambia.
 

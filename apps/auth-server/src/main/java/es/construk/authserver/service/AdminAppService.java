@@ -24,6 +24,7 @@ import es.construk.authserver.jpa.repository.ServiceAccessTokenRepository;
 import es.construk.authserver.jpa.repository.TokenRepository;
 import es.construk.authserver.util.OAuthUris;
 import es.construk.authserver.util.OidcClaimsRequest;
+import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,7 @@ public class AdminAppService {
 
   private final AppRepository appRepository;
   private final ClientRepository clientRepository;
+  private final EntityManager entityManager;
   private final PasswordEncoder passwordEncoder;
   private final ClientJwksValidator clientJwksValidator;
   private final AuditLogService auditLogService;
@@ -146,12 +148,16 @@ public class AdminAppService {
   @Transactional
   public ClientResponse createClient(String appCode, ClientCreateRequest req) {
     appManagementAccessService.requireCanManageApp(appCode);
-    if (clientRepository.existsById(req.clientId())) {
+    String clientId = req.clientId().trim();
+    if (!StringUtils.hasText(clientId)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El client_id es obligatorio");
+    }
+    if (clientRepository.existsById(clientId)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "El client_id ya existe");
     }
     App app = findApp(appCode);
     Client client = new Client();
-    client.setClientId(req.clientId().trim());
+    client.setClientId(clientId);
     client.setApp(app);
     client.setBackchannelLogoutUri(trimToNull(req.backchannelLogoutUri()));
     client.setBackchannelLogoutSessionRequired(
@@ -204,9 +210,10 @@ public class AdminAppService {
 
     validateClient(client);
     validatePairwiseRegistration(client);
-    Client saved = clientRepository.save(client);
-    auditLogService.record("CREATE_CLIENT", "CLIENT", saved.getClientId(), appCode, null);
-    return toResponse(saved);
+    entityManager.persist(client);
+    entityManager.flush();
+    auditLogService.record("CREATE_CLIENT", "CLIENT", client.getClientId(), appCode, null);
+    return toResponse(client);
   }
 
   @Transactional

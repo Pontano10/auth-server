@@ -188,6 +188,7 @@ class AdminAudienceCoverageTest extends AdminServiceFixture {
     assertNull(service.setClientAudience("APP", "client", null));
     assertNull(service.setClientAudience("APP", "client", new ClientAudienceUpdateRequest(null)));
     assertTrue(service.setClientAudiences("APP", "client", null).isEmpty());
+    assertTrue(client.isAudiencePolicyConfigured());
     assertTrue(
         service
             .setClientAudiences("APP", "client", new ClientAudiencesUpdateRequest(null))

@@ -483,24 +483,25 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
-  void removingLegacyAudienceAssignmentKeepsFallbackRefresh() throws Exception {
+  void removingLegacyAudienceAssignmentDisablesTheLegacyFallbackForRefresh() throws Exception {
     var f = fixture(false);
     var legacy = audiences.findByAud(f.client().getApp().getCode()).orElseThrow();
     bindResource(f, legacy);
     var issued = exchange(f);
+    f.client().setAudiencePolicyConfigured(true);
+    clients.saveAndFlush(f.client());
     clientAudiences.deleteById(
         new es.construk.authserver.jpa.entity.ClientAudienceId(
             f.client().getClientId(), legacy.getId()));
     clientAudiences.flush();
 
-    var refreshed =
-        tokenService.exchangeRefreshToken(
-            null, (String) issued.get("refresh_token"), f.client().getClientId(), null);
-    assertEquals(
-        f.client().getApp().getCode(),
-        tokenIntrospection
-            .introspect((String) refreshed.get("access_token"), "access_token")
-            .audience());
+    var denied =
+        assertThrows(
+            es.construk.authserver.exception.OAuthJsonException.class,
+            () ->
+                tokenService.exchangeRefreshToken(
+                    null, (String) issued.get("refresh_token"), f.client().getClientId(), null));
+    assertEquals("invalid_target", denied.getCode());
   }
 
   private void bindResource(

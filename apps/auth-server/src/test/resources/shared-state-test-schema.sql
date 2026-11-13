@@ -50,10 +50,13 @@ CREATE TABLE IF NOT EXISTS auth_bff_login_transaction (
   payload TEXT NOT NULL,
   payload_version SMALLINT NOT NULL,
   started_at TIMESTAMP WITH TIME ZONE NOT NULL,
-  expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  source_hash VARCHAR(64)
 );
 CREATE INDEX IF NOT EXISTS ix_auth_bff_login_transaction_expiry
   ON auth_bff_login_transaction (expires_at);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_login_transaction_source
+  ON auth_bff_login_transaction (source_hash);
 
 CREATE TABLE IF NOT EXISTS auth_rate_limit_bucket (
   bucket_hash VARCHAR(64) PRIMARY KEY,

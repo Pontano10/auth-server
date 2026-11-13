@@ -26,8 +26,38 @@ class AdminAppCoverageTest extends AdminServiceFixture {
       List<String> logout,
       List<String> scopes,
       List<String> grants) {
-    return new ClientCreateRequest(
+    return request(
         "new-client",
+        confidential,
+        secret,
+        pkce,
+        mfa,
+        method,
+        accessTtl,
+        idTtl,
+        refreshTtl,
+        redirects,
+        logout,
+        scopes,
+        grants);
+  }
+
+  ClientCreateRequest request(
+      String clientId,
+      Boolean confidential,
+      String secret,
+      Boolean pkce,
+      Boolean mfa,
+      String method,
+      Long accessTtl,
+      Long idTtl,
+      Long refreshTtl,
+      List<String> redirects,
+      List<String> logout,
+      List<String> scopes,
+      List<String> grants) {
+    return new ClientCreateRequest(
+        clientId,
         Boolean.TRUE.equals(confidential) ? secret : null,
         pkce,
         confidential,
@@ -129,8 +159,91 @@ class AdminAppCoverageTest extends AdminServiceFixture {
 
   private Client clientRepositorySavedClient() {
     var captor = org.mockito.ArgumentCaptor.forClass(Client.class);
-    verify(clients).save(captor.capture());
+    verify(entityManager).persist(captor.capture());
+    verify(clients, never()).save(any());
     return captor.getValue();
+  }
+
+  @Test
+  void clientIdIsTrimmedBeforeDuplicateLookupAndInsert() {
+    var request =
+        request(
+            "  new-client  ",
+            false,
+            null,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+
+    var response = service.createClient("APP", request);
+
+    assertEquals("new-client", response.clientId());
+    verify(clients).existsById("new-client");
+    assertEquals("new-client", clientRepositorySavedClient().getClientId());
+  }
+
+  @Test
+  void duplicateClientIdWhitespaceAliasConflictsBeforePersist() {
+    when(clients.existsById("new-client")).thenReturn(true);
+
+    status(
+        409,
+        () ->
+            service.createClient(
+                "APP",
+                request(
+                    " new-client ",
+                    false,
+                    null,
+                    true,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null)));
+
+    verify(entityManager, never()).persist(any());
+  }
+
+  @Test
+  void concurrentDuplicateInsertCannotMergeIntoAnExistingClient() {
+    when(clients.existsById("new-client")).thenReturn(false);
+    doThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate key"))
+        .when(entityManager)
+        .flush();
+
+    assertThrows(
+        org.springframework.dao.DataIntegrityViolationException.class,
+        () ->
+            service.createClient(
+                "APP",
+                request(
+                    false,
+                    null,
+                    true,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null)));
+
+    verify(entityManager).persist(any(Client.class));
+    verify(clients, never()).save(any());
   }
 
   @Test
@@ -171,7 +284,20 @@ class AdminAppCoverageTest extends AdminServiceFixture {
         () ->
             service.createClient(
                 "APP",
-                request(false, null, true, false, null, null, null, null, null, null, null, null)));
+                request(
+                    " new-client ",
+                    false,
+                    null,
+                    true,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null)));
     when(clients.existsById("new-client")).thenReturn(false);
     for (String secret : Arrays.asList(null, " "))
       status(

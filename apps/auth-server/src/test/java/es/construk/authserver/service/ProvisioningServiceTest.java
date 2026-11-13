@@ -9,8 +9,13 @@ import static org.mockito.Mockito.when;
 
 import es.construk.authserver.data.request.ProvisionUserRequest;
 import es.construk.authserver.jpa.entity.User;
+import es.construk.authserver.jpa.entity.App;
+import es.construk.authserver.jpa.entity.Role;
+import es.construk.authserver.jpa.entity.UserRole;
+import es.construk.authserver.jpa.entity.UserRoleId;
 import es.construk.authserver.jpa.repository.RoleRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
+import es.construk.authserver.jpa.repository.UserGroupRepository;
 import es.construk.authserver.jpa.repository.UserRoleRepository;
 import es.construk.authserver.security.PasswordHistoryService;
 import es.construk.authserver.security.PasswordStrengthService;
@@ -31,6 +36,7 @@ class ProvisioningServiceTest {
   @Mock private UserRepository userRepository;
   @Mock private RoleRepository roleRepository;
   @Mock private UserRoleRepository userRoleRepository;
+  @Mock private UserGroupRepository userGroupRepository;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private PasswordStrengthService passwordStrengthService;
   @Mock private PasswordHistoryService passwordHistoryService;
@@ -93,7 +99,8 @@ class ProvisioningServiceTest {
     when(userRepository.findById("user-1")).thenReturn(Optional.of(existing));
     when(userRepository.findByUserIdForUpdate("user-1")).thenReturn(Optional.of(existing));
     when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    when(userRoleRepository.findByIdUserId("user-1")).thenReturn(List.of());
+    when(userRoleRepository.findByIdUserId("user-1")).thenReturn(List.of(appRole("user-1")));
+    when(userGroupRepository.findInheritedRoles("user-1")).thenReturn(List.of());
 
     service.provisionUser("APP", req);
 
@@ -126,7 +133,8 @@ class ProvisioningServiceTest {
     when(userRepository.findByUserIdForUpdate("user-2")).thenReturn(Optional.of(existing));
     when(passwordEncoder.encode("AnotherPassword123!")).thenReturn("encoded-new-hash");
     when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    when(userRoleRepository.findByIdUserId("user-2")).thenReturn(List.of());
+    when(userRoleRepository.findByIdUserId("user-2")).thenReturn(List.of(appRole("user-2")));
+    when(userGroupRepository.findInheritedRoles("user-2")).thenReturn(List.of());
 
     service.provisionUser("APP", req);
 
@@ -134,5 +142,21 @@ class ProvisioningServiceTest {
     assertEquals(
         TemporaryPasswordSupport.TEMPORARY_PASSWORD_CHANGED_AT, existing.getPasswordChangedAt());
     verify(passwordHistoryService).record("user-2", "encoded-new-hash");
+  }
+
+  private static UserRole appRole(String userId) {
+    App app = new App();
+    app.setCode("APP");
+    Role role = new Role();
+    role.setId(1L);
+    role.setName("reader");
+    role.setApp(app);
+    User user = new User();
+    user.setUserId(userId);
+    UserRole link = new UserRole();
+    link.setId(new UserRoleId(userId, 1L));
+    link.setUser(user);
+    link.setRole(role);
+    return link;
   }
 }

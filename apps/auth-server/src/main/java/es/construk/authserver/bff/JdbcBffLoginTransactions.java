@@ -31,27 +31,36 @@ public class JdbcBffLoginTransactions implements BffLoginTransactions {
 
   @Override
   @Transactional
-  public String start(Transaction transaction) {
+  public String start(String sourceHash, Transaction transaction) {
+    if (sourceHash == null || !sourceHash.matches("[0-9a-f]{64}"))
+      throw new IllegalArgumentException("Invalid login source");
     purgeExpired();
     jdbc.queryForObject(
         "SELECT capacity_name FROM auth_bff_capacity_guard "
             + "WHERE capacity_name = 'login-transactions' FOR UPDATE",
         String.class);
+    Integer sourceCount =
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM auth_bff_login_transaction WHERE source_hash = ?",
+            Integer.class,
+            sourceHash);
+    if (sourceCount == null || sourceCount >= MAX_PENDING_PER_SOURCE)
+      throw new CapacityExceededException(true);
     Integer count =
         jdbc.queryForObject("SELECT COUNT(*) FROM auth_bff_login_transaction", Integer.class);
-    if (count != null && count >= MAX_PENDING)
-      throw new IllegalStateException("Too many pending logins");
+    if (count == null || count >= MAX_PENDING) throw new CapacityExceededException(false);
     String rawId = InMemoryBffSessionStore.newId();
     String hash = TokenDigests.digest(rawId);
     Instant expiresAt = transaction.startedAt().plus(LIFETIME);
     jdbc.update(
         "INSERT INTO auth_bff_login_transaction "
-            + "(transaction_hash, payload, payload_version, started_at, expires_at) "
-            + "VALUES (?, ?, 1, ?, ?)",
+            + "(transaction_hash, payload, payload_version, started_at, expires_at, source_hash) "
+            + "VALUES (?, ?, 1, ?, ?, ?)",
         hash,
         encode(transaction, hash),
         Timestamp.from(transaction.startedAt()),
-        Timestamp.from(expiresAt));
+        Timestamp.from(expiresAt),
+        sourceHash);
     return rawId;
   }
 

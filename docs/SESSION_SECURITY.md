@@ -62,4 +62,5 @@ La precedencia cliente, aplicación y global resuelve los ajustes de sesión. La
 
 ## Estado
 
-- Hecho: ajustes, precedencia, nivel, avisos, pantallas, aplicación en `/authorize`, límites del servidor como red de seguridad y auditoría de los cambios.
+- Implementados: ajustes globales, por aplicación y cliente; precedencia; cálculo del nivel; avisos; pantallas; aplicación de duración e inactividad en `/authorize`; límite de servidor como techo efectivo; auditoría de los cambios.
+- Verificación: `PersistentSessionModelTest.authorizeResolvesClientThenApplicationThenGlobalSessionLifetime` y `authorizeResolvesInactivityPerClientThenApplicationThenGlobal` comprueban herencia y rechazo con sesión persistida. Los E2E `muestra la duración configurada y el máximo aplicable de sesión` y `hereda duración e inactividad desde aplicación y cliente` comprueban la presentación del techo efectivo y guardar/restaurar la herencia desde el portal. La PR #143, fusionada el 4-11-2026, pasó `verify`, `portal`, `browser`, `postgresql`, `image`, `e2e` y los demás gates requeridos.

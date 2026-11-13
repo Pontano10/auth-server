@@ -25,6 +25,7 @@ import es.construk.authserver.Constants;
 import es.construk.authserver.exception.OAuthClientAuthException;
 import es.construk.authserver.jpa.entity.Client;
 import es.construk.authserver.jpa.repository.ClientRepository;
+import es.construk.authserver.web.AuthenticationRateLimitFilter;
 import java.nio.charset.StandardCharsets;
 import java.net.URI;
 import java.time.Instant;
@@ -33,6 +34,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,13 +51,16 @@ class ClientAuthenticationServiceTest {
   private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
   private final JwtService jwtService = mock(JwtService.class);
   private final ClientAssertionReplayService replayService = mock(ClientAssertionReplayService.class);
+  private final AuthenticationRateLimitFilter rateLimit = mock(AuthenticationRateLimitFilter.class);
   private final ClientAuthenticationService service =
       new ClientAuthenticationService(
           clients,
           passwordEncoder,
           jwtService,
           replayService,
-          new ClientIdMetadataDocumentPolicy(new es.construk.authserver.config.OidcProperties()));
+          new ClientIdMetadataDocumentPolicy(new es.construk.authserver.config.OidcProperties()),
+          new ClientSecretVerificationGate(1),
+          rateLimit);
 
   private Client client;
   private RSAKey signingKey;
@@ -80,7 +88,13 @@ class ClientAuthenticationServiceTest {
     var policy = new ClientIdMetadataDocumentPolicy(properties);
     var metadataClientAuth =
         new ClientAuthenticationService(
-            clients, passwordEncoder, jwtService, replayService, policy);
+            clients,
+            passwordEncoder,
+            jwtService,
+            replayService,
+            policy,
+            new ClientSecretVerificationGate(4),
+            rateLimit);
 
     assertThrows(
         OAuthClientAuthException.class,
@@ -95,6 +109,31 @@ class ClientAuthenticationServiceTest {
     assertThrows(
         OAuthClientAuthException.class,
         () -> metadataClientAuth.authenticate(null, clientId, null, null, null));
+  }
+
+  @Test
+  void failedClientAuthenticationCannotChargeButVerifiedClientIsCharged() throws Exception {
+    assertThrows(
+        OAuthClientAuthException.class,
+        () ->
+            service.authenticate(
+                null,
+                CLIENT_ID,
+                null,
+                ClientAuthenticationService.JWT_BEARER_ASSERTION_TYPE,
+                "invalid"));
+    verifyNoInteractions(rateLimit);
+
+    SignedJWT assertion = assertion(signingKey, JWSAlgorithm.RS256, "registered-key", null, null);
+    assertSame(
+        client,
+        service.authenticate(
+            null,
+            CLIENT_ID,
+            null,
+            ClientAuthenticationService.JWT_BEARER_ASSERTION_TYPE,
+            assertion.serialize()));
+    verify(rateLimit).chargeAuthenticatedClient(client);
   }
 
   @Test
@@ -210,6 +249,49 @@ class ClientAuthenticationServiceTest {
     assertThrows(
         OAuthClientAuthException.class,
         () -> service.authenticateBasicCredentials("unknown-client", "secret"));
+  }
+
+  @Test
+  void concurrentParAndBasicRequestsShareTheSecretVerificationLimit() throws Exception {
+    client.setTokenEndpointAuthMethod("client_secret_basic");
+    client.setClientSecretHash("secret-hash");
+    CountDownLatch verificationStarted = new CountDownLatch(1);
+    CountDownLatch releaseVerification = new CountDownLatch(1);
+    when(passwordEncoder.matches("par-wrong-secret", "secret-hash"))
+        .thenAnswer(
+            invocation -> {
+              verificationStarted.countDown();
+              assertTrue(releaseVerification.await(5, TimeUnit.SECONDS));
+              return false;
+            });
+
+    var executor = Executors.newSingleThreadExecutor();
+    try {
+      var parAttempt =
+          executor.submit(
+              () ->
+                  service.authenticatePushedAuthorization(
+                      basic(CLIENT_ID + ":par-wrong-secret"), null, null, null, null));
+      assertTrue(verificationStarted.await(5, TimeUnit.SECONDS));
+
+      assertThrows(
+          OAuthClientAuthException.class,
+          () -> service.authenticateBasicCredentials(CLIENT_ID, "basic-wrong-secret"));
+      verify(passwordEncoder, times(1)).matches("par-wrong-secret", "secret-hash");
+
+      releaseVerification.countDown();
+      ExecutionException failedPar =
+          assertThrows(ExecutionException.class, () -> parAttempt.get(5, TimeUnit.SECONDS));
+      assertInstanceOf(OAuthClientAuthException.class, failedPar.getCause());
+
+      assertThrows(
+          OAuthClientAuthException.class,
+          () -> service.authenticateBasicCredentials(CLIENT_ID, "basic-wrong-secret"));
+      verify(passwordEncoder).matches("basic-wrong-secret", "secret-hash");
+    } finally {
+      releaseVerification.countDown();
+      executor.shutdownNow();
+    }
   }
 
   @Test

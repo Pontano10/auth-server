@@ -6,7 +6,6 @@ import es.construk.authserver.jpa.repository.AppRepository;
 import es.construk.authserver.jpa.repository.AttributeDefRepository;
 import es.construk.authserver.jpa.repository.UserAttributeRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -125,7 +124,7 @@ public class AdminAttributeService {
       audit.record("CLEAR_USER_ATTRIBUTE", "USER", userId, code, def.getKey());
       return toValue(def, null);
     }
-    value = validate(def.getType(), value);
+    value = AttributeValues.validate(def.getType(), value);
     var attribute = existing.orElseGet(UserAttribute::new);
     attribute.setUserId(userId);
     attribute.setDef(def);
@@ -135,28 +134,6 @@ public class AdminAttributeService {
     // The value itself stays out of the audit log: it is personal data.
     audit.record("SET_USER_ATTRIBUTE", "USER", userId, code, def.getKey());
     return toValue(def, value);
-  }
-
-  private static String validate(AttributeDef.Type type, String value) {
-    if (value.length() > 256 || value.chars().anyMatch(Character::isISOControl)) throw bad("value");
-    switch (type) {
-      case NUMBER -> {
-        if (value.length() > 32) throw bad("value");
-        try {
-          return new BigDecimal(value).stripTrailingZeros().toPlainString();
-        } catch (NumberFormatException e) {
-          throw bad("value");
-        }
-      }
-      case BOOLEAN -> {
-        String lower = value.toLowerCase(Locale.ROOT);
-        if (!lower.equals("true") && !lower.equals("false")) throw bad("value");
-        return lower;
-      }
-      default -> {
-        return value;
-      }
-    }
   }
 
   private boolean canManage(String appCode) {

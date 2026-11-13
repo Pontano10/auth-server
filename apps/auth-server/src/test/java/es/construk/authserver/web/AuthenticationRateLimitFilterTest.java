@@ -2,7 +2,8 @@ package es.construk.authserver.web;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import es.construk.authserver.config.OidcProperties;
+import es.construk.authserver.controller.OAuthExceptionHandler;
+import es.construk.authserver.jpa.entity.Client;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +14,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 class AuthenticationRateLimitFilterTest {
   @org.junit.jupiter.params.ParameterizedTest
@@ -93,11 +96,11 @@ class AuthenticationRateLimitFilterTest {
 
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.ValueSource(strings = {"/login", "/password/recovery/request"})
-  void oneAccountHasABudgetAcrossAddresses(String path) throws Exception {
+  void oneAccountCannotExhaustAnotherSourcesBudget(String path) throws Exception {
     var filter = new AuthenticationRateLimitFilter();
-    for (int i = 0; i < 10; i++) assertEquals(200, post(filter, path, "198.51.100." + i, " Alice "));
-    assertEquals(429, post(filter, path, "198.51.100.99", "alice"));
-    assertEquals(200, post(filter, path, "198.51.100.99", "bob"));
+    for (int i = 0; i < 10; i++) assertEquals(200, post(filter, path, "198.51.100.1", " Alice "));
+    assertEquals(429, post(filter, path, "198.51.100.1", "alice"));
+    assertEquals(200, post(filter, path, "198.51.100.99", "alice"));
     assertEquals(200, post(filter, path, "198.51.100.98", null));
     assertEquals(200, post(filter, path, "198.51.100.97", "x".repeat(256)));
   }
@@ -111,25 +114,20 @@ class AuthenticationRateLimitFilterTest {
   }
 
   @Test
-  void formAndBasicClientsAndNormalizedConfiguredOriginsUseSeparateBuckets() throws Exception {
+  void callerSuppliedClientAndOriginHintsNeverSelectSharedBuckets() throws Exception {
     String pepper = "test-only-auth-rate-limit-pepper-with-32-chars";
     var hasher = new SharedStateKeyHasher(pepper);
-    var oidc = new OidcProperties();
-    oidc.setAllowedOrigins(List.of("https://client.test", "http://local.test", "http://other.test:8080"));
     var store = new RecordingRateLimitStore();
-    var filter = new AuthenticationRateLimitFilter(store, hasher, oidc);
+    var filter = new AuthenticationRateLimitFilter(store, hasher);
 
     var form = request("/token", "192.0.2.40");
     form.addParameter("client_id", " form-client ");
     form.addHeader("Origin", "HTTPS://CLIENT.TEST:443");
     assertEquals(200, apply(filter, form));
     assertEquals(
-        List.of(
-            hasher.rateLimitKey("ip:192.0.2.40:/token"),
-            hasher.rateLimitKey("client:form-client:/token"),
-            hasher.rateLimitKey("origin:https://client.test:/token")),
+        List.of(hasher.rateLimitKey("ip:192.0.2.40:/token")),
         store.keys);
-    assertEquals(List.of(120, 120, 120), store.limits);
+    assertEquals(List.of(120), store.limits);
 
     store.clear();
     var basic = request("/token", "192.0.2.41");
@@ -138,28 +136,40 @@ class AuthenticationRateLimitFilterTest {
     basic.addHeader("Origin", "http://LOCAL.TEST:80");
     assertEquals(200, apply(filter, basic));
     assertEquals(
-        List.of(
-            hasher.rateLimitKey("ip:192.0.2.41:/token"),
-            hasher.rateLimitKey("client:client:id:/token"),
-            hasher.rateLimitKey("origin:http://local.test:/token")),
+        List.of(hasher.rateLimitKey("ip:192.0.2.41:/token")),
         store.keys);
 
     store.clear();
     var nonDefaultPort = request("/token", "192.0.2.42");
     nonDefaultPort.addHeader("Origin", "http://OTHER.TEST:8080");
     assertEquals(200, apply(filter, nonDefaultPort));
-    assertEquals(2, store.keys.size());
-    assertEquals(hasher.rateLimitKey("origin:http://other.test:8080:/token"), store.keys.get(1));
+    assertEquals(1, store.keys.size());
+    assertEquals(hasher.rateLimitKey("ip:192.0.2.42:/token"), store.keys.get(0));
+  }
+
+  @Test
+  void bffLoginBudgetIsChargedAtItsDedicatedAdmissionBoundary() throws Exception {
+    var store = new RecordingRateLimitStore();
+    var filter =
+        new AuthenticationRateLimitFilter(
+            store, new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"));
+    assertEquals(200, getBffLogin(filter, "192.0.2.60"));
+    assertTrue(store.keys.isEmpty());
+  }
+
+  @Test
+  void pushedAuthorizationRequestsHaveASourceBoundBudget() throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    for (int i = 0; i < 60; i++) assertEquals(200, post(filter, "/par", "192.0.2.62", null));
+    assertEquals(429, post(filter, "/par", "192.0.2.62", null));
   }
 
   @Test
   void malformedClientCredentialsAndUntrustedOriginsDoNotCreateBuckets() throws Exception {
     String pepper = "test-only-auth-rate-limit-pepper-with-32-chars";
     var hasher = new SharedStateKeyHasher(pepper);
-    var oidc = new OidcProperties();
-    oidc.setAllowedOrigins(Arrays.asList(null, "http://[", "https://client.test"));
     var store = new RecordingRateLimitStore();
-    var filter = new AuthenticationRateLimitFilter(store, hasher, oidc);
+    var filter = new AuthenticationRateLimitFilter(store, hasher);
     List<String> invalidAuthorization =
         Arrays.asList(
             null,
@@ -212,13 +222,87 @@ class AuthenticationRateLimitFilterTest {
     assertEquals(200, apply(filter, oversizedOrigin));
     assertEquals(1, store.keys.size());
 
-    oidc.setAllowedOrigins(null);
     store.clear();
-    var missingAllowlist = request("/token", "192.0.2.55");
-    missingAllowlist.addHeader("Origin", "https://client.test");
-    assertEquals(200, apply(filter, missingAllowlist));
+    var allowedOrigin = request("/token", "192.0.2.55");
+    allowedOrigin.addHeader("Origin", "https://client.test");
+    assertEquals(200, apply(filter, allowedOrigin));
     assertEquals(1, store.keys.size());
   }
+
+  @Test
+  void verifiedConfidentialClientsRetainEndpointBudgetsAndPublicClientsDoNot() {
+    var hasher = new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars");
+    var store = new RecordingRateLimitStore();
+    var filter = new AuthenticationRateLimitFilter(store, hasher);
+    var confidential = new Client("confidential");
+    confidential.setConfidential(true);
+    var publicClient = new Client("public");
+    try {
+      for (var endpoint :
+          List.of(
+              new EndpointBudget("/token", 120),
+              new EndpointBudget("/revoke", 120),
+              new EndpointBudget("/introspect", 600),
+              new EndpointBudget("/device_authorization", 30))) {
+        store.clear();
+        bind(request(endpoint.path(), "192.0.2.50"));
+        filter.chargeAuthenticatedClient(confidential);
+        filter.chargeAuthenticatedClient(publicClient);
+        assertEquals(
+            List.of(hasher.rateLimitKey("client:confidential:" + endpoint.path())), store.keys);
+        assertEquals(List.of(endpoint.limit()), store.limits);
+      }
+      store.clear();
+      bind(request("/par", "192.0.2.50"));
+      filter.chargeAuthenticatedClient(confidential);
+      assertTrue(store.keys.isEmpty());
+    } finally {
+      RequestContextHolder.resetRequestAttributes();
+    }
+  }
+
+  @Test
+  void confidentialClientQuotaRejectsTheNextVerifiedRequestWithOAuthHttpSemantics() {
+    var filter = new AuthenticationRateLimitFilter();
+    var client = new Client("confidential");
+    client.setConfidential(true);
+    try {
+      for (int i = 0; i < 120; i++) {
+        bind(request("/token", "192.0.2." + i));
+        filter.chargeAuthenticatedClient(client);
+      }
+      bind(request("/token", "198.51.100.3"));
+      assertThrows(
+          AuthenticationRateLimitFilter.ClientRateLimitExceededException.class,
+          () -> filter.chargeAuthenticatedClient(client));
+    } finally {
+      RequestContextHolder.resetRequestAttributes();
+    }
+    var response = new OAuthExceptionHandler(null).clientRateLimited();
+    assertEquals(429, response.getStatusCode().value());
+    assertEquals("60", response.getHeaders().getFirst("Retry-After"));
+    assertEquals("temporarily_unavailable", response.getBody().get("error"));
+  }
+
+  @Test
+  void nonWebClientAuthenticationDoesNotConsumeABucket() {
+    var store = new RecordingRateLimitStore();
+    var filter =
+        new AuthenticationRateLimitFilter(
+            store, new SharedStateKeyHasher("test-only-auth-rate-limit-pepper-with-32-chars"));
+    var client = new Client("confidential");
+    client.setConfidential(true);
+    RequestContextHolder.resetRequestAttributes();
+    filter.chargeAuthenticatedClient(client);
+    assertTrue(store.keys.isEmpty());
+  }
+
+  private static void bind(MockHttpServletRequest request) {
+    RequestContextHolder.setRequestAttributes(
+        new ServletRequestAttributes(request, new MockHttpServletResponse()));
+  }
+
+  private record EndpointBudget(String path, int limit) {}
 
   private static int post(
       AuthenticationRateLimitFilter filter, String path, String address, String username)
@@ -243,6 +327,14 @@ class AuthenticationRateLimitFilterTest {
     var response = new MockHttpServletResponse();
     filter.doFilter(request, response, (req, res) -> {});
     return response.getStatus();
+  }
+
+  private static int getBffLogin(AuthenticationRateLimitFilter filter, String address)
+      throws Exception {
+    var request = new MockHttpServletRequest("GET", "/auth-server/bff/portal-admin/login");
+    request.setContextPath("/auth-server");
+    request.setRemoteAddr(address);
+    return apply(filter, request);
   }
 
   private static final class RecordingRateLimitStore implements RateLimitStore {

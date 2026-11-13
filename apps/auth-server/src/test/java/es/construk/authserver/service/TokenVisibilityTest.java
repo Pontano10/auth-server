@@ -29,7 +29,9 @@ class TokenVisibilityTest extends AdminServiceFixture {
                 mock(JwtService.class),
                 mock(ClientAssertionReplayService.class),
                 new ClientIdMetadataDocumentPolicy(
-                    new es.construk.authserver.config.OidcProperties())),
+                    new es.construk.authserver.config.OidcProperties()),
+                new ClientSecretVerificationGate(4),
+                mock(es.construk.authserver.web.AuthenticationRateLimitFilter.class)),
             tokens,
             serviceTokens,
             grants);

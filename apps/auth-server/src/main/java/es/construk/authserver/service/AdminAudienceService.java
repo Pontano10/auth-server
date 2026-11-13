@@ -337,18 +337,20 @@ public class AdminAudienceService {
   public List<AudienceResponse> setClientAudiences(
       String appCode, String clientId, ClientAudiencesUpdateRequest req) {
     appManagementAccessService.requireCanManageApp(appCode);
+    List<Long> ids = req == null || req.audienceIds() == null ? List.of() : req.audienceIds();
+    List<Audience> audiences =
+        ids.stream().distinct().map(id -> findAudienceInApp(appCode, id)).toList();
+
     Client client = findClientInAppForUpdate(appCode, clientId);
+    client.setAudiencePolicyConfigured(true);
+    clientRepository.save(client);
     clientAudienceRepository.deleteByIdClientId(client.getClientId());
 
-    List<Long> ids = req == null || req.audienceIds() == null ? List.of() : req.audienceIds();
     if (ids.isEmpty()) {
       auditLogService.record(
           "UPDATE_CLIENT_AUDIENCES", "CLIENT", clientId, appCode, "audiences=[]");
       return List.of();
     }
-
-    List<Audience> audiences =
-        ids.stream().distinct().map(id -> findAudienceInApp(appCode, id)).toList();
 
     for (Audience audience : audiences) {
       ClientAudience ca = new ClientAudience();

@@ -9,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 
@@ -166,6 +168,66 @@ class JdbcAuthorizationSessionLockManagerTest {
   }
 
   @Test
+  void concurrentUntrustedSessionIdsCannotConsumeReservedPoolCapacity() throws Exception {
+    when(dataSource.getConnection()).thenReturn(connection);
+    when(connection.prepareStatement(TRY_LOCK)).thenReturn(tryStatement);
+    when(connection.prepareStatement(UNLOCK)).thenReturn(unlockStatement);
+    when(tryStatement.executeQuery()).thenReturn(tryResult);
+    when(unlockStatement.executeQuery()).thenReturn(unlockResult);
+    when(tryResult.next()).thenReturn(true);
+    when(tryResult.getBoolean(1)).thenReturn(true);
+    when(unlockResult.next()).thenReturn(true);
+    when(unlockResult.getBoolean(1)).thenReturn(true);
+    var bounded = manager(Duration.ofMillis(100), 2, 4, 1);
+    var requests = Executors.newSingleThreadExecutor();
+    try (var first = bounded.acquire("untrusted-missing-session-1")) {
+      var second =
+          requests.submit(
+              () ->
+                  assertThrows(
+                      JdbcAuthorizationSessionLockManager.LockTimeoutException.class,
+                      () -> bounded.acquire("untrusted-missing-session-2")));
+
+      assertNotNull(second.get(2, TimeUnit.SECONDS));
+      verify(dataSource, times(1)).getConnection();
+    } finally {
+      requests.shutdownNow();
+    }
+  }
+
+  @Test
+  void permitIsReleasedWhenTryLockStatementCleanupFails() throws Exception {
+    when(dataSource.getConnection()).thenReturn(connection);
+    when(connection.prepareStatement(TRY_LOCK)).thenReturn(tryStatement);
+    when(connection.prepareStatement(UNLOCK)).thenReturn(unlockStatement);
+    when(tryStatement.executeQuery()).thenReturn(tryResult);
+    when(unlockStatement.executeQuery()).thenReturn(unlockResult);
+    when(tryResult.next()).thenReturn(true);
+    when(tryResult.getBoolean(1)).thenReturn(true);
+    when(unlockResult.next()).thenReturn(true);
+    when(unlockResult.getBoolean(1)).thenReturn(true);
+    doThrow(new SQLException("statement close failed")).doNothing().when(tryStatement).close();
+    var bounded = manager(Duration.ofSeconds(1), 2, 4, 1);
+
+    assertThrows(
+        JdbcAuthorizationSessionLockManager.LockUnavailableException.class,
+        () -> bounded.acquire("session-1"));
+    var lease = bounded.acquire("session-2");
+
+    lease.close();
+    verify(dataSource, times(2)).getConnection();
+  }
+
+  @Test
+  void lockCapacityConfigurationMustReserveDownstreamPoolCapacity() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new JdbcAuthorizationSessionLockManager(
+                dataSource, hasher, Duration.ofSeconds(1), 2, 4, 2));
+  }
+
+  @Test
   void interruptedWaitRestoresTheInterruptFlag() throws Exception {
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.prepareStatement(TRY_LOCK)).thenReturn(tryStatement);
@@ -184,6 +246,12 @@ class JdbcAuthorizationSessionLockManagerTest {
   }
 
   private JdbcAuthorizationSessionLockManager manager(Duration timeout) {
-    return new JdbcAuthorizationSessionLockManager(dataSource, hasher, timeout);
+    return manager(timeout, 10, 4, 2);
+  }
+
+  private JdbcAuthorizationSessionLockManager manager(
+      Duration timeout, int maximumPoolSize, int maxConcurrentLocks, int reservedConnections) {
+    return new JdbcAuthorizationSessionLockManager(
+        dataSource, hasher, timeout, maximumPoolSize, maxConcurrentLocks, reservedConnections);
   }
 }
