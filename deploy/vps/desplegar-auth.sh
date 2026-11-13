@@ -45,7 +45,15 @@ exec 9>"$home/.cerrojo"
 flock -n 9 || { echo "Ya hay un despliegue de auth-server en curso." >&2; exit 1; }
 
 export AUTH_REPO="$repo" AUTH_HOME="$home"
-compose() { docker compose --project-directory "$home" -f "$repo/deploy/vps/compose.yaml" --env-file "$home/.env" "$@"; }
+# Ajustes propios de este servidor que no van en Git (por ejemplo, un origen más en
+# OIDC_ALLOWED_ORIGINS para desarrollar en local): si existe $AUTH_HOME/compose.local.yaml se
+# aplica encima del compose del repositorio en todos los despliegues, también en `volver`.
+ficheros=(-f "$repo/deploy/vps/compose.yaml")
+if [ -f "$home/compose.local.yaml" ]; then
+  ficheros+=(-f "$home/compose.local.yaml")
+  echo "Se aplica además $home/compose.local.yaml"
+fi
+compose() { docker compose --project-directory "$home" "${ficheros[@]}" --env-file "$home/.env" "$@"; }
 valor() { grep -E "^$1=" "$home/.env" | head -n1 | cut -d= -f2- || true; }
 puerto="$(valor AUTH_PUERTO)"; puerto="${puerto:-18083}"
 registro="$(valor REGISTRO)"; registro="${registro:-docker.io/library}"
