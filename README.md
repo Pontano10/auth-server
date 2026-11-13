@@ -84,7 +84,7 @@ La URL local es `http://localhost:8080/auth-server`. El issuer debe coincidir co
 
 Para una instalación nueva, [apps/auth-server/db/schema.sql](apps/auth-server/db/schema.sql) contiene el esquema, sin usuarios, tokens, contraseñas ni claves privadas. Incluye únicamente la fila técnica que serializa las operaciones sobre claves de firma. La configuración inicial de aplicaciones, roles, clientes y administrador debe realizarse como operación de bootstrap de confianza; no existe un alta pública de superadministradores.
 
-El proyecto está en preproducción: usar el esquema final en una base vacía. No se soporta la lectura de credenciales antiguas en texto plano ni se requieren migraciones de datos. Los SQL de auditorías anteriores se conservan como evidencia histórica. Hibernate valida el esquema y no lo modifica.
+El proyecto está en preproducción. En una instalación nueva, usar el esquema final en una base vacía; en las actualizaciones, aplicar una sola vez las migraciones `apps/auth-server/db/20*.sql` antes de reconciliar `schema.sql` (el script VPS sigue ese orden). No se soporta la lectura de credenciales antiguas en texto plano. Los SQL de auditorías anteriores que no coinciden con `20*.sql` se conservan como evidencia histórica. Hibernate valida el esquema y no lo modifica.
 
 `db/script.sql` es un volcado local anterior con datos privados y está excluido de Git. No se debe emplear como fixture público ni incorporarlo al artefacto.
 
@@ -177,4 +177,4 @@ Cada cliente puede tener varias audiencias permitidas. La autorización seleccio
 
 Cada versión publicada queda marcada con el tag `vX.Y.Z`; no se publican imágenes en ningún registro y las de una versión se construyen desde su tag. El procedimiento está en [RELEASES.md](docs/RELEASES.md) y los cambios en [CHANGELOG.md](CHANGELOG.md). Los scripts de comprobación no despliegan ni publican.
 
-El límite de intentos por IP protege cada instancia. Un despliegue con varias instancias necesita límites compartidos en el proxy y una estrategia de sesiones. Los headers reenviados se ignoran por defecto; su confianza debe configurarse en la capa de proxy del entorno. Ver [OPERATIONS.md](docs/OPERATIONS.md) para secretos, cifrado de claves existentes, rollback y comprobaciones posteriores al despliegue.
+En la configuración predeterminada, PostgreSQL comparte las sesiones, los límites por IP/cliente y las transacciones BFF entre instancias; el perfil local mantiene esos límites y sesiones en memoria por instancia. La alta disponibilidad sigue pendiente de validación en un despliegue multiinstancia. Los headers reenviados se ignoran por defecto; para aceptar los del proxy, configura `AUTH_TRUSTED_PROXIES` con las direcciones de los proxies propios. Ver [OPERATIONS.md](docs/OPERATIONS.md) para secretos, cifrado de claves existentes, rollback y comprobaciones posteriores al despliegue.
