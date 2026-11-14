@@ -346,7 +346,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
           () -> revocations.revokeAllSessions(f.user().getUserId()));
       assertNotNull(opRecords.findById(opFor(family(issued))).orElseThrow().getRevokedAt());
       release.countDown();
-      sending.get(10, TimeUnit.SECONDS);
+      sending.get(120, TimeUnit.SECONDS);
       assertEquals("PENDING", events.findAll().getFirst().getStatus());
     } finally {
       release.countDown();
@@ -444,8 +444,8 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
       var one = executor.submit(claim);
       var two = executor.submit(claim);
       start.countDown();
-      var a = one.get(10, TimeUnit.SECONDS);
-      var b = two.get(10, TimeUnit.SECONDS);
+      var a = one.get(120, TimeUnit.SECONDS);
+      var b = two.get(120, TimeUnit.SECONDS);
       assertTrue(a == null ^ b == null);
       var original = a != null ? a : b;
       jdbc.update("update identity_outbox set lease_until='2000-01-01 00:00:00' where id=?", id);

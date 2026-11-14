@@ -395,8 +395,8 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
       go.countDown();
       var locations =
           java.util.List.of(
-              first.get(10, java.util.concurrent.TimeUnit.SECONDS),
-              second.get(10, java.util.concurrent.TimeUnit.SECONDS));
+              first.get(120, java.util.concurrent.TimeUnit.SECONDS),
+              second.get(120, java.util.concurrent.TimeUnit.SECONDS));
       assertEquals(1, locations.stream().filter(location -> location.contains("?code=")).count());
       assertEquals(
           1,

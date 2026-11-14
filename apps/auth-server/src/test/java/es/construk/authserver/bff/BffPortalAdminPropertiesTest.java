@@ -40,6 +40,22 @@ class BffPortalAdminPropertiesTest {
   }
 
   @Test
+  void validInternalOriginsAndBoundaryTimeoutsAreAccepted() {
+    for (String backchannel : new String[] {null, " ", "http://gateway:8080", "https://gateway"}) {
+      var p = enabled();
+      p.setBackchannelOrigin(backchannel);
+      p.validate(ISSUER);
+    }
+    var p = enabled();
+    p.setIdleTimeoutSeconds(60);
+    p.setAbsoluteTimeoutSeconds(60);
+    p.validate(ISSUER);
+    p.setIdleTimeoutSeconds(86_400);
+    p.setAbsoluteTimeoutSeconds(86_400);
+    p.validate(ISSUER);
+  }
+
+  @Test
   void anEnabledButUnsafeConfigurationFailsClosed() {
     List<Consumer<BffPortalAdminProperties>> variants =
         List.of(
@@ -53,6 +69,11 @@ class BffPortalAdminPropertiesTest {
             p -> p.setOrigin("https://id.test/path"),
             p -> p.setOrigin("https://id.test?x=1"),
             p -> p.setOrigin("https://user@id.test"),
+            p -> p.setOrigin("https://id.test#fragment"),
+            p -> p.setOrigin("ftp://id.test"),
+            p -> p.setBackchannelOrigin("ftp://gateway:8080"),
+            p -> p.setBackchannelOrigin("http:gateway"),
+            p -> p.setBackchannelOrigin("http://gateway:8080#fragment"),
             p -> p.setBackchannelOrigin("http://user@gateway:8080"),
             p -> p.setBackchannelOrigin("http://gateway:8080/path"),
             p -> p.setBackchannelOrigin("http://gateway:8080?x=1"),

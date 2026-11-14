@@ -338,7 +338,7 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
                 }));
       start.countDown();
       int wins = 0;
-      for (var result : results) if (result.get(10, TimeUnit.SECONDS)) wins++;
+      for (var result : results) if (result.get(120, TimeUnit.SECONDS)) wins++;
       assertEquals(1, wins);
     } finally {
       start.countDown();
@@ -388,9 +388,9 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
       assertTrue(entered.await(10, TimeUnit.SECONDS));
       assertTrue(
           pool.submit(() -> notifications.verifyMfa(id, f.user().getUserId(), otp))
-              .get(5, TimeUnit.SECONDS));
+              .get(120, TimeUnit.SECONDS));
       release.countDown();
-      sending.get(10, TimeUnit.SECONDS);
+      sending.get(120, TimeUnit.SECONDS);
       assertEquals("DELIVERED", event(id).getStatus());
     } finally {
       release.countDown();

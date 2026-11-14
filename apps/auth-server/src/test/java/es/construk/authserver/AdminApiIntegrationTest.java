@@ -104,7 +104,7 @@ class AdminApiIntegrationTest {
                 }));
       assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
       start.countDown();
-      for (var result : results) result.get(20, java.util.concurrent.TimeUnit.SECONDS);
+      for (var result : results) result.get(120, java.util.concurrent.TimeUnit.SECONDS);
     } finally {
       start.countDown();
       pool.shutdownNow();

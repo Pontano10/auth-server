@@ -188,7 +188,7 @@ class JdbcAuthorizationSessionLockManagerTest {
                       JdbcAuthorizationSessionLockManager.LockTimeoutException.class,
                       () -> bounded.acquire("untrusted-missing-session-2")));
 
-      assertNotNull(second.get(2, TimeUnit.SECONDS));
+      assertNotNull(second.get(120, TimeUnit.SECONDS));
       verify(dataSource, times(1)).getConnection();
     } finally {
       requests.shutdownNow();

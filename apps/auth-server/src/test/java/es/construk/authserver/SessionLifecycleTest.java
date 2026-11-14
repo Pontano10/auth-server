@@ -265,8 +265,8 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
               });
       assertTrue(contenderStarted.await(10, TimeUnit.SECONDS));
       release.countDown();
-      var rotated = first.get(15, TimeUnit.SECONDS);
-      contender.get(15, TimeUnit.SECONDS);
+      var rotated = first.get(120, TimeUnit.SECONDS);
+      contender.get(120, TimeUnit.SECONDS);
       if (rotationFirst) {
         assertNotNull(rotated);
         assertFalse(

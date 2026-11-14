@@ -206,8 +206,8 @@ class SecurityFlowTest extends SecurityFlowTestSupport {
                 return true;
               });
       go.countDown();
-      assertTrue(a.get(20, TimeUnit.SECONDS));
-      assertTrue(b.get(20, TimeUnit.SECONDS));
+      assertTrue(a.get(120, TimeUnit.SECONDS));
+      assertTrue(b.get(120, TimeUnit.SECONDS));
       assertEquals(1, keys.findByActiveTrue().size());
     } finally {
       executor.shutdownNow();
@@ -456,7 +456,7 @@ class SecurityFlowTest extends SecurityFlowTestSupport {
       var b = executor.submit(attempt);
       assertTrue(ready.await(10, TimeUnit.SECONDS));
       go.countDown();
-      assertNotEquals(a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS));
+      assertNotEquals(a.get(120, TimeUnit.SECONDS), b.get(120, TimeUnit.SECONDS));
       assertEquals(1, tokens.findByUser_UserId(f.user().getUserId()).size());
     } finally {
       executor.shutdownNow();

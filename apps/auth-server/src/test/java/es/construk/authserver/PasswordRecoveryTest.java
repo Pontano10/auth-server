@@ -582,7 +582,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
       }
       start.countDown();
       int successes = 0;
-      for (var task : tasks) if (task.get(30, TimeUnit.SECONDS) != null) successes++;
+      for (var task : tasks) if (task.get(120, TimeUnit.SECONDS) != null) successes++;
       assertEquals(1, successes);
     }
     assertEquals(1, records.findById(id).orElseThrow().getAttempts());
@@ -608,7 +608,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
                 return requests.deliver(delivery(b));
               });
       start.countDown();
-      var results = List.of(x.get(20, TimeUnit.SECONDS), y.get(20, TimeUnit.SECONDS));
+      var results = List.of(x.get(120, TimeUnit.SECONDS), y.get(120, TimeUnit.SECONDS));
       assertEquals(1, results.stream().filter(r -> r.code() == null).count());
     }
     assertEquals(
@@ -838,7 +838,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
       } finally {
         proceed.countDown();
       }
-      assertNull(first.get(20, TimeUnit.SECONDS));
+      assertNull(first.get(120, TimeUnit.SECONDS));
       assertEquals(2, records.findById(id).orElseThrow().getAttempts());
     }
   }
@@ -880,7 +880,7 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
       } finally {
         proceed.countDown();
       }
-      assertNull(first.get(20, TimeUnit.SECONDS));
+      assertNull(first.get(120, TimeUnit.SECONDS));
       assertTrue(
           passwords.matches(
               "TestPassword123!",

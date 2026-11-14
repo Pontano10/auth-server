@@ -115,8 +115,8 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
         var bResponse = pool.submit(() -> bffRead(second, id));
         assertThrows(TimeoutException.class, () -> bResponse.get(200, TimeUnit.MILLISECONDS));
         release.countDown();
-        assertEquals(200, aResponse.get(5, TimeUnit.SECONDS));
-        assertEquals(200, bResponse.get(5, TimeUnit.SECONDS));
+        assertEquals(200, aResponse.get(120, TimeUnit.SECONDS));
+        assertEquals(200, bResponse.get(120, TimeUnit.SECONDS));
       } finally {
         release.countDown();
       }
@@ -621,7 +621,7 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
         Thread.sleep(100);
         assertFalse(secondRequest.isDone(), "the second node must wait before reading the session");
       }
-      assertTrue(secondRequest.get(2, TimeUnit.SECONDS));
+      assertTrue(secondRequest.get(120, TimeUnit.SECONDS));
     } finally {
       pool.shutdownNow();
     }

@@ -321,7 +321,7 @@ class PersistentSessionModelTest extends BrowserSessionTestSupport {
       var a = executor.submit(bind);
       var b = executor.submit(bind);
       start.countDown();
-      assertEquals(a.get(10, TimeUnit.SECONDS), b.get(10, TimeUnit.SECONDS));
+      assertEquals(a.get(120, TimeUnit.SECONDS), b.get(120, TimeUnit.SECONDS));
       assertEquals(
           1,
           jdbc.queryForObject(

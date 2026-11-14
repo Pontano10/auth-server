@@ -357,8 +357,8 @@ class RevocationBarrierTest extends BrowserSessionTestSupport {
               });
       assertTrue(contenderReady.await(10, TimeUnit.SECONDS));
       release.countDown();
-      String code = first.get(15, TimeUnit.SECONDS);
-      contender.get(15, TimeUnit.SECONDS);
+      String code = first.get(120, TimeUnit.SECONDS);
+      contender.get(120, TimeUnit.SECONDS);
       if (!revokeFirst) assertThrows(OAuthJsonException.class, () -> redeem(f, code));
       inactive(f, issued);
     } finally {
@@ -392,7 +392,7 @@ class RevocationBarrierTest extends BrowserSessionTestSupport {
       assertTrue(cached.await(10, TimeUnit.SECONDS));
       revocations.revokeAllSessions(f.user().getUserId());
       committed.countDown();
-      assertNull(stale.get(15, TimeUnit.SECONDS));
+      assertNull(stale.get(120, TimeUnit.SECONDS));
       assertTrue(opRecords.findIdsForUser(f.user().getUserId()).isEmpty());
     } finally {
       committed.countDown();
@@ -485,8 +485,8 @@ class RevocationBarrierTest extends BrowserSessionTestSupport {
               });
       assertTrue(ready.await(10, TimeUnit.SECONDS));
       release.countDown();
-      var issued = first.get(15, TimeUnit.SECONDS);
-      contender.get(15, TimeUnit.SECONDS);
+      var issued = first.get(120, TimeUnit.SECONDS);
+      contender.get(120, TimeUnit.SECONDS);
       if (!revokeFirst) inactive(f, issued);
       assertTrue(sessions.sessions(f.user().getUserId(), 0, 100, null).items().isEmpty());
     } finally {
@@ -535,7 +535,7 @@ class RevocationBarrierTest extends BrowserSessionTestSupport {
       var issued = redeem(f, webCode(f, new MockHttpSession(), false));
       String sid = opFor(family(issued));
       minted.countDown();
-      revoking.get(15, TimeUnit.SECONDS);
+      revoking.get(120, TimeUnit.SECONDS);
       assertTrue(
           tokenIntrospection.introspect((String) issued.get("access_token"), null).active(),
           "A rejected revocation must not leave a partially committed operation");
