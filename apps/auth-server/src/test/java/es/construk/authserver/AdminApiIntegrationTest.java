@@ -501,7 +501,7 @@ class AdminApiIntegrationTest {
         .execute(
             org.mockito.ArgumentMatchers.argThat(action ->
                 action.startsWith("ENDPOINT_POLICY_") || action.equals("CLIENT_AUDIENCES_SET")
-                    || action.equals("ADMIN_PASSWORD_CHANGE")),
+                    || action.equals("ADMIN_PASSWORD_CHANGE") || action.equals("ADMIN_USER_PROVISION")),
             org.mockito.ArgumentMatchers.any());
     String app = "/admin/apps/" + code;
     String elevated = "/admin/superadmin/apps/" + code;
@@ -519,6 +519,9 @@ class AdminApiIntegrationTest {
         HttpMethod.PUT, elevated + "/endpoint-policies/1/roles", Map.of("roles", List.of("reader")));
     rejectedGroupChange(
         HttpMethod.POST, app + "/users/" + id + "/password", Map.of("password", "Fixture123!"));
+    rejectedGroupChange(
+        HttpMethod.POST, app + "/users",
+        Map.of("sub", id, "username", code, "tempPassword", "Fixture123!"));
   }
 
   @Test

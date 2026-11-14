@@ -57,7 +57,7 @@ public class AdminUserController {
   public ProvisionUserResponse createOrUpdateUser(
       @PathVariable String appCode, @Valid @RequestBody ProvisionUserRequest req) {
     appManagementAccessService.requireCanManageApp(appCode);
-    return provisioningService.provisionUser(appCode, req);
+    return stepUp.execute("ADMIN_USER_PROVISION", () -> provisioningService.provisionUser(appCode, req));
   }
 
   @GetMapping("/apps/{appCode}/users/{userId}")
