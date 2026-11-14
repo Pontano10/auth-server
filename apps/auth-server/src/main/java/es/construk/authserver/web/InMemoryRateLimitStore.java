@@ -2,6 +2,7 @@ package es.construk.authserver.web;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,11 @@ public class InMemoryRateLimitStore implements RateLimitStore {
 
   @Override
   public synchronized boolean allow(String keyDigest, int limit, Duration window) {
+    return check(keyDigest, limit, window).allowed();
+  }
+
+  @Override
+  public synchronized Decision check(String keyDigest, int limit, Duration window) {
     long now = nanoTime.getAsLong();
     long windowNanos = window.toNanos();
     Bucket bucket = buckets.get(keyDigest);
@@ -38,9 +44,18 @@ public class InMemoryRateLimitStore implements RateLimitStore {
       }
     }
     if (bucket == null || now - bucket.startsAt() >= windowNanos) bucket = new Bucket(now, 0);
-    if (bucket.count() >= limit) return false;
+    if (bucket.count() >= limit) {
+      long elapsedNanos = Math.max(0, now - bucket.startsAt());
+      long remainingNanos = windowNanos - elapsedNanos;
+      long retryAfterSeconds =
+          remainingNanos <= 0
+              ? 1
+              : TimeUnit.NANOSECONDS.toSeconds(remainingNanos)
+                  + (remainingNanos % TimeUnit.SECONDS.toNanos(1) == 0 ? 0 : 1);
+      return new Decision(false, Math.max(1, retryAfterSeconds));
+    }
     buckets.put(keyDigest, new Bucket(bucket.startsAt(), bucket.count() + 1));
-    return true;
+    return new Decision(true, 0);
   }
 
   @Override

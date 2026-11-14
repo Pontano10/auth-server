@@ -109,7 +109,8 @@ class EmailLoginFlowTest {
     session.setAttribute(EmailLoginService.ATTR_ATTEMPTS, EmailLoginService.MAX_ATTEMPTS - 1);
     assertNull(service.verify(session, "c1", "00000000", "ip", "ua"));
     assertNull(session.getAttribute(EmailLoginService.ATTR_ID));
-    verify(accounts, times(2)).onMfaFailure("u1", "c1", "ip", "ua");
+    verify(accounts, times(2)).onUnauthenticatedMfaFailure("u1", "c1", "ip", "ua");
+    verify(accounts, never()).onMfaFailure(any(), any(), any(), any());
 
     challenge();
     when(mail.verifyLoginCode("n1", "u1", "12345678")).thenReturn(true);

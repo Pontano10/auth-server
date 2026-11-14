@@ -9,6 +9,7 @@ import es.construk.authserver.data.response.UserSummaryResponse;
 import es.construk.authserver.service.AdminUserQueryService;
 import es.construk.authserver.service.AdminUserService;
 import es.construk.authserver.service.AppManagementAccessService;
+import es.construk.authserver.service.PrivilegedStepUp;
 import es.construk.authserver.service.ProvisioningService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -30,6 +31,7 @@ public class AdminUserController {
 
   private final ProvisioningService provisioningService;
   private final AdminUserService adminUserService;
+  private final PrivilegedStepUp stepUp;
   private final AdminUserQueryService adminUserQueryService;
   private final AppManagementAccessService appManagementAccessService;
 
@@ -55,7 +57,7 @@ public class AdminUserController {
   public ProvisionUserResponse createOrUpdateUser(
       @PathVariable String appCode, @Valid @RequestBody ProvisionUserRequest req) {
     appManagementAccessService.requireCanManageApp(appCode);
-    return provisioningService.provisionUser(appCode, req);
+    return stepUp.execute("ADMIN_USER_PROVISION", () -> provisioningService.provisionUser(appCode, req));
   }
 
   @GetMapping("/apps/{appCode}/users/{userId}")
@@ -86,6 +88,11 @@ public class AdminUserController {
       @PathVariable String userId,
       @Valid @RequestBody UserPasswordChangeRequest request) {
     appManagementAccessService.requireCanManageApp(appCode);
-    adminUserService.changePassword(userId, request.password(), request.temporary(), appCode);
+    stepUp.execute(
+        "ADMIN_PASSWORD_CHANGE",
+        () -> {
+          adminUserService.changePassword(userId, request.password(), request.temporary(), appCode);
+          return null;
+        });
   }
 }

@@ -98,10 +98,11 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     }
 
     for (BucketKey key : keys(request, path, limit)) {
-      if (!store.allow(hasher.rateLimitKey(key.value()), key.limit(), key.window())) {
+      var decision = store.check(hasher.rateLimitKey(key.value()), key.limit(), key.window());
+      if (!decision.allowed()) {
         es.construk.authserver.ops.AuthMetrics.rateLimited(path);
         response.setStatus(429);
-        response.setHeader("Retry-After", "60");
+        response.setHeader("Retry-After", Long.toString(decision.retryAfterSeconds()));
         response.setContentType("application/json");
         response.getWriter().write("{\"error\":\"temporarily_unavailable\"}");
         return;

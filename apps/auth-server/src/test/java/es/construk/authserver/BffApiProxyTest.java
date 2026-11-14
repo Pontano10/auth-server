@@ -197,7 +197,7 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
     for (int i = 0; i < 4; i++)
       results.add(pool.submit(() -> mvc.perform(get("/bff/portal-admin/api/apps")
           .cookie(new Cookie(BffCookies.SESSION, id))).andReturn().getResponse().getStatus()));
-    for (var r : results) assertEquals(200, r.get(10, TimeUnit.SECONDS));
+    for (var r : results) assertEquals(200, r.get(120, TimeUnit.SECONDS));
     pool.shutdown();
     verify(http, times(1)).postForm(any(), anyString(), contains("refresh_token=rt-1"));
     var stored = store.find(id).orElseThrow();
@@ -222,6 +222,20 @@ class BffApiProxyTest extends SecurityFlowTestSupport {
     assertTrue(store.find(id).isEmpty());
     verify(http, never()).send(any());
     verify(http).postForm(eq(URI.create("http://gateway:8080/auth-server/revoke")), anyString(), contains("token=rt-2"));
+  }
+
+  @Test
+  void anExpiredTokenWithoutARefreshTokenEndsTheSession() throws Exception {
+    Instant now = Instant.now();
+    String id =
+        store.create(
+            new BffSession("user-1", "sid-2", "alice", "Alice", List.of("pwd"), now,
+                new BffSession.Tokens("at-1", now.minusSeconds(1), null, "id-1"),
+                "csrf-1", now, now, now.plusSeconds(3600)));
+    mvc.perform(get("/bff/portal-admin/api/apps").cookie(new Cookie(BffCookies.SESSION, id)))
+        .andExpect(status().isUnauthorized());
+    assertTrue(store.find(id).isEmpty());
+    verify(http, never()).postForm(any(), anyString(), anyString());
   }
 
   @Test

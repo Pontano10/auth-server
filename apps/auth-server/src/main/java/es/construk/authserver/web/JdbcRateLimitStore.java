@@ -29,6 +29,11 @@ public class JdbcRateLimitStore implements RateLimitStore {
           + "<= CURRENT_TIMESTAMP - (? * INTERVAL '1 second') "
           + "THEN CURRENT_TIMESTAMP + (? * INTERVAL '1 second') "
           + "ELSE auth_rate_limit_bucket.expires_at END RETURNING hit_count";
+  private static final String UPSERT_WITH_RETRY_AFTER =
+      UPSERT.substring(0, UPSERT.lastIndexOf(" RETURNING hit_count"))
+          + " RETURNING hit_count, GREATEST(1, "
+          + "CEIL(EXTRACT(EPOCH FROM (expires_at - CURRENT_TIMESTAMP))))::bigint "
+          + "AS retry_after_seconds";
 
   private final JdbcTemplate jdbc;
   private final int maxKeys;
@@ -49,29 +54,8 @@ public class JdbcRateLimitStore implements RateLimitStore {
   @Override
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public boolean allow(String keyDigest, int limit, Duration window) {
-    if (keyDigest == null
-        || !keyDigest.matches("[0-9a-f]{64}")
-        || limit < 1
-        || limit == Integer.MAX_VALUE
-        || window.isNegative()
-        || window.isZero()
-        || window.toSeconds() < 1)
-      throw new IllegalArgumentException("Invalid rate-limit bucket");
-    int seconds = Math.toIntExact(window.toSeconds());
-    if (!exists(keyDigest)) {
-      // Serialize only first-time bucket creation. The guard row keeps a flood of unique keys
-      // from racing past the configured table bound; established buckets remain independent.
-      jdbc.queryForObject(
-          "SELECT capacity_key FROM auth_rate_limit_capacity_guard WHERE capacity_key = 1 FOR UPDATE",
-          Integer.class);
-      jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE expires_at <= CURRENT_TIMESTAMP");
-      if (!exists(keyDigest)) {
-        Integer bucketCount =
-            jdbc.queryForObject("SELECT COUNT(*) FROM auth_rate_limit_bucket", Integer.class);
-        // Fail closed if the driver returns no row value; never auto-unbox a nullable count.
-        if (bucketCount == null || bucketCount >= maxKeys) return false;
-      }
-    }
+    int seconds = validate(keyDigest, limit, window);
+    if (!prepareBucket(keyDigest)) return false;
     Integer count =
         jdbc.queryForObject(
             UPSERT,
@@ -84,6 +68,59 @@ public class JdbcRateLimitStore implements RateLimitStore {
             seconds,
             seconds);
     return count != null && count <= limit;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public Decision check(String keyDigest, int limit, Duration window) {
+    int seconds = validate(keyDigest, limit, window);
+    if (!prepareBucket(keyDigest)) return new Decision(false, seconds);
+    Decision decision =
+        jdbc.queryForObject(
+            UPSERT_WITH_RETRY_AFTER,
+            (result, rowNum) -> {
+              int count = result.getInt("hit_count");
+              if (result.wasNull()) return new Decision(false, seconds);
+              long retryAfterSeconds = result.getLong("retry_after_seconds");
+              return count <= limit
+                  ? new Decision(true, 0)
+                  : new Decision(false, Math.max(1, retryAfterSeconds));
+            },
+            keyDigest,
+            seconds,
+            seconds,
+            seconds,
+            limit + 1,
+            seconds,
+            seconds);
+    return decision == null ? new Decision(false, seconds) : decision;
+  }
+
+  private int validate(String keyDigest, int limit, Duration window) {
+    if (keyDigest == null
+        || !keyDigest.matches("[0-9a-f]{64}")
+        || limit < 1
+        || limit == Integer.MAX_VALUE
+        || window.isNegative()
+        || window.isZero()
+        || window.toSeconds() < 1)
+      throw new IllegalArgumentException("Invalid rate-limit bucket");
+    return Math.toIntExact(window.toSeconds());
+  }
+
+  private boolean prepareBucket(String keyDigest) {
+    if (exists(keyDigest)) return true;
+    // Serialize only first-time bucket creation. The guard row keeps a flood of unique keys
+    // from racing past the configured table bound; established buckets remain independent.
+    jdbc.queryForObject(
+        "SELECT capacity_key FROM auth_rate_limit_capacity_guard WHERE capacity_key = 1 FOR UPDATE",
+        Integer.class);
+    jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE expires_at <= CURRENT_TIMESTAMP");
+    if (exists(keyDigest)) return true;
+    Integer bucketCount =
+        jdbc.queryForObject("SELECT COUNT(*) FROM auth_rate_limit_bucket", Integer.class);
+    // Fail closed if the driver returns no row value; never auto-unbox a nullable count.
+    return bucketCount != null && bucketCount < maxKeys;
   }
 
   private boolean exists(String keyDigest) {

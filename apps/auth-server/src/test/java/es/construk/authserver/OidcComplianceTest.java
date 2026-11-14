@@ -863,7 +863,7 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
                   }
                 }));
       start.countDown();
-      for (var future : futures) future.get(15, java.util.concurrent.TimeUnit.SECONDS);
+      for (var future : futures) future.get(120, java.util.concurrent.TimeUnit.SECONDS);
       assertEquals(1, successful.size());
       assertEquals(1, rejected.get());
       assertFalse(

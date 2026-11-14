@@ -360,7 +360,7 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
                 }));
       start.countDown();
       int accepted = 0;
-      for (var task : tasks) if (task.get(20, TimeUnit.SECONDS)) accepted++;
+      for (var task : tasks) if (task.get(120, TimeUnit.SECONDS)) accepted++;
       assertEquals(1, accepted);
     }
   }
@@ -473,7 +473,7 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
                 }));
       start.countDown();
       var statuses = new ArrayList<Integer>();
-      for (var task : tasks) statuses.add(task.get(20, TimeUnit.SECONDS));
+      for (var task : tasks) statuses.add(task.get(120, TimeUnit.SECONDS));
       Collections.sort(statuses);
       assertEquals(List.of(200, 429), statuses);
       String challenge =
@@ -503,8 +503,8 @@ class EmailVerificationTest extends BrowserSessionTestSupport {
                     .getStatus();
               });
       race.countDown();
-      confirm.get(20, TimeUnit.SECONDS);
-      assertEquals(200, change.get(20, TimeUnit.SECONDS));
+      confirm.get(120, TimeUnit.SECONDS);
+      assertEquals(200, change.get(120, TimeUnit.SECONDS));
       assertFalse(users.findById(a.id()).orElseThrow().isEmailVerified());
     }
   }

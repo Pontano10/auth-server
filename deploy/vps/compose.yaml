@@ -33,7 +33,8 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:?Falta SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD:?Falta SMTP_PASSWORD}
       SMTP_FROM: ${SMTP_FROM:-no-reply@construk.es}
-      # cloudflared entra por loopback: Tomcat acepta X-Forwarded-For/Proto para ver la IP real y el HTTPS.
+      # Configurar la IP exacta del peer inmediato tal como la ve Tomcat, que puede ser el bridge.
+      AUTH_TRUSTED_PROXIES: ${AUTH_TRUSTED_PROXIES:-(?!)}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       # Redirecciones relativas: con una absoluta en http://, la CSP form-action bloquea el login.
       SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"

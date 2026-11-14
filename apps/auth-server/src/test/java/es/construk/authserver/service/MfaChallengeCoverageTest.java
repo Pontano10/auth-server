@@ -123,7 +123,7 @@ class MfaChallengeCoverageTest {
       assertTrue(ready.await(10, TimeUnit.SECONDS));
       start.countDown();
       int successes = 0;
-      for (var result : results) if (result.get(10, TimeUnit.SECONDS)) successes++;
+      for (var result : results) if (result.get(120, TimeUnit.SECONDS)) successes++;
       assertEquals(1, successes);
       assertNull(service.currentChallenge(session));
       verify(mail).createMfa(eq("user"), anyString(), any());

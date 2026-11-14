@@ -11,6 +11,9 @@ public interface IdentityNotificationRepository
   @Query("select n from IdentityNotification n where n.id=:id")
   Optional<IdentityNotification> findForUpdate(String id);
 
+  long countByUserIdAndPurposeAndExpiresAtAfter(
+      String userId, String purpose, java.time.Instant now);
+
   @Modifying(flushAutomatically = true)
   @Query(
       "update IdentityNotification n set n.cancelledAt=:now where n.userId=:userId"

@@ -3,6 +3,10 @@
 # Images are referenced by digest only; secrets come from staging.env, which never enters Git.
 name: auth-staging
 
+secrets:
+  staging-postgres-bootstrap:
+    file: ./postgres-tls/bootstrap-password
+
 services:
   db:
     image: postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -20,8 +24,10 @@ services:
       - hba_file=/etc/postgresql/pg_hba.conf
     environment:
       POSTGRES_DB: auth
-      POSTGRES_USER: ${AUTH_DB_USERNAME:?set AUTH_DB_USERNAME}
-      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/staging-postgres-bootstrap
+      AUTH_DB_USERNAME: ${AUTH_DB_USERNAME:?set AUTH_DB_USERNAME}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}
       POSTGRES_INITDB_ARGS: --encoding=UTF8
     volumes:
       - db-data:/var/lib/postgresql
@@ -29,7 +35,10 @@ services:
       - ./postgres-tls/server.crt:/etc/postgresql/tls/server.crt:ro
       - ./postgres-tls/server.key:/etc/postgresql/tls/server.key:ro
       # Schema shipped with the deployed auth-server image (see README: extract it first).
-      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./initdb/10-schema.sql:/bootstrap/schema.sql:ro
+      - ./init-staging-db.sh:/docker-entrypoint-initdb.d/10-auth.sh:ro
+    secrets:
+      - staging-postgres-bootstrap
     networks: [backend]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d auth -h 127.0.0.1']

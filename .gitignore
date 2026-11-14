@@ -64,3 +64,4 @@ deploy/staging/postgres-tls/server.crt
 deploy/staging/postgres-tls/*.csr
 deploy/staging/postgres-tls/*.srl
 deploy/staging/postgres-tls/server.ext
+deploy/staging/postgres-tls/bootstrap-password

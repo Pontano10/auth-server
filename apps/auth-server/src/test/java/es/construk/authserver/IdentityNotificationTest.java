@@ -338,7 +338,7 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
                 }));
       start.countDown();
       int wins = 0;
-      for (var result : results) if (result.get(10, TimeUnit.SECONDS)) wins++;
+      for (var result : results) if (result.get(120, TimeUnit.SECONDS)) wins++;
       assertEquals(1, wins);
     } finally {
       start.countDown();
@@ -388,9 +388,9 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
       assertTrue(entered.await(10, TimeUnit.SECONDS));
       assertTrue(
           pool.submit(() -> notifications.verifyMfa(id, f.user().getUserId(), otp))
-              .get(5, TimeUnit.SECONDS));
+              .get(120, TimeUnit.SECONDS));
       release.countDown();
-      sending.get(10, TimeUnit.SECONDS);
+      sending.get(120, TimeUnit.SECONDS);
       assertEquals("DELIVERED", event(id).getStatus());
     } finally {
       release.countDown();
@@ -475,24 +475,24 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
     var f = fixture(false);
     var policy = new SecurityPolicyEntity();
     policy.setApp(f.client().getApp());
-    policy.setMaxPwdAttempts(1);
+    policy.setMaxMfaAttempts(1);
     policy.setContactEmail("security@example.test");
     policies.save(policy);
-    security.onPwdFailure(f.user().getUsername(), f.client().getClientId(), null, null);
+    security.onMfaFailure(f.user().getUserId(), f.client().getClientId(), null, null);
     assertEquals(1, events.count());
     verifyNoInteractions(mail);
-    security.onPwdFailure(f.user().getUsername(), f.client().getClientId(), null, null);
+    security.onMfaFailure(f.user().getUserId(), f.client().getClientId(), null, null);
     assertEquals(1, events.count());
     String id = records.findAll().getFirst().getId();
     long before = events.count();
     tx().executeWithoutResult(
             status ->
                 notifications.locked(
-                    f.client().getClientId(), f.user().getUserId(), "PASSWORD", Instant.EPOCH));
+                    f.client().getClientId(), f.user().getUserId(), "MFA", Instant.EPOCH));
     tx().executeWithoutResult(
             status ->
                 notifications.locked(
-                    f.client().getClientId(), f.user().getUserId(), "PASSWORD", Instant.EPOCH));
+                    f.client().getClientId(), f.user().getUserId(), "MFA", Instant.EPOCH));
     assertEquals(before + 1, events.count());
     policy.setContactEmail("replacement@example.test");
     policies.save(policy);

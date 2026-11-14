@@ -8,20 +8,40 @@ import es.construk.authserver.security.SecurityPolicyService;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.nio.charset.StandardCharsets;
-import lombok.RequiredArgsConstructor;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class LoginLockCheckFilter extends OncePerRequestFilter {
   private final AccountSecurityService accSec;
   private final SecurityPolicyService policySvc;
   private final UserRepository userRepository;
   private final ClientRepository clientRepository;
+  private final RateLimitStore rateLimits;
+  private final SharedStateKeyHasher keys;
+
+  @Autowired
+  public LoginLockCheckFilter(
+      AccountSecurityService accSec, SecurityPolicyService policySvc,
+      UserRepository userRepository, ClientRepository clientRepository,
+      RateLimitStore rateLimits, SharedStateKeyHasher keys) {
+    this.accSec = accSec;
+    this.policySvc = policySvc;
+    this.userRepository = userRepository;
+    this.clientRepository = clientRepository;
+    this.rateLimits = rateLimits;
+    this.keys = keys;
+  }
+
+  LoginLockCheckFilter(AccountSecurityService accSec, SecurityPolicyService policySvc,
+      UserRepository userRepository, ClientRepository clientRepository) {
+    this(accSec, policySvc, userRepository, clientRepository, null, null);
+  }
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest req) {
@@ -54,7 +74,25 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
         LoginResponses.failure(req, res, null, "session");
         return;
       }
-      var user = userRepository.findByUsername(AuthHandlers.username(req));
+      String username = AuthHandlers.username(req);
+      if (rateLimits != null) {
+        var policy = policySvc.forClient(flow.getClientId());
+        if (policy.lockPwdMinutes() > 0) {
+          var key = keys.rateLimitKey("password-policy:" + username.toLowerCase(java.util.Locale.ROOT)
+              + ":" + req.getRemoteAddr() + ":" + flow.getClientId());
+          var decision = rateLimits.check(
+              key, policy.maxPwdAttempts(), Duration.ofMinutes(policy.lockPwdMinutes()));
+          if (!decision.allowed()) {
+            es.construk.authserver.ops.AuthMetrics.rateLimited("/login");
+            res.setStatus(429);
+            res.setHeader("Retry-After", Long.toString(Math.max(1, decision.retryAfterSeconds())));
+            res.setContentType("application/json");
+            res.getWriter().write("{\"error\":\"temporarily_unavailable\"}");
+            return;
+          }
+        }
+      }
+      var user = userRepository.findByUsername(username);
       if (user.isPresent()) {
         String userId = user.get().getUserId();
         boolean passwordAllowed = accSec.isPwdAllowed(userId, flow.getClientId());

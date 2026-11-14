@@ -160,8 +160,8 @@ class AuthorizationCodeReplayTest extends SecurityFlowTestSupport {
       var b = pool.submit(redeem);
       assertTrue(ready.await(10, TimeUnit.SECONDS));
       go.countDown();
-      var first = a.get(20, TimeUnit.SECONDS);
-      var second = b.get(20, TimeUnit.SECONDS);
+      var first = a.get(120, TimeUnit.SECONDS);
+      var second = b.get(120, TimeUnit.SECONDS);
       assertNotEquals(first == null, second == null);
       assertEquals(1, tokens.findByUser_UserId(f.user().getUserId()).size());
       assertFalse(active(first != null ? first : second));

@@ -52,6 +52,7 @@ import org.springframework.web.server.ResponseStatusException;
 class InvitationTest {
   @MockitoBean EmailClient mail;
   @MockitoBean MailNotifier mailer;
+  @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
   @Autowired MockMvc mvc;
   @Autowired UserRepository users;
   @Autowired AppRepository apps;
@@ -60,12 +61,20 @@ class InvitationTest {
   @Autowired AppAdminUserRepository appAdmins;
   @Autowired InvitationRepository invitations;
   @Autowired InvitationService service;
+  @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
   @Autowired AuditLogRepository auditLog;
 
   ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
 
   @BeforeEach
   void mailWorks() {
+    Mockito.doAnswer(invocation -> {
+          java.util.function.Supplier<?> operation = invocation.getArgument(1);
+          return new org.springframework.transaction.support.TransactionTemplate(transactionManager)
+              .execute(status -> operation.get());
+        })
+        .when(stepUp)
+        .execute(Mockito.eq("INVITATION_ROLE_GRANT"), any());
     Mockito.when(mailer.send(any(), any(), any(), any(), any())).thenReturn(OutboxStore.Result.delivered());
   }
 

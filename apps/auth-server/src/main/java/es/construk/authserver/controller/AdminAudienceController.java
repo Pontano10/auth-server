@@ -8,6 +8,7 @@ import es.construk.authserver.data.request.EndpointPolicyUpsertRequest;
 import es.construk.authserver.data.response.AudienceResponse;
 import es.construk.authserver.data.response.EndpointPolicyResponse;
 import es.construk.authserver.service.AdminAudienceService;
+import es.construk.authserver.service.PrivilegedStepUp;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,7 @@ import java.util.List;
 public class AdminAudienceController {
 
     private final AdminAudienceService adminAudienceService;
+    private final PrivilegedStepUp stepUp;
 
     @GetMapping("/apps/{appCode}/audiences")
     public List<AudienceResponse> listAudiences(@PathVariable String appCode) {
@@ -69,7 +71,8 @@ public class AdminAudienceController {
     public EndpointPolicyResponse createEndpointPolicy(@PathVariable String appCode,
                                                        @PathVariable Long audienceId,
                                                        @Valid @RequestBody EndpointPolicyUpsertRequest request) {
-        return adminAudienceService.createEndpointPolicy(appCode, audienceId, request);
+        return stepUp.execute("ENDPOINT_POLICY_CREATE",
+                () -> adminAudienceService.createEndpointPolicy(appCode, audienceId, request));
     }
 
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
@@ -78,7 +81,8 @@ public class AdminAudienceController {
                                                        @PathVariable Long audienceId,
                                                        @PathVariable Long endpointPolicyId,
                                                        @Valid @RequestBody EndpointPolicyUpsertRequest request) {
-        return adminAudienceService.updateEndpointPolicy(appCode, audienceId, endpointPolicyId, request);
+        return stepUp.execute("ENDPOINT_POLICY_UPDATE",
+                () -> adminAudienceService.updateEndpointPolicy(appCode, audienceId, endpointPolicyId, request));
     }
 
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
@@ -86,7 +90,10 @@ public class AdminAudienceController {
     public void deleteEndpointPolicy(@PathVariable String appCode,
                                      @PathVariable Long audienceId,
                                      @PathVariable Long endpointPolicyId) {
-        adminAudienceService.deleteEndpointPolicy(appCode, audienceId, endpointPolicyId);
+        stepUp.execute("ENDPOINT_POLICY_DELETE", () -> {
+            adminAudienceService.deleteEndpointPolicy(appCode, audienceId, endpointPolicyId);
+            return null;
+        });
     }
 
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
@@ -94,7 +101,8 @@ public class AdminAudienceController {
     public EndpointPolicyResponse setEndpointPolicyRoles(@PathVariable String appCode,
                                                          @PathVariable Long endpointPolicyId,
                                                          @Valid @RequestBody EndpointPolicyRolesRequest request) {
-        return adminAudienceService.setEndpointPolicyRoles(appCode, endpointPolicyId, request);
+        return stepUp.execute("ENDPOINT_POLICY_ROLES_SET",
+                () -> adminAudienceService.setEndpointPolicyRoles(appCode, endpointPolicyId, request));
     }
 
     @GetMapping("/apps/{appCode}/clients/{clientId}/audience")
@@ -115,7 +123,8 @@ public class AdminAudienceController {
     public ResponseEntity<AudienceResponse> setClientAudience(@PathVariable String appCode,
                                                               @PathVariable String clientId,
                                                               @RequestBody ClientAudienceUpdateRequest request) {
-        AudienceResponse response = adminAudienceService.setClientAudience(appCode, clientId, request);
+        AudienceResponse response = stepUp.execute("CLIENT_AUDIENCES_SET",
+                () -> adminAudienceService.setClientAudience(appCode, clientId, request));
         return response == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(response);
     }
 
@@ -123,7 +132,8 @@ public class AdminAudienceController {
     public ResponseEntity<AudienceResponse> setClientAudienceForAdmin(@PathVariable String appCode,
                                                                       @PathVariable String clientId,
                                                                       @RequestBody ClientAudienceUpdateRequest request) {
-        AudienceResponse response = adminAudienceService.setClientAudience(appCode, clientId, request);
+        AudienceResponse response = stepUp.execute("CLIENT_AUDIENCES_SET",
+                () -> adminAudienceService.setClientAudience(appCode, clientId, request));
         return response == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(response);
     }
 
@@ -132,13 +142,15 @@ public class AdminAudienceController {
     public List<AudienceResponse> setClientAudiences(@PathVariable String appCode,
                                                      @PathVariable String clientId,
                                                      @RequestBody ClientAudiencesUpdateRequest request) {
-        return adminAudienceService.setClientAudiences(appCode, clientId, request);
+        return stepUp.execute("CLIENT_AUDIENCES_SET",
+                () -> adminAudienceService.setClientAudiences(appCode, clientId, request));
     }
 
     @PutMapping("/apps/{appCode}/clients/{clientId}/audiences")
     public List<AudienceResponse> setClientAudiencesForAdmin(@PathVariable String appCode,
                                                              @PathVariable String clientId,
                                                              @RequestBody ClientAudiencesUpdateRequest request) {
-        return adminAudienceService.setClientAudiences(appCode, clientId, request);
+        return stepUp.execute("CLIENT_AUDIENCES_SET",
+                () -> adminAudienceService.setClientAudiences(appCode, clientId, request));
     }
 }

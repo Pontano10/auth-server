@@ -12,8 +12,8 @@ Cada usuario tiene **una sola contraseña**. Las restricciones se reparten en tr
 
 | Ajuste | Global | Aplicación | Cliente |
 | --- | --- | --- | --- |
-| Intentos fallidos de contraseña y de MFA | Sí | Sí | Sí (vacío hereda) |
-| Minutos de bloqueo por contraseña y por MFA | Sí | Sí | Sí (vacío hereda) |
+| Solicitudes de contraseña e intentos fallidos de MFA | Sí | Sí | Sí (vacío hereda) |
+| Ventana del límite de contraseña y minutos de bloqueo de MFA | Sí | Sí | Sí (vacío hereda) |
 | Caducidad de la contraseña (días, 0 = no caduca) | Sí | Sí | Sí (vacío hereda) |
 | MFA obligatorio | Sí (tope) | Sí | Sí (vacío hereda) |
 | Email de contacto para bloqueos | Sí | Sí | No |
@@ -21,7 +21,7 @@ Cada usuario tiene **una sola contraseña**. Las restricciones se reparten en tr
 | Historial de contraseñas | Sí | No (se ignora) | No |
 | Duración e inactividad de la sesión | Sí | Sí | Sí (véase [Seguridad de sesión](SESSION_SECURITY.md)) |
 
-El contador de intentos y el bloqueo se guardan **por usuario y aplicación**: fallar en una aplicación no bloquea las demás. Además hay un **contador global por usuario** (véase más abajo) que suma los fallos de todas las aplicaciones.
+La política de contraseña limita las solicitudes válidas de login por nombre de usuario normalizado, cliente y dirección IP de origen. Cuenta también las solicitudes que terminan correctamente. Una ventana de cero minutos desactiva ese límite específico y siguen vigentes las cuotas generales de la ruta. Los bloqueos de contraseña ya activos conservan su fecha de expiración. Los fallos de MFA tras autenticación primaria mantienen sus contadores por aplicación y globales.
 
 ## Topes globales (guardarraíles)
 
@@ -56,7 +56,7 @@ Pruebas: `PolicyScopesTest`, `SecurityPolicyCoverageTest`, `AccessPolicyCoverage
 
 ## Contador global de fallos
 
-Repartir intentos entre varias aplicaciones no evita el bloqueo: cada fallo de contraseña (y cada fallo de MFA) cuenta también contra el usuario, sea cual sea la aplicación. Al llegar al **máximo global de intentos** (el tope superior de «Intentos» en Seguridad › Acceso, 100 por defecto) el usuario queda bloqueado en todas las aplicaciones durante los minutos de bloqueo de la aplicación donde se alcanzó. Un acceso correcto de contraseña (o de MFA) pone a cero el contador correspondiente; los fallos durante un bloqueo no se cuentan y, al caducar, la cuenta empieza de nuevo. Los contadores de contraseña y de MFA son independientes.
+El contador global agrega los fallos de MFA posteriores a la autenticación primaria. Cuando alcanza el máximo global se bloquea temporalmente el MFA de la cuenta. Los fallos de contraseña y de códigos de correo en flujos anónimos se registran para auditoría sin incrementar los contadores de bloqueo.
 
 Migración: `apps/auth-server/db/2026-11-06_contador_global.sql` (idempotente; también en `schema.sql`) añade cuatro columnas a `oidc_user`. Prueba: `AccountSecurityCoverageTest`.
 

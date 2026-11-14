@@ -5,7 +5,10 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 ## 0.1.0 — sin publicar
 
-Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:- Seguridad OAuth: los códigos y refresh se cotejan con los scopes y audiencias actuales; retirar una autorización impide emitir nuevos tokens con esos permisos. La emisión se serializa con los cambios de política del cliente.
+Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
+
+- Seguridad: el contador de fallos de contraseña y los bloqueos no dependen ya de un nombre de usuario sin autenticar; límites de login compartidos por BD (`JdbcRateLimitStore`), proxy BFF, invitaciones y administración de audiencias endurecidos, y staging con base de datos propia (`deploy/staging`). Detalle en `docs/security/seguimiento-scan-5b78ec61.md`.
+- Seguridad OAuth: los códigos y refresh se cotejan con los scopes y audiencias actuales; retirar una autorización impide emitir nuevos tokens con esos permisos. La emisión se serializa con los cambios de política del cliente.
 - Portal BFF: cuotas compartidas para inicios de sesión y máximo de transacciones pendientes por origen y global; se conservan las transacciones existentes al aplicar la migración.
 - SDK Java 8: configuración dinámica y validada de políticas de endpoints, con cobertura de los límites y fallos de actualización.
 

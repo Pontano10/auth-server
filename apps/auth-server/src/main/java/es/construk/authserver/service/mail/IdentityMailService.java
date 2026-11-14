@@ -34,6 +34,7 @@ public class IdentityMailService implements OutboxHandler {
   public static final String NEW_SIGN_IN = "NEW_SIGN_IN";
   public static final String PRIVILEGE_CHANGED = "PRIVILEGE_CHANGED";
   private static final String LOCK = "ACCOUNT_LOCK";
+  private static final int MAX_LOGIN_CODES_PER_LIFETIME = 3;
   private static final SecureRandom RANDOM = new SecureRandom();
   private final IdentityNotificationRepository notifications;
   private final UserRepository users;
@@ -131,6 +132,9 @@ public class IdentityMailService implements OutboxHandler {
         || expiresAt == null
         || !expiresAt.isAfter(Instant.now())
         || expiresAt.isAfter(Instant.now().plusSeconds(600))) throw unavailable();
+    // Count cancelled and consumed codes too, while holding the user lock.
+    if (notifications.countByUserIdAndPurposeAndExpiresAtAfter(userId, LOGIN, Instant.now())
+        >= MAX_LOGIN_CODES_PER_LIFETIME) return null;
     String id = UUID.randomUUID().toString();
     String code = "%08d".formatted(RANDOM.nextInt(100_000_000));
     var notification = metadata(id, LOGIN, user, email, expiresAt);

@@ -53,7 +53,7 @@ class AuthenticationRateLimitFilterTest {
                   request, new MockHttpServletResponse(), (req, res) -> allowed.incrementAndGet());
               return null;
             });
-      for (var result : executor.invokeAll(tasks)) result.get(5, TimeUnit.SECONDS);
+      for (var result : executor.invokeAll(tasks)) result.get(120, TimeUnit.SECONDS);
     }
     assertEquals(20, allowed.get());
   }

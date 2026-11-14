@@ -75,12 +75,13 @@ public class EmailLoginService {
       Instant last = (Instant) factor.getAttribute(ATTR_LAST);
       if (last != null && last.plus(COOLDOWN).isAfter(Instant.now())) return;
       factor.setAttribute(ATTR_LAST, Instant.now());
-      clear(factor);
       User user = find(identifier);
       if (user == null || !eligible(user, clientId)) return;
       Instant exp = Instant.now().plus(LIFETIME);
       try {
         String id = mail.createLoginCode(user.getUserId(), user.getEmail(), exp, clientId);
+        if (id == null) return;
+        clear(factor);
         factor.setAttribute(ATTR_ID, id);
         factor.setAttribute(ATTR_USER, user.getUserId());
         factor.setAttribute(ATTR_EXP, exp);
@@ -105,7 +106,7 @@ public class EmailLoginService {
       }
       String code = input == null ? "" : input.strip();
       if (!mail.verifyLoginCode(id, userId, code)) {
-        accounts.onMfaFailure(userId, clientId, ip, ua);
+        accounts.onUnauthenticatedMfaFailure(userId, clientId, ip, ua);
         if (attempts + 1 >= MAX_ATTEMPTS) clear(factor);
         else factor.setAttribute(ATTR_ATTEMPTS, attempts + 1);
         return null;

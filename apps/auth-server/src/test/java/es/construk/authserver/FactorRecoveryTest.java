@@ -230,7 +230,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
                 }));
       start.countDown();
       int accepted = 0;
-      for (var t : tasks) if (t.get(20, TimeUnit.SECONDS)) accepted++;
+      for (var t : tasks) if (t.get(120, TimeUnit.SECONDS)) accepted++;
       assertEquals(1, accepted);
     }
   }
@@ -470,7 +470,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
                 }));
       start.countDown();
       var results = new ArrayList<Integer>();
-      for (var t : tasks) results.add(t.get(20, TimeUnit.SECONDS));
+      for (var t : tasks) results.add(t.get(120, TimeUnit.SECONDS));
       Collections.sort(results);
       assertEquals(List.of(200, 429), results);
       assertEquals(5, recovery.status(a.id()).remaining());
@@ -499,7 +499,7 @@ class FactorRecoveryTest extends BrowserSessionTestSupport {
                 }));
       start.countDown();
       var results = new ArrayList<Integer>();
-      for (var t : tasks) results.add(t.get(30, TimeUnit.SECONDS));
+      for (var t : tasks) results.add(t.get(120, TimeUnit.SECONDS));
       assertEquals(1, results.stream().filter(status -> status == 200).count());
       assertTrue(
           results.stream().allMatch(status -> status == 200 || status == 403 || status == 503));

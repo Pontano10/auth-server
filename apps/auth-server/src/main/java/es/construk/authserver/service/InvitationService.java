@@ -21,6 +21,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,6 +64,7 @@ public class InvitationService {
   private final PasswordEncoder encoder;
   private final AuditLogService audit;
   private final MailNotifier mailer;
+  private final PrivilegedStepUp stepUp;
   private final TransactionTemplate tx;
 
   @Value("${oidc.issuer}")
@@ -86,33 +88,38 @@ public class InvitationService {
       // Global roles (admin, superadmin) are never granted by invitation: they stay a deliberate,
       // separate step for a superadmin.
       if ("GLOBAL".equals(app)) throw bad("role");
-      access.requireCanManageApp(app);
-      boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
-      if (!exists) throw bad("role");
     }
     String secret = randomSecret();
+    Supplier<Invitation> create =
+        () -> {
+          if (role != null) {
+            access.requireCanManageApp(app);
+            boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
+            if (!exists) throw bad("role");
+          }
+          Instant now = Instant.now();
+          if (users.findByEmail(address).isPresent())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+          if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
+          // A new invitation to the same address replaces the previous one (resend).
+          for (var old : invitations.findPendingForEmail(address, now)) old.setRevokedAt(now);
+          var invitation = new Invitation();
+          invitation.setId(UUID.randomUUID().toString());
+          invitation.setSecretHash(hash(secret));
+          invitation.setEmail(address);
+          invitation.setAppCode(app);
+          invitation.setRoleName(role);
+          invitation.setInvitedBy(inviter);
+          invitation.setExpiresAt(now.plus(TTL));
+          invitations.save(invitation);
+          audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
+          return invitation;
+        };
     var created =
-        tx.execute(
-            status -> {
-              Instant now = Instant.now();
-              if (users.findByEmail(address).isPresent())
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
-              if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
-              // A new invitation to the same address replaces the previous one (resend).
-              for (var old : invitations.findPendingForEmail(address, now)) old.setRevokedAt(now);
-              var invitation = new Invitation();
-              invitation.setId(UUID.randomUUID().toString());
-              invitation.setSecretHash(hash(secret));
-              invitation.setEmail(address);
-              invitation.setAppCode(app);
-              invitation.setRoleName(role);
-              invitation.setInvitedBy(inviter);
-              invitation.setExpiresAt(now.plus(TTL));
-              invitations.save(invitation);
-              audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
-              return invitation;
-            });
+        role == null
+            ? tx.execute(status -> create.get())
+            : stepUp.execute("INVITATION_ROLE_GRANT", create);
     var message = message(inviter, created, secret);
     var result =
         mailer.send(created.getId(), address, message.subject(), message.html(), message.text());

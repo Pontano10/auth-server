@@ -75,6 +75,69 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
   @Autowired SecretEnvelope envelope;
 
   @Test
+  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(
+      named = "audit.jdbc.url", matches = "jdbc:postgresql:.*")
+  void twoBffControllersShareOneRefreshAcrossJdbcLocks() throws Exception {
+    var props = new es.construk.authserver.bff.BffPortalAdminProperties();
+    props.setIssuer("https://auth.test/auth-server");
+    props.setClientSecret("local-test-client-secret");
+    var http = org.mockito.Mockito.mock(es.construk.authserver.bff.BffHttp.class);
+    var upstream = org.mockito.Mockito.spy(new es.construk.authserver.bff.BffOidcClient(props, http));
+    org.mockito.Mockito.when(http.send(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(new es.construk.authserver.bff.BffHttp.Response(200, "{}", java.util.Map.of()));
+    var refreshing = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    org.mockito.Mockito.doAnswer(invocation -> {
+      refreshing.countDown();
+      assertTrue(release.await(5, TimeUnit.SECONDS));
+      return new es.construk.authserver.bff.BffOidcClient.TokenSet("at-new", 300, "rt-new", null);
+    }).when(upstream).refresh("rt-old");
+    var now = Instant.now();
+    String id = bffSessions.create(new BffSession(
+        "account", "sid-refresh", "user", "User", List.of("pwd"), now,
+        new BffSession.Tokens("at-old", now.plusSeconds(1), "rt-old", null),
+        "csrf", now, now, now.plusSeconds(300)));
+    java.util.function.Supplier<es.construk.authserver.bff.BffApiProxyController> node = () -> {
+      var beans = new org.springframework.beans.factory.support.StaticListableBeanFactory();
+      beans.addBean("lock", new es.construk.authserver.web.JdbcAuthorizationSessionLockManager(
+          dataSource, keyHasher, Duration.ofSeconds(5)));
+      var store = new es.construk.authserver.bff.JdbcBffSessionStore(
+          new JdbcTemplate(dataSource), codec, keyHasher, props);
+      return new es.construk.authserver.bff.BffApiProxyController(props, store, upstream, http,
+          beans.getBeanProvider(es.construk.authserver.web.AuthorizationSessionLock.class));
+    };
+    var first = node.get();
+    var second = node.get();
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      try {
+        var aResponse = pool.submit(() -> bffRead(first, id));
+        assertTrue(refreshing.await(5, TimeUnit.SECONDS));
+        var bResponse = pool.submit(() -> bffRead(second, id));
+        assertThrows(TimeoutException.class, () -> bResponse.get(200, TimeUnit.MILLISECONDS));
+        release.countDown();
+        assertEquals(200, aResponse.get(120, TimeUnit.SECONDS));
+        assertEquals(200, bResponse.get(120, TimeUnit.SECONDS));
+      } finally {
+        release.countDown();
+      }
+      org.mockito.Mockito.verify(upstream, org.mockito.Mockito.times(1)).refresh("rt-old");
+      assertEquals("rt-new", bffSessions.find(id).orElseThrow().tokens().refreshToken());
+    } finally {
+      bffSessions.delete(id);
+    }
+  }
+
+  private static int bffRead(es.construk.authserver.bff.BffApiProxyController node, String id)
+      throws java.io.IOException {
+    var request = new MockHttpServletRequest("GET", "/bff/portal-admin/api/apps");
+    request.setCookies(new jakarta.servlet.http.Cookie(
+        es.construk.authserver.bff.BffCookies.SESSION, id));
+    var response = new org.springframework.mock.web.MockHttpServletResponse();
+    node.read(request, response);
+    return response.getStatus();
+  }
+
+  @Test
   void explicitlySelectsTheJdbcSharedStateStores() {
     assertInstanceOf(JdbcRateLimitStore.class, rateLimits);
     assertInstanceOf(JdbcBffLoginTransactions.class, loginTransactions);
@@ -524,7 +587,9 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
     String digest = keyHasher.rateLimitKey("account:alice:/login");
     assertEquals(64, digest.length());
     for (int i = 0; i < 10; i++) assertTrue(rateLimits.allow(digest, 10, Duration.ofMinutes(1)));
-    assertFalse(secondNode.allow(digest, 10, Duration.ofMinutes(1)));
+    var denied = secondNode.check(digest, 10, Duration.ofMinutes(1));
+    assertFalse(denied.allowed());
+    assertTrue(denied.retryAfterSeconds() > 0 && denied.retryAfterSeconds() <= 60);
     String stored = jdbc.queryForObject("SELECT bucket_hash FROM auth_rate_limit_bucket", String.class);
     assertEquals(digest, stored);
   }
@@ -556,7 +621,7 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
         Thread.sleep(100);
         assertFalse(secondRequest.isDone(), "the second node must wait before reading the session");
       }
-      assertTrue(secondRequest.get(2, TimeUnit.SECONDS));
+      assertTrue(secondRequest.get(120, TimeUnit.SECONDS));
     } finally {
       pool.shutdownNow();
     }

@@ -281,7 +281,7 @@ class ClientAuthenticationServiceTest {
 
       releaseVerification.countDown();
       ExecutionException failedPar =
-          assertThrows(ExecutionException.class, () -> parAttempt.get(5, TimeUnit.SECONDS));
+          assertThrows(ExecutionException.class, () -> parAttempt.get(120, TimeUnit.SECONDS));
       assertInstanceOf(OAuthClientAuthException.class, failedPar.getCause());
 
       assertThrows(

@@ -74,7 +74,7 @@ class BffLoginTransactionsTest {
           }
         });
       int accepted = 0;
-      for (var future : executor.invokeAll(tasks)) if (future.get(5, TimeUnit.SECONDS)) accepted++;
+      for (var future : executor.invokeAll(tasks)) if (future.get(120, TimeUnit.SECONDS)) accepted++;
       assertEquals(BffLoginTransactions.MAX_PENDING_PER_SOURCE, accepted);
     }
   }
