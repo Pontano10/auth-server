@@ -34,6 +34,14 @@ class CheckStagingEnvTest(unittest.TestCase):
     def test_valid_environment_passes(self):
         self.assertEqual([], checker.problems(valid()))
 
+    def test_bootstrap_and_reserved_role_names_are_rejected(self):
+        for name in ("postgres", "pg_read_all_data", "auth runtime"):
+            with self.subTest(name=name):
+                self.assertIn(
+                    "AUTH_DB_USERNAME must name a dedicated runtime role",
+                    checker.problems(valid() | {"AUTH_DB_USERNAME": name}),
+                )
+
     def test_example_file_is_rejected_as_placeholders(self):
         values = checker.parse((ROOT / "deploy/staging/staging.env.example").read_text(encoding="utf-8"))
         self.assertTrue(checker.problems(values))

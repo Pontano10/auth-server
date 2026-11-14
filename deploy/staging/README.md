@@ -49,6 +49,16 @@ La variante de túnel usa `!override` y requiere Docker Compose v2.24.4 o poster
    docker cp "$id:/app/db/schema.sql" deploy/staging/initdb/10-schema.sql
    docker rm "$id"
    ```
+   Guardar una contraseña independiente para el rol PostgreSQL `postgres` en
+   `deploy/staging/postgres-tls/bootstrap-password`, con acceso restringido. Compose monta el
+   secreto solo en PostgreSQL. La inicialización carga el esquema y concede a `AUTH_DB_USERNAME`
+   los permisos de ejecución sobre tablas y secuencias. Usar un nombre de rol dedicado, distinto
+   de `postgres` y sin prefijo `pg_`.
+
+   En un volumen existente, la inicialización no se repite. Tras la copia de seguridad, crear un
+   nuevo rol de ejecución y concederle los permisos del script de inicialización sin volver a
+   cargar el esquema. Cambiar las credenciales de auth-server y comprobar la conexión antes de
+   retirar el acceso de la cuenta anterior. Conservar su propiedad durante la migración.
 6. Arrancar. Los puertos 80 y 443 deben llegar al host para emitir el certificado.
    ```bash
    docker compose -f deploy/staging/compose.yml --env-file deploy/staging/staging.env up -d
@@ -84,8 +94,6 @@ La red `edge` usa
 
 ## Límites conocidos
 
-- La cuenta creada por la imagen de PostgreSQL es superusuario. Para un entorno compartido, crear una cuenta
-  propietaria sin superusuario y cargar el esquema con ella, como indica OPERATIONS.md.
 - Una sola instancia de auth-server. Las sesiones compartidas y las pruebas de dos nodos son CLU-01..03.
 - Las métricas y alertas son OPS-02, la rotación de claves OPS-03 y las pruebas de carga y restauración OPS-05.
 - Una copia restaurada puede retroceder revocaciones; antes de iniciar auth-server se debe ejecutar el

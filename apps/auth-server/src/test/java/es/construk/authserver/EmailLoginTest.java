@@ -161,6 +161,24 @@ class EmailLoginTest extends BrowserSessionTestSupport {
           .andExpect(status().isUnauthorized());
   }
 
+  @Autowired IdentityMailService identityMail;
+
+  @Test
+  void emailCodeQuotaIsSharedAcrossLoginRequests() throws Exception {
+    var f = verified();
+    String userId = f.user().getUserId();
+    String email = f.user().getEmail();
+    String clientId = f.client().getClientId();
+    for (int i = 0; i < 3; i++) {
+      String issued =
+          identityMail.createLoginCode(userId, email, Instant.now().plusSeconds(300), clientId);
+      assertNotNull(issued);
+      identityMail.cancel(issued);
+    }
+    assertNull(identityMail.createLoginCode(userId, email, Instant.now().plusSeconds(300), clientId));
+    assertEquals(3, records.count());
+  }
+
   @Test
   void aMailedCodeSignsTheUserInWithASingleWeakFactor() throws Exception {
     var f = verified();

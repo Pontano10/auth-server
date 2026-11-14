@@ -1,6 +1,8 @@
 package es.construk.authserver.bff;
 
 import es.construk.authserver.util.TokenDigests;
+import es.construk.authserver.web.AuthorizationSessionLock;
+import es.construk.authserver.web.JdbcAuthorizationSessionLockManager.LockUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -15,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,17 +45,20 @@ public class BffApiProxyController {
   private final BffSessionStore sessions;
   private final BffOidcClient oidc;
   private final BffHttp http;
+  private final AuthorizationSessionLock sharedLocks;
   private final Object[] locks = new Object[LOCK_STRIPES];
 
   public BffApiProxyController(
       BffPortalAdminProperties properties,
       BffSessionStore sessions,
       BffOidcClient oidc,
-      BffHttp http) {
+      BffHttp http,
+      ObjectProvider<AuthorizationSessionLock> sharedLocks) {
     this.properties = properties;
     this.sessions = sessions;
     this.oidc = oidc;
     this.http = http;
+    this.sharedLocks = sharedLocks.getIfAvailable();
     for (int i = 0; i < LOCK_STRIPES; i++) locks[i] = new Object();
   }
 
@@ -117,6 +123,10 @@ public class BffApiProxyController {
         }
       }
       write(answer, response);
+    } catch (LockUnavailableException ex) {
+      log.warn("BFF session coordination unavailable ({})", ex.getClass().getSimpleName());
+      response.setHeader("Retry-After", "1");
+      response.sendError(HttpStatus.SERVICE_UNAVAILABLE.value());
     } catch (BffOidcClient.InvalidGrantException ex) {
       endSession(rawId.get(), response);
       response.sendError(HttpStatus.UNAUTHORIZED.value());
@@ -133,32 +143,43 @@ public class BffApiProxyController {
   BffSession fresh(String rawId, BffSession seen, boolean force)
       throws BffOidcClient.OidcException {
     if (!force && !stale(seen)) return seen;
-    synchronized (locks[Math.floorMod(TokenDigests.digest(rawId).hashCode(), LOCK_STRIPES)]) {
-      BffSession current = sessions.find(rawId).orElseThrow(
-          () -> new BffOidcClient.InvalidGrantException("Session ended"));
-      boolean refreshedMeanwhile =
-          !current.tokens().accessToken().equals(seen.tokens().accessToken());
-      if (refreshedMeanwhile || (!force && !stale(current))) return current;
-      if (current.tokens().refreshToken() == null)
-        throw new BffOidcClient.InvalidGrantException("No refresh token");
-      BffOidcClient.TokenSet tokens = oidc.refresh(current.tokens().refreshToken());
-      BffSession.Tokens renewed =
-          new BffSession.Tokens(
-              tokens.accessToken(),
-              Instant.now().plusSeconds(tokens.expiresIn()),
-              tokens.refreshToken() == null
-                  ? current.tokens().refreshToken()
-                  : tokens.refreshToken(),
-              tokens.idToken() == null ? current.tokens().idToken() : tokens.idToken());
-      var updated = sessions.update(rawId, s -> s.withTokens(renewed));
-      if (updated.isEmpty()) {
-        // Logout or back-channel logout won the race: the late refresh never restores the
-        // session, and the rotated refresh token it obtained is revoked rather than orphaned.
-        if (tokens.refreshToken() != null) oidc.revokeRefreshToken(tokens.refreshToken());
-        throw new BffOidcClient.InvalidGrantException("Session ended");
+    String digest = TokenDigests.digest(rawId);
+    if (sharedLocks != null) {
+      try (var ignored = sharedLocks.acquire("bff-refresh:" + digest)) {
+        return refreshUnderLock(rawId, seen, force);
       }
-      return updated.get();
     }
+    synchronized (locks[Math.floorMod(digest.hashCode(), LOCK_STRIPES)]) {
+      return refreshUnderLock(rawId, seen, force);
+    }
+  }
+
+  private BffSession refreshUnderLock(String rawId, BffSession seen, boolean force)
+      throws BffOidcClient.OidcException {
+    BffSession current = sessions.find(rawId).orElseThrow(
+        () -> new BffOidcClient.InvalidGrantException("Session ended"));
+    boolean refreshedMeanwhile =
+        !current.tokens().accessToken().equals(seen.tokens().accessToken());
+    if (refreshedMeanwhile || (!force && !stale(current))) return current;
+    if (current.tokens().refreshToken() == null)
+      throw new BffOidcClient.InvalidGrantException("No refresh token");
+    BffOidcClient.TokenSet tokens = oidc.refresh(current.tokens().refreshToken());
+    BffSession.Tokens renewed =
+        new BffSession.Tokens(
+            tokens.accessToken(),
+            Instant.now().plusSeconds(tokens.expiresIn()),
+            tokens.refreshToken() == null
+                ? current.tokens().refreshToken()
+                : tokens.refreshToken(),
+            tokens.idToken() == null ? current.tokens().idToken() : tokens.idToken());
+    var updated = sessions.update(rawId, s -> s.withTokens(renewed));
+    if (updated.isEmpty()) {
+      // Logout or back-channel logout won the race: the late refresh never restores the
+      // session, and the rotated refresh token it obtained is revoked rather than orphaned.
+      if (tokens.refreshToken() != null) oidc.revokeRefreshToken(tokens.refreshToken());
+      throw new BffOidcClient.InvalidGrantException("Session ended");
+    }
+    return updated.get();
   }
 
   private static boolean stale(BffSession session) {

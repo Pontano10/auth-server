@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import es.construk.authserver.jpa.entity.Consent;
 import es.construk.authserver.jpa.entity.UserAppKey;
+import es.construk.authserver.jpa.entity.UserAppState;
 import es.construk.authserver.jpa.repository.UserAppStateRepository;
 import es.construk.authserver.util.TokenDigests;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,16 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Regression tests for the protocol and client-binding findings in the regression review. */
 class OidcRobustnessTest extends SecurityFlowTestSupport {
   @Autowired UserAppStateRepository states;
+
+  private int auditedPasswordFailures(String userId, String clientId) {
+    return jdbc.queryForObject(
+        "select count(*) from oidc_auth_login_event"
+            + " where user_id = ? and client_id = ? and kind = 'PASSWORD'"
+            + " and success = false and reason = 'BAD_PASSWORD'",
+        Integer.class,
+        userId,
+        clientId);
+  }
 
   @Test
   void portalEntryPathsResolveToIndexAndMissingAssetsKeepTheirErrorStatus() throws Exception {
@@ -74,16 +85,8 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
                     "wrong-password")
                 .param("transaction_id", transactionId(start.getResponse().getRedirectedUrl())))
         .andExpect(status().isFound());
-    int targetAttempts =
-        states
-            .findById(new UserAppKey(target.user().getUserId(), target.client().getApp().getId()))
-            .map(s -> s.getPwdAttempts())
-            .orElse(0);
-    int suppliedAttempts =
-        states
-            .findById(new UserAppKey(target.user().getUserId(), supplied.client().getApp().getId()))
-            .map(s -> s.getPwdAttempts())
-            .orElse(0);
+    int targetAttempts = auditedPasswordFailures(target.user().getUserId(), target.client().getClientId());
+    int suppliedAttempts = auditedPasswordFailures(target.user().getUserId(), supplied.client().getClientId());
     assertEquals(
         1,
         targetAttempts,
@@ -105,7 +108,7 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
 
   @ParameterizedTest
   @ValueSource(strings = {" ", "\t"})
-  void loginUsernameNormalizationCannotBypassApplicationCountersAndLocks(String padding)
+  void loginUsernameNormalizationPreservesAuditAttributionAndExistingLocks(String padding)
       throws Exception {
     var f = fixture(false);
     var session = new MockHttpSession();
@@ -116,11 +119,13 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
                 .param("transaction_id", transactionId(page)))
         .andExpect(status().isFound());
     var key = new UserAppKey(f.user().getUserId(), f.client().getApp().getId());
-    var state = states.findById(key).orElse(null);
-    assertNotNull(state, "The normalized account must receive the failure");
-    assertEquals(1, state.getPwdAttempts());
-    state.setLockPwdUntil(java.time.Instant.now().plusSeconds(300));
-    states.saveAndFlush(state);
+    assertEquals(1, auditedPasswordFailures(f.user().getUserId(), f.client().getClientId()));
+    assertFalse(states.existsById(key), "Anonymous failures must not create account lock state");
+    states.saveAndFlush(
+        UserAppState.builder()
+            .id(key)
+            .lockPwdUntil(java.time.Instant.now().plusSeconds(300))
+            .build());
     mvc.perform(
             login(session, f.client().getClientId(), username, "wrong-password")
                 .param("transaction_id", transactionId(page)))
@@ -292,16 +297,10 @@ class OidcRobustnessTest extends SecurityFlowTestSupport {
         .andExpect(status().isFound());
     assertEquals(
         1,
-        states
-            .findById(new UserAppKey(first.user().getUserId(), first.client().getApp().getId()))
-            .orElseThrow()
-            .getPwdAttempts());
+        auditedPasswordFailures(first.user().getUserId(), first.client().getClientId()));
     assertEquals(
         1,
-        states
-            .findById(new UserAppKey(first.user().getUserId(), second.client().getApp().getId()))
-            .orElseThrow()
-            .getPwdAttempts());
+        auditedPasswordFailures(first.user().getUserId(), second.client().getClientId()));
   }
 
   @Test

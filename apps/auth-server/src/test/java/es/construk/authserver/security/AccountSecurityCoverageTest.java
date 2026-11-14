@@ -53,57 +53,53 @@ class AccountSecurityCoverageTest {
   }
 
   @Test
-  void passwordFailuresLockThenSuccessfulLoginResetsCounters() throws Exception {
+  void passwordFailuresAreAuditedWithoutChangingAccountState() {
     assertTrue(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", "127.0.0.1", "test");
-    assertEquals(1, state.get().getPwdAttempts());
+    for (int i = 0; i < 5; i++) service.onPwdFailure("alice", "client", "127.0.0.1", "test");
     assertTrue(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", "127.0.0.1", "test");
-    assertFalse(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", "127.0.0.1", "test");
-    assertEquals(2, state.get().getPwdAttempts());
-    verify(mail).locked(eq("client"), eq("user"), eq("PASSWORD"), any());
-    state.get().setLockPwdUntil(Instant.EPOCH);
-    assertTrue(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", null, null);
-    assertEquals(1, state.get().getPwdAttempts());
-    service.onPwdSuccess("user", "client", null, null);
-    assertEquals(0, state.get().getPwdAttempts());
-    assertNull(state.get().getLockPwdUntil());
-    state.set(null);
-    service.onPwdSuccess("user", "client", null, null);
-    assertEquals(0, state.get().getPwdAttempts());
+    assertNull(state.get());
+    assertEquals(0, user.getGlobalPwdAttempts());
+    assertNull(user.getGlobalLockPwdUntil());
+    verify(states, never()).save(any());
+    verify(users, never()).findByUserIdForUpdate(any());
+    verify(mail, never()).locked(any(), any(), any(), any());
+    verify(events, times(5))
+        .logEvent("user", "client", "PASSWORD", false, "BAD_PASSWORD", "127.0.0.1", "test");
   }
 
   @Test
-  void globalCounterLocksTheUserAcrossApplicationsAndSuccessResetsIt() {
+  void passwordSuccessClearsExpiredLocalAndGlobalLocks() {
+    var activeUntil = Instant.now().plusSeconds(300);
+    var previous = UserAppState.builder()
+        .id(new UserAppKey("user", 1L))
+        .pwdAttempts(2)
+        .lockPwdUntil(Instant.EPOCH)
+        .build();
+    state.set(previous);
+    user.setGlobalPwdAttempts(3);
+    user.setGlobalLockPwdUntil(activeUntil);
+    assertFalse(service.isPwdAllowed("user", "client"));
+    assertTrue(service.isMfaAllowed("user", "client"));
+    user.setGlobalLockPwdUntil(Instant.EPOCH);
+    assertTrue(service.isPwdAllowed("user", "client"));
+    service.onPwdSuccess("user", "client", null, null);
+    assertEquals(0, state.get().getPwdAttempts());
+    assertNull(state.get().getLockPwdUntil());
+    assertEquals(0, user.getGlobalPwdAttempts());
+    assertNull(user.getGlobalLockPwdUntil());
+  }
+
+  @Test
+  void authenticatedMfaFailuresUseGlobalCounterAndSuccessResetsIt() {
     when(policies.forClient(anyString()))
         .thenReturn(new SecurityPolicy(10, 10, 5, 30, 15, 15, "security@example.test"));
     when(policies.guardrails()).thenReturn(new PolicyGuardrails(1, 3, 0, 10080, 0, false));
-    service.onPwdFailure("alice", "client", null, null);
-    service.onPwdFailure("alice", "client", null, null);
-    assertEquals(2, user.getGlobalPwdAttempts());
-    assertTrue(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", null, null);
-    assertNotNull(user.getGlobalLockPwdUntil());
-    assertTrue(service.globallyLocked("user", false));
-    assertFalse(service.globallyLocked("user", true));
-    assertFalse(service.isPwdAllowed("user", "client"), "global lock blocks every application");
-    assertTrue(service.isMfaAllowed("user", "client"), "password lock does not block MFA");
-    service.onPwdFailure("alice", "client", null, null);
-    assertEquals(3, user.getGlobalPwdAttempts(), "failures during a lock are not counted");
-    user.setGlobalLockPwdUntil(Instant.EPOCH);
-    assertTrue(service.isPwdAllowed("user", "client"));
-    service.onPwdFailure("alice", "client", null, null);
-    assertEquals(1, user.getGlobalPwdAttempts());
-    assertNull(user.getGlobalLockPwdUntil());
-    service.onPwdSuccess("user", "client", null, null);
-    assertEquals(0, user.getGlobalPwdAttempts());
 
     for (int i = 0; i < 3; i++) service.onMfaFailure("user", "client", null, null);
+    assertEquals(3, user.getGlobalMfaAttempts());
     assertFalse(service.isMfaAllowed("user", "client"));
     service.onMfaFailure("user", "client", null, null);
-    assertEquals(3, user.getGlobalMfaAttempts());
+    assertEquals(3, user.getGlobalMfaAttempts(), "failures during a global lock are not counted");
     user.setGlobalLockMfaUntil(Instant.EPOCH);
     assertTrue(service.isMfaAllowed("user", "client"));
     service.onMfaFailure("user", "client", null, null);
@@ -111,6 +107,19 @@ class AccountSecurityCoverageTest {
     service.onMfaSuccess("user", "client", null, null);
     assertEquals(0, user.getGlobalMfaAttempts());
     assertNull(user.getGlobalLockMfaUntil());
+  }
+
+  @Test
+  void unauthenticatedMfaFailuresAreAuditedWithoutLockingTheAccount() {
+    service.onUnauthenticatedMfaFailure("user", "client", "127.0.0.1", "test");
+
+    assertTrue(service.isMfaAllowed("user", "client"));
+    assertNull(state.get());
+    assertEquals(0, user.getGlobalMfaAttempts());
+    assertNull(user.getGlobalLockMfaUntil());
+    verify(mail, never()).locked(any(), any(), any(), any());
+    verify(events)
+        .logEvent("user", "client", "MFA", false, "MFA_CODE_MISMATCH", "127.0.0.1", "test");
   }
 
   @Test
@@ -147,17 +156,11 @@ class AccountSecurityCoverageTest {
   }
 
   @Test
-  void lockSurvivesMissingContactAndMailFailure() throws Exception {
+  void authenticatedMfaLockSurvivesMissingContactAndMailFailure() {
     when(policies.forClient("client")).thenReturn(new SecurityPolicy(1, 1, 0, 0, 5, 5, null));
-    service.onPwdFailure("alice", "client", null, null);
-    assertNotNull(state.get().getLockPwdUntil());
-    verify(mail).locked(eq("client"), eq("user"), eq("PASSWORD"), any());
-    state.set(null);
-    when(policies.forClient("client"))
-        .thenReturn(new SecurityPolicy(1, 1, 0, 0, 5, 5, "security@example.test"));
-    // Transport is asynchronous; this call only records the lock notification.
     service.onMfaFailure("user", "client", null, null);
     assertNotNull(state.get().getLockMfaUntil());
+    verify(mail).locked(eq("client"), eq("user"), eq("MFA"), any());
   }
 
   @Test

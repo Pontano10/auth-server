@@ -46,6 +46,9 @@ def problems(values):
             found.append(f"{name} still holds a placeholder")
     if found:
         return found
+    username = values["AUTH_DB_USERNAME"]
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", username) or username == "postgres" or username.startswith("pg_"):
+        found.append("AUTH_DB_USERNAME must name a dedicated runtime role")
     for name, repository in IMAGES.items():
         # Images are built on the host from a known commit or tag; nothing is pulled from a registry.
         if not re.fullmatch(re.escape(repository) + r":[0-9a-f]{7,40}", values[name]):

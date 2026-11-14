@@ -139,10 +139,13 @@ public class AdminAppService {
             .findById(clientId)
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
-    if (c.getApp() != null) {
-      appManagementAccessService.requireCanManageApp(c.getApp().getCode());
-    }
+    requireCanManageClient(c);
     return toResponse(c);
+  }
+
+  private void requireCanManageClient(Client client) {
+    appManagementAccessService.requireCanManageApp(
+        client.getApp() == null ? "GLOBAL" : client.getApp().getCode());
   }
 
   @Transactional
@@ -223,6 +226,7 @@ public class AdminAppService {
             .findByClientIdForUpdate(clientId)
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
     SubjectType originalSubjectType = client.getSubjectType();
     String originalSectorIdentifierUri = client.getSectorIdentifierUri();
     Set<String> originalRedirectUris = redirectUris(client);
@@ -230,10 +234,6 @@ public class AdminAppService {
         originalSubjectType == SubjectType.PAIRWISE
             ? pairwiseSectorIdentifier(client)
             : null;
-    if (client.getApp() != null) {
-      appManagementAccessService.requireCanManageApp(client.getApp().getCode());
-    }
-
     var accessTokenFormat =
         req.accessTokenFormat() == null
             ? client.getAccessTokenFormat()

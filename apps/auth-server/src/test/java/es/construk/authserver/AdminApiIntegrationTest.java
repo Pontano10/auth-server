@@ -56,12 +56,33 @@ class AdminApiIntegrationTest {
   String code, id, identityClientId;
 
   @Test
-  void concurrentPasswordFailuresCannotLoseAttemptsOrBypassTheLock() throws Exception {
-    String cid = code + "-concurrent";
-    call(
-        "POST",
-        "/admin/apps/" + code + "/clients",
-        Map.of("clientId", cid, "confidential", false, "requirePkce", true, "requireMfa", false));
+  void concurrentPasswordFailuresAreAuditedWithoutLockingTheAccount() throws Exception {
+    runConcurrently(() ->
+        accountSecurity.onPwdFailure(code, identityClientId, "127.0.0.1", "concurrency-test"));
+    assertEquals(
+        6,
+        jdbc.queryForObject(
+            "select count(*) from oidc_auth_login_event"
+                + " where user_id = ? and client_id = ? and kind = 'PASSWORD'"
+                + " and success = false and reason = 'BAD_PASSWORD'",
+            Integer.class,
+            id,
+            identityClientId));
+    assertFalse(states.existsById(new UserAppKey(id, apps.findByCode(code).orElseThrow().getId())));
+    assertTrue(accountSecurity.isPwdAllowed(id, identityClientId));
+  }
+
+  @Test
+  void concurrentAuthenticatedMfaFailuresRetainTheLockThreshold() throws Exception {
+    runConcurrently(() ->
+        accountSecurity.onMfaFailure(id, identityClientId, "127.0.0.1", "concurrency-test"));
+    var state = states.findById(new UserAppKey(id, apps.findByCode(code).orElseThrow().getId())).orElseThrow();
+    assertEquals(5, state.getMfaAttempts());
+    assertNotNull(state.getLockMfaUntil());
+    assertFalse(accountSecurity.isMfaAllowed(id, identityClientId));
+  }
+
+  private void runConcurrently(Runnable failure) throws Exception {
     var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
     var ready = new java.util.concurrent.CountDownLatch(6);
     var start = new java.util.concurrent.CountDownLatch(1);
@@ -75,7 +96,7 @@ class AdminApiIntegrationTest {
                   try {
                     if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS))
                       throw new AssertionError("barrier timeout");
-                    accountSecurity.onPwdFailure(code, cid, "127.0.0.1", "concurrency-test");
+                    failure.run();
                   } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException(ex);
@@ -84,13 +105,6 @@ class AdminApiIntegrationTest {
       assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
       start.countDown();
       for (var result : results) result.get(20, java.util.concurrent.TimeUnit.SECONDS);
-      var state =
-          states
-              .findById(new UserAppKey(id, apps.findByCode(code).orElseThrow().getId()))
-              .orElseThrow();
-      assertEquals(5, state.getPwdAttempts());
-      assertNotNull(state.getLockPwdUntil());
-      assertFalse(accountSecurity.isPwdAllowed(id, cid));
     } finally {
       start.countDown();
       pool.shutdownNow();
@@ -480,6 +494,34 @@ class AdminApiIntegrationTest {
 
 
   @Test
+  void administrativeSecurityMutationsRequireRecentAuthentication() throws Exception {
+    org.mockito.Mockito.doThrow(
+            new es.construk.authserver.exception.IdentityReauthenticationRequiredException())
+        .when(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.argThat(action ->
+                action.startsWith("ENDPOINT_POLICY_") || action.equals("CLIENT_AUDIENCES_SET")
+                    || action.equals("ADMIN_PASSWORD_CHANGE")),
+            org.mockito.ArgumentMatchers.any());
+    String app = "/admin/apps/" + code;
+    String elevated = "/admin/superadmin/apps/" + code;
+    for (String prefix : List.of(app, elevated)) {
+      String client = prefix + "/clients/" + identityClientId;
+      rejectedGroupChange(HttpMethod.PUT, client + "/audience", Map.of("audienceId", 1));
+      rejectedGroupChange(HttpMethod.PUT, client + "/audiences", Map.of("audienceIds", List.of(1)));
+    }
+    String policy = elevated + "/audiences/1/endpoint-policies";
+    var definition = Map.of("httpMethod", "GET", "pathPattern", "/api/**");
+    rejectedGroupChange(HttpMethod.POST, policy, definition);
+    rejectedGroupChange(HttpMethod.PUT, policy + "/1", definition);
+    rejectedGroupChange(HttpMethod.DELETE, policy + "/1", null);
+    rejectedGroupChange(
+        HttpMethod.PUT, elevated + "/endpoint-policies/1/roles", Map.of("roles", List.of("reader")));
+    rejectedGroupChange(
+        HttpMethod.POST, app + "/users/" + id + "/password", Map.of("password", "Fixture123!"));
+  }
+
+  @Test
   void audiencePolicyAndClientAssignmentLifecycle() throws Exception {
     String cid = code + "-client";
     call(
@@ -725,7 +767,11 @@ class AdminApiIntegrationTest {
     for (var bucket : activity.get("series")) seriesOk += bucket.get("loginsOk").asLong();
     assertEquals(activity.at("/current/loginsOk").asLong(), seriesOk);
     assertEquals("day", json.readTree(call("GET", "/admin/superadmin/insights/activity?range=7d", null)).get("bucket").asText());
-    for (int i = 0; i < 20; i++) accountSecurity.onPwdFailure(code, identityClientId, "127.0.0.1", "insights-test");
+    var identityClient = clients.findById(identityClientId).orElseThrow();
+    var stateKey = new UserAppKey(id, identityClient.getApp().getId());
+    var lockedState = states.findById(stateKey).orElseGet(() -> UserAppState.builder().id(stateKey).build());
+    lockedState.setLockPwdUntil(java.time.Instant.now().plusSeconds(300));
+    states.saveAndFlush(lockedState);
     boolean lockedListed = false;
     for (var item : json.readTree(call("GET", "/admin/superadmin/insights/activity", null)).get("attention"))
       if ("ACCOUNTS_LOCKED".equals(item.get("code").asText())) lockedListed = true;

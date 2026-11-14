@@ -475,24 +475,24 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
     var f = fixture(false);
     var policy = new SecurityPolicyEntity();
     policy.setApp(f.client().getApp());
-    policy.setMaxPwdAttempts(1);
+    policy.setMaxMfaAttempts(1);
     policy.setContactEmail("security@example.test");
     policies.save(policy);
-    security.onPwdFailure(f.user().getUsername(), f.client().getClientId(), null, null);
+    security.onMfaFailure(f.user().getUserId(), f.client().getClientId(), null, null);
     assertEquals(1, events.count());
     verifyNoInteractions(mail);
-    security.onPwdFailure(f.user().getUsername(), f.client().getClientId(), null, null);
+    security.onMfaFailure(f.user().getUserId(), f.client().getClientId(), null, null);
     assertEquals(1, events.count());
     String id = records.findAll().getFirst().getId();
     long before = events.count();
     tx().executeWithoutResult(
             status ->
                 notifications.locked(
-                    f.client().getClientId(), f.user().getUserId(), "PASSWORD", Instant.EPOCH));
+                    f.client().getClientId(), f.user().getUserId(), "MFA", Instant.EPOCH));
     tx().executeWithoutResult(
             status ->
                 notifications.locked(
-                    f.client().getClientId(), f.user().getUserId(), "PASSWORD", Instant.EPOCH));
+                    f.client().getClientId(), f.user().getUserId(), "MFA", Instant.EPOCH));
     assertEquals(before + 1, events.count());
     policy.setContactEmail("replacement@example.test");
     policies.save(policy);

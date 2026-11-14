@@ -327,10 +327,10 @@ public class TokenService {
     authorizationService.validateCodeState(ac);
     enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
     validateClaimsForGrant(ac.getScopes(), ac.getClaimsRequest(), client);
-    requireCurrentClientScopes(client, ac.getScopes(), "invalid_grant");
 
     String userId = ac.getUser().getUserId();
     String subject = pairwiseSubjects.subjectForIssuance(client, userId);
+    requireCurrentClientScopes(client, ac.getScopes(), "invalid_grant");
     String audience = resolveAudience(client, ac.getResource());
     String resource = ResourceIndicators.validate(requestedResource);
     if (resource != null

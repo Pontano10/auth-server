@@ -42,6 +42,31 @@ class AuthenticationFiltersTest {
   }
 
   @Test
+  void passwordPolicyLimitsOneSourceUsingTheValidatedClient() throws Exception {
+    var policies = mock(SecurityPolicyService.class);
+    var users = mock(UserRepository.class);
+    var clients = mock(es.construk.authserver.jpa.repository.ClientRepository.class);
+    when(clients.existsById("client")).thenReturn(true);
+    when(policies.forClient("client"))
+        .thenReturn(new SecurityPolicy(2, 5, 5, 180, 15, 15, null));
+    var filter = new LoginLockCheckFilter(
+        mock(AccountSecurityService.class), policies, users, clients,
+        new InMemoryRateLimitStore(() -> 0L),
+        new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"));
+    var chain = mock(FilterChain.class);
+    for (int i = 0; i < 2; i++)
+      filter.doFilterInternal(loginFlow(), new MockHttpServletResponse(), chain);
+    var denied = new MockHttpServletResponse();
+    filter.doFilterInternal(loginFlow(), denied, chain);
+    assertEquals(429, denied.getStatus());
+    assertEquals("900", denied.getHeader("Retry-After"));
+    var other = loginFlow();
+    other.setRemoteAddr("192.0.2.11");
+    filter.doFilterInternal(other, new MockHttpServletResponse(), chain);
+    verify(chain, times(3)).doFilter(any(), any());
+  }
+
+  @Test
   void loginLockChecksRejectMissingTransactionsAndHonorTheValidatedClientLocks() throws Exception {
     var security = mock(AccountSecurityService.class);
     var policies = mock(SecurityPolicyService.class);

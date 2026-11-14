@@ -55,38 +55,21 @@ public class AccountSecurityService {
     return client.map(Client::getApp).orElse(null);
   }
 
+  /**
+   * Records an unverified password failure without changing account-wide lock state. Request
+   * throttling is enforced by AuthenticationRateLimitFilter.
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void onPwdFailure(String username, String clientId, String ip, String ua) {
-    var pol = policySvc.forClient(clientId);
-    App app = getApp(clientId);
-    if (app == null) return;
+    if (getApp(clientId) == null) return;
     Optional<User> user = userRepository.findByUsername(username);
     if (user.isEmpty()) return;
-    String userId = user.get().getUserId();
-    userRepository.findByUserIdForUpdate(userId);
-    var st =
-        stateRepo
-            .findById(new UserAppKey(userId, app.getId()))
-            .orElseGet(() -> stateRepo.save(newState(userId, app.getId())));
-
-    if (st.getLockPwdUntil() != null) {
-      if (st.getLockPwdUntil().isAfter(Instant.now())) return;
-      st.setPwdAttempts(0);
-      st.setLockPwdUntil(null);
-    }
-    st.setPwdAttempts(st.getPwdAttempts() + 1);
-    if (st.getPwdAttempts() >= pol.maxPwdAttempts()) {
-      st.setLockPwdUntil(Instant.now().plus(Duration.ofMinutes(pol.lockPwdMinutes())));
-      notifications.locked(clientId, userId, AuthEventKind.PASSWORD.name(), st.getLockPwdUntil());
-    }
-    boolean globalLock = bumpGlobal(userId, pol.lockPwdMinutes(), false);
-    stateRepo.save(st);
     authLoginEventService.logEvent(
-        userId,
+        user.get().getUserId(),
         clientId,
         AuthEventKind.PASSWORD.name(),
         false,
-        st.getLockPwdUntil() != null || globalLock ? "LOCKED" : "BAD_PASSWORD",
+        "BAD_PASSWORD",
         ip,
         ua);
   }
@@ -118,6 +101,21 @@ public class AccountSecurityService {
             || st.getLockMfaUntil() == null
             || !st.getLockMfaUntil().isAfter(Instant.now()))
         && !globallyLocked(userId, true);
+  }
+
+  /** Records a passwordless email-code failure without applying account-level MFA lockout. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void onUnauthenticatedMfaFailure(String userId, String clientId, String ip, String ua) {
+    if (userId == null || clientId == null || getApp(clientId) == null) return;
+    if (userRepository.findById(userId).isEmpty()) return;
+    authLoginEventService.logEvent(
+        userId,
+        clientId,
+        AuthEventKind.MFA.name(),
+        false,
+        "MFA_CODE_MISMATCH",
+        ip,
+        ua);
   }
 
   @Transactional(isolation = Isolation.READ_COMMITTED)
