@@ -11,5 +11,6 @@ class BffDisabledRoutesTest extends SecurityFlowTestSupport {
   void disabledBffHasNoRoutes() throws Exception {
     mvc.perform(get("/bff/portal-admin/login")).andExpect(status().isNotFound());
     mvc.perform(get("/bff/portal-admin/callback")).andExpect(status().isNotFound());
+    mvc.perform(get("/bff/portal-admin/api/apps")).andExpect(status().isNotFound());
   }
 }

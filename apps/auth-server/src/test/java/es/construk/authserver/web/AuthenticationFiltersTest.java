@@ -154,6 +154,51 @@ class AuthenticationFiltersTest {
   }
 
   @Test
+  void loginLockChecksRejectAmbiguousPasswordsAndHandleVanishingClientsAndDisabledLocks()
+      throws Exception {
+    var security = mock(AccountSecurityService.class);
+    var policies = mock(SecurityPolicyService.class);
+    var users = mock(UserRepository.class);
+    var clients = mock(es.construk.authserver.jpa.repository.ClientRepository.class);
+    when(clients.existsById("client")).thenReturn(true);
+    var filter =
+        new LoginLockCheckFilter(
+            security, policies, users, clients,
+            new InMemoryRateLimitStore(() -> 0L),
+            new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"));
+    var chain = mock(FilterChain.class);
+
+    var withoutPassword = loginFlow();
+    withoutPassword.removeParameter("password");
+    var response = new MockHttpServletResponse();
+    filter.doFilterInternal(withoutPassword, response, chain);
+    assertTrue(response.getRedirectedUrl().endsWith("&error=session"));
+
+    var twoPasswords = loginFlow();
+    twoPasswords.setParameter("password", "one", "two");
+    response = new MockHttpServletResponse();
+    filter.doFilterInternal(twoPasswords, response, chain);
+    assertTrue(response.getRedirectedUrl().endsWith("&error=session"));
+    verifyNoInteractions(chain);
+
+    // With the lock disabled (0 minutes) no password bucket is consumed.
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(1, 5, 5, 180, 0, 0, null));
+    for (int i = 0; i < 3; i++)
+      filter.doFilterInternal(loginFlow(), new MockHttpServletResponse(), chain);
+    verify(chain, times(3)).doFilter(any(), any());
+
+    // A client that vanishes while the policy is read ends the transaction safely.
+    when(policies.forClient("client"))
+        .thenThrow(new es.construk.authserver.exception.UnknownClientException());
+    var vanishing = loginFlow();
+    response = new MockHttpServletResponse();
+    filter.doFilterInternal(vanishing, response, chain);
+    assertEquals("/login.html?error=session", response.getRedirectedUrl());
+    assertNull(PreAuthContext.get(vanishing));
+    verify(chain, times(3)).doFilter(any(), any());
+  }
+
+  @Test
   void authenticationHandlersBindCountersToTheTransactionAndRespectExpiredPasswords()
       throws Exception {
     var security = mock(AccountSecurityService.class);
