@@ -156,6 +156,8 @@ Los buckets de limitación contienen solo pseudónimos HMAC con separación de d
 
 El inicio de sesión del BFF limita 20 solicitudes por minuto y por IP en un bucket compartido. Cada transacción pendiente conserva un HMAC de la IP de origen; se admiten como máximo 32 pendientes por origen y 10.000 en total. El límite por origen devuelve 429 con `Retry-After: 60`; la capacidad global agotada devuelve 503 con `Retry-After: 1`. Las transacciones antiguas siguen siendo consumibles durante su vigencia de diez minutos tras aplicar la migración `2026-11-12_bff_login_source_quota.sql`.
 
+Antes de actualizar una instalación existente, aplicar `2026-11-14_federated_logout_replay.sql` con el dueño del esquema. Si el rol de auth-server es distinto, concederle `SELECT, INSERT, DELETE` sobre `oidc_federated_logout_replay`. La tabla registra los identificadores de cierre federado ya procesados y la tarea de retención elimina las filas caducadas. Completar la actualización en todos los nodos para que compartan el control.
+
 Las cuotas adicionales por cliente confidencial se cargan solo tras autenticar correctamente: 120/minuto en `/token` y `/revoke`, 600/minuto en `/introspect` y 30/minuto en `/device_authorization`. Los clientes públicos y los intentos fallidos no consumen ese bucket; se mantienen además los límites por IP.
 
 Cada login comienza con una autorización OIDC validada. Todos sus pasos llevan `transaction_id`; los campos `client_id` del formulario no seleccionan la política. Cambiar la contraseña conserva la continuación, limpia la autenticación y exige credenciales nuevas. Cancelar MFA/consentimiento cierra solo la transacción correspondiente.

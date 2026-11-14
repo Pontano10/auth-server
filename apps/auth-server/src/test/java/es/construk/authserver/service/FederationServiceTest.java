@@ -44,11 +44,13 @@ class FederationServiceTest {
   FederationHttp http = mock(FederationHttp.class);
   AuditLogService audit = mock(AuditLogService.class);
   AuthorizationRevocationService revocations = mock(AuthorizationRevocationService.class);
+  FederatedLogoutReplayStore logoutEvents = mock(FederatedLogoutReplayStore.class);
   org.springframework.security.crypto.password.PasswordEncoder encoder =
       mock(org.springframework.security.crypto.password.PasswordEncoder.class);
   FederationService service =
       new FederationService(
-          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder, revocations);
+          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder,
+          revocations, logoutEvents);
   IdentityProvider idp = new IdentityProvider();
   RSAKey rsa;
   ECKey ec;
@@ -58,6 +60,7 @@ class FederationServiceTest {
 
   @BeforeEach
   void setUp() throws Exception {
+    when(logoutEvents.record(any(), any(), any(), any(), any())).thenReturn(true);
     ReflectionTestUtils.setField(service, "issuer", "https://op.example.org/auth/");
     rsa = new RSAKeyGenerator(2048).keyID("r1").generate();
     ec = new ECKeyGenerator(Curve.P_256).keyID("e1").generate();
@@ -379,6 +382,13 @@ class FederationServiceTest {
     assertTrue(service.backchannelLogout("corp", logoutToken(c -> {})));
     verify(revocations).revokeAllSessions("u1");
     verify(audit).record(eq("FEDERATED_LOGOUT"), eq("USER"), eq("u1"), any(), any());
+  }
+
+  @Test
+  void aPreviouslyProcessedLogoutIsAcknowledgedWithoutRevokingSessions() throws Exception {
+    when(logoutEvents.record(any(), any(), any(), any(), any())).thenReturn(false);
+    assertTrue(service.backchannelLogout("corp", logoutToken(c -> {})));
+    verifyNoInteractions(revocations);
   }
 
   @Test

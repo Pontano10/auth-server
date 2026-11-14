@@ -97,6 +97,7 @@ public class FederationService {
   private final AuditLogService audit;
   private final PasswordEncoder encoder;
   private final AuthorizationRevocationService revocations;
+  private final FederatedLogoutReplayStore logoutEvents;
 
   @Value("${oidc.issuer}")
   private String issuer;
@@ -280,12 +281,17 @@ public class FederationService {
           || expiration.toInstant().plusSeconds(60).isBefore(now)
           || notBefore != null && notBefore.toInstant().minusSeconds(60).isAfter(now)
           || claims.getJWTID() == null
+          || claims.getJWTID().isBlank()
           || claims.getClaim("nonce") != null
           || events == null
           || !(logoutEvent instanceof Map<?, ?>)
           || subject == null
           || subject.isBlank()
           || subject.length() > 255) return rejectedLogout(slug, "INVALID_TOKEN");
+      // A duplicate is acknowledged without invalidating sessions created since the first delivery.
+      if (!logoutEvents.record(
+          slug, idp.getIssuer(), idp.getClientId(), claims.getJWTID(),
+          claims.getIssueTime().toInstant().plus(LOGOUT_TOKEN_SKEW))) return true;
       var link = identities.findByIdpSlugAndSubject(slug, subject).orElse(null);
       if (link == null || link.getLastLoginAt() == null) {
         audit.record("FEDERATED_LOGOUT_NOOP", "IDP", slug, null, "NO_LOCAL_SESSION");
