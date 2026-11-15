@@ -159,6 +159,10 @@ identity:
     # hibp: rechaza contraseñas filtradas (solo sale un prefijo de 5 caracteres del SHA-1); off: desactivado.
     breach-check:
       mode: ${IDENTITY_PASSWORD_BREACH_CHECK:hibp}
+    # Tope por cuenta frente a intentos repartidos entre muchos orígenes: con este múltiplo de los
+    # intentos fallidos permitidos, sumando todos los orígenes, se rechazan las redes desde las que
+    # la cuenta nunca ha iniciado sesión. 0 lo desactiva.
+    account-wide-factor: ${IDENTITY_PASSWORD_ACCOUNT_WIDE_FACTOR:3}
   recovery:
     enabled: ${IDENTITY_RECOVERY_ENABLED:true}
     token-lifetime-seconds: ${IDENTITY_RECOVERY_TOKEN_LIFETIME_SECONDS:900}

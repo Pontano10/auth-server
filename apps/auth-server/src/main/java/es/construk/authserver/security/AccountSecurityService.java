@@ -103,11 +103,15 @@ public class AccountSecurityService {
         && !globallyLocked(userId, true);
   }
 
-  /** Failed passwords, from any source, that make an account refuse networks it has never seen. */
-  static final int ACCOUNT_WIDE_FACTOR = 3;
+  /**
+   * Multiple of the allowed failed passwords, counting every source, after which an account
+   * refuses networks it has never seen. Zero or less switches the account-wide guard off.
+   */
+  @org.springframework.beans.factory.annotation.Value("${identity.password.account-wide-factor:3}")
+  private int accountWideFactor = 3;
 
   /**
-   * True when the account has received {@link #ACCOUNT_WIDE_FACTOR} times the allowed failed
+   * True when the account has received {@code accountWideFactor} times the allowed failed
    * passwords within the lock window, counting every source, and this request comes from a
    * network that has never signed in for it. The per-source budget alone would let a distributed
    * attacker guess without bound; refusing only unknown networks keeps the owner able to sign in
@@ -116,11 +120,12 @@ public class AccountSecurityService {
   @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
   public boolean isPwdGuessingBlocked(String userId, String clientId, String ip) {
     var policy = policySvc.forClient(clientId);
-    if (policy.lockPwdMinutes() <= 0 || policy.maxPwdAttempts() <= 0) return false;
+    if (accountWideFactor <= 0 || policy.lockPwdMinutes() <= 0 || policy.maxPwdAttempts() <= 0)
+      return false;
     long failures =
         authLoginEventService.passwordFailuresSince(
             userId, Instant.now().minus(Duration.ofMinutes(policy.lockPwdMinutes())));
-    return failures >= (long) policy.maxPwdAttempts() * ACCOUNT_WIDE_FACTOR
+    return failures >= (long) policy.maxPwdAttempts() * accountWideFactor
         && !authLoginEventService.knownNetwork(userId, ip);
   }
 
