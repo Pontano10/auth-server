@@ -17,11 +17,12 @@ Un **grupo** agrupa usuarios (una empresa, un equipo de soporte). Sirve para dos
 | Acción | Quién |
 | --- | --- |
 | Crear, renombrar, activar/desactivar, eliminar un grupo; nombrar administradores de grupo | Superadmin |
-| Añadir y quitar miembros | Superadmin y administrador de ese grupo (que además tiene el rol global `admin`) |
+| Añadir miembros | Superadmin, y administrador de ese grupo (con el rol global `admin`) solo si además administra **todas** las aplicaciones cuyos roles lleva el grupo |
+| Quitar miembros | Superadmin y administrador de ese grupo (con el rol global `admin`) |
 | Dar o quitar un rol de una aplicación al grupo | Superadmin y administrador de esa aplicación |
 | Fijar los valores de los atributos del grupo para una aplicación | Superadmin y administrador de esa aplicación |
 
-Un administrador de grupo **no** fija atributos ni roles: la aplicación se fía de ellos, así que solo los controla quien administra esa aplicación. Ojo: quien puede añadir miembros puede darles, de forma indirecta, los roles del grupo; por eso el administrador de grupo lo nombra solo un superadmin.
+Un administrador de grupo **no** fija atributos ni roles: la aplicación se fía de ellos, así que solo los controla quien administra esa aplicación. Ojo: quien puede añadir miembros puede darles, de forma indirecta, los roles del grupo; por eso el administrador de grupo lo nombra solo un superadmin y, si el grupo lleva roles de una aplicación que él no administra, no puede añadir miembros (`403 group_grants_foreign_roles`). Quitar miembros sí puede, porque solo resta acceso.
 
 **Los roles `GLOBAL` (`admin`, `superadmin`) no se pueden dar a un grupo**: la administración del servidor es siempre personal.
 

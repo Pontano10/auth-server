@@ -1463,6 +1463,12 @@
       "capability": "admin-user-management"
     },
     {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/users/lookup",
+      "controller": "AdminUserController",
+      "capability": "admin-user-management"
+    },
+    {
       "method": "GET",
       "path": "/admin/apps/{appCode}/users/{userId}",
       "controller": "AdminUserController",

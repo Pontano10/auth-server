@@ -60,6 +60,17 @@ public class AdminUserController {
     return stepUp.execute("ADMIN_USER_PROVISION", () -> provisioningService.provisionUser(appCode, req));
   }
 
+  /** Request body of the lookup: the identifier travels in the body, never in the URL. */
+  public record UserLookupRequest(String identifier) {}
+
+  /** Exact search of an existing account by email or username, to add it to the app. */
+  @PostMapping("/apps/{appCode}/users/lookup")
+  public UserSummaryResponse lookupUser(
+      @PathVariable String appCode, @RequestBody UserLookupRequest request) {
+    appManagementAccessService.requireCanManageApp(appCode);
+    return adminUserQueryService.lookupForApp(appCode, request.identifier());
+  }
+
   @GetMapping("/apps/{appCode}/users/{userId}")
   public ProvisionUserDetailsResponse getUser(
       @PathVariable String appCode, @PathVariable String userId) {

@@ -25,8 +25,12 @@ import org.springframework.test.context.jdbc.Sql;
             + "expires_at timestamp with time zone NOT NULL)",
         "CREATE TABLE IF NOT EXISTS oidc_federated_logout_replay ("
             + "id varchar(64) PRIMARY KEY, expires_at timestamp with time zone NOT NULL)",
+        // Same shape as OidcComplianceTest: both share the in-memory database, so whichever runs
+        // first creates the table for the other.
         "CREATE TABLE IF NOT EXISTS oidc_pushed_authorization_request ("
-            + "id varchar(64) PRIMARY KEY, expires_at timestamp with time zone NOT NULL)"
+            + "id varchar(64) PRIMARY KEY, client_id varchar(100) NOT NULL,"
+            + "request_parameters text NOT NULL, created_at timestamp with time zone NOT NULL,"
+            + "expires_at timestamp with time zone NOT NULL, consumed_at timestamp with time zone)"
     })
 class RetentionServiceTest extends BrowserSessionTestSupport {
   @Autowired RetentionService retention;

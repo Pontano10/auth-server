@@ -10,6 +10,7 @@ import es.construk.authserver.jpa.repository.UserRoleRepository;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +26,7 @@ public class AdminUserQueryService {
 
   private final UserRepository userRepository;
   private final UserRoleRepository userRoleRepository;
+  private final AuditLogService auditLogService;
 
   @Transactional(readOnly = true)
   public List<UserSummaryResponse> listUsersByApp(String appCode) {
@@ -48,6 +50,29 @@ public class AdminUserQueryService {
             : userRepository.searchByRole(appCode, roleFilter, query, pageable);
     var items = result.getContent().stream().map(u -> toResponseForApp(u, appCode)).toList();
     return new PagedResponse<>(items, result.getTotalElements(), safePage, safeSize);
+  }
+
+
+  /**
+   * Finds one existing account by its exact email or username, so an app administrator can add
+   * it to their app without creating it again. Only an exact match is accepted: the directory
+   * outside the app stays hidden from partial searches, and every lookup is audited.
+   */
+  @Transactional
+  public UserSummaryResponse lookupForApp(String appCode, String identifier) {
+    String clean = identifier == null ? "" : identifier.strip();
+    if (clean.isEmpty() || clean.length() > 254)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "identifier");
+    var found =
+        clean.contains("@")
+            ? userRepository.findFirstByEmailIgnoreCase(clean.toLowerCase(Locale.ROOT))
+            : userRepository.findByUsername(clean);
+    auditLogService.record(
+        "LOOKUP_USER", "USER", found.map(User::getUserId).orElse(null), appCode,
+        found.isPresent() ? "found" : "not_found");
+    return found
+        .map(u -> toResponseForApp(u, appCode))
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user_not_found"));
   }
 
   @Transactional(readOnly = true)

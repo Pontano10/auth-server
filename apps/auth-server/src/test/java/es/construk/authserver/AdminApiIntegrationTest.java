@@ -254,6 +254,28 @@ class AdminApiIntegrationTest {
         .andExpect(status().isForbidden());
     mvc.perform(get("/admin/users/" + id + "/attributes").with(identity(id, "admin")))
         .andExpect(status().isOk());
+
+    String lookup = "/admin/apps/" + code + "/users/lookup";
+    for (String identifier :
+        List.of(foreignApp + "@example.test", foreignApp.toUpperCase() + "@EXAMPLE.TEST", foreignApp)) {
+      mvc.perform(lookupRequest(lookup, identifier))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.userId").value(foreignUserId))
+          .andExpect(jsonPath("$.roles").isEmpty());
+    }
+    mvc.perform(lookupRequest(lookup, foreignApp.substring(0, 4))).andExpect(status().isNotFound());
+    mvc.perform(lookupRequest(lookup, "  ")).andExpect(status().isBadRequest());
+    mvc.perform(lookupRequest(lookup, "x".repeat(255))).andExpect(status().isBadRequest());
+    mvc.perform(lookupRequest("/admin/apps/" + foreignApp + "/users/lookup", foreignApp))
+        .andExpect(status().isForbidden());
+  }
+
+  private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder lookupRequest(
+      String path, String identifier) throws Exception {
+    return request(HttpMethod.POST, path)
+        .with(identity(id, "admin"))
+        .contentType("application/json")
+        .content(json.writeValueAsString(Map.of("identifier", identifier)));
   }
 
   private void rejectedGroupChange(HttpMethod method, String path, Object body) throws Exception {

@@ -106,6 +106,9 @@ class AdminManagementCoverageTest extends AdminServiceFixture {
     assertEquals(
         200, queryService.listUsersByAppPage("APP", " alice ", " reader ", 1, 1000).size());
     assertEquals(1, queryService.listUsersByAppPage("APP", "", " ", 0, 1).items().size());
+    status(400, () -> queryService.lookupForApp("APP", null));
+    when(users.findByUsername("alice")).thenReturn(java.util.Optional.of(user));
+    assertEquals(List.of("reader"), queryService.lookupForApp("APP", " alice ").roles());
   }
 
   @Test
