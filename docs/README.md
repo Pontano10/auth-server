@@ -11,6 +11,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [PLAN_ACCION_ESTADO.md](PLAN_ACCION_ESTADO.md) | Registro histórico de cierres, configuraciones y evidencias fechadas |
 | [PLAN_ACCION_IDENTIDAD_2026-10-15.md](PLAN_ACCION_IDENTIDAD_2026-10-15.md) | Diseño histórico del plan inicial de identidad |
 | [ENSAYOS_OPERATIVOS.md](ENSAYOS_OPERATIVOS.md) | Guion de ensayos de recuperación cronometrada, actualización/rollback y validación con ConsGest |
+| [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md) | Ensayos de carga con k6 desde varios PC contra un entorno aislado del VPS, e [historial](../tests/carga/historial/README.md) por versión |
 | [plan/](plan/) | Backlogs históricos usados durante las fases anteriores |
 | [history/](history/README.md) y [audit/](audit/) | Informes fechados y resultados de auditoría |
 
