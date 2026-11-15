@@ -31,7 +31,7 @@ docker run --rm -u 0 -v "$home/tls:/tls" --entrypoint sh "$imagen" \
 if [ "$copia" = 1 ] && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
   umask 077
   mkdir -p "$home/copias"
-  for base in auth consgest; do
+  for base in auth consgest residencia; do
     destino="$home/copias/$base-$(date -u +%Y%m%dT%H%M%SZ).dump"
     compose exec -T --user postgres postgres pg_dump -U postgres -d "$base" -Fc >"$destino.parcial"
     mv "$destino.parcial" "$destino"

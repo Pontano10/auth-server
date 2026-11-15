@@ -4,8 +4,8 @@
 #
 #   deploy/vps/ensayar-recuperacion.sh [informe.txt]
 #
-# Mide: antigüedad de la copia (RPO, objetivo <= 24 h), arranque de la base, restauración de `auth` y
-# `consgest`, y comprobaciones funcionales (tablas y filas clave). Después hay que completar a mano la
+# Mide: antigüedad de la copia (RPO, objetivo <= 24 h), arranque de la base, restauración de `auth`,
+# `consgest` y `residencia`, y comprobaciones funcionales (tablas y filas clave). Después hay que completar a mano la
 # fase de la aplicación: levantar auth-server contra la base restaurada y comprobar /actuator/health.
 set -euo pipefail
 
@@ -38,7 +38,7 @@ arrancar() {
 }
 log "Arranque de PostgreSQL desechable ($imagen)"; fase arrancar
 
-for base in auth consgest; do
+for base in auth consgest residencia; do
   volcado="$(ls -1t "$db_home/copias/$base"-2*.dump | head -n1)"
   log "Restauración de $base desde $(basename "$volcado")"
   docker exec "$nombre" createdb -U postgres "$base"
