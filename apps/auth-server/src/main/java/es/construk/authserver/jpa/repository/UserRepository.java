@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, String>, UserSecurit
 
   Optional<User> findByEmail(String email);
 
+  Optional<User> findFirstByEmailIgnoreCase(String email);
+
   @Query(
       """
       select u

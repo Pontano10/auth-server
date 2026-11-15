@@ -125,10 +125,19 @@ public class GroupService {
     audit.record("DELETE_GROUP", "GROUP", g.getSlug(), null, null);
   }
 
+  /**
+   * Adding a member grants the group's roles. A group administrator who is not a superadmin may
+   * only do it when they also manage every app those roles belong to: otherwise they would hand
+   * out access to areas they do not administer. Removing members only takes access away, so it
+   * keeps the plain group-administrator check.
+   */
   @Transactional
   public Detail addMember(Long id, String username) {
     var g = find(id);
     requireSuperadminOrGroupAdmin(g);
+    if (!access.isSuperadmin(auth())
+        && g.getRoles().stream().anyMatch(r -> !canManage(r.getApp().getCode())))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "group_grants_foreign_roles");
     var user = userByName(username);
     if (g.getMembers().size() >= MAX_MEMBERS && !g.getMembers().contains(user.getUserId()))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "too_many_members");
