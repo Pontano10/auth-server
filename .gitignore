@@ -65,3 +65,8 @@ deploy/staging/postgres-tls/*.csr
 deploy/staging/postgres-tls/*.srl
 deploy/staging/postgres-tls/server.ext
 deploy/staging/postgres-tls/bootstrap-password
+
+### Pruebas de carga ###
+# Peticiones en bruto y secretos sintéticos: solo se versiona tests/carga/historial/.
+tests/carga/resultados/
+datos-k6.json

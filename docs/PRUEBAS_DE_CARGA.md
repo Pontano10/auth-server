@@ -1,0 +1,250 @@
+# Pruebas de carga
+
+Ensayos de rendimiento de auth-server con [k6](https://grafana.com/docs/k6/latest/) desde uno o varios
+PC contra un **entorno aislado** en el VPS de pruebas. No se lanzan en cada cambio: se lanzan antes de
+dar por bueno un cambio grande y cada cierto tiempo, y cada ensayo queda registrado por versión para
+ver la tendencia.
+
+**Ejecutar en el VPS requiere el «sí» expreso de Cons en el hilo**, igual que un despliegue.
+
+## Cuándo lanzar un ensayo
+
+| Motivo | Perfiles |
+| --- | --- |
+| Subida de Spring Boot, Spring Security, Hibernate, JDK o PostgreSQL | humo, normal, escalonada |
+| Cambios en login, MFA, sesiones, tokens, introspección, límites o criptografía (Argon2, sobres) | humo, normal, escalonada, límites |
+| Cambios de esquema o de consultas en tablas grandes (auditoría, sesiones, tokens) | normal, resistencia |
+| Cambio de recursos del contenedor (CPU, memoria, pool de conexiones) | escalonada |
+| Antes de abrir a más usuarios o a otra empresa | escalonada, pico, resistencia |
+| Referencia trimestral, aunque no haya cambios | escalonada |
+
+## Cómo está montado
+
+```
+ PC 1 (k6) ─┐                         VPS
+ PC 2 (k6) ─┼── túnel SSH ──► 127.0.0.1:18094 ──► proyecto Docker «auth-carga»
+ PC n (k6) ─┘                                       ├─ auth-server (misma imagen y límites: 2 CPU, 2 GB)
+                                                    └─ PostgreSQL 18.6 desechable (en memoria)
+                              deploy/carga/carga.sh metricas ──► servidor.csv (CPU, memoria, steal, conexiones)
+```
+
+- **Aislado.** El ensayo no toca `auth-server` ni `infra-db`: usuarios sintéticos, secretos nuevos y
+  base en memoria que se borra al parar. Ni la auditoría, ni los límites, ni las sesiones del
+  entorno real notan el ensayo, y Gestión y OpenClaw siguen funcionando. Comparte, eso sí, la CPU del
+  VPS: lo que se mide es lo que el VPS puede dar en ese momento.
+- **Misma imagen.** Por defecto se ensaya `auth-server:local`, la imagen desplegada; el commit se lee
+  del portal desplegado. Para ensayar otra versión, construir antes su imagen
+  (`docker build -f deploy/vps/auth-server.Dockerfile -t auth-server:carga .` desde ese commit) y
+  levantar con `--imagen auth-server:carga`.
+- **Sin Cloudflare.** Los generadores entran por un túnel SSH al puerto local, no por
+  `auth.construk.es`: Cloudflare podría tomar la carga por un ataque, añade su propia latencia y no
+  deja simular muchas IP. Lo que añade Cloudflare se comprueba aparte con un ensayo de humo contra el
+  dominio público, si hace falta.
+- **Generadores fuera del VPS.** k6 en el propio VPS compite por la CPU con lo que mide; ahí solo
+  tienen sentido los perfiles humo y límites.
+
+## Límites de seguridad y cómo no se tropieza con ellos
+
+auth-server limita por IP, por cuenta y por cliente confidencial
+([AuthenticationRateLimitFilter](../apps/auth-server/src/main/java/es/construk/authserver/web/AuthenticationRateLimitFilter.java)).
+Un generador es una sola IP, así que sin más todo acabaría en 429. El ensayo no los desactiva: los
+reparte como lo harían usuarios reales, para medir también su coste.
+
+| Límite | Valor | Cómo se resuelve en el ensayo |
+| --- | --- | --- |
+| Por IP: `/login` 20/min, `/token` 120/min, `/introspect` 600/min… | por IP de origen | El entorno confía en la pasarela de su red Docker (`AUTH_TRUSTED_PROXIES=172\.31\.250\.1`) y cada navegador virtual manda `X-Forwarded-For` con una IP de `198.18.0.0/15`, rango reservado para pruebas de rendimiento (RFC 2544). 16 384 IP por generador. |
+| Por cuenta: 10 logins/min por usuario e IP | por usuario | Los recorridos rotan por miles de usuarios; cada PC usa su propio tramo. |
+| TOTP: un código no se puede reutilizar | por usuario | Cada usuario con MFA entra como mucho una vez por minuto. Con 600 usuarios TOTP (2 000 × 0,3) se admiten 600 logins MFA por minuto entre todos los PC; para más, `--usuarios` mayor. |
+| Por cliente confidencial: `/token` 120/min, `/introspect` 600/min | por cliente | Modo `capacidad` (por defecto): 20 clientes web y 20 servidores de recursos sintéticos, para medir el servidor. Modo `realista`: un solo cliente y una sola IP de backend, como Gestión hoy, para medir dónde corta el límite. |
+
+El perfil `limites` comprueba que el límite por IP sigue saltando donde debe (600 respuestas por
+minuto desde una IP y el resto 429 con `Retry-After`).
+
+## Recorridos
+
+Cada recorrido reproduce lo que hace un usuario o un servicio real, paso a paso, y mide cada
+petición por separado (`authorize`, `login`, `mfa_inicio`, `mfa`, `consent`, `token_codigo`…).
+
+| Recorrido | Qué simula | Pasos |
+| --- | --- | --- |
+| `login` | Usuario sin MFA que entra en una aplicación con BFF (como Gestión) | authorize → login → consent (la primera vez) → canje del código con secreto → userinfo |
+| `login_mfa` | Lo mismo con app autenticadora | … → login → `GET /mfa` → `POST /mfa/verify` con TOTP → … |
+| `refresco` | El BFF renueva la sesión de un usuario que sigue trabajando | `/token` con `refresh_token` y rotación |
+| `introspeccion` | Una API valida un token opaco en cada petición | `/introspect` con secreto de servidor de recursos |
+| `portal` | Usuario en su portal | login con cliente público → userinfo → perfil → sesiones |
+| `administracion` | Superadministrador en el portal | login → usuarios paginados → búsqueda → aplicaciones → auditoría de la última hora |
+| `publico` | Clientes leyendo configuración y claves | descubrimiento y JWKS |
+
+## Perfiles
+
+Las tasas se expresan en múltiplos de **x1**, una estimación generosa de la hora punta real de las
+dos constructoras (unas 40 personas entre Gestión, portal y OpenClaw por MCP): por minuto, 4 logins,
+2 logins con MFA, 20 renovaciones, 300 introspecciones (5 por segundo), 1 entrada al portal, 1 de
+administración y 10 lecturas públicas. Se cambian en [`tests/carga/lib/perfiles.js`](../tests/carga/lib/perfiles.js)
+si el uso real cambia; `--escala` multiplica todo sin tocar el fichero.
+
+| Perfil | Duración | Forma | Para qué | Veredicto |
+| --- | --- | --- | --- | --- |
+| `humo` | ~30 s | Una vez cada recorrido | Que todo funciona antes de cargar | cumple / no cumple |
+| `normal` | 10 min | x1 constante | Latencias de referencia del día a día | cumple / no cumple |
+| `escalonada` | 18 min | x1, x5, x10, x20, x40, x80 (3 min cada escalón) | Encontrar el punto de saturación | informativo |
+| `pico` | ~9 min | x1 → x30 en 20 s, 3 min, vuelta a x1 | Llegada en masa y recuperación | informativo |
+| `resistencia` | 60 min | x3 constante | Fugas de memoria, crecimiento de tablas, conexiones | cumple / no cumple |
+| `limites` | 2 min | 20/s desde una IP | Que los límites por IP siguen saltando | cumple / no cumple |
+
+Todos usan un modelo **abierto** (llegadas a ritmo fijo, `arrival-rate`): si el servidor se frena, las
+peticiones se acumulan como con usuarios reales y la latencia lo refleja. Un modelo cerrado (N
+usuarios que esperan la respuesta antes de seguir) escondería la saturación.
+
+Objetivos de p95 por paso (ms): authorize 300, login 800, mfa 500, token 400, refresco 300,
+userinfo 150, introspección 100, descubrimiento y JWKS 50, portal 300, administración 500-1000. Están
+en `OBJETIVOS` de `perfiles.js`. Un ensayo `normal` cumple si todos los pasos están por debajo de su
+objetivo, cada recorrido sale bien en el 99 % de los casos y fallan menos del 1 % de las peticiones.
+
+## Paso a paso
+
+### 1. Preparar (una vez por PC)
+
+- Instalar k6 (`winget install k6 --source winget` en Windows) y Node 20 o superior.
+- Clonar este repositorio. No hace falta `npm install`.
+- Comprobar `ssh infraestructura-ia` y que el reloj del PC está sincronizado (los PC arrancan a la
+  vez por hora).
+
+### 2. En el VPS: estado y entorno
+
+```bash
+cd ~/auth-server                                  # el checkout de despliegue ya trae deploy/carga
+deploy/carga/carga.sh levantar                    # 2 000 usuarios (30 % con TOTP), 20 clientes
+```
+
+Antes de medir conviene que **no haya ninguna CI corriendo** (los runners comparten la CPU del
+VPS): `scripts/vps-salud.sh` del repositorio infraestructura-ia lo muestra, junto con la limpieza
+pendiente. Si `steal` pasa del 10 % durante el ensayo, el resultado no es
+comparable: se anota y se repite.
+
+### 3. En cada PC: túnel y datos
+
+```bash
+scp infraestructura-ia:carga-auth/actual/datos-k6.json .
+ssh -N -L 18094:127.0.0.1:18094 infraestructura-ia     # dejarlo abierto
+```
+
+`datos-k6.json` lleva credenciales sintéticas que solo valen en el entorno de carga y desaparecen al
+pararlo. Está en `.gitignore`.
+
+### 4. Lanzar
+
+Un PC:
+
+```bash
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil humo --ensayo 2026-11-20-humo
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil escalonada --ensayo 2026-11-20-escalonada
+```
+
+Varios PC a la vez (ejemplo con 3): el mismo `--ensayo`, `--generadores 3`, un `--generador`
+distinto en cada uno y la misma hora de inicio, un par de minutos en el futuro. Cada PC genera un
+tercio de la carga con sus propios usuarios e IP.
+
+```bash
+# PC 1                                           # PC 2: --generador 2, PC 3: --generador 3
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil escalonada \
+  --ensayo 2026-11-20-escalonada --generadores 3 --generador 1 --inicio 2026-11-20T20:00:00Z
+```
+
+Al mismo tiempo, en el VPS, las métricas del servidor (con el mismo nombre de ensayo):
+
+```bash
+deploy/carga/carga.sh metricas 2026-11-20-escalonada    # Ctrl+C al terminar
+deploy/carga/carga.sh bd 2026-11-20-escalonada          # tablas, estadísticas y errores del log
+```
+
+Opciones de `ejecutar.mjs`: `--escala`, `--modo capacidad|realista`, `--duracion` (solo normal y
+resistencia), `--emisor` (otra URL), `--sin-ip 1` (no enviar `X-Forwarded-For`).
+
+**Comprobar el generador.** Si k6 avisa de `Insufficient VUs` o hay `dropped_iterations` en el
+resumen, el PC no da para la tasa pedida: el ensayo no vale y hay que repartirlo entre más PC. La
+CPU del PC debería quedar por debajo del 70 %.
+
+### 5. Registrar
+
+Juntar en un PC la carpeta `tests/carga/resultados/<ensayo>/` de todos los generadores (`gen-1.*`,
+`gen-2.*`…) y lo que dejó el VPS en `~/carga-auth/resultados/<ensayo>/` (`servidor.*`):
+
+```bash
+scp 'infraestructura-ia:carga-auth/resultados/2026-11-20-escalonada/*' tests/carga/resultados/2026-11-20-escalonada/
+node tests/carga/registrar.mjs tests/carga/resultados/2026-11-20-escalonada --nota "tras subir Spring Boot 4.2"
+```
+
+`registrar.mjs` calcula los percentiles exactos con todas las peticiones de todos los PC (no se
+pueden promediar los p95 de cada PC), la evolución minuto a minuto cruzada con la CPU, la memoria y
+las conexiones del servidor, y el primer minuto (o escalón) en que algo se sale de su objetivo.
+Escribe `tests/carga/historial/<ensayo>.json` y regenera
+[`tests/carga/historial/README.md`](../tests/carga/historial/README.md) con la tabla de todos los
+ensayos y la comparación de cada uno con el anterior equivalente (mismo perfil, modo y escala),
+marcando con ⚠️ los p95 que empeoran un 20 % o más. El historial se sube al repositorio en un PR.
+
+### 6. Parar
+
+```bash
+deploy/carga/carga.sh parar      # borra contenedores, base en memoria y secretos
+```
+
+## Cómo leer los resultados
+
+- **p95 y p99, no la media.** La media esconde a los usuarios que esperan.
+- **Saturación.** En la escalonada, el primer escalón donde un paso supera su objetivo o fallan más
+  del 1 % de las peticiones. La capacidad útil es el escalón anterior; conviene tener al menos x5 de
+  margen sobre x1.
+- **Qué recurso se agota.** CPU de auth-server cerca del 200 % (los 2 núcleos asignados) indica
+  cálculo (Argon2, firmas); memoria cerca de 2 GB o pausas indican el heap; conexiones de base cerca
+  del pool (10) indican espera en la base.
+- **Ruido.** Entre dos ensayos iguales hay ±10 %. Una regresión de más del 20 % se repite antes de
+  darla por buena; si se confirma, se busca el commit que la introduce comparando versiones.
+- **Respuestas 401 bajo carga** en `/token` o `/introspect` no son secretos mal puestos: ver el
+  hallazgo de abajo.
+
+## Primeros hallazgos (15 de noviembre de 2026, medición local)
+
+Medido al preparar las herramientas en un contenedor de 4 vCPU con el entorno aislado y los mismos
+límites de 2 CPU y 2 GB; no es el VPS, así que las cifras absolutas cambiarán. La conclusión no
+depende de la máquina.
+
+1. **El cuello de botella es la verificación Argon2 del secreto de cliente.** Cada petición a `/token`
+   o `/introspect` con `client_secret_basic` verifica el secreto con Argon2id (64 MiB, 3 pasadas):
+   unos 200 ms de CPU por petición. Con 2 CPU no pasan de unas 8-10 por segundo entre todos los
+   clientes. A x1 (5 introspecciones por segundo más renovaciones y logins) el contenedor ya está al
+   200 % de CPU, la introspección tiene un p95 de ~800 ms y fallan alrededor del 5 % de las
+   peticiones. Sin secretos (descubrimiento, JWKS, userinfo, portal) el p95 se queda por debajo de
+   100 ms.
+2. **El exceso se rechaza como credenciales incorrectas.** `ClientSecretVerificationGate` admite 4
+   verificaciones a la vez y responde a la quinta `401 invalid_client`, no `503` ni `429`. Un cliente
+   como Gestión no puede distinguirlo de un secreto mal configurado y no sabe que debe reintentar.
+3. **Los límites por cliente quedan por debajo de la capacidad necesaria si se introspecciona en cada
+   petición**: 600 introspecciones por minuto (10 por segundo) por cliente.
+
+Propuestas para el proyecto Auth System, que lleva los cambios del servidor:
+
+- Los secretos de cliente son aleatorios y largos, no contraseñas humanas: se pueden verificar con
+  HMAC-SHA-256 con pimienta (o recordar durante unos minutos las verificaciones correctas) sin perder
+  seguridad. Argon2 sigue teniendo sentido para las contraseñas de usuario.
+- Responder al desbordamiento con `503` y `Retry-After`.
+- En los servidores de recursos, validar JWT en local con JWKS o guardar en caché el resultado de la
+  introspección durante unos segundos.
+
+Tras cualquiera de esos cambios, repetir `normal` y `escalonada` y comparar en el historial.
+
+Nota: la búsqueda de usuarios del portal usa `LIKE` sobre una intercalación no determinista, que solo
+admite PostgreSQL 18; con PostgreSQL 16 devuelve 500. El VPS usa 18.6.
+
+## Ficheros
+
+| Fichero | Qué hace |
+| --- | --- |
+| [deploy/carga/compose.yaml](../deploy/carga/compose.yaml) | Entorno aislado `auth-carga` (puerto 127.0.0.1:18094, red 172.31.250.0/24) |
+| [deploy/carga/carga.sh](../deploy/carga/carga.sh) | levantar, metricas, bd, parar |
+| [tests/carga/preparar.mjs](../tests/carga/preparar.mjs) | Usuarios, TOTP, clientes, clave de firma y secretos sintéticos |
+| [tests/carga/escenario.js](../tests/carga/escenario.js) | Guion k6 con los recorridos |
+| [tests/carga/lib/](../tests/carga/lib/) | Perfiles y objetivos, flujo OIDC, TOTP y resumen |
+| [tests/carga/ejecutar.mjs](../tests/carga/ejecutar.mjs) | Lanza k6 en un PC y guarda peticiones, resumen y datos del equipo |
+| [tests/carga/registrar.mjs](../tests/carga/registrar.mjs) | Junta los PC y el servidor y actualiza el historial |
+| [tests/carga/historial/](../tests/carga/historial/README.md) | Un JSON por ensayo y la tabla comparativa |
