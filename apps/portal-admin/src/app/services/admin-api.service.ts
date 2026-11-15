@@ -1352,6 +1352,14 @@ export class AdminApiService {
     );
   }
 
+  /** Exact search of an existing account (email or username) to add it to the app. */
+  lookupAppUser(appCode: string, identifier: string): Observable<UserSummaryResponse> {
+    return this.http.post<UserSummaryResponse>(
+      `/apps/${encodeURIComponent(appCode)}/users/lookup`,
+      { identifier },
+    );
+  }
+
   getUser(appCode: string, userId: string): Observable<ProvisionUserDetailsResponse> {
     return this.http.get<ProvisionUserDetailsResponse>(
       `/apps/${encodeURIComponent(appCode)}/users/${encodeURIComponent(userId)}`,

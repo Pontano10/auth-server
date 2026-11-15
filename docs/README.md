@@ -36,6 +36,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |
 | [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md) | Atributos personalizados, claims e invitaciones |
 | [GRUPOS.md](GRUPOS.md) | Grupos de usuarios: roles heredados y atributos de grupo en el token |
+| [PERMISOS_ADMINISTRADORES.md](PERMISOS_ADMINISTRADORES.md) | Qué puede y qué no puede hacer un administrador de aplicación frente al superadmin |
 | [AUDITORIA_EXTERNA.md](AUDITORIA_EXTERNA.md) | Envío opcional de la auditoría a un colector externo por HTTP |
 | [DEVICE_AUTHORIZATION.md](DEVICE_AUTHORIZATION.md) | Autorización de dispositivos sin navegador (RFC 8628) |
 | [MARCA_POR_APLICACION.md](MARCA_POR_APLICACION.md) | Título, color, logo y mensaje del inicio de sesión por aplicación |

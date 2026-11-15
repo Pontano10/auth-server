@@ -240,6 +240,80 @@ import {
             </button>
           </div>
         </div>
+
+        <div class="card-surface section-box">
+          <h3>Añadir usuario existente</h3>
+          <p class="muted small">
+            Si la persona ya tiene cuenta (por ejemplo, en otra aplicación), búscala por su email o
+            su nombre de usuario exactos y dale roles aquí. No hace falta crearla de nuevo.
+          </p>
+          <div class="row gap wrap">
+            <input
+              class="input grow"
+              name="existingIdentifier"
+              [(ngModel)]="existingIdentifier"
+              placeholder="Email o usuario exactos"
+              aria-label="Email o usuario del usuario existente"
+              (keyup.enter)="lookupExisting()"
+            />
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="lookupExisting()"
+              [disabled]="busy() || !existingIdentifier.trim()"
+            >
+              Buscar
+            </button>
+          </div>
+          @if (errorExisting()) {
+            <p class="muted" role="alert">{{ errorExisting() }}</p>
+          }
+          @if (existingUser(); as found) {
+            <div class="candidate existing-user">
+              <div class="minw0">
+                <strong>{{ found.username }}</strong>
+                <p class="muted small">{{ found.email }}</p>
+                @if (!found.enabled) {
+                  <span class="badge danger">Bloqueado</span>
+                }
+              </div>
+              @if (found.roles.length) {
+                <div class="row gap">
+                  <span class="muted small">Ya está en la aplicación.</span>
+                  <button class="btn secondary" type="button" (click)="openUser(found)">
+                    Abrir
+                  </button>
+                </div>
+              } @else {
+                <div class="stack">
+                  <div class="pill-box">
+                    @for (r of roles(); track r.id) {
+                      <label class="row gap small">
+                        <input
+                          type="checkbox"
+                          [name]="'existing-role-' + r.name"
+                          [checked]="existingRoles.includes(r.name)"
+                          (change)="toggleExistingRole(r.name, $event)"
+                        />
+                        <span>{{ r.name }}</span>
+                      </label>
+                    } @empty {
+                      <p class="muted small">Esta aplicación aún no tiene roles.</p>
+                    }
+                  </div>
+                  <button
+                    class="btn primary"
+                    type="button"
+                    (click)="addExisting()"
+                    [disabled]="busy() || !existingRoles.length"
+                  >
+                    Añadir a la aplicación
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
       } @else {
         <div class="row space">
           <button class="btn secondary" type="button" (click)="backToList()">← Usuarios</button>
@@ -433,6 +507,10 @@ export class AppDetailUsersComponent implements OnChanges {
   readonly adminCandidates = signal<UserProfileResponse[]>([]);
   readonly errorAppAdmins = signal<string | null>(null);
   readonly roles = signal<RoleResponse[]>([]);
+  readonly existingUser = signal<UserSummaryResponse | null>(null);
+  readonly errorExisting = signal<string | null>(null);
+  existingIdentifier = '';
+  existingRoles: string[] = [];
   readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   @ViewChild(PasswordChangeComponent) private passwordChange?: PasswordChangeComponent;
@@ -518,6 +596,7 @@ export class AppDetailUsersComponent implements OnChanges {
     this.resetUserForm();
     this.adminSearch = '';
     this.adminCandidates.set([]);
+    this.resetExisting();
     this.filter = '';
     this.roleFilter = '';
     this.page.set(0);
@@ -807,6 +886,67 @@ export class AppDetailUsersComponent implements OnChanges {
           this.busy.set(false);
         },
       });
+  }
+
+  lookupExisting(): void {
+    const identifier = this.existingIdentifier.trim();
+    if (!identifier || !this.appCode || this.busy()) return;
+    this.busy.set(true);
+    this.errorExisting.set(null);
+    this.existingUser.set(null);
+    this.existingRoles = [];
+    this.api
+      .lookupAppUser(this.appCode, identifier)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (user) => {
+          this.existingUser.set(user);
+          this.busy.set(false);
+        },
+        error: (err) => {
+          this.errorExisting.set(
+            err?.status === 404
+              ? 'No hay ninguna cuenta con ese email o usuario. Puedes invitarla desde Invitaciones.'
+              : this.humanize(err),
+          );
+          this.busy.set(false);
+        },
+      });
+  }
+
+  toggleExistingRole(role: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.existingRoles = checked
+      ? [...new Set([...this.existingRoles, role])]
+      : this.existingRoles.filter((r) => r !== role);
+  }
+
+  addExisting(): void {
+    const user = this.existingUser();
+    if (!user || !this.appCode || !this.existingRoles.length || this.busy()) return;
+    this.busy.set(true);
+    this.errorExisting.set(null);
+    this.api
+      .setUserRoles(this.appCode, user.userId, { roles: [...this.existingRoles] })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.resetExisting();
+          this.loadUsersPage(this.page());
+        },
+        error: (err) => {
+          this.errorExisting.set(this.humanize(err));
+          this.busy.set(false);
+        },
+      });
+  }
+
+  private resetExisting(): void {
+    this.existingIdentifier = '';
+    this.existingRoles = [];
+    this.existingUser.set(null);
+    this.errorExisting.set(null);
   }
 
   selectedUserEnabled(): boolean {

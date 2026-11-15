@@ -288,6 +288,39 @@ class GroupsTest {
   }
 
   @Test
+  void aGroupAdministratorCannotGrantRolesOfAppsTheyDoNotManage() {
+    actAs("superadmin", newUser());
+    var mine = newApp();
+    var other = newApp();
+    var mineRole = newRole(mine, "operator");
+    var otherRole = newRole(other, "auditor");
+    var boss = newUser();
+    var link = new AppAdminUser();
+    link.setId(new AppAdminUserId(mine.getId(), boss.getUserId()));
+    link.setApp(mine);
+    link.setUser(boss);
+    appAdmins.save(link);
+    var g = groups.create(slug(), "G");
+    groups.addMember(g.id(), boss.getUsername());
+    groups.setGroupAdmin(g.id(), boss.getUserId(), true);
+    groups.addRole(g.id(), mine.getCode(), mineRole.getName());
+    var first = newUser();
+    var second = newUser();
+
+    actAs("admin", boss);
+    groups.addMember(g.id(), first.getUsername());
+    assertEquals(2, groups.detail(g.id()).members().size());
+
+    actAs("superadmin", newUser());
+    groups.addRole(g.id(), other.getCode(), otherRole.getName());
+
+    actAs("admin", boss);
+    assertEquals(403, statusOf(() -> groups.addMember(g.id(), second.getUsername())));
+    groups.removeMember(g.id(), first.getUserId());
+    assertEquals(1, groups.detail(g.id()).members().size());
+  }
+
+  @Test
   void appScopedMutationsReturnOnlyGroupDetailsTheCallerCanRead() {
     actAs("superadmin", newUser());
     var mine = newApp();
