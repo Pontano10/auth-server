@@ -199,6 +199,84 @@ class AuthenticationFiltersTest {
   }
 
   @Test
+  void aCorrectPasswordClearsThePerSourceBudgetSoRepeatedSignInsAreNotThrottled() throws Exception {
+    var security = mock(AccountSecurityService.class);
+    var policies = mock(SecurityPolicyService.class);
+    var clients = mock(es.construk.authserver.jpa.repository.ClientRepository.class);
+    when(clients.existsById("client")).thenReturn(true);
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(2, 5, 5, 180, 15, 15, null));
+    var store = new InMemoryRateLimitStore(() -> 0L);
+    var hasher = new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters");
+    var filter =
+        new LoginLockCheckFilter(
+            security, policies, mock(UserRepository.class), clients, store, hasher);
+    var handlers = new AuthHandlers(security, store, hasher);
+    var auth = new UsernamePasswordAuthenticationToken("user", null, List.of());
+    var chain = mock(FilterChain.class);
+
+    // Six correct sign-ins in a row with a budget of two failed attempts.
+    for (int i = 0; i < 6; i++) {
+      var request = loginFlow();
+      var response = new MockHttpServletResponse();
+      filter.doFilterInternal(request, response, chain);
+      assertEquals(200, response.getStatus());
+      handlers.onAuthenticationSuccess(request, new MockHttpServletResponse(), auth);
+    }
+    verify(chain, times(6)).doFilter(any(), any());
+
+    // Failures are still counted: the third wrong attempt from the same place is refused.
+    for (int i = 0; i < 2; i++) {
+      var request = loginFlow();
+      filter.doFilterInternal(request, new MockHttpServletResponse(), chain);
+      handlers.onAuthenticationFailure(
+          request, new MockHttpServletResponse(), new BadCredentialsException("bad"));
+    }
+    var refused = new MockHttpServletResponse();
+    filter.doFilterInternal(loginFlow(), refused, chain);
+    assertEquals(429, refused.getStatus());
+    verify(chain, times(8)).doFilter(any(), any());
+
+    // A success without a usable username leaves other buckets alone.
+    var blank = loginFlow();
+    blank.setParameter("username", " ");
+    handlers.onAuthenticationSuccess(blank, new MockHttpServletResponse(), auth);
+    blank.removeParameter("username");
+    handlers.onAuthenticationSuccess(blank, new MockHttpServletResponse(), auth);
+    refused = new MockHttpServletResponse();
+    filter.doFilterInternal(loginFlow(), refused, chain);
+    assertEquals(429, refused.getStatus());
+  }
+
+  @Test
+  void anAccountGuessedFromManySourcesRefusesNetworksItHasNeverSeen() throws Exception {
+    var security = mock(AccountSecurityService.class);
+    var policies = mock(SecurityPolicyService.class);
+    var users = mock(UserRepository.class);
+    var clients = mock(es.construk.authserver.jpa.repository.ClientRepository.class);
+    when(clients.existsById("client")).thenReturn(true);
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(5, 5, 5, 180, 15, 15, null));
+    User user = new User();
+    user.setUserId("user");
+    when(users.findByUsername("alice")).thenReturn(Optional.of(user));
+    when(security.isPwdAllowed("user", "client")).thenReturn(true);
+    when(security.isMfaAllowed("user", "client")).thenReturn(true);
+    var filter = new LoginLockCheckFilter(security, policies, users, clients);
+    var chain = mock(FilterChain.class);
+
+    when(security.isPwdGuessingBlocked("user", "client", "127.0.0.1")).thenReturn(true);
+    var response = new MockHttpServletResponse();
+    filter.doFilterInternal(loginFlow(), response, chain);
+    assertTrue(response.getRedirectedUrl().contains("locked=pwd"));
+    verifyNoInteractions(chain);
+
+    // The same account from a network that already signed in keeps working.
+    var known = loginFlow();
+    known.setRemoteAddr("192.0.2.20");
+    filter.doFilterInternal(known, new MockHttpServletResponse(), chain);
+    verify(chain).doFilter(eq(known), any());
+  }
+
+  @Test
   void authenticationHandlersBindCountersToTheTransactionAndRespectExpiredPasswords()
       throws Exception {
     var security = mock(AccountSecurityService.class);

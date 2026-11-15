@@ -18,5 +18,8 @@ public interface RateLimitStore {
     return new Decision(allowed, allowed ? 0 : Math.max(1, window.toSeconds()));
   }
 
+  /** Forgets a bucket, for limits that count failures only (a success clears them). */
+  default void reset(String keyDigest) {}
+
   int trackedKeys();
 }

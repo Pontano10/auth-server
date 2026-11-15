@@ -7,6 +7,8 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Seguridad: el límite de contraseñas por origen ya no cuenta los inicios de sesión correctos (un acceso válido lo vacía) y se añade un tope por cuenta frente a intentos repartidos entre muchos orígenes, que solo rechaza redes desde las que esa cuenta nunca ha entrado (`docs/LIMITES_POR_AMBITO.md`). Si se saturan las verificaciones simultáneas de secreto de cliente se responde 503 `temporarily_unavailable` con `Retry-After: 1` en lugar de `invalid_client`.
+- Federación: cada aviso de cierre de sesión del proveedor se procesa una sola vez; un aviso repetido se acepta sin cerrar las sesiones abiertas después (migración `2026-11-14_federated_logout_replay.sql`).
 - Seguridad: el contador de fallos de contraseña y los bloqueos no dependen ya de un nombre de usuario sin autenticar; límites de login compartidos por BD (`JdbcRateLimitStore`), proxy BFF, invitaciones y administración de audiencias endurecidos, y staging con base de datos propia (`deploy/staging`). Detalle en `docs/security/seguimiento-scan-5b78ec61.md`.
 - Seguridad OAuth: los códigos y refresh se cotejan con los scopes y audiencias actuales; retirar una autorización impide emitir nuevos tokens con esos permisos. La emisión se serializa con los cambios de política del cliente.
 - Portal BFF: cuotas compartidas para inicios de sesión y máximo de transacciones pendientes por origen y global; se conservan las transacciones existentes al aplicar la migración.

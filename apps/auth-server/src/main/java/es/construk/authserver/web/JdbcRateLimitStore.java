@@ -133,6 +133,12 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Override
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void reset(String keyDigest) {
+    jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE bucket_hash = ?", keyDigest);
+  }
+
+  @Override
   public int trackedKeys() {
     Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM auth_rate_limit_bucket", Integer.class);
     return count == null ? 0 : count;

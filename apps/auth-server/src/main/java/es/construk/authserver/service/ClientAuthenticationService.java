@@ -124,6 +124,11 @@ public class ClientAuthenticationService {
     return authenticated;
   }
 
+  /** Too many client secrets are being verified at once; the caller should retry shortly. */
+  public static final class ClientAuthenticationBusyException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+  }
+
   /** Authenticates the Basic-only legacy API without duplicating the registered-method rules. */
   public Client authenticateBasicCredentials(String clientId, String clientSecret) {
     if (clientId == null || clientId.isBlank() || clientId.length() > 100) throw invalidClient();
@@ -152,7 +157,8 @@ public class ClientAuthenticationService {
         || secret.isBlank()
         || secret.length() > 256
         || client.getClientSecretHash() == null) throw invalidClient();
-    if (!secretVerificationGate.tryAcquire()) throw invalidClient();
+    // Saturation is not a wrong credential: a client must retry, not discard its secret.
+    if (!secretVerificationGate.tryAcquire()) throw new ClientAuthenticationBusyException();
     try {
       if (!passwordEncoder.matches(secret, client.getClientSecretHash())) throw invalidClient();
     } finally {

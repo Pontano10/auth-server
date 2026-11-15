@@ -26,6 +26,11 @@ public class InMemoryRateLimitStore implements RateLimitStore {
   }
 
   @Override
+  public synchronized void reset(String keyDigest) {
+    buckets.remove(keyDigest);
+  }
+
+  @Override
   public synchronized boolean allow(String keyDigest, int limit, Duration window) {
     return check(keyDigest, limit, window).allowed();
   }

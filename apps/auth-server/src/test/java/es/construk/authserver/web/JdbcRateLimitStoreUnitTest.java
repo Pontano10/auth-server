@@ -86,6 +86,42 @@ class JdbcRateLimitStoreUnitTest {
   }
 
   @Test
+  void resetDeletesOnlyTheNamedBucket() {
+    var jdbc = template(true, 0);
+    new JdbcRateLimitStore(jdbc).reset(KEY);
+    verify(jdbc).update("DELETE FROM auth_rate_limit_bucket WHERE bucket_hash = ?", KEY);
+  }
+
+  @Test
+  void inMemoryResetForgetsABucketAndSimplerStoresIgnoreIt() {
+    var memory = new InMemoryRateLimitStore(() -> 0L);
+    var minute = Duration.ofSeconds(60);
+    assertTrue(memory.allow(KEY, 1, minute));
+    assertFalse(memory.allow(KEY, 1, minute));
+    memory.reset("b".repeat(64));
+    assertFalse(memory.allow(KEY, 1, minute));
+    memory.reset(KEY);
+    assertTrue(memory.allow(KEY, 1, minute));
+
+    RateLimitStore simple =
+        new RateLimitStore() {
+          @Override
+          public boolean allow(String keyDigest, int limit, Duration window) {
+            return false;
+          }
+
+          @Override
+          public int trackedKeys() {
+            return 0;
+          }
+        };
+    simple.reset(KEY);
+    var decision = simple.check(KEY, 1, minute);
+    assertFalse(decision.allowed());
+    assertEquals(60, decision.retryAfterSeconds());
+  }
+
+  @Test
   void invalidBucketsAndCapacitiesAreRejected() {
     var store = new JdbcRateLimitStore(template(true, 0));
     var minute = Duration.ofSeconds(60);

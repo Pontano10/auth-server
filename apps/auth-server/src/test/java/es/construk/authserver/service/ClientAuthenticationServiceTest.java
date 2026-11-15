@@ -274,8 +274,10 @@ class ClientAuthenticationServiceTest {
                       basic(CLIENT_ID + ":par-wrong-secret"), null, null, null, null));
       assertTrue(verificationStarted.await(5, TimeUnit.SECONDS));
 
+      // While the only permit is taken, the second caller is told to retry: it is not a bad
+      // credential, so the secret is not even compared.
       assertThrows(
-          OAuthClientAuthException.class,
+          ClientAuthenticationService.ClientAuthenticationBusyException.class,
           () -> service.authenticateBasicCredentials(CLIENT_ID, "basic-wrong-secret"));
       verify(passwordEncoder, times(1)).matches("par-wrong-secret", "secret-hash");
 

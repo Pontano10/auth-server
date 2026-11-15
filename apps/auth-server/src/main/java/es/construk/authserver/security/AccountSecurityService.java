@@ -103,6 +103,27 @@ public class AccountSecurityService {
         && !globallyLocked(userId, true);
   }
 
+  /** Failed passwords, from any source, that make an account refuse networks it has never seen. */
+  static final int ACCOUNT_WIDE_FACTOR = 3;
+
+  /**
+   * True when the account has received {@link #ACCOUNT_WIDE_FACTOR} times the allowed failed
+   * passwords within the lock window, counting every source, and this request comes from a
+   * network that has never signed in for it. The per-source budget alone would let a distributed
+   * attacker guess without bound; refusing only unknown networks keeps the owner able to sign in
+   * from the places they already use, so the attacker cannot lock them out.
+   */
+  @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
+  public boolean isPwdGuessingBlocked(String userId, String clientId, String ip) {
+    var policy = policySvc.forClient(clientId);
+    if (policy.lockPwdMinutes() <= 0 || policy.maxPwdAttempts() <= 0) return false;
+    long failures =
+        authLoginEventService.passwordFailuresSince(
+            userId, Instant.now().minus(Duration.ofMinutes(policy.lockPwdMinutes())));
+    return failures >= (long) policy.maxPwdAttempts() * ACCOUNT_WIDE_FACTOR
+        && !authLoginEventService.knownNetwork(userId, ip);
+  }
+
   /** Records a passwordless email-code failure without applying account-level MFA lockout. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void onUnauthenticatedMfaFailure(String userId, String clientId, String ip, String ua) {
