@@ -41,6 +41,28 @@ public class AdminAttributeController {
     attributes.delete(appCode, id);
   }
 
+  /** App-level default: applies when no user, active group or client value exists. */
+  @PutMapping("/apps/{appCode}/attributes/{id}/default")
+  public AdminAttributeService.Definition setDefault(
+      @PathVariable String appCode, @PathVariable Long id, @RequestBody ValueRequest request) {
+    return attributes.setDefault(appCode, id, request.value());
+  }
+
+  @GetMapping("/apps/{appCode}/clients/{clientId}/attributes")
+  public List<AdminAttributeService.Value> forClient(
+      @PathVariable String appCode, @PathVariable String clientId) {
+    return attributes.forClient(appCode, clientId);
+  }
+
+  @PutMapping("/apps/{appCode}/clients/{clientId}/attributes/{defId}")
+  public AdminAttributeService.Value setForClient(
+      @PathVariable String appCode,
+      @PathVariable String clientId,
+      @PathVariable Long defId,
+      @RequestBody ValueRequest request) {
+    return attributes.setForClient(appCode, clientId, defId, request.value());
+  }
+
   @GetMapping("/users/{userId}/attributes")
   public List<AdminAttributeService.Value> forUser(@PathVariable String userId) {
     return attributes.forUser(userId);

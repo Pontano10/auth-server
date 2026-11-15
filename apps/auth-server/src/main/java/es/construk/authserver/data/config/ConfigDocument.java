@@ -63,11 +63,26 @@ public record ConfigDocument(
       List<String> roles,
       List<AudienceConfig> audiences,
       List<ClientConfig> clients,
-      Branding branding) {
+      Branding branding,
+      List<AttributeConfig> attributes) {
     public AppConfig {
       roles = RecordCopies.immutableList(roles);
       audiences = RecordCopies.immutableList(audiences);
       clients = RecordCopies.immutableList(clients);
+      attributes = RecordCopies.immutableList(attributes);
+    }
+
+    /** An app without custom attributes (older exports have none). */
+    public AppConfig(
+        String code,
+        String name,
+        String description,
+        String accessTokenFormat,
+        List<String> roles,
+        List<AudienceConfig> audiences,
+        List<ClientConfig> clients,
+        Branding branding) {
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, null);
     }
 
     public AppConfig(
@@ -78,7 +93,22 @@ public record ConfigDocument(
         List<String> roles,
         List<AudienceConfig> audiences,
         List<ClientConfig> clients) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, null, null);
+    }
+  }
+
+  /**
+   * A custom attribute of the app: key, label and type, the app-level default and the values per
+   * client of the app ({@code clientId -> value}). User values never travel: they are personal data.
+   */
+  public record AttributeConfig(
+      String key,
+      String label,
+      String type,
+      String defaultValue,
+      java.util.Map<String, String> clients) {
+    public AttributeConfig {
+      clients = clients == null ? java.util.Map.of() : java.util.Map.copyOf(clients);
     }
   }
 

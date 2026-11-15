@@ -587,6 +587,8 @@ export interface AttributeDefinition {
   key: string;
   label: string;
   type: AttributeType;
+  /** App-level default: applies when no user, active group or client value exists. */
+  defaultValue?: string | null;
 }
 
 export interface UserAttributeValue {
@@ -1078,6 +1080,31 @@ export class AdminApiService {
     return this.http.put<AttributeDefinition>(
       `/apps/${encodeURIComponent(appCode)}/attributes/${id}`,
       { label },
+    );
+  }
+
+  setAttributeDefault(appCode: string, id: number, value: string): Observable<AttributeDefinition> {
+    return this.http.put<AttributeDefinition>(
+      `/apps/${encodeURIComponent(appCode)}/attributes/${id}/default`,
+      { value },
+    );
+  }
+
+  clientAttributes(appCode: string, clientId: string): Observable<UserAttributeValue[]> {
+    return this.http.get<UserAttributeValue[]>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/attributes`,
+    );
+  }
+
+  setClientAttribute(
+    appCode: string,
+    clientId: string,
+    defId: number,
+    value: string,
+  ): Observable<UserAttributeValue> {
+    return this.http.put<UserAttributeValue>(
+      `/apps/${encodeURIComponent(appCode)}/clients/${encodeURIComponent(clientId)}/attributes/${defId}`,
+      { value },
     );
   }
 

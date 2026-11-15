@@ -52,6 +52,7 @@ public class AdminAppService {
   private final AppAdminUserRepository appAdminUserRepository;
   private final AppManagementAccessService appManagementAccessService;
   private final ClientAudienceRepository clientAudienceRepository;
+  private final es.construk.authserver.jpa.repository.ClientAttributeRepository clientAttributes;
   private final AuthCodeRepository authCodeRepository;
   private final ConsentRepository consentRepository;
   private final TokenRepository tokenRepository;
@@ -364,6 +365,7 @@ public class AdminAppService {
     grants.deleteClientState(clientId);
     consentRepository.deleteAllByClientId(clientId);
     clientAudienceRepository.deleteByIdClientId(clientId);
+    clientAttributes.deleteByClientId(clientId);
     clientRepository.deleteById(clientId);
     auditLogService.record("DELETE_CLIENT", "CLIENT", clientId, null, null);
   }

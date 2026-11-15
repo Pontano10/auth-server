@@ -290,6 +290,60 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void attributesTravelWithTheirDefaultAndClientValues() throws Exception {
+    var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(m(l(plain.get("apps")).get(0)).get("attributes"), "an app without attributes exports none");
+
+    long schema =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/apps/" + code + "/attributes",
+                    Map.of("key", "schema", "label", "Esquema", "type", "STRING")))
+            .get("id")
+            .asLong();
+    call("PUT", "/admin/apps/" + code + "/attributes/" + schema + "/default", Map.of("value", "public"));
+    call(
+        "PUT",
+        "/admin/apps/" + code + "/clients/" + code + "-spa/attributes/" + schema,
+        Map.of("value", "spa_schema"));
+    var forClient =
+        json.readTree(call("GET", "/admin/apps/" + code + "/clients/" + code + "-spa/attributes", null));
+    assertEquals("spa_schema", forClient.get(0).get("value").asText());
+
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> attr = m(l(m(l(doc.get("apps")).get(0)).get("attributes")).get(0));
+    assertEquals("schema", attr.get("key"));
+    assertEquals("public", attr.get("defaultValue"));
+    assertEquals("spa_schema", m(attr.get("clients")).get(code + "-spa"));
+
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    attr.put("defaultValue", "shared");
+    m(attr.get("clients")).put(code + "-srv", "srv_schema");
+    var attrs = l(m(l(doc.get("apps")).get(0)).get("attributes"));
+    attrs.add(new HashMap<>(Map.of("key", "quota", "label", "Cuota", "type", "NUMBER", "defaultValue", "5")));
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("clave").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("ATRIBUTO:" + code + "/schema:ACTUALIZAR"), done.toString());
+    assertTrue(done.contains("ATRIBUTO:" + code + "/quota:CREAR"), done.toString());
+    var after = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var exported = l(m(l(after.get("apps")).get(0)).get("attributes"));
+    assertEquals(2, exported.size());
+    var schemaAfter = m(exported.stream().filter(a -> "schema".equals(m(a).get("key"))).findFirst().orElseThrow());
+    assertEquals("shared", schemaAfter.get("defaultValue"));
+    assertEquals("srv_schema", m(schemaAfter.get("clients")).get(code + "-srv"));
+
+    m(attrs.get(1)).put("type", "BOOLEAN");
+    var bad = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(bad.get("ok").asBoolean(), "the type of an existing attribute cannot change");
+  }
+
+  @Test
   void brandingTravelsWithTheAppAndOnlyWhenPresent() throws Exception {
     var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
     assertNull(m(l(plain.get("apps")).get(0)).get("branding"), "an app without branding exports none");

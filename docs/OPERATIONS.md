@@ -158,6 +158,8 @@ El inicio de sesión del BFF limita 20 solicitudes por minuto y por IP en un buc
 
 Antes de actualizar una instalación existente, aplicar `2026-11-14_federated_logout_replay.sql` con el dueño del esquema. Si el rol de auth-server es distinto, concederle `SELECT, INSERT, DELETE` sobre `oidc_federated_logout_replay`. La tabla registra los identificadores de cierre federado ya procesados y la tarea de retención elimina las filas caducadas. Completar la actualización en todos los nodos para que compartan el control.
 
+La migración `2026-11-15_attribute_levels.sql` añade el valor por defecto de los atributos (`oidc_attribute_def.default_value`) y la tabla `oidc_client_attribute`. `desplegar-auth.sh` la aplica sola; si el rol de auth-server es distinto del dueño del esquema, concederle `SELECT, INSERT, UPDATE, DELETE` sobre `oidc_client_attribute`.
+
 Las cuotas adicionales por cliente confidencial se cargan solo tras autenticar correctamente: 120/minuto en `/token` y `/revoke`, 600/minuto en `/introspect` y 30/minuto en `/device_authorization`. Los clientes públicos y los intentos fallidos no consumen ese bucket; se mantienen además los límites por IP.
 
 Cada login comienza con una autorización OIDC validada. Todos sus pasos llevan `transaction_id`; los campos `client_id` del formulario no seleccionan la política. Cambiar la contraseña conserva la continuación, limpia la autenticación y exige credenciales nuevas. Cancelar MFA/consentimiento cierra solo la transacción correspondiente.

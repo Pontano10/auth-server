@@ -24,6 +24,7 @@ El formato actual es la versión 1 e incluye la fecha de generación y una lista
 - código, nombre, descripción y formato de access token;
 - roles;
 - audiencias y sus políticas de endpoint (método, ruta, descripción, habilitación y roles requeridos);
+- atributos personalizados (`attributes`): clave, nombre, tipo, valor por defecto y valores por cliente (`clients`: `client_id → valor`); nunca los valores de usuario. Al importar se crean los que faltan y se actualizan nombre, valor por defecto y valores por cliente distintos; el tipo de un atributo existente no puede cambiar y nada se borra;
 - clientes y su configuración: tipo/confidencialidad, PKCE, TTL, MFA, URI de redirección y logout, scopes, grant types, formato de token, autenticación de cliente, JWKS, tipo/sector de subject, algoritmo de firma, claims permitidas y audiencias asignadas.
 
 La exportación ordena los elementos para producir documentos comparables y excluye explícitamente secretos y hashes de secretos, usuarios, claves privadas de firma, tokens y sesiones. El campo clientJwks forma parte de la configuración del cliente y puede contener claves públicas. El servidor limita la importación a 200 aplicaciones por documento.

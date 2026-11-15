@@ -5,11 +5,19 @@
 Cada aplicación puede definir hasta 20 atributos propios para sus usuarios (departamento, nº de empleado, «es externo»…).
 
 - **Definición** (portal: Aplicaciones → la app → «Atributos»): clave en minúsculas (`department`), nombre visible y tipo (texto, número o sí/no). La clave y el tipo no se pueden cambiar después, porque las aplicaciones leen la clave del token; sí se puede renombrar la etiqueta.
-- **Valores** (portal: Usuarios → un usuario → Perfil → «Atributos de las aplicaciones»): los fijan los administradores de esa aplicación (o un superadmin). **La propia persona no los edita**: una aplicación puede fiarse de ellos. Hasta 256 caracteres, sin caracteres de control. Un valor vacío lo borra.
-- **Token**: los tokens de acceso (JWT y también opacos, a través de `/userinfo` y de la introspección) llevan el claim `urn:construk:auth:attributes:v1`, un objeto `{clave: valor}` con los atributos de **la aplicación del recurso (audiencia)**. Solo si el cliente tiene permitido el scope `attributes` y lo pide. Sin ese scope o sin valores, no hay claim. Los números salen como número y los sí/no como booleano. Un cambio de valor se ve en los tokens nuevos; los ya emitidos caducan con normalidad (15 minutos por defecto).
-- **Auditoría**: crear, renombrar y borrar definiciones y fijar o borrar valores queda registrado (`CREATE_ATTRIBUTE`, `UPDATE_ATTRIBUTE`, `DELETE_ATTRIBUTE`, `SET_USER_ATTRIBUTE`, `CLEAR_USER_ATTRIBUTE`). **El valor no se guarda en la auditoría**, porque es un dato personal.
+- **Valores de usuario** (portal: Usuarios → un usuario → Perfil → «Atributos de las aplicaciones»): los fijan los administradores de esa aplicación (o un superadmin). **La propia persona no los edita**: una aplicación puede fiarse de ellos. Hasta 256 caracteres, sin caracteres de control. Un valor vacío lo borra.
+- **Valores por niveles**: además del valor de cada usuario, un atributo puede tener valor en otros tres niveles. El token lleva para cada atributo el **valor efectivo**, el del nivel más concreto que lo tenga:
+  1. **Usuario**: el valor propio de la persona.
+  2. **Grupo activo**: el del grupo que la aplicación eligió con el scope `group:<slug>` o, si no eligió ninguno, el del único grupo activo del usuario. Si el usuario está en varios grupos y la aplicación no elige, este nivel se salta (el claim de grupos sigue listándolos todos; ver [GRUPOS.md](GRUPOS.md)).
+  3. **Cliente**: el valor fijado para el cliente por el que entra la persona (portal: Aplicaciones → la app → «Atributos» → «Valores por cliente»). Solo para clientes de esa misma aplicación.
+  4. **Valor por defecto** de la aplicación (portal: «Editar» en el atributo).
+
+  Un nivel vacío no fuerza «sin valor»: hereda del siguiente. Los fijan los administradores de la aplicación o un superadmin. API: `PUT /admin/apps/{app}/attributes/{id}/default`, `GET /admin/apps/{app}/clients/{clientId}/attributes` y `PUT /admin/apps/{app}/clients/{clientId}/attributes/{id}`, todos con cuerpo `{"value": "…"}` (vacío borra).
+- **Token**: los tokens de acceso (JWT y también opacos, a través de `/userinfo` y de la introspección) llevan el claim `urn:construk:auth:attributes:v1`, un objeto `{clave: valor}` con los atributos de **la aplicación del recurso (audiencia)**. Solo si el cliente tiene permitido el scope `attributes` y lo pide. Sin ese scope o sin valores, no hay claim. Los números salen como número y los sí/no como booleano. Un cambio de valor (de cualquier nivel) se ve en los tokens nuevos; los ya emitidos caducan con normalidad (15 minutos por defecto).
+- **Auditoría**: crear, renombrar y borrar definiciones y fijar o borrar valores queda registrado (`CREATE_ATTRIBUTE`, `UPDATE_ATTRIBUTE`, `DELETE_ATTRIBUTE`, `SET_USER_ATTRIBUTE`, `CLEAR_USER_ATTRIBUTE`, `SET/CLEAR_ATTRIBUTE_DEFAULT`, `SET/CLEAR_CLIENT_ATTRIBUTE`). **El valor no se guarda en la auditoría**, porque es un dato personal.
 - **RGPD**: la descarga de «mis datos» incluye los atributos y eliminar la cuenta borra los valores.
-- Borrar una definición borra los valores de todos los usuarios.
+- Borrar una definición borra sus valores de todos los niveles. Borrar un cliente borra sus valores.
+- **Exportar/importar**: las definiciones, su valor por defecto y los valores por cliente viajan con la aplicación ([TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md)); los valores de usuario no, porque son datos personales.
 
 ## Invitación por registro
 

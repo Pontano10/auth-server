@@ -956,6 +956,7 @@ class AdminAppCoverageTest extends AdminServiceFixture {
     verify(codes).deleteAllByClientId("client");
     verify(consents).deleteAllByClientId("client");
     verify(bindings).deleteByIdClientId("client");
+    verify(clientAttributes).deleteByClientId("client");
     verify(clients).deleteById("client");
   }
 }

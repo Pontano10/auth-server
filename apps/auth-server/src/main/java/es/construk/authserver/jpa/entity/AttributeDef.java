@@ -37,6 +37,10 @@ public class AttributeDef {
   @Column(name = "value_type", length = 10, nullable = false)
   private Type type = Type.STRING;
 
+  /** The value every user gets when no user, active group or client value applies; null: none. */
+  @Column(name = "default_value", length = 256)
+  private String defaultValue;
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
 }

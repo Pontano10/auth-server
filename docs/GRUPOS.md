@@ -38,7 +38,8 @@ Los atributos de grupo usan los atributos personalizados que ya define cada apli
 ]
 ```
 
-- Lleva **un elemento por cada grupo activo** del usuario, con los atributos de la aplicación del recurso (audiencia). Los atributos propios del usuario siguen en su claim, sin mezclarse: no hay precedencia ambigua.
+- Lleva **un elemento por cada grupo activo** del usuario, con los atributos de la aplicación del recurso (audiencia), tal como están guardados en cada grupo.
+- Además, el claim de atributos (`urn:construk:auth:attributes:v1`) lleva el **valor efectivo** de cada atributo, resuelto por niveles: usuario → grupo activo → cliente → valor por defecto de la aplicación. El grupo activo es el elegido con `group:<slug>` o, sin elección, el único grupo del usuario; con varios grupos y sin elección ese nivel se salta. Detalle en [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md).
 - Si el usuario está en varios grupos, la aplicación elige por `slug`. Elegir un único grupo «activo» en el login queda como mejora pendiente.
 - **Roles**: los heredados aparecen junto a los directos en `roles` y en el claim de autorización, con el mismo formato `ROLE_APP_rol`, y también como permisos de sesión del portal.
 - **No pongas secretos** (contraseñas, cadenas de conexión) en atributos: solo identificadores.

@@ -28,13 +28,16 @@ public class AdminAttributeService {
   public static final int MAX_PER_APP = 20;
   private static final Pattern KEY = Pattern.compile("^[a-z][a-z0-9_]{0,39}$");
 
-  public record Definition(Long id, String appCode, String key, String label, String type) {}
+  public record Definition(
+      Long id, String appCode, String key, String label, String type, String defaultValue) {}
 
   public record Value(Long defId, String appCode, String key, String label, String type, String value) {}
 
   private final AttributeDefRepository defs;
   private final UserAttributeRepository values;
   private final es.construk.authserver.jpa.repository.GroupAttributeRepository groupValues;
+  private final es.construk.authserver.jpa.repository.ClientAttributeRepository clientValues;
+  private final es.construk.authserver.jpa.repository.ClientRepository clients;
   private final AppRepository apps;
   private final UserRepository users;
   private final AppManagementAccessService access;
@@ -85,8 +88,80 @@ public class AdminAttributeService {
     var def = find(appCode, id);
     values.deleteByDefId(id);
     groupValues.deleteByDefId(id);
+    clientValues.deleteByDefId(id);
     defs.delete(def);
     audit.record("DELETE_ATTRIBUTE", "ATTRIBUTE", def.getKey(), appCode, null);
+  }
+
+  /**
+   * Sets (or, with an empty value, clears) the app-level default: the value every user gets when
+   * neither the user, the active group nor the client has one.
+   */
+  @Transactional
+  public Definition setDefault(String appCode, Long id, String raw) {
+    access.requireCanManageApp(appCode);
+    var def = find(appCode, id);
+    String value = raw == null ? "" : raw.strip();
+    def.setDefaultValue(value.isEmpty() ? null : AttributeValues.validate(def.getType(), value));
+    audit.record(
+        value.isEmpty() ? "CLEAR_ATTRIBUTE_DEFAULT" : "SET_ATTRIBUTE_DEFAULT",
+        "ATTRIBUTE",
+        def.getKey(),
+        appCode,
+        null);
+    return toDefinition(defs.save(def));
+  }
+
+  /** The app's attributes with the client's value or null. The client must belong to the app. */
+  @Transactional(readOnly = true)
+  public List<Value> forClient(String appCode, String clientId) {
+    access.requireCanManageApp(appCode);
+    requireClientOfApp(appCode, clientId);
+    var current = clientValues.findForClientAndApp(clientId, appCode);
+    return defs.findByApp_CodeOrderByKey(appCode).stream()
+        .map(
+            def ->
+                toValue(
+                    def,
+                    current.stream()
+                        .filter(v -> v.getDef().getId().equals(def.getId()))
+                        .findFirst()
+                        .map(es.construk.authserver.jpa.entity.ClientAttribute::getValue)
+                        .orElse(null)))
+        .toList();
+  }
+
+  /** Sets (or, with an empty value, clears) the value of one attribute for one client of its app. */
+  @Transactional
+  public Value setForClient(String appCode, String clientId, Long defId, String raw) {
+    access.requireCanManageApp(appCode);
+    requireClientOfApp(appCode, clientId);
+    var def = find(appCode, defId);
+    String value = raw == null ? "" : raw.strip();
+    var existing = clientValues.findByClientIdAndDef_Id(clientId, defId);
+    if (value.isEmpty()) {
+      existing.ifPresent(clientValues::delete);
+      audit.record("CLEAR_CLIENT_ATTRIBUTE", "CLIENT", clientId, appCode, def.getKey());
+      return toValue(def, null);
+    }
+    value = AttributeValues.validate(def.getType(), value);
+    var attribute = existing.orElseGet(es.construk.authserver.jpa.entity.ClientAttribute::new);
+    attribute.setClientId(clientId);
+    attribute.setDef(def);
+    attribute.setValue(value);
+    attribute.setUpdatedAt(Instant.now());
+    clientValues.save(attribute);
+    audit.record("SET_CLIENT_ATTRIBUTE", "CLIENT", clientId, appCode, def.getKey());
+    return toValue(def, value);
+  }
+
+  private void requireClientOfApp(String appCode, String clientId) {
+    var client =
+        clients
+            .findById(clientId == null ? "" : clientId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "client_not_found"));
+    if (client.getApp() == null || !appCode.equals(client.getApp().getCode()))
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "client_not_found");
   }
 
   /** Every attribute the caller may manage, with the user's current value or null. */
@@ -180,7 +255,13 @@ public class AdminAttributeService {
   }
 
   private static Definition toDefinition(AttributeDef d) {
-    return new Definition(d.getId(), d.getApp().getCode(), d.getKey(), d.getLabel(), d.getType().name());
+    return new Definition(
+        d.getId(),
+        d.getApp().getCode(),
+        d.getKey(),
+        d.getLabel(),
+        d.getType().name(),
+        d.getDefaultValue());
   }
 
   private static Value toValue(AttributeDef d, String value) {

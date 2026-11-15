@@ -50,6 +50,9 @@ class AttributesTest {
   @Autowired AccountDataService accountData;
   @Autowired JdbcTemplate jdbc;
   @Autowired AuditLogRepository auditLog;
+  @Autowired ClientRepository clientRepository;
+  @Autowired es.construk.authserver.service.GroupService groupService;
+  @Autowired es.construk.authserver.service.AdminAppService appService;
 
   String newUser() {
     var user = new User();
@@ -218,5 +221,110 @@ class AttributesTest {
     assertEquals(1, list.size());
     accountData.erase(user);
     assertEquals(0, jdbc.queryForObject("select count(*) from oidc_user_attribute where user_id=?", Integer.class, user));
+  }
+
+  final java.util.Map<String, String> appOf = new java.util.HashMap<>();
+
+  Client newClient(App app) {
+    var client = new Client();
+    client.setClientId("at-client-" + UUID.randomUUID());
+    client.setApp(app);
+    appOf.put(client.getClientId(), app.getCode());
+    return clientRepository.save(client);
+  }
+
+  @SuppressWarnings("unchecked")
+  java.util.Map<String, Object> resolved(Client stored, String user, String scope) {
+    var client = Mockito.mock(Client.class);
+    Mockito.when(client.getApp()).thenReturn(apps.findByCode(appOf.get(stored.getClientId())).orElseThrow());
+    Mockito.when(client.getClientId()).thenReturn(stored.getClientId());
+    var map = claims.claims(client, user, scope, "none");
+    return map.isEmpty() ? java.util.Map.of() : (java.util.Map<String, Object>) map.get(AttributeClaims.CLAIM);
+  }
+
+  @Test
+  void theEffectiveValueIsResolvedUserThenActiveGroupThenClientThenDefault() {
+    actAs("superadmin", null);
+    var app = newApp();
+    String code = app.getCode();
+    var schema = attributes.create(code, "schema", "Esquema", "STRING");
+    var quota = attributes.create(code, "quota", "Cuota", "NUMBER");
+    var beta = attributes.create(code, "beta", "Beta", "BOOLEAN");
+    var client = newClient(app);
+    var otherClient = newClient(app);
+    var user = users.findById(newUser()).orElseThrow();
+    String scope = "openid attributes";
+
+    // Nothing set: no claim.
+    assertTrue(resolved(client, user.getUserId(), scope).isEmpty());
+
+    // App default.
+    assertEquals("public", attributes.setDefault(code, schema.id(), " public ").defaultValue());
+    assertEquals("10", attributes.setDefault(code, quota.id(), "10.0").defaultValue());
+    assertEquals(400, statusOf(() -> attributes.setDefault(code, beta.id(), "maybe")));
+    assertEquals(404, statusOf(() -> attributes.setDefault("NOPE", beta.id(), "true")));
+    var r = resolved(client, user.getUserId(), scope);
+    assertEquals("public", r.get("schema"));
+    assertEquals(new java.math.BigDecimal("10"), r.get("quota"));
+    assertFalse(r.containsKey("beta"));
+
+    // Client value overrides the default, only for that client.
+    assertEquals("client_a", attributes.setForClient(code, client.getClientId(), schema.id(), "client_a").value());
+    attributes.setForClient(code, client.getClientId(), beta.id(), "TRUE");
+    assertEquals("client_a", resolved(client, user.getUserId(), scope).get("schema"));
+    assertEquals(true, resolved(client, user.getUserId(), scope).get("beta"));
+    assertEquals("public", resolved(otherClient, user.getUserId(), scope).get("schema"));
+    assertEquals(2, attributes.forClient(code, client.getClientId()).stream().filter(v -> v.value() != null).count());
+
+    // Active group overrides the client.
+    var groupA = groupService.create("ga-" + UUID.randomUUID().toString().substring(0, 8), "A");
+    groupService.addMember(groupA.id(), user.getUsername());
+    groupService.setAttribute(groupA.id(), schema.id(), "group_a");
+    assertEquals("group_a", resolved(client, user.getUserId(), scope).get("schema"));
+
+    // With two groups and no selection the group level is skipped; a group:<slug> selects one.
+    var groupB = groupService.create("gb-" + UUID.randomUUID().toString().substring(0, 8), "B");
+    groupService.addMember(groupB.id(), user.getUsername());
+    groupService.setAttribute(groupB.id(), schema.id(), "group_b");
+    assertEquals("client_a", resolved(client, user.getUserId(), scope).get("schema"));
+    assertEquals("group_b", resolved(client, user.getUserId(), scope + " group:" + groupB.slug()).get("schema"));
+
+    // The user's own value wins over everything.
+    attributes.set(user.getUserId(), schema.id(), "mine");
+    assertEquals("mine", resolved(client, user.getUserId(), scope + " group:" + groupB.slug()).get("schema"));
+
+    // Empty values clear a level and the next one shows again.
+    attributes.set(user.getUserId(), schema.id(), "");
+    attributes.setForClient(code, client.getClientId(), schema.id(), " ");
+    assertEquals("public", resolved(client, user.getUserId(), scope).get("schema"));
+    assertNull(attributes.setDefault(code, schema.id(), "").defaultValue());
+    assertFalse(resolved(client, user.getUserId(), scope).containsKey("schema"));
+    assertTrue(auditLog.findAll().stream().anyMatch(a -> "SET_CLIENT_ATTRIBUTE".equals(a.getAction())));
+    assertTrue(auditLog.findAll().stream().anyMatch(a -> "SET_ATTRIBUTE_DEFAULT".equals(a.getAction())));
+    assertTrue(
+        auditLog.findAll().stream()
+            .noneMatch(a -> a.getDetails() != null && a.getDetails().contains("client_a")));
+  }
+
+  @Test
+  void clientValuesOnlyForClientsOfTheAppAndRemovedWithTheClientOrTheAttribute() {
+    actAs("superadmin", null);
+    var app = newApp();
+    var other = newApp();
+    String code = app.getCode();
+    var def = attributes.create(code, "schema", "Esquema", "STRING");
+    var foreignClient = newClient(other);
+    assertEquals(404, statusOf(() -> attributes.setForClient(code, foreignClient.getClientId(), def.id(), "x")));
+    assertEquals(404, statusOf(() -> attributes.forClient(code, "missing-client")));
+    var client = newClient(app);
+    assertEquals(400, statusOf(() -> attributes.setForClient(code, client.getClientId(), def.id(), "a\u0007")));
+    assertEquals(404, statusOf(() -> attributes.setForClient(code, client.getClientId(), 999_999L, "x")));
+    attributes.setForClient(code, client.getClientId(), def.id(), "x");
+    appService.deleteClient(client.getClientId());
+    assertEquals(0, jdbc.queryForObject("select count(*) from oidc_client_attribute where client_id=?", Integer.class, client.getClientId()));
+    var second = newClient(app);
+    attributes.setForClient(code, second.getClientId(), def.id(), "y");
+    attributes.delete(code, def.id());
+    assertEquals(0, jdbc.queryForObject("select count(*) from oidc_client_attribute where def_id=?", Integer.class, def.id()));
   }
 }

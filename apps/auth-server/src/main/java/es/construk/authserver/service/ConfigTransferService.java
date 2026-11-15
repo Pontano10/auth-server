@@ -67,6 +67,7 @@ public class ConfigTransferService {
   private final ClientRepository clientRepository;
   private final GroupService groups;
   private final AdminEmailLoginService emailLogin;
+  private final AdminAttributeService attributes;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
 
@@ -157,7 +158,32 @@ public class ConfigTransferService {
         roleNames,
         audienceConfigs,
         clientConfigs,
-        exportBranding(code));
+        exportBranding(code),
+        exportAttributes(code, clientConfigs));
+  }
+
+  /** The app's attributes with their default and client values; null when the app has none. */
+  private List<ConfigDocument.AttributeConfig> exportAttributes(
+      String code, List<ClientConfig> clientConfigs) {
+    var definitions = attributes.definitions(code);
+    if (definitions.isEmpty()) return null;
+    Map<Long, Map<String, String>> perClient = new HashMap<>();
+    for (ClientConfig client : clientConfigs)
+      for (var value : attributes.forClient(code, client.clientId()))
+        if (value.value() != null)
+          perClient
+              .computeIfAbsent(value.defId(), k -> new java.util.TreeMap<>())
+              .put(client.clientId(), value.value());
+    return definitions.stream()
+        .map(
+            d ->
+                new ConfigDocument.AttributeConfig(
+                    d.key(),
+                    d.label(),
+                    d.type(),
+                    d.defaultValue(),
+                    perClient.getOrDefault(d.id(), Map.of())))
+        .toList();
   }
 
   private ConfigDocument.Branding exportBranding(String code) {
@@ -281,6 +307,58 @@ public class ConfigTransferService {
     Map<String, Long> audienceIds = importAudiences(doc, code, exists, actions);
     for (ClientConfig client : nullToEmpty(doc.clients()))
       importClient(client, code, audienceIds, secrets, actions);
+    // Attributes after clients: client values need their client to exist.
+    importAttributes(doc, code, actions);
+  }
+
+  /**
+   * Creates missing attributes and updates labels, defaults and client values that differ. Like the
+   * rest of the import it never deletes: an attribute, default or client value missing from the
+   * document is kept. The type of an existing attribute cannot change.
+   */
+  private void importAttributes(AppConfig doc, String code, List<Action> actions) {
+    for (ConfigDocument.AttributeConfig in : nullToEmpty(doc.attributes())) {
+      if (in == null || blank(in.key()))
+        throw bad("La aplicación " + code + " tiene un atributo sin clave");
+      String key = in.key().trim();
+      String target = code + "/" + key;
+      var current =
+          attributes.definitions(code).stream().filter(d -> d.key().equals(key)).findFirst();
+      AdminAttributeService.Definition def;
+      String result;
+      if (current.isEmpty()) {
+        def = attributes.create(code, key, in.label(), in.type());
+        result = CREATE;
+      } else {
+        def = current.get();
+        if (in.type() != null && !in.type().trim().equalsIgnoreCase(def.type()))
+          throw bad("El atributo " + target + " ya existe con otro tipo");
+        result = SAME;
+        if (in.label() != null && !in.label().strip().equals(def.label())) {
+          def = attributes.rename(code, def.id(), in.label());
+          result = UPDATE;
+        }
+      }
+      if (!blank(in.defaultValue()) && !in.defaultValue().strip().equals(def.defaultValue())) {
+        String before = def.defaultValue();
+        def = attributes.setDefault(code, def.id(), in.defaultValue());
+        if (!Objects.equals(before, def.defaultValue()) && SAME.equals(result)) result = UPDATE;
+      }
+      for (var entry : new java.util.TreeMap<>(in.clients()).entrySet()) {
+        if (blank(entry.getValue())) continue;
+        Long defId = def.id();
+        String before =
+            attributes.forClient(code, entry.getKey()).stream()
+                .filter(v -> v.defId().equals(defId))
+                .findFirst()
+                .map(AdminAttributeService.Value::value)
+                .orElse(null);
+        if (entry.getValue().strip().equals(before)) continue;
+        String after = attributes.setForClient(code, entry.getKey(), defId, entry.getValue()).value();
+        if (!Objects.equals(before, after) && SAME.equals(result)) result = UPDATE;
+      }
+      actions.add(new Action("ATRIBUTO", target, result));
+    }
   }
 
   private void importBranding(AppConfig doc, String code, List<Action> actions) {

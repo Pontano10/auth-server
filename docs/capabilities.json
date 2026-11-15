@@ -917,6 +917,24 @@
       "capability": "application-management"
     },
     {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/attributes/{id}/default",
+      "controller": "AdminAttributeController",
+      "capability": "application-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/clients/{clientId}/attributes",
+      "controller": "AdminAttributeController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/clients/{clientId}/attributes/{defId}",
+      "controller": "AdminAttributeController",
+      "capability": "application-management"
+    },
+    {
       "method": "GET",
       "path": "/admin/users/{userId}/attributes",
       "controller": "AdminAttributeController",
