@@ -156,6 +156,20 @@ class AccountSecurityCoverageTest {
     when(events.knownNetwork("user", "198.51.100.7")).thenReturn(true);
     assertFalse(service.isPwdGuessingBlocked("user", "client", "198.51.100.7"));
 
+    // The multiple is configurable: 2 lowers the threshold to 10 and 0 switches the guard off.
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "accountWideFactor", 2);
+    when(events.passwordFailuresSince(eq("user"), any())).thenReturn(9L);
+    assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    when(events.passwordFailuresSince(eq("user"), any())).thenReturn(10L);
+    assertTrue(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    for (int disabled : new int[] {0, -1}) {
+      org.springframework.test.util.ReflectionTestUtils.setField(
+          service, "accountWideFactor", disabled);
+      assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    }
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "accountWideFactor", 3);
+    when(events.passwordFailuresSince(eq("user"), any())).thenReturn(15L);
+
     // With the lock disabled by policy there is no account-wide guard either.
     when(policies.forClient("client")).thenReturn(new SecurityPolicy(5, 5, 5, 180, 0, 15, null));
     assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));

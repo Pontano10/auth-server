@@ -6,7 +6,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 ## 0.1.0 — sin publicar
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
-
+- Seguridad: el tope por cuenta frente a intentos repartidos es ajustable con `IDENTITY_PASSWORD_ACCOUNT_WIDE_FACTOR` (múltiplo de los intentos permitidos; por defecto 3, 0 lo desactiva).
 - Administradores de aplicación: pueden añadir a su aplicación una cuenta que ya existe buscándola por email o usuario exactos («Añadir usuario existente» en el portal; `POST /admin/apps/{app}/users/lookup`, auditado), y un administrador de grupo ya no puede añadir miembros a un grupo que da roles de aplicaciones que no administra (`403 group_grants_foreign_roles`). Matriz completa en `docs/PERMISOS_ADMINISTRADORES.md`.
 - Seguridad: el límite de contraseñas por origen ya no cuenta los inicios de sesión correctos (un acceso válido lo vacía) y se añade un tope por cuenta frente a intentos repartidos entre muchos orígenes, que solo rechaza redes desde las que esa cuenta nunca ha entrado (`docs/LIMITES_POR_AMBITO.md`). Si se saturan las verificaciones simultáneas de secreto de cliente se responde 503 `temporarily_unavailable` con `Retry-After: 1` en lugar de `invalid_client`.
 - Federación: cada aviso de cierre de sesión del proveedor se procesa una sola vez; un aviso repetido se acepta sin cerrar las sesiones abiertas después (migración `2026-11-14_federated_logout_replay.sql`).
@@ -14,7 +14,6 @@ Primera versión numerada. Se publicará cuando el proyecto esté más pulido; d
 - Seguridad OAuth: los códigos y refresh se cotejan con los scopes y audiencias actuales; retirar una autorización impide emitir nuevos tokens con esos permisos. La emisión se serializa con los cambios de política del cliente.
 - Portal BFF: cuotas compartidas para inicios de sesión y máximo de transacciones pendientes por origen y global; se conservan las transacciones existentes al aplicar la migración.
 - SDK Java 8: configuración dinámica y validada de políticas de endpoints, con cobertura de los límites y fallos de actualización.
-
 - Despliegue: `desplegar-auth.sh` aplica, si existe, `~/auth-server-datos/compose.local.yaml` encima del compose del repositorio, para ajustes del servidor que no van en Git (por ejemplo, un origen de desarrollo local en `OIDC_ALLOWED_ORIGINS`); `respaldar.sh` lo incluye en el manifiesto.
 - Arreglo: las rutas `/admin/groups` y `/admin/invitations` no figuraban en las reglas de `SecurityConfig` y caían en la política por defecto (denegar), de modo que Grupos e Invitaciones daban 403 incluso a un superadmin. Ahora admiten admin y superadmin (el servicio sigue exigiendo superadmin para crear grupos); prueba de integración incluida.
 - Login federado con proveedores OpenID Connect externos (P2.9; migración `2026-11-08_federation.sql`, guía `docs/FEDERACION.md`): botón en el login por aplicación, vinculación solo desde una sesión abierta en «Cuentas vinculadas», sin alta ni vínculo automáticos por correo y sin valer para administradores. Los proveedores se administran desde la pantalla «Proveedores» del portal (superadministrador) o por API, y Mi perfil enlaza a «Cuentas vinculadas».
