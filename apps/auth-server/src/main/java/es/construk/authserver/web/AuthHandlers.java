@@ -5,8 +5,8 @@ import es.construk.authserver.exception.PasswordExpiredException;
 import es.construk.authserver.exception.UnknownClientException;
 import es.construk.authserver.security.AccountSecurityService;
 import jakarta.servlet.http.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -15,10 +15,23 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class AuthHandlers implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
   private final AccountSecurityService accSec;
+  private final RateLimitStore rateLimits;
+  private final SharedStateKeyHasher keys;
+
+  @Autowired
+  public AuthHandlers(
+      AccountSecurityService accSec, RateLimitStore rateLimits, SharedStateKeyHasher keys) {
+    this.accSec = accSec;
+    this.rateLimits = rateLimits;
+    this.keys = keys;
+  }
+
+  AuthHandlers(AccountSecurityService accSec) {
+    this(accSec, null, null);
+  }
 
   @Override
   public void onAuthenticationSuccess(
@@ -35,6 +48,12 @@ public class AuthHandlers implements AuthenticationSuccessHandler, Authenticatio
     boolean passwordExpired = false;
     try {
       accSec.onPwdSuccess(userId, flow.getClientId(), ip(req), ua(req));
+      // The per-source password budget counts failures: a correct password clears it, so
+      // signing in repeatedly from one place is never throttled as if it were guessing.
+      String username = username(req);
+      if (rateLimits != null && username != null && !username.isBlank())
+        rateLimits.reset(
+            LoginLockCheckFilter.passwordBucket(keys, username, ip(req), flow.getClientId()));
       req.getSession().setAttribute(BrowserLabel.ATTRIBUTE, BrowserLabel.of(ua(req)));
       try {
         accSec.enforcePasswordAgeOrThrow(userId, flow.getClientId());

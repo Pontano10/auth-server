@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 class RiskStepUpTest extends BrowserSessionTestSupport {
   @Autowired AuthLoginEventService loginEvents;
   @Autowired AuditLogRepository auditLog;
+  @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
+  @Autowired es.construk.authserver.security.SecurityPolicyService securityPolicies;
 
   private String verifiedUser(boolean verified) throws Exception {
     var f = fixture(false);
@@ -51,6 +53,36 @@ class RiskStepUpTest extends BrowserSessionTestSupport {
     loginEvents.logSuccessLogin(id, client, "10.0.0.1", "Firefox/130", null, null, null);
     assertFalse(loginEvents.requireRiskStepUp(id, "10.0.0.9", "Safari/18"));
     assertFalse(loginEvents.requireRiskStepUp("no-such-user", "10.0.0.9", "Safari/18"));
+  }
+
+  @Test
+  void passwordsGuessedFromManyAddressesBlockUnknownNetworksButNotTheOwnersOwn() throws Exception {
+    String id = verifiedUser(false);
+    String client = fixture(false).client().getClientId();
+    var policy = securityPolicies.forClient(client);
+    assertTrue(policy.maxPwdAttempts() > 0 && policy.lockPwdMinutes() > 0, "lock enabled by default");
+    int threshold = policy.maxPwdAttempts() * 3;
+    loginEvents.logSuccessLogin(id, client, "10.0.0.1", "Firefox/130", null, null, null);
+
+    for (int i = 0; i < threshold - 1; i++)
+      loginEvents.logEvent(id, client, "PASSWORD", false, "BAD_PASSWORD", "10.9.0." + i, "curl/8");
+    assertEquals(
+        threshold - 1,
+        loginEvents.passwordFailuresSince(id, Instant.now().minusSeconds(60)));
+    assertFalse(accountSecurity.isPwdGuessingBlocked(id, client, "10.9.9.9"), "below the threshold");
+
+    loginEvents.logEvent(id, client, "PASSWORD", false, "BAD_PASSWORD", "10.9.1.1", "curl/8");
+    assertTrue(accountSecurity.isPwdGuessingBlocked(id, client, "10.9.9.9"), "unknown network");
+    assertTrue(accountSecurity.isPwdGuessingBlocked(id, client, null), "no address is not known");
+    assertFalse(accountSecurity.isPwdGuessingBlocked(id, client, "10.0.0.1"), "the owner's network");
+    assertTrue(loginEvents.knownNetwork(id, "10.0.0.1"));
+    assertFalse(loginEvents.knownNetwork(id, "10.9.9.9"));
+
+    // Old failures stop counting: nothing is recorded in the future.
+    assertEquals(0, loginEvents.passwordFailuresSince(id, Instant.now().plusSeconds(60)));
+    // Another account is unaffected.
+    String other = verifiedUser(false);
+    assertFalse(accountSecurity.isPwdGuessingBlocked(other, client, "10.9.9.9"));
   }
 
   private void withRisk(int burst, boolean automated, Runnable body) {

@@ -144,6 +144,26 @@ class AccountSecurityCoverageTest {
   }
 
   @Test
+  void distributedGuessingBlocksOnlyNetworksTheAccountHasNeverUsed() {
+    // Policy: 5 failed passwords and a 15 minute window; the account-wide threshold is 15.
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(5, 5, 5, 180, 15, 15, null));
+    when(events.passwordFailuresSince(eq("user"), any())).thenReturn(14L);
+    assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    verify(events, never()).knownNetwork(any(), any());
+
+    when(events.passwordFailuresSince(eq("user"), any())).thenReturn(15L);
+    assertTrue(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    when(events.knownNetwork("user", "198.51.100.7")).thenReturn(true);
+    assertFalse(service.isPwdGuessingBlocked("user", "client", "198.51.100.7"));
+
+    // With the lock disabled by policy there is no account-wide guard either.
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(5, 5, 5, 180, 0, 15, null));
+    assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+    when(policies.forClient("client")).thenReturn(new SecurityPolicy(0, 5, 5, 180, 15, 15, null));
+    assertFalse(service.isPwdGuessingBlocked("user", "client", "203.0.113.9"));
+  }
+
+  @Test
   void unknownClientsAndUsersCannotCreateSecurityState() {
     assertFalse(service.isPwdAllowed("user", "missing"));
     assertFalse(service.isMfaAllowed("user", "missing"));

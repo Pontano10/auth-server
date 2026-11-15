@@ -43,6 +43,21 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
     this(accSec, policySvc, userRepository, clientRepository, null, null);
   }
 
+  /**
+   * Bucket of failed passwords for one username from one address in one client. Every attempt is
+   * charged before the password is checked, and a successful sign-in clears it (AuthHandlers).
+   */
+  static String passwordBucket(
+      SharedStateKeyHasher keys, String username, String remoteAddress, String clientId) {
+    return keys.rateLimitKey(
+        "password-policy:"
+            + username.toLowerCase(java.util.Locale.ROOT)
+            + ":"
+            + remoteAddress
+            + ":"
+            + clientId);
+  }
+
   @Override
   protected boolean shouldNotFilter(HttpServletRequest req) {
     return !("/login".equals(req.getServletPath()) && "POST".equalsIgnoreCase(req.getMethod()));
@@ -78,8 +93,7 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
       if (rateLimits != null) {
         var policy = policySvc.forClient(flow.getClientId());
         if (policy.lockPwdMinutes() > 0) {
-          var key = keys.rateLimitKey("password-policy:" + username.toLowerCase(java.util.Locale.ROOT)
-              + ":" + req.getRemoteAddr() + ":" + flow.getClientId());
+          var key = passwordBucket(keys, username, req.getRemoteAddr(), flow.getClientId());
           var decision = rateLimits.check(
               key, policy.maxPwdAttempts(), Duration.ofMinutes(policy.lockPwdMinutes()));
           if (!decision.allowed()) {
@@ -95,7 +109,11 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
       var user = userRepository.findByUsername(username);
       if (user.isPresent()) {
         String userId = user.get().getUserId();
-        boolean passwordAllowed = accSec.isPwdAllowed(userId, flow.getClientId());
+        // Besides the per-source budget above, an account that is being guessed from many
+        // sources refuses networks that have never signed in for it; known networks keep working.
+        boolean passwordAllowed =
+            accSec.isPwdAllowed(userId, flow.getClientId())
+                && !accSec.isPwdGuessingBlocked(userId, flow.getClientId(), req.getRemoteAddr());
         boolean mfaAllowed = accSec.isMfaAllowed(userId, flow.getClientId());
         if (!passwordAllowed || !mfaAllowed) {
           var policy = policySvc.forClient(flow.getClientId());

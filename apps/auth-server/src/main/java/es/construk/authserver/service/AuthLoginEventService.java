@@ -98,6 +98,20 @@ public class AuthLoginEventService {
     return true;
   }
 
+  /** Failed passwords recorded for this person since the instant, whatever their source. */
+  @Transactional(readOnly = true)
+  public long passwordFailuresSince(String userId, java.time.Instant since) {
+    return eventsRepo.countByUserIdAndKindAndSuccessFalseAndCreatedAtAfter(
+        userId, es.construk.authserver.jpa.entity.AuthEventKind.PASSWORD, since);
+  }
+
+  /** Whether this person has ever completed a sign-in from this network address. */
+  @Transactional(readOnly = true)
+  public boolean knownNetwork(String userId, String ip) {
+    byte[] ipHash = hash(ip);
+    return ipHash != null && successRepo.existsByUserIdAndIpHash(userId, ipHash);
+  }
+
   @Transactional
   public void logEvent(
       String userId,

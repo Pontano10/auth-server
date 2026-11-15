@@ -55,6 +55,14 @@ abstract class SecurityFlowTestSupport {
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   @BeforeEach
+  void createTablesWithoutEntity() {
+    // Written through JDBC only, so Hibernate does not create it for the in-memory database.
+    jdbc.execute(
+        "CREATE TABLE IF NOT EXISTS oidc_federated_logout_replay ("
+            + "id varchar(64) PRIMARY KEY, expires_at timestamp(6) with time zone NOT NULL)");
+  }
+
+  @BeforeEach
   void isolateRequestLimits() {
     // Each test models an independent client; production limits remain covered in filter tests.
     if (rateLimitStore instanceof es.construk.authserver.web.InMemoryRateLimitStore memory) {

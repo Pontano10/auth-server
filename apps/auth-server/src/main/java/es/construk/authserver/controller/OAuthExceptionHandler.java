@@ -93,6 +93,16 @@ public class OAuthExceptionHandler {
     return new ResponseEntity<>(Map.of("error", e.getCode()), headers, HttpStatus.UNAUTHORIZED);
   }
 
+  @ExceptionHandler(
+      es.construk.authserver.service.ClientAuthenticationService.ClientAuthenticationBusyException
+          .class)
+  public ResponseEntity<Map<String, Object>> clientAuthenticationBusy() {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .header(HttpHeaders.RETRY_AFTER, "1")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("error", "temporarily_unavailable"));
+  }
+
   @ExceptionHandler(ClientRateLimitExceededException.class)
   public ResponseEntity<Map<String, Object>> clientRateLimited() {
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

@@ -21,7 +21,11 @@ Cada usuario tiene **una sola contraseña**. Las restricciones se reparten en tr
 | Historial de contraseñas | Sí | No (se ignora) | No |
 | Duración e inactividad de la sesión | Sí | Sí | Sí (véase [Seguridad de sesión](SESSION_SECURITY.md)) |
 
-La política de contraseña limita las solicitudes válidas de login por nombre de usuario normalizado, cliente y dirección IP de origen. Cuenta también las solicitudes que terminan correctamente. Una ventana de cero minutos desactiva ese límite específico y siguen vigentes las cuotas generales de la ruta. Los bloqueos de contraseña ya activos conservan su fecha de expiración. Los fallos de MFA tras autenticación primaria mantienen sus contadores por aplicación y globales.
+La política de contraseña limita los intentos de login por nombre de usuario normalizado, cliente y dirección IP de origen. Cada intento se descuenta antes de comprobar la contraseña y un inicio de sesión correcto vacía ese contador, de modo que solo se acumulan los fallos: entrar varias veces seguidas desde el mismo sitio no se limita. Al superar el máximo desde un origen se responde 429 con `Retry-After`.
+
+Además hay un tope por cuenta frente a intentos repartidos entre muchos orígenes: cuando una cuenta acumula el triple de los intentos permitidos dentro de la ventana, contando todos los orígenes, se rechazan los intentos que lleguen desde una red que nunca ha iniciado sesión con esa cuenta (pantalla de cuenta bloqueada). Las redes desde las que la persona ya entró siguen funcionando, así que un atacante no puede dejarla fuera. El tope se levanta solo al pasar la ventana.
+
+Una ventana de cero minutos desactiva ambos límites y siguen vigentes las cuotas generales de la ruta. Los bloqueos de contraseña ya activos conservan su fecha de expiración. Los fallos de MFA tras autenticación primaria mantienen sus contadores por aplicación y globales.
 
 ## Topes globales (guardarraíles)
 

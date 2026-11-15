@@ -278,6 +278,10 @@ class AuthenticationRateLimitFilterTest {
     } finally {
       RequestContextHolder.resetRequestAttributes();
     }
+    var busy = new OAuthExceptionHandler(null).clientAuthenticationBusy();
+    assertEquals(503, busy.getStatusCode().value());
+    assertEquals("1", busy.getHeaders().getFirst("Retry-After"));
+    assertEquals("temporarily_unavailable", busy.getBody().get("error"));
     var response = new OAuthExceptionHandler(null).clientRateLimited();
     assertEquals(429, response.getStatusCode().value());
     assertEquals("60", response.getHeaders().getFirst("Retry-After"));
