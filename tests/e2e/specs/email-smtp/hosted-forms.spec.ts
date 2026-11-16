@@ -12,6 +12,7 @@ for (const name of pages) {
   test(`el formulario de ${name} enviado por el navegador no lo rechaza el filtro CORS`, async ({
     page,
   }) => {
+    page.setDefaultTimeout(15_000);
     await page.goto(`${ISSUER}/${name}`);
     const forms = await page.locator('form[method="post" i]').count();
     test.skip(forms === 0, `${name} no tiene formularios POST`);

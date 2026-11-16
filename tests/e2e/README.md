@@ -33,7 +33,7 @@ cookies como lo hace uno real, así que no pueden ver un fallo que nace de cómo
 construye la petición (por ejemplo, una página con `<meta name="referrer" content="no-referrer">`
 hace que su formulario llegue con `Origin: null` y el filtro CORS lo rechace). Dos specs lo cubren:
 
-- `platform/hosted-forms.spec.ts` abre cada página alojada sin sesión y envía sus formularios
+- `email-smtp/hosted-forms.spec.ts` abre cada página alojada sin sesión y envía sus formularios
   POST como lo haría el navegador sin script; falla si la respuesta es el rechazo del filtro CORS
   o si la petición salió con `Origin: null`. Una página nueva con formulario se añade a su lista.
 - `email-smtp/invitation.spec.ts` recorre una invitación entera desde el portal hasta la cuenta

@@ -3,24 +3,27 @@ name: Verify
 # Runs the auth-server test suite and quality gates on every pull request and nightly on main
 # (BAS-05). Pull requests are verified before they merge, so there is no second run on the merge
 # commit; the nightly run catches anything that only breaks once two merged changes meet. image.yml builds the platform images; it does not replace these source checks.
-#   verify  -> tests on H2, JaCoCo 90% line/branch gate, SpotBugs/FindSecBugs, script tests
+#   verify  -> tests on H2, JaCoCo gate (95% lines, 90% branches), SpotBugs/FindSecBugs, script tests
 #   postgresql -> database-sensitive suites against an isolated PostgreSQL container
 #   browser -> gate over browser-flows, browser-passkeys, browser-cluster and browser-mail:
 #               staged Playwright flows, passkeys, two-node recovery (BAS-06, CLU-03)
 #               and real SMTP mail flows
 #   security -> secrets in source and history, Maven/npm advisories (OSV) and SBOM (BAS-03);
 #               portal-admin and auth-rs-lib gates are consolidated into this repository
-#   changes -> pull requests that only touch documentation skip the test jobs (they show as
-#              skipped, so the required checks still pass)
+#   changes -> each pull request runs only the jobs its files need (scripts/ci_scope.py):
+#              documentation runs none, a portal change skips the Java suites, an SDK change
+#              skips the server suites, and so on. Skipped jobs show as skipped, so the required
+#              checks still pass. Nightly and manual runs do everything.
 #   The draft GitHub release is left by release-draft.yml.
 
-# Job order (self-hosted pool of 3 standard runners; GitHub has no job priorities, so `needs` limits
-# concurrency): verify and security run first in parallel, followed by PostgreSQL. After PostgreSQL,
-# the SDK and Java 8 matrix (max-parallel 1) may overlap with SMTP, using at most three standard
-# runners. Consumer waits for the SDK checks, portal waits for consumer, and browser jobs run in
-# order: mail, flows, passkeys, then cluster. Cluster also waits for portal so its Docker-in-Docker
-# run starts after the standard jobs release their runners. `!cancelled()` keeps later checks
-# running after a failure so one run still shows every result.
+# Job order. The self-hosted pool has two standard runners and a separate cluster pool, and GitHub
+# has no job priorities, so `needs` shapes two tracks that run side by side, longest jobs spread:
+#   track A: verify -> postgresql -> browser-flows
+#   track B: security -> sdk -> sdk-java8 -> consumer -> portal -> browser-mail -> browser-passkeys
+#   cluster pool: browser-cluster, once verify has passed its tests
+# A full run takes about as long as the longer track instead of the sum of every job.
+# `!cancelled()` keeps later checks running after a failure or a skip, so one run still shows
+# every result.
 
 on:
   schedule:
@@ -44,33 +47,41 @@ env:
 
 jobs:
   changes:
-    # Decides whether the test jobs are needed. If anything fails here, everything runs.
+    # Decides which test jobs this pull request needs (scripts/ci_scope.py). The nightly and
+    # manual runs, and any failure in this job, run everything.
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.scope.outputs.code }}
+      code: ${{ steps.scope.outputs.code || 'true' }}
+      server: ${{ steps.scope.outputs.server || 'true' }}
+      sdk: ${{ steps.scope.outputs.sdk || 'true' }}
+      portal: ${{ steps.scope.outputs.portal || 'true' }}
+      e2e: ${{ steps.scope.outputs.e2e || 'true' }}
     steps:
-      - name: Look for changes outside documentation
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci_scope.py
+          sparse-checkout-cone-mode: false
+      - name: Map the changed files to the jobs they need
         id: scope
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          echo "code=true" >> "$GITHUB_OUTPUT"
           [ "$GITHUB_EVENT_NAME" = pull_request ] || exit 0
-          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename') || exit 0
-          [ "$(wc -l <<<"$files")" -lt 100 ] || exit 0
-          if ! grep -qvE '^(docs/.*|[^/]*\.md)$' <<<"$files"; then
-            echo "Only documentation changed: the test jobs are skipped." >> "$GITHUB_STEP_SUMMARY"
-            echo "code=false" > "$GITHUB_OUTPUT"
-          fi
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')
+          scope=$(python3 scripts/ci_scope.py <<<"$files")
+          echo "$scope" >> "$GITHUB_OUTPUT"
+          { echo "Jobs needed by the changed files:"; echo '```'; echo "$scope"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   verify:
     needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 55
     steps:
@@ -112,8 +123,8 @@ jobs:
           retention-days: 14
 
   sdk:
-    needs: [changes, postgresql]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, security]
+    if: ${{ !cancelled() && (needs.changes.outputs.sdk != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 25
     steps:
@@ -136,8 +147,8 @@ jobs:
           retention-days: 14
 
   sdk-java8:
-    needs: [changes, postgresql]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, sdk]
+    if: ${{ !cancelled() && (needs.changes.outputs.sdk != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 15
     strategy:
@@ -172,8 +183,8 @@ jobs:
           retention-days: 14
 
   consumer:
-    needs: [changes, postgresql, sdk, sdk-java8]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, sdk-java8]
+    if: ${{ !cancelled() && (needs.changes.outputs.sdk != 'false' || needs.changes.outputs.server != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -195,8 +206,8 @@ jobs:
             "-Dmaven.repo.local=$local_repo" -Dauth-rs-lib.version=0.2.1-SNAPSHOT clean verify
 
   portal:
-    needs: [changes, postgresql, consumer]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, consumer]
+    if: ${{ !cancelled() && (needs.changes.outputs.portal != 'false' || needs.changes.outputs.e2e != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 35
     steps:
@@ -225,8 +236,8 @@ jobs:
           retention-days: 14
 
   postgresql:
-    needs: [changes, verify, security]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, verify]
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 30
     steps:
@@ -252,8 +263,8 @@ jobs:
   # Browser suites are staged after PostgreSQL and run one at a time. The two-node cluster
   # needs the dedicated Docker-in-Docker runner (label auth-server-cluster).
   browser-flows:
-    needs: [changes, postgresql, browser-mail]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, postgresql]
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false' || needs.changes.outputs.e2e != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -290,8 +301,8 @@ jobs:
           retention-days: 14
 
   browser-passkeys:
-    needs: [changes, postgresql, browser-flows]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, browser-mail]
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false' || needs.changes.outputs.e2e != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -328,8 +339,8 @@ jobs:
           retention-days: 14
 
   browser-cluster:
-    needs: [changes, postgresql, browser-passkeys, portal]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, verify]
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false' || needs.changes.outputs.e2e != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-cluster]
     timeout-minutes: 60
     steps:
@@ -369,8 +380,8 @@ jobs:
           retention-days: 14
 
   browser-mail:
-    needs: [changes, postgresql]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [changes, portal]
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false' || needs.changes.outputs.sdk != 'false' || needs.changes.outputs.portal != 'false' || needs.changes.outputs.e2e != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 40
     steps:
@@ -435,7 +446,7 @@ jobs:
 
   security:
     needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.code != 'false') }}
     runs-on: [self-hosted, linux, x64, docker, auth-server-standard]
     timeout-minutes: 20
     steps:

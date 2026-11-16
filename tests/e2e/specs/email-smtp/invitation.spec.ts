@@ -16,6 +16,7 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   const password = 'Invitada-Correcta-2026!';
 
   await portalLogin(page);
+  page.setDefaultTimeout(15_000);
   await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
   const startedAt = Date.now();
   const card = page.locator('app-invitations');
@@ -27,6 +28,9 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
 
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const guest = await context.newPage();
+  // A step that cannot find its element fails by itself, naming the step, instead of
+  // running into the test timeout.
+  guest.setDefaultTimeout(15_000);
   const rejected: string[] = [];
   guest.on('response', (response) => {
     if (response.status() === 403) rejected.push(`${response.status()} ${response.url()}`);
@@ -58,12 +62,15 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   await expect(guest.locator('#invitationMessage')).toContainText('Cuenta creada');
   expect(rejected).toEqual([]);
 
-  // The link is spent.
-  await guest.goto(link);
-  await guest.getByLabel('Usuario', { exact: true }).fill(`${username}-2`);
-  await guest.getByLabel('Contraseña', { exact: true }).fill(password);
-  await guest.getByLabel('Repetir contraseña').fill(password);
-  await guest.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(guest.locator('#invitationMessage')).toContainText('El enlace no es válido');
+  // The link is spent. A new tab: going to the same address with only the fragment changed
+  // would not reload the page.
+  const again = await context.newPage();
+  again.setDefaultTimeout(15_000);
+  await again.goto(link);
+  await again.getByLabel('Usuario', { exact: true }).fill(`${username}-2`);
+  await again.getByLabel('Contraseña', { exact: true }).fill(password);
+  await again.getByLabel('Repetir contraseña').fill(password);
+  await again.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(again.locator('#invitationMessage')).toContainText('El enlace no es válido');
   await context.close();
 });
