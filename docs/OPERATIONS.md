@@ -160,6 +160,8 @@ Antes de actualizar una instalación existente, aplicar `2026-11-14_federated_lo
 
 La migración `2026-11-15_attribute_levels.sql` añade el valor por defecto de los atributos (`oidc_attribute_def.default_value`) y la tabla `oidc_client_attribute`. `desplegar-auth.sh` la aplica sola; si el rol de auth-server es distinto del dueño del esquema, concederle `SELECT, INSERT, UPDATE, DELETE` sobre `oidc_client_attribute`.
 
+La migración `2026-11-16_fk_indexes.sql` solo crea índices (`CREATE INDEX IF NOT EXISTS`) para las claves ajenas que no tenían; no cambia datos y `desplegar-auth.sh` la aplica sola.
+
 Las cuotas adicionales por cliente confidencial se cargan solo tras autenticar correctamente: 120/minuto en `/token` y `/revoke`, 600/minuto en `/introspect` y 30/minuto en `/device_authorization`. Los clientes públicos y los intentos fallidos no consumen ese bucket; se mantienen además los límites por IP.
 
 Cada login comienza con una autorización OIDC validada. Todos sus pasos llevan `transaction_id`; los campos `client_id` del formulario no seleccionan la política. Cambiar la contraseña conserva la continuación, limpia la autenticación y exige credenciales nuevas. Cancelar MFA/consentimiento cierra solo la transacción correspondiente.

@@ -12,6 +12,12 @@ groups:
         annotations:
           summary: auth-server is down or its readiness probe fails (database, signing key, outbox).
 
+      - alert: AuthHostedPageHidesItsOrigin
+        expr: sum(increase(auth_cors_rejected_total{origin="null"}[15m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: The CORS filter refused requests sent with "Origin: null". A hosted page is making browsers hide their origin (referrer policy, sandbox, data: document); its forms fail for everyone.
+
       - alert: AuthRefreshTokenReuse
         expr: increase(auth_refresh_reuse_total[10m]) > 0
         labels: {severity: warning}

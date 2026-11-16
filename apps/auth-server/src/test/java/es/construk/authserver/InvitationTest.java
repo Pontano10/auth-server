@@ -12,7 +12,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
@@ -205,6 +207,33 @@ class InvitationTest {
                   .param("confirmPwd", confirm))
           .andExpect(redirectedUrl("/invitation.html?error=" + path));
     }
+    // The page asks for JSON so it can keep the link's secret and let the person correct the field.
+    for (var path : new String[] {"username", "password"}) {
+      mvc.perform(
+              post("/invitation/accept")
+                  .with(csrf())
+                  .accept("application/json")
+                  .contentType("application/x-www-form-urlencoded")
+                  .param("credential", credential)
+                  .param("username", path.equals("username") ? existing : "fine-name")
+                  .param("newPwd", path.equals("username") ? good : "short")
+                  .param("confirmPwd", path.equals("username") ? good : "short"))
+          .andExpect(status().isUnprocessableEntity())
+          .andExpect(jsonPath("$.outcome").value(path));
+    }
+    // A rejected attempt does not spend the invitation: the same link then creates the account.
+    mvc.perform(
+            post("/invitation/accept")
+                .with(csrf())
+                .accept("application/json")
+                .contentType("application/x-www-form-urlencoded")
+                .param("credential", credential)
+                .param("username", "fine-name")
+                .param("newPwd", good)
+                .param("confirmPwd", good))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("created"));
+    assertTrue(users.findByUsername("fine-name").isPresent());
   }
 
   @Test

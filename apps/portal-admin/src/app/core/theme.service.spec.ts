@@ -1,0 +1,89 @@
+import { TestBed } from '@angular/core/testing';
+import { ThemePickerComponent } from './theme-picker.component';
+import { ThemeService } from './theme.service';
+
+describe('ThemeService', () => {
+  let systemChange: ((change: { matches: boolean }) => void) | undefined;
+  const root = () => document.documentElement.dataset;
+  const system = (dark: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: dark,
+        addEventListener: (_: string, listener: (change: { matches: boolean }) => void) =>
+          (systemChange = listener),
+      }),
+    );
+
+  beforeEach(() => {
+    localStorage.clear();
+    delete root()['mode'];
+    delete root()['theme'];
+    systemChange = undefined;
+    system(false);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('follows the system by default and uses the construk theme', () => {
+    const service = TestBed.inject(ThemeService);
+    TestBed.tick();
+    expect(service.mode()).toBe('auto');
+    expect(root()['mode']).toBe('light');
+    expect(root()['theme']).toBe('construk');
+
+    systemChange!({ matches: true });
+    TestBed.tick();
+    expect(root()['mode']).toBe('dark');
+  });
+
+  it('remembers the choice and ignores unknown stored values', () => {
+    localStorage.setItem('portal.mode', 'dark');
+    localStorage.setItem('portal.theme', 'nope');
+    const service = TestBed.inject(ThemeService);
+    TestBed.tick();
+    expect(root()['mode']).toBe('dark');
+    expect(service.theme()).toBe('construk');
+
+    service.setMode('light');
+    service.setTheme('mar');
+    TestBed.tick();
+    expect(root()['mode']).toBe('light');
+    expect(root()['theme']).toBe('mar');
+    expect(localStorage.getItem('portal.mode')).toBe('light');
+    expect(localStorage.getItem('portal.theme')).toBe('mar');
+  });
+
+  it('still works when storage is blocked', () => {
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const service = TestBed.inject(ThemeService);
+    service.setMode('dark');
+    service.setTheme('grafito');
+    TestBed.tick();
+    expect(root()['mode']).toBe('dark');
+    expect(root()['theme']).toBe('grafito');
+    get.mockRestore();
+    set.mockRestore();
+  });
+
+  it('the picker switches mode and theme', async () => {
+    const fixture = TestBed.createComponent(ThemePickerComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const radios = [...element.querySelectorAll<HTMLButtonElement>('[role=radio]')];
+    expect(radios.length).toBe(7);
+
+    radios.find((radio) => radio.textContent?.trim() === 'Noche')!.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Granado"]')!.click();
+    await fixture.whenStable();
+    expect(root()['mode']).toBe('dark');
+    expect(root()['theme']).toBe('granado');
+    expect(element.querySelector('[aria-label="Granado"]')!.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+});

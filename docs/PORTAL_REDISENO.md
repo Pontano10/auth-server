@@ -72,3 +72,7 @@ Objetivo: parecerse a Gestión sin perder la identidad del portal.
 7. Pulido: Auditoría mejorada, vacíos, errores, rendimiento y accesibilidad; retirada del código simulado y de los avisos «Datos simulados».
 
 Cada paso termina con CI en verde, despliegue en auth.construk.es y revisión de Cons sobre la pantalla real.
+
+## 7. Modo y temas (16/11/2026)
+
+El color del portal sale solo de las variables de `apps/portal-admin/src/styles.css`. `ThemeService` (`core/theme.service.ts`) escribe `data-mode` (`light`/`dark`; «Auto» sigue al sistema) y `data-theme` (`construk`, `mar`, `granado`, `grafito`) en `<html>`, y `public/theme-init.js` hace lo mismo antes del primer pintado: es un fichero y no un script en línea porque la CSP solo admite `'self'`. La elección se guarda en `localStorage` (`portal.mode`, `portal.theme`), no en la cuenta. Para añadir un tema: su bloque claro y oscuro en `styles.css`, su entrada en `THEMES` y su muestra en `theme-picker.component.ts`. Las pantallas alojadas (login, MFA, invitación…) siguen el modo del sistema y no usan estos temas.

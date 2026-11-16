@@ -26,6 +26,24 @@ se publica en loopback y acepta destinatarios `example.test`. El código de veri
 el MFA y las credenciales de recuperación se leen del mensaje entregado, nunca de la base
 de datos. Sus trazas y capturas de pantalla están desactivadas para no guardar esos secretos.
 
+## Formularios alojados y cabeceras del navegador
+
+Las pruebas Java (MockMvc) llaman al servidor sin navegador: no envían `Origin`, `Referer` ni
+cookies como lo hace uno real, así que no pueden ver un fallo que nace de cómo el navegador
+construye la petición (por ejemplo, una página con `<meta name="referrer" content="no-referrer">`
+hace que su formulario llegue con `Origin: null` y el filtro CORS lo rechace). Dos specs lo cubren:
+
+- `platform/hosted-forms.spec.ts` abre cada página alojada sin sesión y envía sus formularios
+  POST como lo haría el navegador sin script; falla si la respuesta es el rechazo del filtro CORS
+  o si la petición salió con `Origin: null`. Una página nueva con formulario se añade a su lista.
+- `email-smtp/invitation.spec.ts` recorre una invitación entera desde el portal hasta la cuenta
+  creada, leyendo el enlace del correo entregado por SMTP y corrigiendo en la página un usuario
+  y una contraseña rechazados.
+
+Regla para pantallas nuevas: todo recorrido que una persona hace con un enlace de correo o un
+formulario alojado necesita una prueba que lo haga **en el navegador**, sin llamar a la API por
+detrás.
+
 ## Ejecución
 
 Requiere Node 24.21.0, npm 11.19.0 y Chromium. El servidor fixture requiere JDK 25;
