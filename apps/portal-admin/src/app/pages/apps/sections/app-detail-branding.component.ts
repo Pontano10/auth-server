@@ -47,7 +47,7 @@ export function brandingProblem(b: AppBranding): string | null {
               name="color"
               [(ngModel)]="color"
               maxlength="7"
-              placeholder="#1d4f91"
+              placeholder="#1d5c47"
           /></label>
           <label class="field"
             ><span>Mensaje bajo el título</span>

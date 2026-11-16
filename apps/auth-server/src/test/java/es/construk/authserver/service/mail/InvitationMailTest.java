@@ -18,7 +18,7 @@ class InvitationMailTest {
     assertTrue(mail.html().contains("ana has invited you to create an account on construk.es."));
     assertTrue(mail.html().contains("14/11/2026 10:30 (UTC)"));
     assertTrue(mail.html().contains("href=\"" + LINK + "\""));
-    assertTrue(mail.html().contains("background:#1a56db"));
+    assertTrue(mail.html().contains("background:#1d5c47"));
     assertTrue(mail.text().contains("Crear mi cuenta / Create my account: " + LINK));
   }
 
@@ -38,6 +38,6 @@ class InvitationMailTest {
     var mail = InvitationMail.render(new App(), "<b>ana</b>", LINK, EXPIRES);
     assertTrue(mail.subject().contains("construk.es"));
     assertFalse(mail.html().contains("<b>ana</b>"), "the inviter name is escaped");
-    assertTrue(mail.html().contains("background:#1a56db"));
+    assertTrue(mail.html().contains("background:#1d5c47"));
   }
 }

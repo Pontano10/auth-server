@@ -33,7 +33,7 @@ public final class InvitationMail {
         "<p style=\"margin:0 0 20px\"><a href=\""
             + safeLink
             + "\" style=\"display:inline-block;padding:12px 24px;background:"
-            + (brand.color() == null ? "#1a56db" : HtmlUtils.htmlEscape(brand.color()))
+            + (brand.color() == null ? "#1d5c47" : HtmlUtils.htmlEscape(brand.color()))
             + ";color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">"
             + "Crear mi cuenta / Create my account</a></p>";
     String html =

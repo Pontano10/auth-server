@@ -66,7 +66,7 @@ final class OneTimeCodeMail {
                 + credential
                 + "</code></p><p style=\"margin:0 0 20px\"><a href=\""
                 + safeLink
-                + "\" style=\"display:inline-block;padding:12px 24px;background:#1a56db;"
+                + "\" style=\"display:inline-block;padding:12px 24px;background:#1d5c47;"
                 + "color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">"
                 + "Recuperar contraseña</a></p><p style=\"margin:0 0 8px\">Al abrir el botón se"
                 + " rellena el código; después tendrás que elegir tu contraseña nueva y"
