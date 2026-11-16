@@ -45,7 +45,8 @@ volcar() {
   chmod 0644 "$db_home/copias/ULTIMA_OK"
 }
 
-ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1; }
+# Con pipefail, una base sin volcados todavía (p. ej. recién añadida) no debe abortar el manifiesto.
+ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1 || true; }
 
 manifiesto() {
   # Base de datos: último volcado de cada base, secretos y certificados (ca.key y server.ext permiten reemitir server.crt).
