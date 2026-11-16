@@ -27,6 +27,11 @@ public final class AuthMetrics {
     Metrics.counter("auth.rate.limited", "endpoint", endpoint).increment();
   }
 
+  /** A request refused by the CORS filter; {@code opaque} when the browser sent "Origin: null". */
+  public static void corsRejected(boolean opaque) {
+    Metrics.counter("auth.cors.rejected", "origin", opaque ? "null" : "other").increment();
+  }
+
   public static void outboxHandlerFailure() {
     Metrics.counter("auth.outbox.handler.failures").increment();
   }

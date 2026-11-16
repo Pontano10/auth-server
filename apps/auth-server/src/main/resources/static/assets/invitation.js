@@ -1,44 +1,204 @@
 (() => {
+  const base = new URL("../", document.currentScript.src);
+  const t = (text) => (typeof window.t === "function" ? window.t(text) : text);
   const message = document.getElementById("invitationMessage");
   const form = document.getElementById("acceptInvitation");
+  const username = document.getElementById("invitationUsername");
+  const password = document.getElementById("invitationPassword");
+  const confirmation = document.getElementById("invitationConfirmation");
+  const policyList = document.getElementById("invitationPolicy");
+  const submit = form.querySelector("button[type=submit]");
   const params = new URLSearchParams(location.search);
   // The secret lives in the fragment, so it never reaches a server log or a Referer header.
+  // It is kept in this page's memory: a rejected username or password is corrected here,
+  // without opening the e-mail link again.
   const credential = location.hash.slice(1);
   const valid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.[A-Za-z0-9_-]{43}$/.test(
     credential,
   );
-  function announce(text, failure) {
-    message.textContent = text;
-    message.className = failure ? "alert error" : "alert";
-    message.setAttribute("role", failure ? "alert" : "status");
+  function announce(text, kind) {
+    message.textContent = t(text);
+    message.className = kind ? "alert " + kind : "alert";
+    message.setAttribute("role", kind === "error" ? "alert" : "status");
+  }
+  function fieldError(input, text) {
+    const target = document.getElementById(input.id + "Error");
+    target.textContent = text ? t(text) : "";
+    target.hidden = !text;
+    if (text) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
   }
   const errors = {
     credential:
       "El enlace no es válido, ya se usó o ha caducado. Pide una invitación nueva.",
-    username:
-      "Ese usuario no es válido o ya existe. Abre de nuevo el enlace del correo y prueba con otro.",
+    username: "Ese usuario no es válido o ya existe. Prueba con otro.",
     password:
-      "La contraseña no cumple la política o las dos no coinciden. Abre de nuevo el enlace del correo e inténtalo otra vez.",
+      "La contraseña no cumple los requisitos o aparece en filtraciones públicas. Elige otra.",
   };
-  if (params.has("created")) {
+  function finished() {
     form.hidden = true;
-    announce("Cuenta creada. Ya puedes iniciar sesión.", false);
+    announce("Cuenta creada. Ya puedes iniciar sesión.", "success");
+    message.focus();
+  }
+  if (params.has("created")) {
+    finished();
     return;
   }
-  if (params.has("error"))
-    announce(errors[params.get("error")] || errors.credential, true);
   if (!valid) {
     form.hidden = true;
-    if (!params.has("error")) announce(errors.credential, true);
+    // Without script support the server redirects here; the link has to be opened again.
+    announce(
+      params.get("error") === "username" || params.get("error") === "password"
+        ? "No se pudo crear la cuenta. Abre de nuevo el enlace del correo e inténtalo otra vez."
+        : errors.credential,
+      "error",
+    );
     return;
   }
   form.elements.credential.value = credential;
-  try {
-    const cookie = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-    if (cookie) form.elements._csrf.value = decodeURIComponent(cookie[1]);
-  } catch (_) {
-    /* A malformed cookie cannot replace the server's CSRF check. */
+  function csrf() {
+    try {
+      const cookie = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+      if (cookie) form.elements._csrf.value = decodeURIComponent(cookie[1]);
+    } catch (_) {
+      /* A malformed cookie cannot replace the server's CSRF check. */
+    }
   }
-  // Remove the secret from the address bar once it is in the form.
+  csrf();
+  // Remove the secret from the address bar once it is in the page.
   history.replaceState(null, "", location.pathname);
+
+  // Password requirements, ticked off while typing. The server checks again on submit.
+  let rules = [];
+  function renderPolicy(policy) {
+    rules = [
+      {
+        text: t("Al menos {n} caracteres").replace("{n}", policy.minLength),
+        test: (value) => value.length >= policy.minLength && value.length <= policy.maxLength,
+      },
+    ];
+    if (policy.requireUpper)
+      rules.push({ text: t("Una mayúscula"), test: (value) => /\p{Lu}/u.test(value) });
+    if (policy.requireLower)
+      rules.push({ text: t("Una minúscula"), test: (value) => /\p{Ll}/u.test(value) });
+    if (policy.requireDigit)
+      rules.push({ text: t("Un número"), test: (value) => /\d/.test(value) });
+    if (policy.requireSymbol) {
+      const allowed = typeof policy.allowedSymbols === "string" ? policy.allowedSymbols : "";
+      rules.push({
+        text: allowed ? t("Un símbolo") + " (" + allowed + ")" : t("Un símbolo"),
+        test: (value) =>
+          allowed
+            ? [...value].some((character) => allowed.includes(character))
+            : /[^\p{L}\p{N}\s]/u.test(value),
+      });
+    }
+    policyList.replaceChildren(
+      ...rules.map((rule) => {
+        const item = document.createElement("li");
+        item.textContent = rule.text;
+        rule.item = item;
+        return item;
+      }),
+    );
+    checkPolicy();
+  }
+  function checkPolicy() {
+    let met = true;
+    for (const rule of rules) {
+      const ok = rule.test(password.value);
+      rule.item.classList.toggle("met", ok);
+      met = met && ok;
+    }
+    return met;
+  }
+  fetch(new URL("password/recovery/policy", base), { credentials: "same-origin", cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : Promise.reject()))
+    .then((policy) => {
+      if (typeof policy.minLength === "number") renderPolicy(policy);
+    })
+    .catch(() => {
+      /* Without the policy the server still decides; its answer is shown on submit. */
+    });
+  password.addEventListener("input", () => {
+    checkPolicy();
+    fieldError(password, "");
+    if (confirmation.value && confirmation.value === password.value) fieldError(confirmation, "");
+  });
+  confirmation.addEventListener("input", () => fieldError(confirmation, ""));
+  username.addEventListener("input", () => fieldError(username, ""));
+  document.getElementById("invitationReveal").addEventListener("change", (event) => {
+    password.type = confirmation.type = event.target.checked ? "text" : "password";
+  });
+
+  let busy = false;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    fieldError(username, "");
+    fieldError(password, "");
+    fieldError(confirmation, "");
+    if (!checkPolicy()) {
+      fieldError(password, "La contraseña todavía no cumple todos los requisitos.");
+      password.focus();
+      return;
+    }
+    if (password.value !== confirmation.value) {
+      fieldError(confirmation, "Las dos contraseñas no coinciden.");
+      confirmation.focus();
+      return;
+    }
+    busy = true;
+    submit.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    announce("Creando la cuenta…");
+    csrf();
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(new FormData(form)),
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const result =
+        response.status === 200 || response.status === 422 ? await response.json() : null;
+      if (result && result.outcome === "created") {
+        password.value = confirmation.value = "";
+        finished();
+      } else if (result && result.outcome === "username") {
+        announce("Revisa el nombre de usuario.", "error");
+        fieldError(username, errors.username);
+        username.focus();
+        username.select();
+      } else if (result && result.outcome === "password") {
+        announce("Revisa la contraseña.", "error");
+        fieldError(password, errors.password);
+        password.focus();
+        password.select();
+      } else if (result) {
+        form.hidden = true;
+        announce(errors.credential, "error");
+      } else if (response.status === 429) {
+        announce(
+          "Demasiados intentos. Espera un minuto y vuelve a pulsar «Crear cuenta».",
+          "error",
+        );
+      } else {
+        announce(
+          "No se pudo enviar el formulario. Vuelve a pulsar «Crear cuenta»; si sigue fallando, abre de nuevo el enlace del correo.",
+          "error",
+        );
+      }
+    } catch (_) {
+      announce(
+        "No hay conexión con el servidor. Comprueba la red y vuelve a pulsar «Crear cuenta».",
+        "error",
+      );
+    } finally {
+      busy = false;
+      submit.disabled = false;
+      form.setAttribute("aria-busy", "false");
+    }
+  });
 })();

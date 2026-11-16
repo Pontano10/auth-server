@@ -24,7 +24,12 @@
   src: url('./fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
 }
 
+/* Colour comes only from these tokens. ThemeService (core/theme.service.ts) sets data-mode and
+   data-theme on <html>; public/theme-init.js does it before the first paint. Each theme has a
+   light and a dark set. */
+
 :root {
+  --accent-side: #4fb08a;
   --bg: #f6f7f4;
   --surface: #ffffff;
   --surface-2: #ecefe9;
@@ -36,24 +41,51 @@
   --accent-hover: #174a39;
   --accent-fg: #ffffff;
   --accent-soft: #e1eee8;
+  --side: #101a16;
+  --side-active: #1d2f28;
   --ok: #1f7a4d;
   --ok-soft: #e2f2e9;
   --warn: #8a5a00;
   --warn-soft: #fbf0d9;
   --danger: #b42318;
   --danger-soft: #fbe7e5;
-  --side: #101a16;
-  --side-active: #1d2f28;
-  --radius: 6px;
-  --radius-sm: 4px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.18);
+  color-scheme: light;
+  --radius: 10px;
+  --radius-sm: 8px;
   --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
-  color-scheme: light;
 }
 
+:root[data-mode='dark'] {
+  --bg: #0c1411;
+  --surface: #131d19;
+  --surface-2: #1a2621;
+  --border: #283630;
+  --border-strong: #3a4a43;
+  --text: #e9eeea;
+  --muted: #9aa8a0;
+  --accent: #4fb08a;
+  --accent-hover: #6cc3a0;
+  --accent-fg: #0c1411;
+  --accent-soft: #173227;
+  --side: #08100d;
+  --side-active: #18261f;
+  --ok: #5cc08b;
+  --ok-soft: #173326;
+  --warn: #e2b552;
+  --warn-soft: #352a12;
+  --danger: #f0857a;
+  --danger-soft: #3a1c19;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+/* Before the script runs (or without it) the system preference decides. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-mode]) {
     --bg: #0c1411;
     --surface: #131d19;
     --surface-2: #1a2621;
@@ -65,17 +97,143 @@
     --accent-hover: #6cc3a0;
     --accent-fg: #0c1411;
     --accent-soft: #173227;
+    --side: #08100d;
+    --side-active: #18261f;
     --ok: #5cc08b;
     --ok-soft: #173326;
     --warn: #e2b552;
     --warn-soft: #352a12;
     --danger: #f0857a;
     --danger-soft: #3a1c19;
-    --side: #08100d;
-    --side-active: #18261f;
-    --shadow: none;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.28);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
+}
+
+:root[data-theme='mar'] {
+  --accent-side: #6ea2e6;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --border: #d5dbe1;
+  --border-strong: #b7c0ca;
+  --text: #17202b;
+  --muted: #56616e;
+  --accent: #1d4f91;
+  --accent-hover: #173f75;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3ecf7;
+  --side: #14202e;
+  --side-active: #22344a;
+}
+
+:root[data-theme='mar'][data-mode='dark'] {
+  --bg: #0f151c;
+  --surface: #161e27;
+  --surface-2: #1c2631;
+  --border: #2b3744;
+  --border-strong: #3d4b5a;
+  --text: #e4e9ef;
+  --muted: #9aa6b3;
+  --accent: #6ea2e6;
+  --accent-hover: #8db6ec;
+  --accent-fg: #0b1420;
+  --accent-soft: #1b2c42;
+  --side: #0b1117;
+  --side-active: #1c2a3a;
+}
+
+:root[data-theme='granado'] {
+  --accent-side: #f0786d;
+  --bg: #f8f5f3;
+  --surface: #ffffff;
+  --surface-2: #f1ebe8;
+  --border: #e0d6d1;
+  --border-strong: #c6b8b1;
+  --text: #1f1513;
+  --muted: #6b5c57;
+  --accent: #b02a20;
+  --accent-hover: #8f2119;
+  --accent-fg: #ffffff;
+  --accent-soft: #fbe9e6;
+  --side: #1f1210;
+  --side-active: #3a1f1b;
+}
+
+:root[data-theme='granado'][data-mode='dark'] {
+  --bg: #151010;
+  --surface: #1e1716;
+  --surface-2: #271e1c;
+  --border: #3a2c29;
+  --border-strong: #52403c;
+  --text: #f1e8e5;
+  --muted: #b3a19c;
+  --accent: #f0786d;
+  --accent-hover: #f59a91;
+  --accent-fg: #2a0b08;
+  --accent-soft: #3b1a16;
+  --side: #120b0a;
+  --side-active: #2a1815;
+}
+
+:root[data-theme='grafito'] {
+  --accent-side: #a3a1ec;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #eeeef1;
+  --border: #d8d8de;
+  --border-strong: #bdbdc7;
+  --text: #18181f;
+  --muted: #5d5d6b;
+  --accent: #4b4a8f;
+  --accent-hover: #3b3a73;
+  --accent-fg: #ffffff;
+  --accent-soft: #e9e9f5;
+  --side: #17171f;
+  --side-active: #2a2a3a;
+}
+
+:root[data-theme='grafito'][data-mode='dark'] {
+  --bg: #101014;
+  --surface: #18181e;
+  --surface-2: #202028;
+  --border: #30303b;
+  --border-strong: #454553;
+  --text: #e8e8ee;
+  --muted: #a2a2b0;
+  --accent: #a3a1ec;
+  --accent-hover: #bcbaf2;
+  --accent-fg: #12112e;
+  --accent-soft: #25244a;
+  --side: #0c0c11;
+  --side-active: #1f1f2c;
+}
+
+/* Scrollbars follow the theme instead of the operating system's default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
 }
 
 html,
@@ -173,7 +331,12 @@ table {
   cursor: pointer;
   transition:
     background 120ms ease,
-    border-color 120ms ease;
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 
 .btn.sm {
@@ -187,9 +350,10 @@ table {
   color: var(--accent-fg);
 }
 
-.btn.primary:hover {
+.btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
+  box-shadow: var(--shadow);
 }
 
 .btn.secondary {

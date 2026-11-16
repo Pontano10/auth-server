@@ -108,6 +108,15 @@ export function extractRecoveryLink(email: CapturedEmail): string {
   return link;
 }
 
+/** The single-use link of an invitation: the secret travels in the fragment. */
+export function extractInvitationLink(email: CapturedEmail): string {
+  const link = `${email.Text ?? ''}\n${email.HTML ?? ''}`.match(
+    /https?:\/\/[^\s"<>]+\/invitation\.html#[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}/,
+  )?.[0];
+  if (!link) throw new Error('El correo de invitación no contiene el enlace esperado.');
+  return link;
+}
+
 /** Code from the plain-text part, which must carry the same sentence as the HTML part. */
 function extractCode(email: CapturedEmail, digits: number): string {
   const sentence = new RegExp(`Tu código de verificación es: (\\d{${digits}})(?!\\d)`);

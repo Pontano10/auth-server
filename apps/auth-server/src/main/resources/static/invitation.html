@@ -49,11 +49,13 @@
               maxlength="64"
               pattern="[A-Za-z0-9._\-]{3,64}"
               required
+              aria-describedby="invitationUsernameHelp invitationUsernameError"
               autocapitalize="off"
               spellcheck="false"
             />
           </div>
-          <p class="helper">Letras, números, punto, guion y guion bajo.</p>
+          <p class="helper" id="invitationUsernameHelp">Letras, números, punto, guion y guion bajo.</p>
+          <p class="field-error" id="invitationUsernameError" hidden></p>
         </div>
         <div class="field">
           <label class="label" for="invitationPassword">Contraseña</label>
@@ -65,8 +67,11 @@
               autocomplete="new-password"
               maxlength="256"
               required
+              aria-describedby="invitationPolicy invitationPasswordError"
             />
           </div>
+          <ul class="policy" id="invitationPolicy" aria-label="Requisitos de la contraseña"></ul>
+          <p class="field-error" id="invitationPasswordError" hidden></p>
         </div>
         <div class="field">
           <label class="label" for="invitationConfirmation"
@@ -80,9 +85,15 @@
               autocomplete="new-password"
               maxlength="256"
               required
+              aria-describedby="invitationConfirmationError"
             />
           </div>
+          <p class="field-error" id="invitationConfirmationError" hidden></p>
         </div>
+        <label class="remember">
+          <input type="checkbox" id="invitationReveal" />
+          <span>Mostrar las contraseñas</span>
+        </label>
         <div class="actions">
           <button class="btn" type="submit">Crear cuenta</button>
         </div>
