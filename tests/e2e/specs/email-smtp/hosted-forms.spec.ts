@@ -5,12 +5,14 @@ import { ISSUER } from '../../support/platform/auth';
 // The form is sent the way a browser sends it when no script takes over (a plain navigation):
 // that request carries whatever Origin and Referer the page's own policies produce, which is
 // exactly what unit tests with a mock client never reproduce. The server may answer with a
-// redirect or an error page of its own, but never with the CORS filter's refusal.
+// redirect or an error page of its own (a form sent without its script may lack the CSRF
+// token), but never with the CORS filter's refusal.
 const pages = ['login.html', 'recover.html', 'invitation.html', 'device.html'];
 
 for (const name of pages) {
   test(`el formulario de ${name} enviado por el navegador no lo rechaza el filtro CORS`, async ({
     page,
+    context,
   }) => {
     page.setDefaultTimeout(15_000);
     await page.goto(`${ISSUER}/${name}`);
@@ -18,17 +20,19 @@ for (const name of pages) {
     test.skip(forms === 0, `${name} no tiene formularios POST`);
 
     for (let index = 0; index < forms; index++) {
-      await page.goto(`${ISSUER}/${name}`);
+      // A tab per form: the answer to a submit is a redirect that must not race the next visit.
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(15_000);
+      await tab.goto(`${ISSUER}/${name}`);
       const origins: (string | undefined)[] = [];
-      const listener = (request: import('@playwright/test').Request) => {
+      tab.on('request', (request) => {
         if (request.method() === 'POST' && request.isNavigationRequest())
           origins.push(request.headers()['origin']);
-      };
-      page.on('request', listener);
-      const [response] = await Promise.all([
-        page.waitForEvent('response', (candidate) => candidate.request().method() === 'POST'),
+      });
+      await Promise.all([
+        tab.waitForResponse((candidate) => candidate.request().method() === 'POST'),
         // HTMLFormElement.prototype.submit skips validation and submit handlers on purpose.
-        page.evaluate(
+        tab.evaluate(
           (position) =>
             HTMLFormElement.prototype.submit.call(
               document.querySelectorAll('form[method="post" i]')[position],
@@ -36,12 +40,14 @@ for (const name of pages) {
           index,
         ),
       ]);
-      page.off('request', listener);
-      const body = await response.text().catch(() => '');
-      expect(body, `${name} formulario ${index}`).not.toContain('Invalid CORS request');
+      // A redirect has no body to read; the page it leads to is checked once it has loaded.
+      await tab.waitForLoadState('load');
+      const shown = await tab.locator('body').innerText();
+      expect(shown, `${name} formulario ${index}`).not.toContain('Invalid CORS request');
       // A page that makes the browser hide its origin would be refused: catch it at the source.
+      expect(origins, `${name} formulario ${index}`).toHaveLength(1);
       expect(origins, `${name} formulario ${index}`).not.toContain('null');
-      await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+      await tab.close();
     }
   });
 }
