@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copias de seguridad de los tres proyectos del VPS (infra-db, auth-server, gestion). Lo llama el
+# Copias de seguridad de los proyectos del VPS (infra-db, auth-server, gestion, residencia). Lo llama el
 # trabajo nocturno de copias del servidor (~/infraestructura-ia, 03:15 Europe/Madrid, poco uso).
 #
-#   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth` y `consgest` en ~/infra-db/copias
+#   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth`, `consgest` y `residencia` en ~/infra-db/copias
 #   deploy/vps/respaldar.sh manifiesto  imprime, uno por línea, los ficheros que la copia externa debe subir
 #   deploy/vps/respaldar.sh estado      sale con error si el último volcado correcto tiene más de 26 h
 #
@@ -14,6 +14,7 @@ set -euo pipefail
 db_home="${DB_HOME:-$HOME/infra-db}"
 auth_home="${AUTH_HOME:-$HOME/auth-server-datos}"
 gestion="${GESTION_DIR:-$HOME/consbonela-gestion}"
+residencia="${RESIDENCIA_DIR:-$HOME/residencia-gestion}"
 bd="${DB_CONTAINER:-infra-db-postgres-1}"
 retencion="${RETENCION:-14}"
 maximo_horas="${MAXIMO_HORAS:-26}"
@@ -26,7 +27,7 @@ volcar() {
   flock -n 9 || { echo "Ya hay una copia en curso." >&2; exit 1; }
   rm -f "$db_home/copias/ULTIMA_OK"
   marca="$(date -u +%Y%m%dT%H%M%SZ)"
-  for base in auth consgest; do
+  for base in auth consgest residencia; do
     destino="$db_home/copias/$base-$marca.dump"
     if ! docker exec -u postgres "$bd" pg_dump -U postgres -d "$base" -Fc >"$destino.parcial"; then
       rm -f "$destino.parcial"; echo "Falló el volcado de $base." >&2; exit 1
@@ -48,7 +49,7 @@ ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1; }
 
 manifiesto() {
   # Base de datos: último volcado de cada base, secretos y certificados (ca.key y server.ext permiten reemitir server.crt).
-  for base in auth consgest; do ultimos "$base"; done
+  for base in auth consgest residencia; do ultimos "$base"; done
   for f in .env crear-bases.sh tls/ca.crt tls/ca.key tls/server.ext tls/pg_hba.conf tls/server.crt tls/server.key; do
     [ -e "$db_home/$f" ] && echo "$db_home/$f"
   done
@@ -59,6 +60,10 @@ manifiesto() {
   # Gestión: secretos y compose; el código está en Git.
   for f in .env compose.yaml; do
     [ -e "$gestion/despliegue/$f" ] && echo "$gestion/despliegue/$f"
+  done
+  # Residencia: secretos y compose; el código está en Git.
+  for f in .env compose.yaml; do
+    [ -e "$residencia/despliegue/$f" ] && echo "$residencia/despliegue/$f"
   done
   return 0
 }

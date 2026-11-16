@@ -51,14 +51,14 @@ Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia
 
 ### Copias de seguridad en el VPS
 
-Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y documentación. Qué solo se recupera con copia: los datos de las bases `auth` y `consgest`, los secretos (`.env` de cada proyecto, entre ellos `AUTH_KEY_ENCRYPTION_KEY`, sin la cual no se descifran las claves de firma), los certificados de la base (incluida `ca.key`) y `auth-server-local.yml`. Los secretos críticos también deben estar en el gestor de contraseñas, fuera del servidor.
+Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y documentación. Qué solo se recupera con copia: los datos de las bases `auth`, `consgest` y `residencia`, los secretos (`.env` de cada proyecto, entre ellos `AUTH_KEY_ENCRYPTION_KEY`, sin la cual no se descifran las claves de firma), los certificados de la base (incluida `ca.key`) y `auth-server-local.yml`. Los secretos críticos también deben estar en el gestor de contraseñas, fuera del servidor.
 
-`deploy/vps/respaldar.sh` es el único punto de copia de los tres proyectos:
+`deploy/vps/respaldar.sh` es el único punto de copia de los proyectos (infra-db, auth-server, Gestión y Residencia):
 
 | Orden | Qué hace |
 | --- | --- |
-| `respaldar.sh db` | Volcado de `auth` y `consgest` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
-| `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server y Gestión. |
+| `respaldar.sh db` | Volcado de `auth`, `consgest` y `residencia` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
+| `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server, Gestión y Residencia (`~/residencia-gestion/despliegue/.env` y `compose.yaml`). |
 | `respaldar.sh estado` | Falla si el último volcado verificado tiene más de 26 h. Lo usa la monitorización. |
 
 El trabajo nocturno de copias del servidor (03:15 Europe/Madrid, hora de poco uso) llama a `respaldar.sh db`, sube el resultado de `respaldar.sh manifiesto` con Restic a Google Drive y aplica la retención de Restic (diaria 7, semanal 4) para no llenar el espacio. La copia externa falla en rojo si cualquiera de los pasos falla; un «Backup completed» solo es válido si la subida a Drive también terminó bien.
