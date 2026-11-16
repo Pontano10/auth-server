@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/img/logotipo-900.png" width="320" alt="construk">
+</p>
+
 # Auth Server platform
 
 The repository is the shared source for the OAuth/OIDC server, Angular administration portal,

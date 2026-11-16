@@ -16,7 +16,16 @@ import { PermissionsService } from './permissions.service';
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <span class="dot"></span>
+          <svg class="mark" viewBox="0 0 130 130" aria-hidden="true">
+            <path
+              d="M105 30A48 48 0 1 0 105 100"
+              fill="none"
+              stroke="#4fb08a"
+              stroke-width="22"
+              stroke-linecap="round"
+            />
+            <circle cx="72" cy="65" r="15" fill="#f0584c" />
+          </svg>
           <div>
             <p class="eyebrow">{{ config.brandName }}</p>
             <strong>Portal Admin</strong>
@@ -90,8 +99,8 @@ import { PermissionsService } from './permissions.service';
         box-sizing: border-box;
         background: var(--side);
         /* The sidebar stays dark in both themes; rebind the text tokens it uses. */
-        --text: #e4e9ef;
-        --muted: #9aa6b3;
+        --text: #e9eeea;
+        --muted: #9aa8a0;
         --border: rgba(255, 255, 255, 0.1);
         --surface-2: var(--side-active);
         color: var(--text);
@@ -112,11 +121,10 @@ import { PermissionsService } from './permissions.service';
         align-items: center;
         gap: 12px;
       }
-      .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 2px;
-        background: var(--accent);
+      .mark {
+        flex-shrink: 0;
+        width: 30px;
+        height: 30px;
       }
       .eyebrow {
         margin: 0;

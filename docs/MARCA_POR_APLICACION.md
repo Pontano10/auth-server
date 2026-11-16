@@ -1,6 +1,6 @@
 # Marca por aplicación en el inicio de sesión (P2.2)
 
-Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cualquiera de sus clientes. Todo es opcional; lo que no se define usa el aspecto por defecto.
+Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cualquiera de sus clientes. Todo es opcional; lo que no se define usa el aspecto por defecto, que es la marca construk (símbolo `construk.svg` y paleta de `assets/auth.css`).
 
 | Campo | Regla |
 | --- | --- |
@@ -13,6 +13,7 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 
 - Lo configura solo la superadministración en el portal: aplicación › **Marca**. API: `GET/PUT /admin/superadmin/apps/{code}/branding` (auditado como `UPDATE_APP_BRANDING`). Vaciar un campo lo borra.
 - La página de login pide `GET /login/branding?transaction_id=…`. El servidor lee el cliente de **esa transacción de login en la sesión** (nunca un parámetro libre) y devuelve únicamente la marca de su aplicación, así que nadie puede enumerar marcas de otras.
+- El texto de los botones se pone claro u oscuro según la luminancia del color elegido, así que cualquier color de marca se lee en el tema claro y en el oscuro.
 - El navegador aplica los textos con `textContent`, el color tras comprobar el formato y el logo tras comprobar el `data:` otra vez; la política CSP no cambia.
 - Migración: `apps/auth-server/db/2026-11-07_branding.sql` (cuatro columnas en `oidc_app`; también en `schema.sql`).
 

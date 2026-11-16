@@ -1,6 +1,6 @@
 // Deployment branding remains separate from protocol and authentication state.
 const brandingBase = new URL('../', document.currentScript.src);
-fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cache: 'no-store' })
+const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cache: 'no-store' })
     .then(response => response.ok ? response.json() : Promise.reject())
     .then(brand => {
         if (typeof brand.name !== 'string' || !brand.name.trim() || brand.name.length > 128) return;
@@ -20,8 +20,9 @@ fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cach
 (function () {
     const transaction = new URLSearchParams(location.search).get('transaction_id');
     if (!transaction) return;
-    fetch(new URL('login/branding?transaction_id=' + encodeURIComponent(transaction), brandingBase),
-        { credentials: 'same-origin', cache: 'no-store' })
+    // After the deployment branding, so the application's title and logo are the ones that stay.
+    deploymentBranding.then(() => fetch(new URL('login/branding?transaction_id=' + encodeURIComponent(transaction), brandingBase),
+        { credentials: 'same-origin', cache: 'no-store' }))
         .then(response => response.ok ? response.json() : Promise.reject())
         .then(brand => {
             if (typeof brand.title === 'string' && brand.title.length <= 80) {
@@ -29,8 +30,28 @@ fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cach
             }
             if (typeof window.i18nDefault === 'function') window.i18nDefault(brand.lang);
             if (typeof brand.color === 'string' && /^#[0-9a-f]{6}$/i.test(brand.color)) {
-                document.documentElement.style.setProperty('--accent', brand.color);
-                document.documentElement.style.setProperty('--accent-hover', brand.color);
+                const root = document.documentElement;
+                const luminance = colour => {
+                    const channel = offset => {
+                        const value = parseInt(colour.substr(offset, 2), 16) / 255;
+                        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+                    };
+                    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+                };
+                const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+                const theme = getComputedStyle(root);
+                const defaultAccent = theme.getPropertyValue('--accent').trim();
+                const surface = theme.getPropertyValue('--surface').trim();
+                const brandLuminance = luminance(brand.color);
+                root.style.setProperty('--accent', brand.color);
+                root.style.setProperty('--accent-hover', brand.color);
+                // Button text stays readable on any brand colour, in the light and dark themes.
+                root.style.setProperty('--accent-fg', brandLuminance > 0.179 ? '#101a16' : '#ffffff');
+                // Links keep the default colour when the brand colour would not read on the page.
+                if (/^#[0-9a-f]{6}$/i.test(surface) && /^#[0-9a-f]{6}$/i.test(defaultAccent)
+                    && contrast(brandLuminance, luminance(surface)) < 4.5) {
+                    root.style.setProperty('--link', defaultAccent);
+                }
             }
             if (typeof brand.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(brand.logo)) {
                 document.querySelectorAll('.brand img').forEach(element => { element.src = brand.logo; });

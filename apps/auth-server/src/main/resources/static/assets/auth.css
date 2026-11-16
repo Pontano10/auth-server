@@ -5,22 +5,22 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
 
 :root {
-    --bg: #f4f6f8;
+    --bg: #f6f7f4;
     --surface: #ffffff;
-    --surface-2: #eef1f4;
-    --border: #d5dbe1;
-    --border-strong: #b7c0ca;
-    --text: #17202b;
-    --muted: #56616e;
-    --accent: #1d4f91;
-    --accent-hover: #173f75;
+    --surface-2: #ecefe9;
+    --border: #d6dbd4;
+    --border-strong: #b8c0b8;
+    --text: #101a16;
+    --muted: #5e6b63;
+    --accent: #1d5c47;
+    --accent-hover: #174a39;
     --accent-fg: #ffffff;
-    --accent-soft: #e3ecf7;
+    --accent-soft: #e1eee8;
     --ok: #1f7a4d;
     --ok-soft: #e2f2e9;
     --danger: #b42318;
     --danger-soft: #fbe7e5;
-    --brand-band: #14202e;
+    --brand-band: #101a16;
     --radius: 6px;
     --radius-sm: 4px;
     --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -29,22 +29,22 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #0f151c;
-        --surface: #161e27;
-        --surface-2: #1c2631;
-        --border: #2b3744;
-        --border-strong: #3d4b5a;
-        --text: #e4e9ef;
-        --muted: #9aa6b3;
-        --accent: #6ea2e6;
-        --accent-hover: #8db6ec;
-        --accent-fg: #0b1420;
-        --accent-soft: #1b2c42;
+        --bg: #0c1411;
+        --surface: #131d19;
+        --surface-2: #1a2621;
+        --border: #283630;
+        --border-strong: #3a4a43;
+        --text: #e9eeea;
+        --muted: #9aa8a0;
+        --accent: #4fb08a;
+        --accent-hover: #6cc3a0;
+        --accent-fg: #0c1411;
+        --accent-soft: #173227;
         --ok: #5cc08b;
         --ok-soft: #173326;
         --danger: #f0857a;
         --danger-soft: #3a1c19;
-        --brand-band: #0b1117;
+        --brand-band: #08100d;
     }
 }
 
@@ -251,7 +251,17 @@ input:focus {
     background: var(--surface-2);
 }
 
-a { color: var(--accent); text-underline-offset: 2px; }
+/* --link is only set by the per-app branding when its colour would not read on the surface. */
+a { color: var(--link, var(--accent)); text-underline-offset: 2px; }
+
+.brand-message {
+    margin: 0 32px 18px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 14px;
+}
 .btn, .btn:hover { text-decoration: none; }
 
 .sr-only {
@@ -305,7 +315,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
     .card { border: 0; border-radius: 0; max-width: none; min-height: 100%; }
     .header, .section, .helper, .footer { padding-left: 20px; padding-right: 20px; }
     .brand { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
-    .alert { margin-left: 20px; margin-right: 20px; }
+    .alert, .brand-message { margin-left: 20px; margin-right: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -379,7 +389,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .link-button {
     border: 0;
     background: none;
-    color: var(--accent, #2563eb);
+    color: var(--link, var(--accent, #1d5c47));
     font: inherit;
     padding: 0;
     margin-right: 12px;
