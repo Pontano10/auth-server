@@ -35,6 +35,8 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).
 - **Marca por aplicación en el login:** título, color, logo y mensaje configurables por la superadministración. Véase [Marca por aplicación](MARCA_POR_APLICACION.md).
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
+- **Administración de personas por clientes de máquina (P2.15):** bloquear/desbloquear y cerrar sesiones en la aplicación propia con token `client_credentials` y scopes; acceso cruzado denegado. Véase [Administración por máquinas](ADMINISTRACION_POR_MAQUINAS.md).
+- **Eventos de usuario por webhook (P2.14):** `user.blocked`, `user.unblocked`, `user.deleted`, `user.email_changed`, `user.email_verified`, firmados con HMAC y desde la outbox; apagado por defecto. Véase [Eventos de usuario](EVENTOS_DE_USUARIO.md).
 - **Cliente propio sin pantalla de consentimiento:** marca por cliente, apagada por defecto y reservada al superadministrador global; el consentimiento se registra igualmente. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).

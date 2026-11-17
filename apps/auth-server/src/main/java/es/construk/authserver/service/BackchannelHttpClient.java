@@ -58,6 +58,44 @@ public class BackchannelHttpClient {
   // Package-visible trust injection for a real HTTPS fixture; production uses the default trust
   // store.
   int post(String uri, String token, SSLContext trust) throws IOException {
+    return execute(
+        uri,
+        trust,
+        destination -> {
+          var request = new HttpPost(destination.uri());
+          request.setEntity(
+              new StringEntity(
+                  "logout_token=" + URLEncoder.encode(token, StandardCharsets.UTF_8),
+                  ContentType.APPLICATION_FORM_URLENCODED));
+          return request;
+        });
+  }
+
+  /** Cuerpo JSON con cabeceras propias (webhooks de usuario, P2.14): misma política de destinos. */
+  public int postJson(String uri, String body, java.util.Map<String, String> headers)
+      throws IOException {
+    return postJson(uri, body, headers, null);
+  }
+
+  int postJson(
+      String uri, String body, java.util.Map<String, String> headers, SSLContext trust)
+      throws IOException {
+    return execute(
+        uri,
+        trust,
+        destination -> {
+          var request = new HttpPost(destination.uri());
+          headers.forEach(request::setHeader);
+          request.setEntity(new StringEntity(body, ContentType.APPLICATION_JSON));
+          return request;
+        });
+  }
+
+  private int execute(
+      String uri,
+      SSLContext trust,
+      java.util.function.Function<BackchannelDestinationPolicy.Destination, HttpPost> factory)
+      throws IOException {
     var destination = policy.destination(uri);
     var resolver =
         new DnsResolver() {
@@ -99,11 +137,7 @@ public class BackchannelHttpClient {
                     .setResponseTimeout(Timeout.ofSeconds(5))
                     .build())
             .build()) {
-      var request = new HttpPost(destination.uri());
-      request.setEntity(
-          new StringEntity(
-              "logout_token=" + URLEncoder.encode(token, StandardCharsets.UTF_8),
-              ContentType.APPLICATION_FORM_URLENCODED));
+      var request = factory.apply(destination);
       // Do not consume an untrusted response body, even when it is infinite or compressed.
       var deadline = deadlines.schedule(() -> request.cancel(), deadlineSeconds, TimeUnit.SECONDS);
       try (var response = client.executeOpen(null, request, null)) {

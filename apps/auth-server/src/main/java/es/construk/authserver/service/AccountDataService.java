@@ -40,6 +40,8 @@ public class AccountDataService {
   private final AuditLogService audit;
   private final JdbcTemplate jdbc;
   private final PasswordEncoder encoder;
+  private final AppUserLinks appLinks;
+  private final UserLifecycleEvents events;
 
   @Transactional(readOnly = true)
   public Map<String, Object> export(String userId) {
@@ -117,6 +119,8 @@ public class AccountDataService {
   @Transactional
   public void erase(String userId) {
     if (!users.existsById(userId)) throw notFound();
+    // Los vínculos desaparecen al borrar los roles: se anotan antes para avisar a sus aplicaciones.
+    var linkedApps = appLinks.appsOf(userId).values();
     Long admin =
         jdbc.queryForObject(
             "SELECT COUNT(*) FROM oidc_user_role ur JOIN oidc_role r ON r.id = ur.role_id"
@@ -145,6 +149,7 @@ public class AccountDataService {
             "oidc_password_history",
             "oidc_pairwise_subject",
             "oidc_user_app_state",
+            "oidc_user_app_block",
             "oidc_app_admin_user",
             "oidc_group_member",
             "oidc_group_admin",
@@ -161,6 +166,7 @@ public class AccountDataService {
     user.setPasskeyHandle(null);
     users.save(user);
     audit.record("ERASE_ACCOUNT", "USER", userId, null, null);
+    events.publish(userId, UserLifecycleEvents.DELETED, linkedApps);
   }
 
   private static ResponseStatusException notFound() {

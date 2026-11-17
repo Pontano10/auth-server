@@ -30,11 +30,17 @@ public class ProvisioningController {
   }
 
   @GetMapping("/apps/{appCode}/users")
+  @PreAuthorize(
+      "@provisioningAccess.canAccessApp(authentication, #appCode)"
+          + " or @machineAccess.can(authentication, #appCode, 'users.read')")
   public java.util.List<ProvisionUserSummaryResponse> listUsers(@PathVariable String appCode) {
     return provisioningService.listUsers(appCode);
   }
 
   @GetMapping("/apps/{appCode}/users/{userId}")
+  @PreAuthorize(
+      "@provisioningAccess.canAccessApp(authentication, #appCode)"
+          + " or @machineAccess.can(authentication, #appCode, 'users.read')")
   public ProvisionUserDetailsResponse getUser(
       @PathVariable String appCode, @PathVariable String userId) {
     return provisioningService.getUser(appCode, userId);

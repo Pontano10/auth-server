@@ -734,6 +734,43 @@
         "docs/DEVICE_AUTHORIZATION.md",
         "docs/HOJA_DE_RUTA.md"
       ]
+    },
+    {
+      "id": "machine-user-admin",
+      "title": "Administración de personas por clientes de máquina (P2.15)",
+      "controllers": [
+        "MachineUserController"
+      ],
+      "portalCoverage": "api-only",
+      "apiOnlyReason": "API para procesos de máquina (token client_credentials con scopes); no la usa una persona desde el portal.",
+      "roles": [],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/AuthorizationServiceTest.java"
+      ],
+      "documents": [
+        "docs/ADMINISTRACION_POR_MAQUINAS.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
+      "id": "app-user-webhook",
+      "title": "Eventos de ciclo de vida de usuario por webhook (P2.14)",
+      "controllers": [
+        "AdminAppWebhookController"
+      ],
+      "portalCoverage": "api-only",
+      "apiOnlyReason": "La pantalla del portal para configurar el webhook está pendiente (hoja de ruta P2.14); mientras, se configura por API con el superadministrador.",
+      "roles": [
+        "superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/UserEventWebhookTest.java"
+      ],
+      "documents": [
+        "docs/EVENTOS_DE_USUARIO.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
     }
   ],
   "roleContracts": [
@@ -781,6 +818,30 @@
       "status": "alias",
       "canonicalEndpoint": "/admin/superadmin/keys/encrypt-existing",
       "reason": "Alias de compatibilidad del endpoint encrypt-existing; el portal utiliza la ruta canónica."
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook",
+      "status": "gap",
+      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook",
+      "status": "gap",
+      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/webhook/rotate-secret",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook",
+      "status": "gap",
+      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
     }
   ],
   "endpoints": [
@@ -2235,6 +2296,42 @@
       "path": "/userinfo",
       "controller": "UserInfoController",
       "capability": "oidc-resource-apis"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/block",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/unblock",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/sessions/revoke",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/webhook/rotate-secret",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
     }
   ]
 }

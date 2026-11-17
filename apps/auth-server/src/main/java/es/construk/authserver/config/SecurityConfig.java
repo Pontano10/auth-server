@@ -123,13 +123,36 @@ public class SecurityConfig {
 
   @Bean
   @Order(1)
-  SecurityFilterChain audiencePolicies(HttpSecurity http, AuthenticationManager clientAuthManager)
+  SecurityFilterChain audiencePolicies(
+      HttpSecurity http,
+      AuthenticationManager clientAuthManager,
+      OpaqueTokenIntrospector introspector)
       throws Exception {
     http.securityMatcher("/audiences/**", "/provision/**")
         .authenticationManager(clientAuthManager)
         .csrf(csrf -> csrf.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .httpBasic(Customizer.withDefaults())
+        // Token de máquina (client_credentials, P2.15): solo en /provision; /audiences sigue con Basic.
+        .oauth2ResourceServer(
+            oauth ->
+                oauth
+                    .bearerTokenResolver(
+                        request -> {
+                          if (!request.getRequestURI().startsWith(
+                              request.getContextPath() + "/provision/")) return null;
+                          return new org.springframework.security.oauth2.server.resource.web
+                                  .DefaultBearerTokenResolver()
+                              .resolve(request);
+                        })
+                    // http.authenticationManager(...) (clientes Basic) sustituye al gestor por
+                    // defecto del servidor de recursos: se le da uno propio para el token.
+                    .authenticationManagerResolver(
+                        request ->
+                            new org.springframework.security.authentication.ProviderManager(
+                                new org.springframework.security.oauth2.server.resource
+                                    .authentication.OpaqueTokenAuthenticationProvider(
+                                    introspector))))
         .addFilterBefore(
             new es.construk.authserver.web.BasicApiRequestFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests(a -> a.anyRequest().authenticated());

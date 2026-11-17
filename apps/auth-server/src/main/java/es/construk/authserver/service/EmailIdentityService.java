@@ -22,6 +22,7 @@ public class EmailIdentityService {
   private final RecentIdentityAuthentication recentAuthentication;
   private final AuthorizationRevocationService revocations;
   private final AuditLogService audit;
+  private final UserLifecycleEvents events;
 
   public record Status(
       String email,
@@ -68,6 +69,7 @@ public class EmailIdentityService {
     user.setVerifiedEmailVersion(user.getEmailVersion());
     user.setEmailVerifiedAt(Instant.now());
     audit.record("EMAIL_VERIFIED", "USER", userId, null, null);
+    events.publish(userId, UserLifecycleEvents.EMAIL_VERIFIED);
     return true;
   }
 
@@ -113,6 +115,7 @@ public class EmailIdentityService {
     if (factorRecovery) revocations.revokeForFactorRecovery(user.getUserId());
     else revocations.revokeForUser(user.getUserId());
     audit.record("EMAIL_CHANGED", "USER", user.getUserId(), null, null);
+    events.publish(user.getUserId(), UserLifecycleEvents.EMAIL_CHANGED);
     return true;
   }
 
