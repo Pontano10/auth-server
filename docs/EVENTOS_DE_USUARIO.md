@@ -46,6 +46,12 @@ PUT  /admin/apps/{appCode}/webhook        {"enabled":true,"url":"https://…"}
 POST /admin/apps/{appCode}/webhook/rotate-secret   → {"secret":"whsec_…","previousValidUntil":"…"}
 ```
 
-El secreto se genera al activar, se guarda sellado (`SecretEnvelope`) y **solo se muestra al
-rotarlo**: el primero se obtiene rotando justo después de activar. Auditoría: `CONFIGURE_APP_WEBHOOK`,
-`ROTATE_APP_WEBHOOK_SECRET`. Pantalla del portal: pendiente.
+El secreto se genera al activar, se guarda sellado (`SecretEnvelope`) y **solo se muestra una vez**:
+la respuesta del `PUT` que lo crea lleva `secret` (el primero; después es `null`) y `rotate-secret`
+devuelve el nuevo. Auditoría: `CONFIGURE_APP_WEBHOOK`, `ROTATE_APP_WEBHOOK_SECRET`.
+
+## Portal
+
+Aplicación → pestaña **Seguridad** (solo superadministrador): activar o apagar, URL de destino,
+**Rotar secreto** y un aviso que muestra el secreto una sola vez hasta que se cierra. Las
+escrituras piden la reautenticación habitual (step-up).

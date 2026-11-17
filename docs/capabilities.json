@@ -759,13 +759,19 @@
       "controllers": [
         "AdminAppWebhookController"
       ],
-      "portalCoverage": "api-only",
-      "apiOnlyReason": "La pantalla del portal para configurar el webhook está pendiente (hoja de ruta P2.14); mientras, se configura por API con el superadministrador.",
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        }
+      ],
       "roles": [
-        "superadmin"
+        "ROLE_GLOBAL_superadmin"
       ],
       "tests": [
-        "apps/auth-server/src/test/java/es/construk/authserver/UserEventWebhookTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/UserEventWebhookTest.java",
+        "apps/portal-admin/src/app/pages/shared/app-webhook-panel.component.spec.ts"
       ],
       "documents": [
         "docs/EVENTOS_DE_USUARIO.md",
@@ -818,30 +824,6 @@
       "status": "alias",
       "canonicalEndpoint": "/admin/superadmin/keys/encrypt-existing",
       "reason": "Alias de compatibilidad del endpoint encrypt-existing; el portal utiliza la ruta canónica."
-    },
-    {
-      "method": "GET",
-      "path": "/admin/apps/{appCode}/webhook",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook",
-      "status": "gap",
-      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
-    },
-    {
-      "method": "PUT",
-      "path": "/admin/apps/{appCode}/webhook",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook",
-      "status": "gap",
-      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
-    },
-    {
-      "method": "POST",
-      "path": "/admin/apps/{appCode}/webhook/rotate-secret",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook",
-      "status": "gap",
-      "reason": "Pantalla del portal para el webhook de eventos de usuario pendiente (hoja de ruta P2.14); se configura por API."
     }
   ],
   "endpoints": [

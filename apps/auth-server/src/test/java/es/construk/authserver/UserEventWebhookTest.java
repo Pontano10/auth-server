@@ -94,7 +94,10 @@ class UserEventWebhookTest extends SecurityFlowTestSupport {
 
   @Test
   void deliversASignedMinimalEventOnlyToLinkedAppsAndSealsTheSecret() throws Exception {
-    webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in");
+    var first = webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in");
+    assertTrue(first.secret().startsWith("whsec_"), "el primer secreto se muestra al activar");
+    assertNull(webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in").secret());
+    assertNull(webhookAdmin.get(app.getCode()).secret());
     assertTrue(webhookAdmin.get(app.getCode()).hasSecret());
     String sealed = jdbc.queryForObject(
         "select secret_current from oidc_app_webhook where app_id = ?", String.class, app.getId());

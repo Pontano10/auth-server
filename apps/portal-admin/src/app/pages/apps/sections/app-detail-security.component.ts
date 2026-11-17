@@ -20,15 +20,17 @@ import {
 } from '../../../services/admin-api.service';
 
 import { accessLevel } from '../../shared/access-level';
+import { AppWebhookPanelComponent } from '../../shared/app-webhook-panel.component';
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-detail-security',
-  imports: [FormsModule, SessionSecurityPanelComponent],
+  imports: [FormsModule, SessionSecurityPanelComponent, AppWebhookPanelComponent],
   template: `
     <section class="stack">
       <app-session-security-panel scope="app" [key]="appCode" />
+      <app-app-webhook-panel [appCode]="appCode" />
       <div class="card-surface section-box">
         <div class="row space">
           <h3>Seguridad</h3>
