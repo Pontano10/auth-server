@@ -147,7 +147,7 @@ Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entr
 8. **P3.8:** mantener o cambiar la regla de rama actualizada antes de integrar. Recomendación inicial: mantenerla hasta que un análisis demuestre que otra opción conserva la protección.
 9. **P3.9:** elegir evaluación independiente y aprobar presupuesto y alcance.
 10. **RELEASE-01:** publicación aplazada hasta que el propietario considere el proyecto suficientemente estable y avanzado.
-12. **SUP-01 (17-11-2026):** `npm audit` y el escaneo OSV del lockfile fallan por GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` ≤ 4.0.7, dependencia de desarrollo de vite/vitest/eslint) sin versión corregida publicada. Elegir: aceptar una excepción temporal documentada con fecha de revisión (recomendado: no llega al producto desplegado) o esperar al parche con la CI en rojo.
+12. **SUP-01 — decidido por Cons el 17-11-2026: excepción temporal.** GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` ≤ 4.0.7, solo desarrollo, sin parche publicado) queda aceptado en `config/security/advisory-exceptions.json` **hasta el 17-12-2026**. Al caducar, `npm audit` y OSV vuelven a fallar: entonces actualizar `picomatch` si hay parche o pedir a Cons que renueve.
 11. **P2/P3:** concretar para cada capacidad su prioridad, alcance, niveles configurables y criterios de aceptación.
 
 ## Instrucciones para ejecutar esta hoja

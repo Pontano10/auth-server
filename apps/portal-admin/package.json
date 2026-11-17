@@ -20,7 +20,7 @@
     "lint": "eslint src scripts *.mjs --max-warnings=0",
     "format": "prettier --write src scripts docs *.json *.mjs *.md",
     "format:check": "prettier --check src scripts docs *.json *.mjs *.md",
-    "audit": "npm audit --audit-level=low",
+    "audit": "node scripts/audit.mjs",
     "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e && npm run contract && npm run verify:capabilities && npm run audit"
   },
   "dependencies": {

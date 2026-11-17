@@ -322,8 +322,9 @@ producción.
   6 omitidas; cobertura de líneas 95,57 % y de ramas 90,04 % (umbrales cumplidos);
   `check_static_analysis.py`: 504 observaciones, ninguna de prioridad alta sin revisar.
 - Portal: formato, tipos, lint, 205 pruebas, build de producción, contratos y catálogo en verde.
-  `npm audit --audit-level=low` **falla**: GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` ≤ 4.0.7,
-  dependencia de desarrollo) sin versión corregida publicada; decisión SUP-01 pendiente de Cons.
+  `npm audit` encontró GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` ≤ 4.0.7, dependencia de
+  desarrollo) sin versión corregida publicada. Cons decidió una excepción temporal (SUP-01), descrita
+  más abajo.
 - Hallazgo grave corregido: `/provision/**` aceptaba el token Bearer de una persona y el atajo de
   superadministrador concedía alta y lectura de usuarios en cualquier aplicación sin step-up. Ahora
   solo valen tokens de máquina (`SEC-AUTHZ-16`). Medios corregidos: correo sin distinguir mayúsculas
@@ -333,3 +334,15 @@ producción.
 - No ejecutado en local: e2e de navegador, PostgreSQL real con las migraciones del 17/18/19-11,
   conformidad e interoperabilidad OIDC (cambió `acr`/`acr_values`) y k6. Se ejecutan en la CI del PR;
   la conformidad se lanza a mano porque su filtro de rutas no la dispara.
+
+## Excepciones temporales de avisos de dependencias
+
+`config/security/advisory-exceptions.json` es la única lista de excepciones. La leen `npm audit` del
+portal (`apps/portal-admin/scripts/audit.mjs`) y el escaneo OSV del lockfile
+(`scripts/audit_npm_lock.py`, que las muestra aparte, en `accepted`). Cada entrada nombra el aviso,
+los paquetes, la versión máxima instalada y una fecha de caducidad, y la decide Cons. Un aviso
+distinto, otro paquete, una versión mayor o una fecha vencida siguen haciendo fallar la auditoría.
+
+| Aviso | Paquete | Hasta | Decisión | Motivo |
+|---|---|---|---|---|
+| GHSA-fc5q-39xc-vjpf | `picomatch` ≤ 4.0.7 | 17-12-2026 | SUP-01, Cons, 17-11-2026 | ReDoS sin versión corregida publicada; solo dependencia de desarrollo (vite, vitest, eslint, Angular CLI), no llega a la imagen ni al portal servido. |
