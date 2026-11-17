@@ -33,6 +33,9 @@ public class OpenIdConfigurationResponse implements Serializable {
   @JsonProperty("claims_supported")
   private List<String> claimsSupported;
 
+  @JsonProperty("acr_values_supported")
+  private List<String> acrValuesSupported;
+
   private String issuer;
 
   @JsonProperty("authorization_endpoint")

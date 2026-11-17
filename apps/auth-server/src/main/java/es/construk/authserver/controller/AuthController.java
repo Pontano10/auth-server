@@ -106,6 +106,9 @@ public class AuthController {
 
     // 1) Validaciones sintácticas
     String hintedSubject = authorizationService.validateAuthorizeParams(req);
+    if (req.getAcrValues() != null
+        && req.getAcrValues().length() > es.construk.authserver.service.AcrLevels.MAX_REQUEST_LENGTH)
+      throw new OAuthRedirectException("invalid_request", redirectUri, state);
 
     var session = httpReq.getSession(true);
     synchronized (session) {
@@ -223,6 +226,16 @@ public class AuthController {
           && !passkeySignIn
           && authLoginEventService.requireRiskStepUp(userId, ip(httpReq), ua(httpReq)))
         ctx.setRiskStepUp(true);
+      // `acr_values` asks for a second factor the way a risk signal does: on top of policy, never
+      // instead of it, and only when this sign-in has not already reached the requested class.
+      int requestedAcr = es.construk.authserver.service.AcrLevels.requested(req.getAcrValues());
+      if (!ctx.isMfaOk()
+          && !ctx.isRiskStepUp()
+          && requestedAcr > 1
+          && es.construk.authserver.service.AcrLevels.level(
+                  evidence == null ? null : evidence.methods())
+              < Math.min(requestedAcr, 2)
+          && mfaPolicyService.canStepUp(userId)) ctx.setRiskStepUp(true);
       // A second factor the external provider vouched for in this very sign-in counts only when no
       // specific method is configured and there is no risk step-up.
       boolean providerMfa =
@@ -230,10 +243,23 @@ public class AuthController {
               && evidence.providerMfaFresh(java.time.Duration.ofMinutes(5))
               && !ctx.isRiskStepUp()
               && mfaPolicyService.anyMethodAccepted(userId, clientId);
+      // A factor asked for beyond policy is done once this very transaction proved one: policy
+      // names no method to compare it with.
+      boolean extraFactorDone =
+          ctx.isRiskStepUp()
+              && ctx.isMfaOk()
+              && !mfaPolicyService.isMfaRequired(userId, clientId)
+              && evidence != null
+              && evidence.methods().contains("mfa")
+              && evidence.factorProof() != null
+              && ctx.getTransactionId().equals(evidence.factorProof().getTransactionId())
+              && evidence.factorProof().getVerifiedAt() != null
+              && !evidence.factorProof().getVerifiedAt().isBefore(evidence.authenticatedAt());
       boolean needMfa =
           mfaPolicyService.isMfaRequired(userId, clientId, ctx.isRiskStepUp())
               && !passkeySignIn
               && !providerMfa
+              && !extraFactorDone
               && !passkeys.satisfies(
                   userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);
       boolean consentStillCurrent =
