@@ -22,6 +22,7 @@ class AuthorizationServiceTest {
   private final AuthCodeRepository codes = mock(AuthCodeRepository.class);
   private final UserRepository users = mock(UserRepository.class);
   private final PairwiseSubjectService pairwiseSubjects = mock(PairwiseSubjectService.class);
+  private final AppBlockService appBlocks = mock(AppBlockService.class);
   private es.construk.authserver.config.OidcProperties oidcProperties;
   private AuthorizationService service;
   private Client client;
@@ -36,6 +37,7 @@ class AuthorizationServiceTest {
             codes,
             users,
             consent,
+            appBlocks,
             pairwiseSubjects,
             new ClientIdMetadataDocumentPolicy(oidcProperties));
     client = new Client("spa");
@@ -98,6 +100,25 @@ class AuthorizationServiceTest {
         "invalid_request",
         assertThrows(OAuthRedirectException.class, () -> service.validateAuthorizeParams(request))
             .getCode());
+  }
+
+  @Test
+  void personBlockedInTheClientsAppGetsNoAuthorizationCode() {
+    var app = new es.construk.authserver.jpa.entity.App();
+    org.springframework.test.util.ReflectionTestUtils.setField(app, "id", 7L);
+    client.setApp(app);
+    var user = new es.construk.authserver.jpa.entity.User();
+    user.setEnabled(true);
+    when(clients.getReferenceById("spa")).thenReturn(client);
+    when(users.findByUserIdForUpdate("u1")).thenReturn(Optional.of(user));
+    when(appBlocks.isBlocked("u1", 7L)).thenReturn(true);
+
+    var ex =
+        assertThrows(
+            OAuthRedirectException.class,
+            () -> service.issueAuthorizationCode(request, "u1", null, null));
+    assertEquals("access_denied", ex.getCode());
+    verifyNoInteractions(codes);
   }
 
   private static ClientScope scope(String name) {

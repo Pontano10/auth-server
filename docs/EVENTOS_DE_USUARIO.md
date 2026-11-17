@@ -1,0 +1,51 @@
+# Eventos de ciclo de vida de usuario por webhook (P2.14)
+
+Cada aplicación puede recibir un POST firmado cuando cambia el estado de una persona vinculada a
+ella. Origen: STARGOLD AS-2. **Apagado por defecto**; sin configurarlo no se encola nada.
+
+## Eventos
+
+| `type` | Cuándo |
+|---|---|
+| `user.blocked` / `user.unblocked` | Bloqueo o desbloqueo global (administrador) o en la aplicación (cliente de máquina) |
+| `user.deleted` | Cuenta anonimizada por derecho de supresión (RGPD) |
+| `user.email_changed` | Cambio de correo (tras la autenticación reciente exigida) |
+| `user.email_verified` | Verificación del correo |
+
+Solo se avisa a las aplicaciones a las que la persona estaba vinculada (rol directo o por grupo; en
+`user.deleted`, las que tenía antes de borrarse sus roles). Cuerpo mínimo, sin datos personales:
+
+```json
+{"id":"<uuid>","type":"user.blocked","time":1790000000,"sub":"<userId>","app":"MI_APP"}
+```
+
+`sub` es el identificador interno (el mismo de la API de máquina), no el subject *pairwise*
+(DA-09). Nombres y forma pensados para mapearse a CAEP (P3.7).
+
+## Firma y repetición
+
+Cabeceras: `X-Auth-Event-Id` (igual en cada reintento: **deduplicar por él**) y
+`X-Auth-Signature: t=<segundos>,v1=<hex>[,v1=<hex>]` con `v1 = HMAC-SHA256(secreto, t + "." + cuerpo)`.
+El receptor debe comprobar la firma y que `t` esté dentro de su ventana (p. ej. 5 min); `t` se
+renueva en cada intento. Durante una rotación van **dos** firmas `v1` (secreto nuevo y anterior,
+24 h): vale con que coincida una.
+
+## Entrega
+
+Desde la outbox existente: al menos una vez, reintentos con espera para `408`, `429`, `5xx` y
+errores de red; `2xx` = entregado; otro `4xx` = descartado. El cuerpo pendiente se borra al
+terminar. Si se desactiva el webhook, los pendientes se descartan sin enviarse. Mismo
+destino permitido que Back-Channel Logout: el origen debe estar en `oidc.backchannel.destinations`
+(HTTPS, IP numérica autorizada, sin redirecciones).
+
+## Configuración (superadministrador, con step-up)
+
+```http
+GET  /admin/apps/{appCode}/webhook
+PUT  /admin/apps/{appCode}/webhook        {"enabled":true,"url":"https://…"}
+POST /admin/apps/{appCode}/webhook/rotate-secret   → {"secret":"whsec_…","previousValidUntil":"…"}
+```
+
+El secreto se genera al activar, se guarda sellado (`SecretEnvelope`) y **solo se muestra al
+rotarlo**: el primero se obtiene rotando justo después de activar. Auditoría: `CONFIGURE_APP_WEBHOOK`,
+`ROTATE_APP_WEBHOOK_SECRET`. Pantalla del portal: pendiente.

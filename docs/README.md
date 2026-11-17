@@ -16,6 +16,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [plan/entradas/](plan/entradas/README.md) | Necesidades que piden otros proyectos (STARGOLD, …) y su estado |
 | [plan/decisiones-por-defecto.md](plan/decisiones-por-defecto.md) · [plan/deuda-pruebas.md](plan/deuda-pruebas.md) | Decisiones tomadas por defecto por la IA y pruebas aplazadas |
 | [guias/metodo-ia.md](guias/metodo-ia.md) | Cómo se trabaja con la IA en este repositorio (CLAUDE.md, comandos, revisores) |
+| [guias/uso-eficiente.md](guias/uso-eficiente.md) | Pautas para gastar menos contexto y tokens |
 | [plan/](plan/) | Diseños y backlogs de fases anteriores |
 | [history/](history/README.md) y [audit/](audit/) | Informes fechados y resultados de auditoría |
 
@@ -27,6 +28,8 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [OIDC_CONFORMANCE.md](OIDC_CONFORMANCE.md) | Preparar y ejecutar la suite oficial de OpenID en local |
 | [BACKCHANNEL_LOGOUT.md](BACKCHANNEL_LOGOUT.md) | Back-Channel Logout mediante outbox |
 | [CLIENT_CREDENTIALS.md](CLIENT_CREDENTIALS.md) | client_credentials para identidades de servicio |
+| [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | Bloquear y cerrar sesiones de personas de una aplicación con token de máquina |
+| [EVENTOS_DE_USUARIO.md](EVENTOS_DE_USUARIO.md) | Webhook firmado de eventos de ciclo de vida de usuario |
 | [TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md) | Intercambio de tokens, RFC 8693 |
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel global, aplicación y cliente |
 | [STEP_UP_PARA_CLIENTES.md](STEP_UP_PARA_CLIENTES.md) | Contrato de step-up para aplicaciones cliente: `acr`, `acr_values`, `max_age` y `auth_time` |

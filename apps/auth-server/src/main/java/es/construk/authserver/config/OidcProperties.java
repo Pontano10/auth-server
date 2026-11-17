@@ -21,6 +21,8 @@ public class OidcProperties {
   private es.construk.authserver.data.internal.AccessTokenFormat accessTokenFormat =
       es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE;
   private List<String> provisioningClients = List.of();
+  /** Prefijo de la audiencia de máquina (P2.15): cada aplicación usa «prefijo:CÓDIGO» (las audiencias son únicas). */
+  private String machineAudience = "auth-server-machine";
   private long opSessionMaxLifetimeSeconds = 2_592_000;
   private long jwtAccessTokenMaxLifetimeSeconds = 300;
   /** HMAC key used only to create new stable pairwise-subject mappings; blank disables pairwise. */
@@ -44,6 +46,8 @@ public class OidcProperties {
       throw new IllegalArgumentException(
           "oidc.issuer must be HTTPS (HTTP only for loopback), without query or trailing slash");
     }
+    if (machineAudience == null || machineAudience.isBlank() || machineAudience.equals(adminAudience))
+      throw new IllegalArgumentException("oidc.machine-audience is required and differs from admin");
     if (adminAudience == null || adminAudience.isBlank())
       throw new IllegalArgumentException("oidc.admin-audience is required");
     var metadataUrls = clientIdMetadataDocumentUrlSet();

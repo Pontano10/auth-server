@@ -39,6 +39,7 @@ public class AuthorizationService {
   private final AuthCodeRepository codeRepo;
   private final UserRepository userRepo;
   private final ConsentService consentService;
+  private final AppBlockService appBlocks;
   private final PairwiseSubjectService pairwiseSubjects;
   private final ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
 
@@ -201,6 +202,8 @@ public class AuthorizationService {
             .filter(User::isEnabled)
             .orElseThrow(() -> redirectError(r, "access_denied"));
 
+    if (client.getApp() != null && appBlocks.isBlocked(userId, client.getApp().getId()))
+      throw redirectError(r, "access_denied");
     if (!OidcClaimsRequest.parse(r.getClaims())
         .subjectMatches(pairwiseSubjects.subjectForIssuance(client, userId)))
       throw redirectError(r, "access_denied");
@@ -253,6 +256,9 @@ public class AuthorizationService {
 
   public void validateCodeState(AuthCode code) {
     if (code.getSecurityEpoch() != code.getUser().getSecurityEpoch())
+      throw new OAuthJsonException("invalid_grant");
+    if (code.getClient().getApp() != null
+        && appBlocks.isBlocked(code.getUser().getUserId(), code.getClient().getApp().getId()))
       throw new OAuthJsonException("invalid_grant");
     final OidcClaimsRequest.Request claims;
     try {

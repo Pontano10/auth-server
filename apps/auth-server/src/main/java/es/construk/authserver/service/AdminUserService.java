@@ -22,6 +22,7 @@ public class AdminUserService {
   private final PasswordStrengthService passwordStrengthService;
   private final PasswordHistoryService passwordHistoryService;
   private final AuthorizationRevocationService credentialRevocationService;
+  private final UserLifecycleEvents events;
 
   @Transactional
   public void blockUser(String userId) {
@@ -30,6 +31,7 @@ public class AdminUserService {
     userRepository.save(user);
     credentialRevocationService.revokeForUser(userId);
     auditLogService.record("BLOCK_USER", "USER", userId, null, null);
+    events.publish(userId, UserLifecycleEvents.BLOCKED);
   }
 
   @Transactional
@@ -38,6 +40,7 @@ public class AdminUserService {
     user.setEnabled(true);
     userRepository.save(user);
     auditLogService.record("UNBLOCK_USER", "USER", userId, null, null);
+    events.publish(userId, UserLifecycleEvents.UNBLOCKED);
   }
 
   @Transactional
