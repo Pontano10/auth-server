@@ -16,6 +16,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [plan/entradas/](plan/entradas/README.md) | Necesidades que piden otros proyectos (STARGOLD, …) y su estado |
 | [plan/decisiones-por-defecto.md](plan/decisiones-por-defecto.md) · [plan/deuda-pruebas.md](plan/deuda-pruebas.md) | Decisiones tomadas por defecto por la IA y pruebas aplazadas |
 | [guias/metodo-ia.md](guias/metodo-ia.md) | Cómo se trabaja con la IA en este repositorio (CLAUDE.md, comandos, revisores) |
+| [guias/uso-eficiente.md](guias/uso-eficiente.md) | Pautas para gastar menos contexto y tokens |
 | [plan/](plan/) | Diseños y backlogs de fases anteriores |
 | [history/](history/README.md) y [audit/](audit/) | Informes fechados y resultados de auditoría |
 

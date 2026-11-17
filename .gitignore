@@ -70,3 +70,6 @@ deploy/staging/postgres-tls/bootstrap-password
 # Peticiones en bruto y secretos sintéticos: solo se versiona tests/carga/historial/.
 tests/carga/resultados/
 datos-k6.json
+
+# Claude Code: ajustes personales
+.claude/settings.local.json

@@ -12,7 +12,7 @@ Cómo se trabaja con Claude en este repositorio. Adaptado del método de STARGOL
 | [`docs/plan/entradas/`](../plan/entradas/README.md) | Lo que piden otros proyectos (STARGOLD, Gestión…), con trazabilidad. |
 | [`docs/plan/decisiones-por-defecto.md`](../plan/decisiones-por-defecto.md) | Dudas que la IA resolvió con la opción más segura; Cons las confirma cuando quiera. |
 | [`docs/plan/deuda-pruebas.md`](../plan/deuda-pruebas.md) | Pruebas aplazadas al siguiente hito. |
-| `.claude/commands/` | `/siguiente-tarea`, `/atender-entrada <proyecto>`, `/estabilizar`. |
+| `.claude/commands/` | `/siguiente-tarea` (alias `/siguiente-slice`), `/atender-entrada <proyecto>`, `/estabilizar`. |
 | `.claude/agents/` | Revisores `revisor-seguridad`, `revisor-tecnico`, `revisor-contratos`, `revisor-ux`, que se lanzan en `/estabilizar`. |
 
 ## Prompts habituales
@@ -38,3 +38,5 @@ Cómo se trabaja con Claude en este repositorio. Adaptado del método de STARGOL
 ## Buenas prácticas de consumo
 
 Una tarea por sesión; rutas en vez de contenido pegado; logs filtrados a errores; pruebas afectadas en local y el resto a la CI; modelo y esfuerzo justos (esfuerzo `high` por defecto); no esperar a la CI en bucle: el evento del PR despierta la sesión.
+
+Más pautas de consumo en [uso-eficiente.md](uso-eficiente.md).
