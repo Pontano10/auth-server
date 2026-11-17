@@ -114,6 +114,13 @@ public class RetentionService {
         "DELETE FROM oidc_invitation WHERE id IN (SELECT id FROM oidc_invitation"
             + " WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
         shortCutoff);
+    // Open registration (P2.13): unused requests die a day after expiry. Consumed ones keep the
+    // proof of the accepted terms while the account lives; erasing the account deletes them.
+    batched(deleted, "oidc_registration_request",
+        "DELETE FROM oidc_registration_request WHERE id IN (SELECT id FROM"
+            + " oidc_registration_request WHERE consumed_at IS NULL AND expires_at < ?"
+            + " ORDER BY expires_at LIMIT ?)",
+        shortCutoff);
     batched(deleted, "oidc_factor_recovery_code",
         "DELETE FROM oidc_factor_recovery_code WHERE id IN (SELECT id FROM"
             + " oidc_factor_recovery_code WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",

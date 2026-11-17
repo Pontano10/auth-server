@@ -32,6 +32,7 @@ class StepUpAcrTest extends BrowserSessionTestSupport {
   @Autowired OutboxEventRepository events;
   @Autowired IdentityNotificationRepository records;
   @Autowired SecretEnvelope envelope;
+  @Autowired es.construk.authserver.service.AuthLoginEventService loginEvents;
 
   @BeforeEach
   void mailbox() {
@@ -61,11 +62,20 @@ class StepUpAcrTest extends BrowserSessionTestSupport {
     return json.readValue(Base64.getUrlDecoder().decode(payload), Map.class);
   }
 
+  /** User-Agent sent with each request, so the risk signals can judge it; none by default. */
+  String agent;
+
+  org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder withAgent(
+      org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request) {
+    return agent == null ? request : request.header("User-Agent", agent);
+  }
+
   /** Walks one authorization; answers the mailed code when asked. Returns the final location. */
   String walk(
       Fixture f, MockHttpSession browser, String prompt, String maxAge, String acr, int[] asked)
       throws Exception {
-    var request = authorize(f, browser, prompt);
+    // The agent travels on every request, as a real browser or script would send it.
+    var request = withAgent(authorize(f, browser, prompt));
     if (maxAge != null) request.param("max_age", maxAge);
     if (acr != null) request.param("acr_values", acr);
     String location = mvc.perform(request).andReturn().getResponse().getRedirectedUrl();
@@ -74,7 +84,10 @@ class StepUpAcrTest extends BrowserSessionTestSupport {
       if (location.contains("login.html")) {
         asked[0]++;
         location =
-            mvc.perform(loginFor(f, browser, location)).andReturn().getResponse().getRedirectedUrl();
+            mvc.perform(withAgent(loginFor(f, browser, location)))
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
       } else if (location.contains("/consent")) {
         location =
             mvc.perform(
@@ -114,7 +127,9 @@ class StepUpAcrTest extends BrowserSessionTestSupport {
                 .getRedirectedUrl();
       } else {
         location =
-            mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+            mvc.perform(
+                    withAgent(
+                        get(URI.create(location)).contextPath("/auth-server").session(browser)))
                 .andReturn()
                 .getResponse()
                 .getRedirectedUrl();
@@ -174,6 +189,43 @@ class StepUpAcrTest extends BrowserSessionTestSupport {
     claims = tokens(f, walk(f, browser, null, "0", null, asked));
     assertArrayEquals(new int[] {3, 2}, asked);
     assertEquals(AcrLevels.SINGLE, claims.get("acr"));
+  }
+
+  /**
+   * Risk step-up (P2.11) without any MFA policy, over HTTP end to end: password, then the mailed
+   * code, then an authorization code whose ID token reports the second factor.
+   */
+  @Test
+  void aRiskSignalAsksForTheMailedCodeAndTheFlowEndsWithACode() throws Exception {
+    var f = fixture(false);
+    // The risk signals only ask for a code a verified mailbox can receive.
+    var u = users.findById(f.user().getUserId()).orElseThrow();
+    u.setEmail("risk-" + u.getUserId() + "@example.test");
+    u.setVerifiedEmailVersion(u.getEmailVersion());
+    u.setEmailVerifiedAt(Instant.now());
+    users.save(u);
+    Object target = org.springframework.test.util.AopTestUtils.getTargetObject(loginEvents);
+    Object riskOn = org.springframework.test.util.ReflectionTestUtils.getField(target, "riskStepUp");
+    org.springframework.test.util.ReflectionTestUtils.setField(target, "riskStepUp", true);
+    org.springframework.test.util.ReflectionTestUtils.setField(target, "automatedAgents", true);
+    agent = "curl/8.5.0";
+    try {
+      int[] asked = new int[2];
+      var claims = tokens(f, walk(f, new MockHttpSession(), null, null, null, asked));
+      assertArrayEquals(new int[] {1, 1}, asked, "one password, one code, no loop");
+      assertEquals(AcrLevels.MFA_EMAIL, claims.get("acr"));
+      assertTrue(((List<?>) claims.get("amr")).contains("otp"), claims.toString());
+
+      // A browser that raises no signal is not asked for the code.
+      agent = "Mozilla/5.0 Firefox/130";
+      int[] plain = new int[2];
+      tokens(f, walk(f, new MockHttpSession(), null, null, null, plain));
+      assertArrayEquals(new int[] {1, 0}, plain);
+    } finally {
+      org.springframework.test.util.ReflectionTestUtils.setField(target, "automatedAgents", false);
+      org.springframework.test.util.ReflectionTestUtils.setField(target, "riskStepUp", riskOn);
+      agent = null;
+    }
   }
 
   @Test

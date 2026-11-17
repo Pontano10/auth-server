@@ -129,7 +129,7 @@ public class SelfRegistrationService implements OutboxHandler {
       return new Requested(Status.LIMITED, flood.retryAfterSeconds());
     }
     Instant now = Instant.now();
-    requests.deleteByConsumedAtIsNullAndExpiresAtBefore(now.minus(Duration.ofDays(1)));
+    // Expired requests are purged in batches by RetentionService, not on this public path.
     String key = TYPE + ":" + UUID.randomUUID();
     outbox.enqueue(
         key,
@@ -175,13 +175,16 @@ public class SelfRegistrationService implements OutboxHandler {
     if (app == null || options(app.getId()).isEmpty())
       return OutboxStore.Result.suppressed("REGISTRATION_DISABLED");
     String emailHash = hasher.rateLimitKey("selfreg:addr:" + intent.email());
-    // A retry of the same intent already passed the limits: it must not be suppressed by itself.
-    boolean retry = requests.existsById(id);
-    if (!retry
+    // The limits are charged once per intent. A retry (SMTP failure, crash) finds the marker and
+    // must not be suppressed by its own first charge, whichever branch it took.
+    boolean firstAttempt =
+        limits.check(hasher.rateLimitKey("selfreg:intent:" + id), 1, Duration.ofDays(1)).allowed();
+    if (firstAttempt
         && (!limits.check(emailHash + ":cooldown", 1, Duration.ofSeconds(60)).allowed()
             || !limits.check(emailHash + ":hour", EMAIL_PER_HOUR, HOUR).allowed()))
       return OutboxStore.Result.suppressed("REGISTRATION_EMAIL_LIMIT");
-    boolean exists = users.findByEmail(intent.email()).isPresent();
+    // Older accounts may keep capitals in the address: compare without case.
+    boolean exists = users.findFirstByEmailIgnoreCase(intent.email()).isPresent();
     if (exists) {
       var message = RegistrationMail.alreadyRegistered(app, issuer + "/recover.html");
       return mailer.send(id, intent.email(), message.subject(), message.html(), message.text());
@@ -242,9 +245,13 @@ public class SelfRegistrationService implements OutboxHandler {
       return Outcome.INVALID;
     }
     String name = username == null ? "" : username.strip();
-    if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent())
+    if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent()) {
+      // Each refused username spends one attempt of the link: no unbounded probing of names.
+      request.setAttempts(request.getAttempts() + 1);
+      if (request.getAttempts() >= MAX_BAD_SECRETS) request.setRevokedAt(now);
       return Outcome.USERNAME;
-    if (users.findByEmail(email).isPresent()) return Outcome.INVALID;
+    }
+    if (users.findFirstByEmailIgnoreCase(email).isPresent()) return Outcome.INVALID;
     if (password == null || password.length() > 256 || !password.equals(confirmation))
       return Outcome.PASSWORD;
     try {

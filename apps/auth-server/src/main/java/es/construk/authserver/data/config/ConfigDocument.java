@@ -64,12 +64,27 @@ public record ConfigDocument(
       List<AudienceConfig> audiences,
       List<ClientConfig> clients,
       Branding branding,
-      List<AttributeConfig> attributes) {
+      List<AttributeConfig> attributes,
+      SelfRegistrationConfig selfRegistration) {
     public AppConfig {
       roles = RecordCopies.immutableList(roles);
       audiences = RecordCopies.immutableList(audiences);
       clients = RecordCopies.immutableList(clients);
       attributes = RecordCopies.immutableList(attributes);
+    }
+
+    /** An app without open registration settings (exports before P2.13 have none). */
+    public AppConfig(
+        String code,
+        String name,
+        String description,
+        String accessTokenFormat,
+        List<String> roles,
+        List<AudienceConfig> audiences,
+        List<ClientConfig> clients,
+        Branding branding,
+        List<AttributeConfig> attributes) {
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, attributes, null);
     }
 
     /** An app without custom attributes (older exports have none). */
@@ -82,7 +97,7 @@ public record ConfigDocument(
         List<AudienceConfig> audiences,
         List<ClientConfig> clients,
         Branding branding) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, null, null);
     }
 
     public AppConfig(
@@ -93,9 +108,16 @@ public record ConfigDocument(
         List<String> roles,
         List<AudienceConfig> audiences,
         List<ClientConfig> clients) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, null, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, null, null, null);
     }
   }
+
+  /**
+   * Open registration of the app (P2.13): the default role is a role of the app, by name. Absent
+   * from the document means "leave as it is"; it travels only when the app has it configured.
+   */
+  public record SelfRegistrationConfig(
+      boolean enabled, String defaultRole, String termsVersion, String termsUrl) {}
 
   /**
    * A custom attribute of the app: key, label and type, the app-level default and the values per

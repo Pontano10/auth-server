@@ -27,7 +27,8 @@
       "Cambio de contraseña invalida tokens, códigos y sesiones antiguas",
       "Contraseña temporal: cambio obligatorio, caducidad y no exposición en logs",
       "Recuperación de cuenta: ausencia de alta/reset público no autorizado",
-      "Cuenta deshabilitada: login, canje, refresh e introspección rechazados"
+      "Cuenta deshabilitada: login, canje, refresh e introspección rechazados",
+      "Registro abierto: respuesta uniforme exista o no la cuenta, correo comparado sin mayúsculas y nombres de usuario rechazados limitados por enlace"
     ]},
     {"family":"MFA","chapters":["V6","V7","V10"],"owner":"Backend / IAM","cases":[
       "MFA obligatorio con NONE, método inexistente o sin email; denegación cerrada",
@@ -95,7 +96,8 @@
       "Políticas con wildcards, precedencia y métodos HEAD/OPTIONS; no bypass por orden",
       "Caché: retirada de grants, TTL expirado y respuestas 500/timeouts; no mantener permisos indefinidos",
       "Redirección de endpoint de políticas; no seguir ni aceptar permisos alternativos",
-      "Autorización de negocio en servicios además de UI; llamadas directas no eluden controles"
+      "Autorización de negocio en servicios además de UI; llamadas directas no eluden controles",
+      "/provision solo acepta tokens de máquina de la audiencia de su aplicación; el token de una persona, incluido el del portal de un superadministrador, se rechaza"
     ]},
     {"family":"BROWSER","chapters":["V3","V4","V14"],"owner":"Frontend / Pentester","cases":[
       "Bearer solo a origen, puerto y path de API configurados; nunca a host externo",
@@ -173,7 +175,8 @@
       "Listados grandes y paginación; medir latencia, consultas y límites de volumen",
       "Caída de DB, SMTP, políticas y JWKS; denegación segura y recuperación",
       "Restauración y rollback con cifrado/digests; no desplegar binario legacy incompatible",
-      "Pentest independiente de staging y retest de cada hallazgo; reproducibilidad de evidencia"
+      "Pentest independiente de staging y retest de cada hallazgo; reproducibilidad de evidencia",
+      "Outbox durante despliegue gradual o vuelta atrás: un tipo de evento desconocido espera sin gastar intentos y solo se descarta a los 7 días"
     ]}
   ]
 }

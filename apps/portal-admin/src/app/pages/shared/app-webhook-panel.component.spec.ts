@@ -49,9 +49,7 @@ describe('Webhook de eventos de usuario', () => {
     expect(api.setAppWebhook).toHaveBeenCalledWith('MARKETPLACE', true, 'https://h.example/in');
     expect(q(f, 'webhook-secret')?.textContent).toContain('whsec_abc');
     expect(q(f, 'webhook-state')?.textContent).toContain('activo');
-    (
-      f.nativeElement.querySelector('[data-testid=webhook-secret-box] button') as HTMLElement
-    ).click();
+    (f.nativeElement.querySelector('[data-testid=webhook-secret-dismiss]') as HTMLElement).click();
     f.detectChanges();
     expect(q(f, 'webhook-secret')).toBeNull();
     expect(f.componentInstance.state()?.secret).toBeNull();
@@ -68,7 +66,9 @@ describe('Webhook de eventos de usuario', () => {
     q(f, 'webhook-rotate')!.click();
     f.detectChanges();
     expect(q(f, 'webhook-secret')?.textContent).toContain('whsec_new');
-    expect(f.nativeElement.textContent).toContain('2026-11-19T10:00:00Z');
+    // Shown as a local date, not the raw ISO string.
+    expect(f.nativeElement.textContent).toContain('19/11/2026');
+    expect(f.nativeElement.textContent).not.toContain('2026-11-19T');
   });
 
   it('un destino no permitido se explica y no deja secreto en pantalla', () => {

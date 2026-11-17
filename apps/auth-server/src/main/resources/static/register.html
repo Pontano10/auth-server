@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Crear cuenta</title>
     <meta name="color-scheme" content="light dark" />
-    <meta name="referrer" content="no-referrer" />
+    <!-- strict-origin, not no-referrer: no-referrer makes the POST carry Origin: null (CORS rejects it). The link secret travels in the fragment, which is never sent. -->
+    <meta name="referrer" content="strict-origin" />
     <link rel="icon" href="construk.svg" />
     <link rel="stylesheet" href="assets/auth.css" />
   </head>
@@ -40,7 +41,7 @@
           </div>
           <p class="field-error" id="registerEmailError" hidden></p>
         </div>
-        <div style="position: absolute; left: -10000px" aria-hidden="true">
+        <div class="sr-only" aria-hidden="true">
           <label for="registerWebsite">No rellenar</label>
           <input id="registerWebsite" type="text" name="website" tabindex="-1" autocomplete="off" />
         </div>
@@ -49,7 +50,7 @@
             <input type="checkbox" id="registerTerms" aria-describedby="registerTermsError" />
             <span id="registerTermsText">Acepto los términos</span>
           </label>
-          <p class="helper"><a id="registerTermsLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Leer los términos</a></p>
+          <p class="helper"><a id="registerTermsLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Leer los términos <span class="sr-only">(se abre en una pestaña nueva)</span></a></p>
           <p class="field-error" id="registerTermsError" hidden></p>
         </div>
         <div class="actions">

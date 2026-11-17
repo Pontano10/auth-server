@@ -21,7 +21,7 @@ import { humanizeError } from '../../utils/humanize-error';
           solo para aplicaciones de la organización, nunca para aplicaciones de terceros.
         </p>
         @if (error()) {
-          <p class="muted" role="alert">{{ error() }}</p>
+          <p class="alert" role="alert">{{ error() }}</p>
         }
         @if (!confidential) {
           <p class="muted small">

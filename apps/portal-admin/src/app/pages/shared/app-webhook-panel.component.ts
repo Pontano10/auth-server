@@ -1,4 +1,13 @@
-import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Input,
+  OnChanges,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AdminApiService, AppWebhookResponse } from '../../services/admin-api.service';
@@ -22,7 +31,7 @@ import { humanizeError } from '../../utils/humanize-error';
           Está apagado por defecto y el destino debe estar permitido por el operador.
         </p>
         @if (error()) {
-          <p class="muted" role="alert">{{ error() }}</p>
+          <p class="alert" role="alert">{{ error() }}</p>
         }
         @if (state(); as s) {
           <div class="row gap" style="flex-wrap: wrap">
@@ -73,19 +82,37 @@ import { humanizeError } from '../../utils/humanize-error';
             }
           </div>
         }
+        <p class="sr-only" role="status">{{ secret() ? 'Secreto generado.' : '' }}</p>
         @if (secret(); as value) {
-          <div class="card-surface section-box" role="status" data-testid="webhook-secret-box">
+          <div
+            class="card-surface section-box"
+            tabindex="-1"
+            data-testid="webhook-secret-box"
+            #secretBox
+          >
             <p>
               <strong>Copia el secreto ahora: no se volverá a mostrar.</strong>
             </p>
             <code data-testid="webhook-secret">{{ value }}</code>
             @if (previousUntil()) {
               <p class="muted small">
-                El secreto anterior sigue firmando hasta {{ previousUntil() }} para que la
-                aplicación migre sin cortes.
+                El secreto anterior sigue firmando hasta {{ formatDate(previousUntil()) }} para que
+                la aplicación migre sin cortes.
               </p>
             }
-            <button class="btn" type="button" (click)="dismissSecret()">Ya lo he guardado</button>
+            <div class="row gap">
+              <button class="btn" type="button" (click)="copySecret(value)">
+                {{ copied() ? 'Copiado' : 'Copiar' }}
+              </button>
+              <button
+                class="btn"
+                type="button"
+                data-testid="webhook-secret-dismiss"
+                (click)="dismissSecret()"
+              >
+                Ya lo he guardado
+              </button>
+            </div>
           </div>
         }
       </div>
@@ -104,6 +131,8 @@ export class AppWebhookPanelComponent implements OnChanges {
   readonly url = signal('');
   readonly secret = signal<string | null>(null);
   readonly previousUntil = signal<string | null>(null);
+  readonly copied = signal(false);
+  private readonly secretBox = viewChild<ElementRef<HTMLElement>>('secretBox');
 
   ngOnChanges(): void {
     this.state.set(null);
@@ -129,8 +158,7 @@ export class AppWebhookPanelComponent implements OnChanges {
         next: (res) => {
           this.apply(res);
           if (res.secret) {
-            this.secret.set(res.secret);
-            this.previousUntil.set(null);
+            this.showSecret(res.secret, null);
           }
           this.busy.set(false);
         },
@@ -149,8 +177,7 @@ export class AppWebhookPanelComponent implements OnChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          this.secret.set(res.secret);
-          this.previousUntil.set(res.previousValidUntil);
+          this.showSecret(res.secret, res.previousValidUntil);
           this.state.update((s) => (s ? { ...s, hasSecret: true } : s));
           this.busy.set(false);
         },
@@ -159,6 +186,27 @@ export class AppWebhookPanelComponent implements OnChanges {
           this.busy.set(false);
         },
       });
+  }
+
+  copySecret(value: string): void {
+    navigator.clipboard?.writeText(value).then(
+      () => this.copied.set(true),
+      () => this.copied.set(false),
+    );
+  }
+
+  formatDate(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-ES');
+  }
+
+  private showSecret(value: string, previousUntil: string | null): void {
+    this.secret.set(value);
+    this.previousUntil.set(previousUntil);
+    this.copied.set(false);
+    // The box takes the focus so keyboard and screen reader users land on the secret.
+    setTimeout(() => this.secretBox()?.nativeElement.focus());
   }
 
   dismissSecret(): void {

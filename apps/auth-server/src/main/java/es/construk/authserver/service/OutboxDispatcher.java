@@ -40,7 +40,9 @@ public class OutboxDispatcher {
                 .filter(h -> h.eventType().equals(delivery.type()))
                 .findFirst()
                 .map(h -> h.deliver(delivery))
-                .orElseGet(() -> OutboxStore.Result.dead("UNKNOWN_EVENT"));
+                // Another version of the server may know this type (rolling deploy, rollback):
+                // wait for it instead of killing the event.
+                .orElseGet(() -> OutboxStore.Result.retry(OutboxStore.UNKNOWN_EVENT));
       } catch (RuntimeException ex) {
         // Class and event id only: messages may carry recipient data.
         log.warn(

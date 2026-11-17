@@ -32,6 +32,7 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
   @Autowired SelfRegistrationService registration;
   @Autowired OutboxDispatcher dispatcher;
   @Autowired OutboxEventRepository events;
+  @Autowired AccountDataService accountData;
 
   Fixture f;
   String appCode;
@@ -258,9 +259,85 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
     registration.request(appCode, other, "v1", ip());
     assertNotNull(linkFor(other));
     jdbc.update("update oidc_registration_request set expires_at = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(3 * 86400)));
+    // The purge runs in RetentionService (batched), never on the public request path.
     registration.request(appCode, "trigger-" + UUID.randomUUID() + "@example.test", "v1", ip());
+    assertEquals(2, jdbc.queryForObject("select count(*) from oidc_registration_request", Integer.class));
+    // The same statement RetentionService runs in batches (RetentionServiceTest runs the service).
+    jdbc.update(
+        "DELETE FROM oidc_registration_request WHERE id IN (SELECT id FROM oidc_registration_request"
+            + " WHERE consumed_at IS NULL AND expires_at < ? ORDER BY expires_at LIMIT ?)",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(86400)),
+        500);
     assertEquals(1, jdbc.queryForObject("select count(*) from oidc_registration_request", Integer.class));
     assertEquals("v1", jdbc.queryForObject("select terms_version from oidc_registration_request", String.class));
+  }
+
+  @Test
+  void anAddressWithOtherCapitalsIsTheSameAccountAndGetsTheNoticeNotALink() {
+    enable();
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    User u = f.user();
+    u.setEmail("Ana-" + suffix + "@Empresa.Example");
+    users.save(u);
+    String lower = ("ana-" + suffix + "@empresa.example");
+    registration.request(appCode, lower, null, ip());
+    assertNull(linkFor(lower), "same mailbox, other capitals: no second account");
+    assertTrue(
+        sent().stream().anyMatch(r -> r.getTo().contains(lower) && r.getSubject().contains("Ya tienes cuenta")));
+  }
+
+  @Test
+  void aRetriedNoticeIsNotSuppressedByItsOwnLimits() {
+    enable();
+    String existing = "retry-" + UUID.randomUUID() + "@example.test";
+    User u = f.user();
+    u.setEmail(existing);
+    users.save(u);
+    when(mail.send(any()))
+        .thenReturn(EmailResult.failure("network lost"))
+        .thenReturn(EmailResult.success(250, "fixture", "accepted"));
+    registration.request(appCode, existing, null, ip());
+    dispatcher.dispatch();
+    // The outbox retries; the retry must reach SMTP instead of being charged the limits again.
+    jdbc.update(
+        "update identity_outbox set available_at = ?, lease_until = null",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(1)));
+    dispatcher.dispatch();
+    verify(mail, times(2)).send(any());
+  }
+
+  @Test
+  void refusedUsernamesSpendTheAttemptsOfTheLink() {
+    enable();
+    String email = "names-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    String taken = f.user().getUsername();
+    for (int i = 0; i < SelfRegistrationService.MAX_BAD_SECRETS; i++)
+      assertEquals(
+          SelfRegistrationService.Outcome.USERNAME,
+          registration.confirm(credential, taken, "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    assertEquals(
+        SelfRegistrationService.Outcome.INVALID,
+        registration.confirm(credential, "free" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"),
+        "after the budget the link is spent: names cannot be probed without limit");
+  }
+
+  @Test
+  void erasingTheAccountDeletesItsRegistrationEvidence() {
+    enable();
+    String email = "erase-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String name = "erase" + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(
+        SelfRegistrationService.Outcome.CREATED,
+        registration.confirm(linkFor(email), name, "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    String userId = users.findByUsername(name).orElseThrow().getUserId();
+    accountData.erase(userId);
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "select count(*) from oidc_registration_request where user_id = ?", Integer.class, userId));
   }
 
   @Test
@@ -345,6 +422,133 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
           registration.request(appCode, "f" + i + "@example.test", null, ip()).status());
     assertEquals(SelfRegistrationService.Status.LIMITED, registration.request(appCode, "more@example.test", null, ip()).status());
     assertTrue(jdbc.queryForObject("select count(*) from audit_log where action = 'REGISTRATION_FLOOD'", Integer.class) > 0);
+  }
+
+  // --- bordes HTTP y de entrega (hito de estabilización) --------------------------------------
+
+  private int options(MockHttpSession session, String tx) throws Exception {
+    return mvc.perform(
+            get("/auth-server/register/options")
+                .contextPath("/auth-server")
+                .servletPath("/register/options")
+                .session(session)
+                .param("transaction_id", tx))
+        .andReturn()
+        .getResponse()
+        .getStatus();
+  }
+
+  private MvcResult confirmHttp(String credential, String username, String pwd, String confirm, String ip)
+      throws Exception {
+    return mvc.perform(
+            post("/auth-server/register/confirm")
+                .contextPath("/auth-server")
+                .servletPath("/register/confirm")
+                .with(csrf())
+                .with(r -> {
+                  r.setRemoteAddr(ip);
+                  return r;
+                })
+                .contentType("application/x-www-form-urlencoded")
+                .param("credential", credential)
+                .param("username", username)
+                .param("newPwd", pwd)
+                .param("confirmPwd", confirm))
+        .andReturn();
+  }
+
+  @Test
+  void theHttpAnswersCoverEveryOutcomeOfARequest() throws Exception {
+    var session = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, session));
+    assertEquals(404, options(session, tx), "off by default");
+    assertEquals(404, register(session, tx, "a@example.test", null, null).getResponse().getStatus());
+    admin.configure(appCode, true, roleName, "v1", "https://t.example/terms");
+    assertEquals(200, options(session, tx));
+    var terms = register(session, tx, "t-" + UUID.randomUUID() + "@example.test", null, null);
+    assertEquals(422, terms.getResponse().getStatus());
+    assertTrue(terms.getResponse().getContentAsString().contains("terms"));
+    var ok = register(session, tx, "ok-" + UUID.randomUUID() + "@example.test", "v1", null);
+    assertEquals(202, ok.getResponse().getStatus());
+    // A query string on the POST never reaches the service (secrets do not travel in URLs).
+    var query =
+        mvc.perform(
+                post("/auth-server/register/request?x=1")
+                    .contextPath("/auth-server")
+                    .servletPath("/register/request")
+                    .session(session)
+                    .with(csrf())
+                    .contentType("application/x-www-form-urlencoded")
+                    .param("transaction_id", tx)
+                    .param("email", "q@example.test"))
+            .andReturn();
+    assertEquals(404, query.getResponse().getStatus());
+  }
+
+  @Test
+  void theHttpAnswersCoverEveryOutcomeOfAConfirmation() throws Exception {
+    enable();
+    String email = "http-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    String ip = ip();
+    assertTrue(confirmHttp(credential, "a b", "x", "x", ip).getResponse().getContentAsString().contains("username"));
+    var pwd = confirmHttp(credential, "h" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "other", ip);
+    assertEquals(422, pwd.getResponse().getStatus());
+    assertTrue(pwd.getResponse().getContentAsString().contains("password"));
+    var created = confirmHttp(credential, "h" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026", ip);
+    assertEquals(200, created.getResponse().getStatus());
+    var used = confirmHttp(credential, "h" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026", ip);
+    assertTrue(used.getResponse().getContentAsString().contains("credential"));
+    // The per-address budget answers 429 with Retry-After.
+    String busy = ip();
+    MvcResult last = null;
+    for (int i = 0; i <= SelfRegistrationService.CONFIRM_IP_PER_HOUR; i++)
+      last = confirmHttp("garbage", "u", "p", "p", busy);
+    assertEquals(429, last.getResponse().getStatus());
+    assertNotNull(last.getResponse().getHeader("Retry-After"));
+  }
+
+  @Test
+  void passwordsAreCheckedForLengthMatchAndStrength() {
+    enable();
+    String email = "pw-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    String name = "pw" + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(SelfRegistrationService.Outcome.PASSWORD, registration.confirm(credential, name, null, null));
+    String huge = "Aa1!".repeat(65);
+    assertEquals(SelfRegistrationService.Outcome.PASSWORD, registration.confirm(credential, name, huge, huge));
+    assertEquals(SelfRegistrationService.Outcome.PASSWORD, registration.confirm(credential, name, "short", "short"));
+    assertEquals(SelfRegistrationService.Outcome.USERNAME, registration.confirm(credential, null, "x", "x"));
+    assertEquals(SelfRegistrationService.Outcome.INVALID, registration.confirm(null, name, "x", "x"));
+  }
+
+  @Test
+  void malformedOrOrphanIntentsAreDiscardedWithoutMail() {
+    enable();
+    assertFalse(registration.deliver(new OutboxStore.Delivery("1", SelfRegistrationService.TYPE, "x", "l", 1, null)).success());
+    assertFalse(registration.deliver(new OutboxStore.Delivery("1", SelfRegistrationService.TYPE, "x", "l", 1, "bad-key")).success());
+    String key = SelfRegistrationService.TYPE + ":" + UUID.randomUUID();
+    var garbage = registration.deliver(new OutboxStore.Delivery("1", SelfRegistrationService.TYPE, "not-sealed", "l", 1, key));
+    assertFalse(garbage.success());
+    assertFalse(garbage.retryable());
+    // An intent queued while enabled is suppressed if the app turned it off before delivery.
+    registration.request(appCode, "off-" + UUID.randomUUID() + "@example.test", null, ip());
+    admin.configure(appCode, false, roleName, null, null);
+    dispatcher.dispatch();
+    verify(mail, never()).send(any());
+  }
+
+  @Test
+  void aPermanentMailFailureRevokesTheRequest() {
+    enable();
+    when(mail.send(any())).thenReturn(EmailResult.failure(550, "rejected"));
+    String email = "perm-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    dispatcher.dispatch();
+    assertNotNull(
+        jdbc.queryForObject("select revoked_at from oidc_registration_request", java.sql.Timestamp.class));
   }
 
   private MvcResult register(MockHttpSession session, String tx, String email, String terms, String website)

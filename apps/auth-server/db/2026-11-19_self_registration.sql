@@ -32,3 +32,6 @@ CREATE TABLE IF NOT EXISTS oidc_registration_request (
 );
 CREATE INDEX IF NOT EXISTS ix_registration_request_email ON oidc_registration_request (app_id, email_hash);
 CREATE INDEX IF NOT EXISTS ix_registration_request_expires ON oidc_registration_request (expires_at);
+CREATE INDEX IF NOT EXISTS ix_registration_request_user ON oidc_registration_request (user_id);
+-- Open registration looks addresses up without case (Spring Data IgnoreCase = upper()).
+CREATE INDEX IF NOT EXISTS ix_user_email_upper ON oidc_user (upper(email));

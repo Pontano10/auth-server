@@ -746,6 +746,7 @@
       "roles": [],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/ProvisionBearerIsolationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/service/AuthorizationServiceTest.java"
       ],
       "documents": [

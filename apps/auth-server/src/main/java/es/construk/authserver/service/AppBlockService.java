@@ -60,7 +60,8 @@ public class AppBlockService {
     revokeApp(appCode, user.getUserId(), "APP_BLOCKED");
     if (!already) {
       audit.record("APP_BLOCK_USER", "USER", userId, appCode, null);
-      events.publish(userId, UserLifecycleEvents.BLOCKED, java.util.List.of(app));
+      events.publish(
+          userId, UserLifecycleEvents.BLOCKED, java.util.List.of(app), UserLifecycleEvents.SCOPE_APP);
     }
   }
 
@@ -72,7 +73,8 @@ public class AppBlockService {
     if (blocks.existsById(key)) {
       blocks.deleteById(key);
       audit.record("APP_UNBLOCK_USER", "USER", userId, appCode, null);
-      events.publish(userId, UserLifecycleEvents.UNBLOCKED, java.util.List.of(app));
+      events.publish(
+          userId, UserLifecycleEvents.UNBLOCKED, java.util.List.of(app), UserLifecycleEvents.SCOPE_APP);
     }
   }
 

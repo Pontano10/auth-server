@@ -310,3 +310,26 @@ cerrado). Ninguna fila queda `REVISION_DIFERIDA`. Limitaciones: no se ejecutó S
 completo en local (el contenedor no tiene JDK 25), así que la regeneración del inventario y la CI
 deben confirmar estos cambios; y esto resuelve el triage del análisis estático, no sustituye la
 revisión manual de las áreas sensibles.
+
+## Hito de estabilización del 17-11-2026 (evidencia **local**)
+
+Rama `claude/entrada-stargold-t3` (P2.13, P2.14 portal y correcciones del hito), revisada desde
+`dbf0cfb` por los revisores de seguridad, técnico, contratos y UX. Nivel de evidencia: **local**, en
+el VPS de desarrollo con imágenes Docker (Temurin JDK 25, Node 24.21). No acredita CI, staging ni
+producción.
+
+- Servidor: `./mvnw -Psecurity-audit clean verify spotbugs:spotbugs` → 1317 pruebas, 0 fallos,
+  6 omitidas; cobertura de líneas 95,57 % y de ramas 90,04 % (umbrales cumplidos);
+  `check_static_analysis.py`: 504 observaciones, ninguna de prioridad alta sin revisar.
+- Portal: formato, tipos, lint, 205 pruebas, build de producción, contratos y catálogo en verde.
+  `npm audit --audit-level=low` **falla**: GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` ≤ 4.0.7,
+  dependencia de desarrollo) sin versión corregida publicada; decisión SUP-01 pendiente de Cons.
+- Hallazgo grave corregido: `/provision/**` aceptaba el token Bearer de una persona y el atajo de
+  superadministrador concedía alta y lectura de usuarios en cualquier aplicación sin step-up. Ahora
+  solo valen tokens de máquina (`SEC-AUTHZ-16`). Medios corregidos: correo sin distinguir mayúsculas
+  en el registro (`SEC-AUTHN-13`), límite por enlace de nombres de usuario, eventos de outbox de
+  tipo desconocido (`SEC-RESILIENCE-07`), alcance de los eventos de bloqueo, concurrencia del
+  webhook, retención y supresión de las solicitudes de alta.
+- No ejecutado en local: e2e de navegador, PostgreSQL real con las migraciones del 17/18/19-11,
+  conformidad e interoperabilidad OIDC (cambió `acr`/`acr_values`) y k6. Se ejecutan en la CI del PR;
+  la conformidad se lanza a mano porque su filtro de rutas no la dispara.

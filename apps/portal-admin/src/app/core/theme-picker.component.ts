@@ -8,29 +8,32 @@ import { MODES, THEMES, ThemeService } from './theme.service';
   template: `
     <div class="modes" role="radiogroup" aria-label="Modo">
       @for (mode of modes; track mode.id) {
-        <button
-          type="button"
-          role="radio"
-          [class.on]="theme.mode() === mode.id"
-          [attr.aria-checked]="theme.mode() === mode.id"
-          (click)="theme.setMode(mode.id)"
-        >
+        <label [class.on]="theme.mode() === mode.id">
+          <input
+            type="radio"
+            name="theme-mode"
+            [checked]="theme.mode() === mode.id"
+            (change)="theme.setMode(mode.id)"
+          />
           {{ mode.label }}
-        </button>
+        </label>
       }
     </div>
     <div class="themes" role="radiogroup" aria-label="Tema de color">
       @for (option of themes; track option.id) {
-        <button
-          type="button"
-          role="radio"
+        <label
           [class]="'swatch t-' + option.id"
           [class.on]="theme.theme() === option.id"
-          [attr.aria-checked]="theme.theme() === option.id"
-          [attr.aria-label]="option.label"
           [title]="option.label"
-          (click)="theme.setTheme(option.id)"
-        ></button>
+        >
+          <input
+            type="radio"
+            name="theme-colour"
+            [attr.aria-label]="option.label"
+            [checked]="theme.theme() === option.id"
+            (change)="theme.setTheme(option.id)"
+          />
+        </label>
       }
     </div>
   `,
@@ -48,7 +51,21 @@ import { MODES, THEMES, ThemeService } from './theme.service';
         border-radius: var(--radius);
         background: rgba(255, 255, 255, 0.06);
       }
-      .modes button {
+      /* Native radios: one Tab stop per group and arrow keys, as screen readers announce. */
+      input[type='radio'] {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+      }
+      label:has(input:focus-visible) {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+      }
+      .modes label {
+        position: relative;
+        text-align: center;
         border: 0;
         border-radius: calc(var(--radius) - 3px);
         padding: 5px 0;
@@ -57,7 +74,7 @@ import { MODES, THEMES, ThemeService } from './theme.service';
         font: 500 12px var(--sans);
         cursor: pointer;
       }
-      .modes button.on {
+      .modes label.on {
         background: var(--side-active);
         color: #ffffff;
       }
@@ -66,6 +83,8 @@ import { MODES, THEMES, ThemeService } from './theme.service';
         gap: 8px;
       }
       .swatch {
+        position: relative;
+        display: block;
         width: 34px;
         height: 22px;
         padding: 0;

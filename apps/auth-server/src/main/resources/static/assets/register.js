@@ -13,9 +13,15 @@
   const txOk = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(transaction);
 
   function announce(text, kind) {
-    message.textContent = t(text);
-    message.className = kind ? "alert " + kind : "alert";
+    // Role first and the text a moment later: many screen readers stay silent when a node turns
+    // into an alert with its content already inside.
+    const value = t(text);
     message.setAttribute("role", kind === "error" ? "alert" : "status");
+    message.className = kind ? "alert " + kind : "alert";
+    message.textContent = "";
+    setTimeout(() => {
+      message.textContent = value;
+    }, 50);
   }
   function fieldError(input, text) {
     const target = document.getElementById(input.id + "Error");
@@ -70,7 +76,10 @@
       policyList.replaceChildren(
         ...rules.map((rule) => {
           const item = document.createElement("li");
-          item.textContent = rule.text;
+          item.textContent = rule.text + " ";
+          rule.state = document.createElement("span");
+          rule.state.className = "sr-only";
+          item.append(rule.state);
           rule.item = item;
           return item;
         }),
@@ -82,6 +91,7 @@
       for (const rule of rules) {
         const ok = rule.test(password.value);
         rule.item.classList.toggle("met", ok);
+      rule.state.textContent = ok ? t("cumplido") : t("pendiente");
         met = met && ok;
       }
       return met;
@@ -176,12 +186,14 @@
   const email = document.getElementById("registerEmail");
   const submit = requestForm.querySelector("button[type=submit]");
   let termsVersion = null;
+  announce("Cargando…");
   fetch(new URL("register/options?transaction_id=" + encodeURIComponent(transaction), base), {
     credentials: "same-origin",
     cache: "no-store",
   })
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((options) => {
+      announce("");
       requestForm.hidden = false;
       requestForm.elements.transaction_id.value = transaction;
       csrf(requestForm);
@@ -233,8 +245,13 @@
       } else if (response.status === 422) {
         const result = await response.json().catch(() => ({}));
         announce("Revisa el formulario.", "error");
-        if (result.outcome === "terms") fieldError(terms, "Debes aceptar los términos para continuar.");
-        else fieldError(email, "Introduce un correo electrónico válido.");
+        if (result.outcome === "terms") {
+          fieldError(terms, "Debes aceptar los términos para continuar.");
+          terms.focus();
+        } else {
+          fieldError(email, "Introduce un correo electrónico válido.");
+          email.focus();
+        }
       } else if (response.status === 429) {
         announce(retryText(), "error");
       } else {

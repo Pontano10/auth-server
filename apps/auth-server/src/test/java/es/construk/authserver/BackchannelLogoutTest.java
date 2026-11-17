@@ -490,7 +490,7 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
   }
 
   @Test
-  void crashedLastAttemptAndUnknownEventBecomeVisibleDeadLetters() throws Exception {
+  void aCrashedLastAttemptIsADeadLetterAndAnUnknownEventWaitsForItsVersion() throws Exception {
     enqueueLogout();
     outboxProperties.setMaxAttempts(1);
     String id = events.findAll().getFirst().getId();
@@ -503,7 +503,10 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     // Test handler selection with an explicitly due event, independently of DB timestamp rounding.
     makeDue(events.findByEventKey("future-event").orElseThrow().getId());
     dispatcher.dispatch();
-    assertEquals("DEAD", events.findByEventKey("future-event").orElseThrow().getStatus());
+    // Another version may know the type (rolling deploy, rollback): it waits instead of dying.
+    var unknown = events.findByEventKey("future-event").orElseThrow();
+    assertEquals("PENDING", unknown.getStatus());
+    assertEquals("UNKNOWN_EVENT", unknown.getLastError());
     verifyNoInteractions(http);
   }
 

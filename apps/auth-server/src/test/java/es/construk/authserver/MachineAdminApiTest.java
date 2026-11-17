@@ -138,6 +138,19 @@ class MachineAdminApiTest extends SecurityFlowTestSupport {
     assertTrue(appBlocks.isBlocked(user.getUserId(), a.app().getId()));
     assertFalse(appBlocks.isBlocked(user.getUserId(), other.app().getId()));
     assertTrue(users.findById(user.getUserId()).orElseThrow().isEnabled());
+    // The backoffice can read back the state it set (and reconcile lost events).
+    String read = token(a, "users.read");
+    mvc.perform(get("/auth-server/provision/apps/" + a.app().getCode() + "/users/" + user.getUserId())
+            .contextPath("/auth-server")
+            .header("Authorization", "Bearer " + read))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.enabled").value(true))
+        .andExpect(jsonPath("$.appBlocked").value(true));
+    mvc.perform(get("/auth-server/provision/apps/" + a.app().getCode() + "/users")
+            .contextPath("/auth-server")
+            .header("Authorization", "Bearer " + read))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].appBlocked").value(true));
     assertTrue(codes.findById(codeA.getCode()).orElseThrow().isUsed());
     assertFalse(codes.findById(codeB.getCode()).orElseThrow().isUsed());
     assertEquals(

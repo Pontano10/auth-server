@@ -9,7 +9,10 @@ public record ProvisionUserDetailsResponse(
         String email,
         Boolean requireMfa,
         String mfaMethod,
-        List<String> roles
+        List<String> roles,
+        // Additive (P2.15): account state and the block in this app, to reconcile lost events.
+        Boolean enabled,
+        Boolean appBlocked
 ) {
     public ProvisionUserDetailsResponse {
         roles = RecordCopies.immutableList(roles);

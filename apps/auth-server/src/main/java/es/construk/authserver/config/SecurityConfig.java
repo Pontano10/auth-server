@@ -147,12 +147,27 @@ public class SecurityConfig {
                         })
                     // http.authenticationManager(...) (clientes Basic) sustituye al gestor por
                     // defecto del servidor de recursos: se le da uno propio para el token.
+                    // Only machine tokens: audience <machine-audience>:<app> and subject = client
+                    // (client_credentials). A person's token, even a superadmin's portal token,
+                    // is rejected here, as the admin chain does with its own audience.
                     .authenticationManagerResolver(
                         request ->
                             new org.springframework.security.authentication.ProviderManager(
                                 new org.springframework.security.oauth2.server.resource
                                     .authentication.OpaqueTokenAuthenticationProvider(
-                                    introspector))))
+                                    token -> {
+                                      var principal = introspector.introspect(token);
+                                      Object aud = principal.getAttribute("aud");
+                                      Object clientId = principal.getAttribute("client_id");
+                                      if (!(aud instanceof String a)
+                                          || !a.startsWith(
+                                              oidcProperties.getMachineAudience() + ":")
+                                          || clientId == null
+                                          || !clientId.equals(principal.getName()))
+                                        throw new BadOpaqueTokenException(
+                                            "Not a machine token for provisioning");
+                                      return principal;
+                                    }))))
         .addFilterBefore(
             new es.construk.authserver.web.BasicApiRequestFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests(a -> a.anyRequest().authenticated());

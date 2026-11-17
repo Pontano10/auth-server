@@ -22,6 +22,14 @@ public class OutboxStore {
     }
   }
 
+  /** Code of an event whose type no handler of this version knows. */
+  public static final String UNKNOWN_EVENT = "UNKNOWN_EVENT";
+
+  /** How long an unknown type waits between looks, and how long before it is given up. */
+  static final long UNKNOWN_EVENT_DELAY_SECONDS = 300;
+
+  static final java.time.Duration UNKNOWN_EVENT_MAX_AGE = java.time.Duration.ofDays(7);
+
   public record Result(boolean success, boolean retryable, String code) {
     public static Result delivered() {
       return new Result(true, false, null);
@@ -101,10 +109,20 @@ public class OutboxStore {
     event.setLeaseUntil(null);
     event.setLeaseToken(null);
     event.setLastError(result.code());
+    if (UNKNOWN_EVENT.equals(result.code())
+        && result.retryable()
+        && event.getCreatedAt().plus(UNKNOWN_EVENT_MAX_AGE).isAfter(now)) {
+      // Not this version's event: the look does not spend an attempt of the real handler.
+      event.setAttempts(Math.max(0, event.getAttempts() - 1));
+      event.setAvailableAt(now.plusSeconds(UNKNOWN_EVENT_DELAY_SECONDS));
+      return;
+    }
     if (result.success()) {
       event.setStatus(result.code() == null ? "DELIVERED" : "SUPPRESSED");
       event.setCompletedAt(now);
-    } else if (result.retryable() && event.getAttempts() < properties.getMaxAttempts()) {
+    } else if (result.retryable()
+        && !UNKNOWN_EVENT.equals(result.code())
+        && event.getAttempts() < properties.getMaxAttempts()) {
       long delay =
           Math.min(3600L, properties.getRetrySeconds() * (1L << (event.getAttempts() - 1)));
       event.setAvailableAt(now.plusSeconds(delay));

@@ -24,7 +24,10 @@ import { humanizeError } from '../../utils/humanize-error';
           solo el rol por defecto. Está apagado por defecto; elige un rol sin privilegios.
         </p>
         @if (error()) {
-          <p class="muted" role="alert">{{ error() }}</p>
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        @if (!loaded() && !error()) {
+          <p class="muted small" role="status">Cargando…</p>
         }
         @if (loaded()) {
           <div class="row gap" style="flex-wrap: wrap">
@@ -91,6 +94,16 @@ import { humanizeError } from '../../utils/humanize-error';
               Guardar
             </button>
           </div>
+          @if (enabled() && !role()) {
+            <p class="muted small" data-testid="self-registration-hint">
+              {{
+                roleNames().length
+                  ? 'Elige un rol por defecto para activar el registro.'
+                  : 'Crea primero un rol sin privilegios en la pestaña Roles para poder activarlo.'
+              }}
+            </p>
+          }
+          <p class="muted small" role="status">{{ saved() ? 'Guardado.' : '' }}</p>
         }
       </div>
     </section>
@@ -104,6 +117,7 @@ export class AppSelfRegistrationPanelComponent implements OnChanges {
 
   readonly loaded = signal(false);
   readonly busy = signal(false);
+  readonly saved = signal(false);
   readonly error = signal<string | null>(null);
   readonly roleNames = signal<string[]>([]);
   readonly enabled = signal(false);
@@ -132,6 +146,7 @@ export class AppSelfRegistrationPanelComponent implements OnChanges {
 
   save(): void {
     this.busy.set(true);
+    this.saved.set(false);
     this.error.set(null);
     this.api
       .setAppSelfRegistration(this.appCode, {
@@ -145,6 +160,7 @@ export class AppSelfRegistrationPanelComponent implements OnChanges {
         next: (res) => {
           this.apply(res);
           this.busy.set(false);
+          this.saved.set(true);
         },
         error: (err) => {
           this.error.set(humanizeError(err));

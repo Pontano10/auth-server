@@ -35,11 +35,12 @@ class AdminResponseCollectionsTest {
         new EndpointPolicyResponse(1L, 2L, "GET", "/admin/**", "Support", true, endpointRolesSource);
     var page = new PagedResponse<>(pageItemsSource, 1, 0, 10);
     var provisionDetails =
-        new ProvisionUserDetailsResponse("u-1", "user", null, false, null, detailsRolesSource);
+        new ProvisionUserDetailsResponse(
+            "u-1", "user", null, false, null, detailsRolesSource, true, false);
     var provision = new ProvisionUserResponse("u-1", "user", null, provisionRolesSource);
     var provisionSummary =
         new ProvisionUserSummaryResponse(
-            "u-1", "user", null, true, false, null, summaryRolesSource);
+            "u-1", "user", null, true, false, null, summaryRolesSource, false);
     var securityRule = new SecurityRuleDto("/admin/**", "GET", ruleAuthoritiesSource);
     var session =
         new SessionResponse(
@@ -109,10 +110,12 @@ class AdminResponseCollectionsTest {
     assertNull(new EndpointPolicyResponse(1L, 2L, "GET", "/admin/**", null, true, null).roles());
     assertNull(new PagedResponse<>(null, 0, 0, 10).items());
     assertNull(
-        new ProvisionUserDetailsResponse("u-1", "user", null, false, null, null).roles());
+        new ProvisionUserDetailsResponse("u-1", "user", null, false, null, null, true, false)
+            .roles());
     assertNull(new ProvisionUserResponse("u-1", "user", null, null).roles());
     assertNull(
-        new ProvisionUserSummaryResponse("u-1", "user", null, true, false, null, null).roles());
+        new ProvisionUserSummaryResponse("u-1", "user", null, true, false, null, null, false)
+            .roles());
     assertNull(new SecurityRuleDto("/admin/**", "GET", null).authorities());
     assertNull(
         new SessionResponse(
