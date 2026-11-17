@@ -659,7 +659,11 @@ public class TokenService {
               .expirationTime(Date.from(now.plusSeconds(client.getIdTokenTtl())));
           if (nonce != null && !nonce.isBlank()) b.claim("nonce", nonce);
           if (authenticatedAt != null) b.claim("auth_time", authenticatedAt.getEpochSecond());
-          if (methods != null && !methods.isBlank()) b.claim("amr", List.of(methods.split("\\s+")));
+          if (methods != null && !methods.isBlank()) {
+            List<String> amr = List.of(methods.split("\\s+"));
+            b.claim("amr", amr);
+            b.claim("acr", AcrLevels.of(amr));
+          }
           if (binding != null) b.claim("sid", binding.getId());
           IdentityClaims.forRequestedUser(user, subject, requested, "id_token")
               .forEach(

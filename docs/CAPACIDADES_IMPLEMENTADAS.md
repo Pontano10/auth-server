@@ -24,7 +24,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Contraseñas filtradas:** comprobación con HIBP usando k-anonimato en los flujos de creación o cambio de contraseña.
 - **Verificación y cambio de correo:** véase [Verificación de correo](EMAIL_VERIFICATION.md).
 - **Recuperación de contraseña y de factores:** enlaces de uso controlado, comprobaciones de seguridad y flujos separados para cada finalidad. Véanse [Recuperación de contraseña](PASSWORD_RECOVERY.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [UX de recuperación](RECOVERY_UX.md).
-- **Reautenticación y step-up:** operaciones privilegiadas requieren el nivel de autenticación aplicable; el acceso inusual puede provocar step-up.
+- **Reautenticación y step-up:** operaciones privilegiadas requieren el nivel de autenticación aplicable; el acceso inusual puede provocar step-up. Las aplicaciones cliente pueden pedirlo por petición con `max_age`, `prompt=login` y `acr_values`, y comprobarlo con los claims `auth_time`, `amr` y `acr`. Véase [Step-up para aplicaciones cliente](STEP_UP_PARA_CLIENTES.md).
 - **Avisos de identidad:** notificación de nuevo acceso y eventos relevantes con manejo de datos y entrega documentados en [Notificaciones de identidad](IDENTITY_NOTIFICATIONS.md).
 
 ## Sesiones, autoservicio y privacidad
@@ -35,6 +35,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).
 - **Marca por aplicación en el login:** título, color, logo y mensaje configurables por la superadministración. Véase [Marca por aplicación](MARCA_POR_APLICACION.md).
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
+- **Cliente propio sin pantalla de consentimiento:** marca por cliente, apagada por defecto y reservada al superadministrador global; el consentimiento se registra igualmente. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).
 

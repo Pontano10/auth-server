@@ -50,6 +50,16 @@ public class MfaPolicyService {
     return riskStepUp || isMfaRequired(userId, clientId);
   }
 
+  /**
+   * Whether a second factor asked for beyond policy (risk or `acr_values`) can be offered at all:
+   * an enrolled TOTP, or else a mailbox for the code.
+   */
+  public boolean canStepUp(String userId) {
+    if (totp.status(userId).enabled()) return true;
+    String email = userRepo.getReferenceById(userId).getEmail();
+    return email != null && !email.isBlank();
+  }
+
   /** Policy decides when it requires MFA; a bare risk step-up uses TOTP if enrolled, else e-mail. */
   public MfaMethod methodFor(String userId, String clientId, boolean riskStepUp) {
     if (!riskStepUp || isMfaRequired(userId, clientId)) return preferredMethod(userId, clientId);

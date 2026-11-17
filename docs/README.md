@@ -29,6 +29,8 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [CLIENT_CREDENTIALS.md](CLIENT_CREDENTIALS.md) | client_credentials para identidades de servicio |
 | [TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md) | Intercambio de tokens, RFC 8693 |
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel global, aplicación y cliente |
+| [STEP_UP_PARA_CLIENTES.md](STEP_UP_PARA_CLIENTES.md) | Contrato de step-up para aplicaciones cliente: `acr`, `acr_values`, `max_age` y `auth_time` |
+| [AISLAMIENTO_ENTRE_APLICACIONES.md](AISLAMIENTO_ENTRE_APLICACIONES.md) | Qué comparte una persona entre aplicaciones de la misma instalación y cuándo separar |
 | [IDENTITY_NOTIFICATIONS.md](IDENTITY_NOTIFICATIONS.md) | Notificaciones seguras de identidad |
 | [EMAIL_VERIFICATION.md](EMAIL_VERIFICATION.md) | Verificación y cambio del correo |
 | [LIMITES_POR_AMBITO.md](LIMITES_POR_AMBITO.md) | Límites y restricciones cliente > aplicación > global, topes globales y MFA obligatorio |

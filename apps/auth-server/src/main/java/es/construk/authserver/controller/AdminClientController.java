@@ -50,6 +50,27 @@ public class AdminClientController {
         return stepUp.execute("CLIENT_UPDATE", () -> adminAppService.updateClient(clientId, request));
     }
 
+    public record FirstPartyRequest(@jakarta.validation.constraints.NotNull Boolean firstParty) {}
+
+    public record FirstPartyResponse(boolean firstParty) {}
+
+    @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
+    @GetMapping("/superadmin/clients/{clientId}/first-party")
+    public FirstPartyResponse firstParty(@PathVariable String clientId) {
+        return new FirstPartyResponse(adminAppService.isFirstParty(clientId));
+    }
+
+    /** Skips the consent screen of an own client; global superadministrator and step-up only. */
+    @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
+    @PutMapping("/superadmin/clients/{clientId}/first-party")
+    public FirstPartyResponse setFirstParty(@PathVariable String clientId,
+                                            @Valid @RequestBody FirstPartyRequest request) {
+        return stepUp.execute(
+                "CLIENT_FIRST_PARTY_SET",
+                () -> new FirstPartyResponse(
+                        adminAppService.setFirstParty(clientId, request.firstParty())));
+    }
+
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {

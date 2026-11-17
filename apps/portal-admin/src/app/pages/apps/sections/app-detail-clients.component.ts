@@ -25,12 +25,18 @@ import {
 } from '../../../services/admin-api.service';
 
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
+import { ClientFirstPartyPanelComponent } from '../../shared/client-first-party-panel.component';
 import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-detail-clients',
-  imports: [FormsModule, SessionSecurityPanelComponent, ClientSecurityPanelComponent],
+  imports: [
+    FormsModule,
+    SessionSecurityPanelComponent,
+    ClientSecurityPanelComponent,
+    ClientFirstPartyPanelComponent,
+  ],
   template: `
     <section class="stack">
       @if (!editing()) {
@@ -554,6 +560,10 @@ import { ClientSecurityPanelComponent } from '../../shared/client-security-panel
                   </p>
                   <app-session-security-panel scope="client" [key]="selected.clientId" />
                   <app-client-security-panel [clientId]="selected.clientId" />
+                  <app-client-first-party-panel
+                    [clientId]="selected.clientId"
+                    [confidential]="selected.confidential"
+                  />
                 </div>
               }
             }

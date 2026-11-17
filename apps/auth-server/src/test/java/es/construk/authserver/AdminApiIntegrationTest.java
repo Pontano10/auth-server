@@ -152,6 +152,72 @@ class AdminApiIntegrationTest {
             "requireMfa", false));
   }
 
+  @Autowired es.construk.authserver.jpa.repository.AuditLogRepository firstPartyAudit;
+
+  @Test
+  void onlyTheGlobalSuperadminMarksAConfidentialClientAsOwn() throws Exception {
+    String path = "/admin/superadmin/clients/" + identityClientId + "/first-party";
+    assertEquals("{\"firstParty\":false}", call("GET", path, null), "off by default");
+    // An application administrator cannot read or change it.
+    mvc.perform(get(path).with(identity(id, "admin"))).andExpect(status().isForbidden());
+    mvc.perform(
+            put(path)
+                .with(identity(id, "admin"))
+                .contentType("application/json")
+                .content("{\"firstParty\":true}"))
+        .andExpect(status().isForbidden());
+    // A public client never qualifies.
+    mvc.perform(
+            put(path)
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{\"firstParty\":true}"))
+        .andExpect(status().isUnprocessableEntity());
+    mvc.perform(
+            put(path).with(identity(id, "superadmin")).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    assertFalse(clients.findById(identityClientId).orElseThrow().isFirstParty());
+
+    String own = code + "-own";
+    call(
+        "POST",
+        "/admin/apps/" + code + "/clients",
+        Map.of(
+            "clientId", own,
+            "confidential", true,
+            "secret", "own-" + UUID.randomUUID(),
+            "requirePkce", true,
+            "requireMfa", false));
+    String ownPath = "/admin/superadmin/clients/" + own + "/first-party";
+    org.mockito.Mockito.clearInvocations(stepUp);
+    assertEquals("{\"firstParty\":true}", call("PUT", ownPath, Map.of("firstParty", true)));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(
+            org.mockito.ArgumentMatchers.eq("CLIENT_FIRST_PARTY_SET"),
+            org.mockito.ArgumentMatchers.any());
+    assertTrue(clients.findById(own).orElseThrow().isFirstParty());
+    assertEquals("{\"firstParty\":true}", call("GET", ownPath, null));
+    assertEquals(
+        1,
+        firstPartyAudit.findAll().stream()
+            .filter(
+                a ->
+                    "CLIENT_FIRST_PARTY_SET".equals(a.getAction())
+                        && own.equals(a.getTargetId())
+                        && "firstParty=true".equals(a.getDetails()))
+            .count());
+    // Repeating the same value changes nothing and writes no second record.
+    call("PUT", ownPath, Map.of("firstParty", true));
+    assertEquals(
+        1,
+        firstPartyAudit.findAll().stream()
+            .filter(a -> "CLIENT_FIRST_PARTY_SET".equals(a.getAction()) && own.equals(a.getTargetId()))
+            .count());
+    assertEquals("{\"firstParty\":false}", call("PUT", ownPath, Map.of("firstParty", false)));
+    mvc.perform(get("/admin/superadmin/clients/no-such-client/first-party").with(identity(id, "superadmin")))
+        .andExpect(status().isNotFound());
+  }
+
   @Test
   void groupRoleAndAttributeChangesRequireRecentAuthentication() throws Exception {
     String groupId =

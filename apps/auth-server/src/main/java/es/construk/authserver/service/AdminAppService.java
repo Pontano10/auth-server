@@ -220,6 +220,43 @@ public class AdminAppService {
     return toResponse(client);
   }
 
+  @Transactional(readOnly = true)
+  public boolean isFirstParty(String clientId) {
+    return clientRepository
+        .findById(clientId)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"))
+        .isFirstParty();
+  }
+
+  /**
+   * Marks a client as the installation's own, which skips its consent screen. The caller restricts
+   * this to the global superadministrator; public clients never qualify.
+   */
+  @Transactional
+  public boolean setFirstParty(String clientId, boolean firstParty) {
+    Client client =
+        clientRepository
+            .findByClientIdForUpdate(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    if (firstParty && !client.isConfidential())
+      throw new ResponseStatusException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "Solo un cliente confidencial puede marcarse como propio");
+    if (client.isFirstParty() != firstParty) {
+      client.setFirstParty(firstParty);
+      clientRepository.save(client);
+      auditLogService.record(
+          "CLIENT_FIRST_PARTY_SET",
+          "CLIENT",
+          clientId,
+          client.getApp() != null ? client.getApp().getCode() : null,
+          "firstParty=" + firstParty);
+    }
+    return client.isFirstParty();
+  }
+
   @Transactional
   public ClientResponse updateClient(String clientId, ClientUpdateRequest req) {
     Client client =

@@ -184,3 +184,16 @@ La metadata OIDC `request_uri_parameter_supported` continúa en `false`: no se a
 ## Despliegue con varias instancias
 
 Las familias de refresh y el bloqueo de claves se coordinan mediante PostgreSQL. En el modo predeterminado, Spring Session, los límites por IP/cliente y las transacciones BFF también usan almacenamiento JDBC compartido; el perfil local mantiene sesiones y estado en memoria por instancia. La infraestructura multiinstancia no se ha desplegado ni validado en esta actualización: antes de operarla, probar pérdida de nodo y rotación simultánea entre nodos. Configurar cabeceras reenviadas solo desde proxies confiables y definir `AUTH_TRUSTED_PROXIES` con las direcciones de los proxies propios.
+
+## Cliente propio (sin pantalla de consentimiento)
+
+Un cliente marcado como **propio** (*first-party*) inicia sesión sin mostrar la pantalla de consentimiento. Está pensado para las aplicaciones de la propia organización; nunca para aplicaciones de terceros.
+
+- **Apagado por defecto.** Lo activa solo el superadministrador global, con la confirmación reforzada habitual: en el portal, ficha del cliente, pestaña de seguridad, «Cliente propio»; o `PUT /admin/superadmin/clients/{clientId}/first-party` con `{"firstParty": true}` (`GET` para consultarlo). Cada cambio queda en la auditoría como `CLIENT_FIRST_PARTY_SET`.
+- **Solo clientes confidenciales.** Marcar uno público devuelve 422; si un cliente marcado pasa a público, la marca deja de tener efecto.
+- **El consentimiento se registra igualmente**, con los scopes pedidos, cuando el inicio de sesión ya está completo (después del segundo factor si lo hay). La persona lo ve y lo puede retirar en su perfil como cualquier otro; si lo retira, se vuelve a registrar en el siguiente inicio de sesión.
+- `prompt=consent` sigue mostrando la pantalla. `prompt=none` deja de devolver `consent_required` para ese cliente.
+- La marca **no viaja** en la exportación de configuración: se activa en cada instalación. Los scopes que puede pedir el cliente siguen limitados a los que tiene asignados.
+- Migración aditiva `2026-11-17_client_first_party.sql` (columna `oidc_client.first_party`, `false` por defecto); la versión anterior del servidor la ignora.
+
+Pruebas: `FirstPartyConsentTest`, `AdminApiIntegrationTest` (permisos, cliente público, auditoría) y `client-first-party-panel.component.spec.ts`.

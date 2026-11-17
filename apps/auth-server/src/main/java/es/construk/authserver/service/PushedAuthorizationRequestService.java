@@ -52,7 +52,8 @@ public class PushedAuthorizationRequestService {
           "resource",
           "response_mode",
           "id_token_hint",
-          "claims");
+          "claims",
+          "acr_values");
 
   private final JdbcTemplate jdbc;
   private final ClientAuthenticationService clientAuthentication;

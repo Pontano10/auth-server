@@ -42,7 +42,8 @@ public final class AuthorizeRequests {
         resource,
         value(parameters, "response_mode"),
         value(parameters, "id_token_hint"),
-        value(parameters, "claims"));
+        value(parameters, "claims"),
+        value(parameters, "acr_values"));
   }
 
   private static String value(Map<String, String[]> values, String name) {
@@ -66,6 +67,7 @@ public final class AuthorizeRequests {
         .queryParamIfPresent("response_mode", Optional.ofNullable(r.getResponseMode()))
         .queryParamIfPresent("id_token_hint", Optional.ofNullable(r.getIdTokenHint()))
         .queryParamIfPresent("claims", Optional.ofNullable(r.getClaims()))
+        .queryParamIfPresent("acr_values", Optional.ofNullable(r.getAcrValues()))
         .build()
         .encode()
         .toUriString();

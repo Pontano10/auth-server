@@ -61,6 +61,7 @@ public class DiscoveryService {
             "nonce",
             "auth_time",
             "amr",
+            "acr",
             "sid",
                     "at_hash",
                     "locale",
@@ -68,6 +69,7 @@ public class DiscoveryService {
                     "phone_number"),
                 OidcClaimsRequest.SUPPORTED_CLAIMS.stream())
             .toList());
+    openIdConfigurationResponse.setAcrValuesSupported(AcrLevels.SUPPORTED);
     openIdConfigurationResponse.setClaimsParameterSupported(true);
     openIdConfigurationResponse.setClientIdMetadataDocumentSupported(
         !oidcProperties.clientIdMetadataDocumentUrlSet().isEmpty());

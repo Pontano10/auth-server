@@ -25,6 +25,7 @@ public class AuthorizeRequest implements Serializable {
   private String responseMode;
   private String idTokenHint;
   private String claims;
+  private String acrValues;
 
   /** Source compatibility for authorization calls built before claims support was added. */
   public AuthorizeRequest(
@@ -59,6 +60,44 @@ public class AuthorizeRequest implements Serializable {
         resource,
         responseMode,
         idTokenHint,
+        null);
+  }
+
+  /** Source compatibility for authorization calls built before `acr_values` support was added. */
+  public AuthorizeRequest(
+      String responseType,
+      String clientId,
+      String redirectUri,
+      String scope,
+      String state,
+      String nonce,
+      String codeChallenge,
+      String codeChallengeMethod,
+      String prompt,
+      Long maxAge,
+      String requestObject,
+      String requestUri,
+      String resource,
+      String responseMode,
+      String idTokenHint,
+      String claims) {
+    this(
+        responseType,
+        clientId,
+        redirectUri,
+        scope,
+        state,
+        nonce,
+        codeChallenge,
+        codeChallengeMethod,
+        prompt,
+        maxAge,
+        requestObject,
+        requestUri,
+        resource,
+        responseMode,
+        idTokenHint,
+        claims,
         null);
   }
 

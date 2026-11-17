@@ -580,11 +580,14 @@
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaChallengeCoverageTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
-        "tests/e2e/specs/platform/oidc.spec.ts"
+        "apps/auth-server/src/test/java/es/construk/authserver/StepUpAcrTest.java",
+        "tests/e2e/specs/platform/oidc.spec.ts",
+        "tests/e2e/specs/email-smtp/step-up.spec.ts"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
-        "docs/MFA_MANUAL_MATRIX.md"
+        "docs/MFA_MANUAL_MATRIX.md",
+        "docs/STEP_UP_PARA_CLIENTES.md"
       ]
     },
     {
@@ -1069,6 +1072,18 @@
     {
       "method": "DELETE",
       "path": "/admin/superadmin/clients/{clientId}",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/clients/{clientId}/first-party",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/clients/{clientId}/first-party",
       "controller": "AdminClientController",
       "capability": "application-management"
     },

@@ -368,6 +368,10 @@ export type ClientSecurityPolicyOverride = {
   requireMfa?: boolean | null;
 };
 
+export interface ClientFirstPartyResponse {
+  firstParty: boolean;
+}
+
 export type ClientSecurityPolicyViewResponse = {
   appEffective: SecurityPolicyConfigResponse;
   override?: ClientSecurityPolicyOverride | null;
@@ -1209,6 +1213,19 @@ export class AdminApiService {
 
   updateClient(clientId: string, payload: ClientUpdateRequest): Observable<ClientResponse> {
     return this.http.put<ClientResponse>(`/clients/${encodeURIComponent(clientId)}`, payload);
+  }
+
+  getClientFirstParty(clientId: string): Observable<ClientFirstPartyResponse> {
+    return this.http.get<ClientFirstPartyResponse>(
+      `/superadmin/clients/${encodeURIComponent(clientId)}/first-party`,
+    );
+  }
+
+  setClientFirstParty(clientId: string, firstParty: boolean): Observable<ClientFirstPartyResponse> {
+    return this.http.put<ClientFirstPartyResponse>(
+      `/superadmin/clients/${encodeURIComponent(clientId)}/first-party`,
+      { firstParty },
+    );
   }
 
   deleteClient(clientId: string): Observable<void> {
