@@ -1,0 +1,4 @@
+# Secreto de prueba ficticio escrito como literal en un commit anterior de esta rama
+# (AdminApiIntegrationTest, línea 188); ya se genera en tiempo de ejecución. Se ignora solo
+# este hallazgo del historial para no reescribir historia.
+2bcbe93174a3f5ed7b40f96143f9b35e5cf339d1:apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java:generic-api-key:188
