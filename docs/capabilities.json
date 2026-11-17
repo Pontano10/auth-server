@@ -1077,6 +1077,18 @@
     },
     {
       "method": "GET",
+      "path": "/admin/superadmin/clients/{clientId}/first-party",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/clients/{clientId}/first-party",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "GET",
       "path": "/admin/superadmin/config/export",
       "controller": "AdminConfigTransferController",
       "capability": "configuration-transfer"
