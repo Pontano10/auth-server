@@ -185,7 +185,7 @@ class AdminApiIntegrationTest {
         Map.of(
             "clientId", own,
             "confidential", true,
-            "secret", "Integration-secret-0123456789",
+            "secret", "own-" + UUID.randomUUID(),
             "requirePkce", true,
             "requireMfa", false));
     String ownPath = "/admin/superadmin/clients/" + own + "/first-party";
