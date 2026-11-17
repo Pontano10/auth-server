@@ -272,6 +272,16 @@ public class AuthController {
           req.getClaims() == null
               ? consentService.isConsentSatisfied(userId, clientId, scope)
               : consentService.isConsentSatisfied(userId, clientId, scope, req.getClaims());
+      // An own (first-party) client skips the screen, never the record: consent is stored once the
+      // sign-in is otherwise complete. prompt=consent still shows it.
+      if (!consentSatisfied && !ctx.isConsentOk() && !needMfa && !req.hasPrompt("consent")) {
+        String implicit =
+            consentService.acceptFirstParty(userId, clientId, scope, req.getClaims(), session);
+        if (implicit != null) {
+          ctx.approveConsent(implicit);
+          consentSatisfied = true;
+        }
+      }
       boolean needConsent =
           (!consentSatisfied || req.hasPrompt("consent"))
               && !ctx.isConsentOk();

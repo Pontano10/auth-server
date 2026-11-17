@@ -111,6 +111,23 @@ public class ConsentService {
     return saveOrMerge(user, clients.getReferenceById(clientId), scopes, claims);
   }
 
+  /**
+   * Records consent without the screen for a client the global superadministrator marked as the
+   * installation's own. Returns null for any other client, so the caller shows the screen. Only
+   * confidential clients qualify: a public client cannot prove it is the application it names.
+   */
+  @Transactional
+  public String acceptFirstParty(
+      String userId,
+      String clientId,
+      String scopes,
+      String claims,
+      jakarta.servlet.http.HttpSession browser) {
+    var client = clients.findById(clientId).orElse(null);
+    if (client == null || !client.isFirstParty() || !client.isConfidential()) return null;
+    return accept(userId, clientId, scopes, claims, browser);
+  }
+
   @Transactional
   public String saveOrMerge(User user, Client client, String requestedScopes) {
     return saveOrMerge(user, client, requestedScopes, null);

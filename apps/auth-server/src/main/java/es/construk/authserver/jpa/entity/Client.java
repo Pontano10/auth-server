@@ -90,6 +90,10 @@ public class Client {
   @Column(name = "require_mfa", nullable = false)
   private boolean requireMfa = false;
 
+  /** Own client of this installation: consent is recorded without showing the screen. */
+  @Column(name = "first_party", nullable = false)
+  private boolean firstParty = false;
+
   @Column(name = "mfa_method", length = 20) // "EMAIL_CODE", "COORDINATE_CARD", etc.
   private String mfaMethod;
 

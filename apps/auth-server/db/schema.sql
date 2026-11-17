@@ -746,6 +746,10 @@ CREATE TABLE IF NOT EXISTS oidc_security_policy (
 );
 CREATE INDEX IF NOT EXISTS ix_oidc_security_policy_app_id ON oidc_security_policy (app_id);
 
+-- Cliente propio (first-party): omite la pantalla de consentimiento; apagado por defecto.
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS first_party boolean DEFAULT false NOT NULL;
+COMMENT ON COLUMN oidc_client.first_party IS 'Cliente propio de la instalación: el consentimiento se registra sin mostrar la pantalla, salvo prompt=consent';
+
 -- Límites por ámbito: cliente > aplicación > global; el global fija además los topes (guardarraíles).
 ALTER TABLE oidc_security_policy ADD COLUMN IF NOT EXISTS require_mfa boolean DEFAULT false NOT NULL;
 ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS guard_attempts_min integer DEFAULT 1 NOT NULL;
