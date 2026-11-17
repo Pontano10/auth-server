@@ -8,6 +8,10 @@ Este documento contiene únicamente trabajo no terminado: producto, seguridad, o
 
 La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_2026-10-15.md, PLAN_ACCION_ESTADO.md y el informe Propuestas Auth Server.html (28-10-2026), y añade las brechas relevantes de capacidades comparadas con otros proveedores. Esos documentos se citan como antecedentes, no determinan la estructura ni el estado actual. El HTML aporta propuestas: sus estados y sus instrucciones dirigidas a sus autores no son órdenes para este proyecto ni evidencia de implementación.
 
+## Necesidades de otros proyectos
+
+Lo que piden los consumidores (p. ej. STARGOLD) entra por [plan/entradas/](plan/entradas/README.md) y forma parte de este trabajo: cada necesidad se contrasta con el código y se ordena aquí con las demás, enlazando el punto P2.x/P3.x cuando solapa (AS-6 de STARGOLD es P2.12; AS-7, P3.3). No se duplican capacidades.
+
 ## Cómo leer las prioridades
 
 - **P1 — preparación y confianza:** trabajo de seguridad, operación y consumidor que se debe cerrar antes de considerar Auth Server listo para un uso estable o una primera publicación.
