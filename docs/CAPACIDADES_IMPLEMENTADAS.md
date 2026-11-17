@@ -24,7 +24,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Contraseñas filtradas:** comprobación con HIBP usando k-anonimato en los flujos de creación o cambio de contraseña.
 - **Verificación y cambio de correo:** véase [Verificación de correo](EMAIL_VERIFICATION.md).
 - **Recuperación de contraseña y de factores:** enlaces de uso controlado, comprobaciones de seguridad y flujos separados para cada finalidad. Véanse [Recuperación de contraseña](PASSWORD_RECOVERY.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [UX de recuperación](RECOVERY_UX.md).
-- **Reautenticación y step-up:** operaciones privilegiadas requieren el nivel de autenticación aplicable; el acceso inusual puede provocar step-up.
+- **Reautenticación y step-up:** operaciones privilegiadas requieren el nivel de autenticación aplicable; el acceso inusual puede provocar step-up. Las aplicaciones cliente pueden pedirlo por petición con `max_age`, `prompt=login` y `acr_values`, y comprobarlo con los claims `auth_time`, `amr` y `acr`. Véase [Step-up para aplicaciones cliente](STEP_UP_PARA_CLIENTES.md).
 - **Avisos de identidad:** notificación de nuevo acceso y eventos relevantes con manejo de datos y entrega documentados en [Notificaciones de identidad](IDENTITY_NOTIFICATIONS.md).
 
 ## Sesiones, autoservicio y privacidad

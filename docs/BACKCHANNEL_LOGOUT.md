@@ -43,6 +43,25 @@ Los timeouts son 3 s de conexión y handshake y 5 s de lectura; no se consume el
 de respuesta. Un límite absoluto de 45 s cancela respuestas lentas por goteo antes de que
 expire la lease de 60 s.
 
+### En desarrollo
+
+No hay una lista permitida especial para desarrollo. Un nombre como `host.docker.internal` se rechaza
+(`DESTINATION_BLOCKED`) porque no se resuelve DNS, y tampoco se acepta HTTP. Para probar el aviso en
+local hay que cumplir las mismas reglas: publicar el endpoint del cliente por HTTPS con un certificado
+en el que confíe la JVM del servidor y autorizar su origen con la IP fija del contenedor o del
+anfitrión:
+
+```yaml
+oidc:
+  backchannel:
+    destinations:
+      "[https://marketplace.dev.example]":
+        - "172.28.0.10"
+```
+
+Si no merece la pena montarlo, la sesión local de la aplicación puede cerrarse por su propio logout;
+lo que no se prueba entonces es la propagación desde el servidor.
+
 ## Registro administrativo y portal
 
 Crear/editar el cliente desde el portal o con los campos siguientes en las APIs administrativas:
