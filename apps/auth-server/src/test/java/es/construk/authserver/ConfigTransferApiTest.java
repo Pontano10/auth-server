@@ -50,6 +50,44 @@ class ConfigTransferApiTest {
   @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
   String code;
 
+  /** The document shipped for the marketplace must stay importable as the format evolves. */
+  @Test
+  void theOfficialMarketplaceDocumentImportsCleanlyAndIsIdempotent() throws Exception {
+    var document =
+        json.readTree(
+            java.nio.file.Files.readString(
+                java.nio.file.Path.of("..", "..", "config", "apps", "marketplace.json")));
+    var body = new LinkedHashMap<String, Object>();
+    body.put("documento", document);
+    body.put("secretos", Map.of("marketplace-bff", "marketplace-bff-test-secret-0123456789"));
+
+    var preview =
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=false", body));
+    assertTrue(preview.get("ok").asBoolean(), preview.toString());
+    assertFalse(preview.get("aplicado").asBoolean());
+    assertFalse(clients.existsById("marketplace-bff"), "a preview writes nothing");
+
+    var applied = json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body));
+    assertTrue(applied.get("ok").asBoolean(), applied.toString());
+    var client = clients.findById("marketplace-bff").orElseThrow();
+    assertTrue(client.isConfidential());
+    assertTrue(client.isRequirePkce());
+    assertFalse(client.isFirstParty(), "the mark never travels in a document");
+    var exported =
+        json.readTree(call("GET", "/admin/superadmin/config/export?app=MARKETPLACE", null))
+            .get("apps")
+            .get(0);
+    assertEquals("STARGOLD", exported.get("branding").get("title").asString());
+    assertEquals(3, exported.get("roles").size());
+    assertEquals("marketplace-api", exported.get("clients").get(0).get("audiences").get(0).asString());
+
+    // Importing it again changes nothing that matters and still succeeds.
+    assertTrue(
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body))
+            .get("ok")
+            .asBoolean());
+  }
+
   @BeforeEach
   void setup() throws Exception {
     if (!locks.existsById("signing_keys")) locks.save(new OperationalLock("signing_keys"));

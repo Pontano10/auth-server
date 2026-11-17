@@ -64,3 +64,9 @@ La importación no ofrece borrado ni reconciliación destructiva de entidades. C
 - Pruebas de portal: config-transfer.component.spec.ts cubre aplicar tras vista previa, secreto requerido para un cliente nuevo y rechazo de ficheros no válidos.
 
 La documentación explica el comportamiento implementado; los resultados de una ejecución concreta deben consultarse en CI o en la evidencia del entorno correspondiente.
+
+## Documentos de aplicaciones consumidoras
+
+`config/apps/marketplace.json` es el documento oficial de la aplicación `MARKETPLACE` de STARGOLD: cliente confidencial `marketplace-bff` con PKCE, audiencia `marketplace-api`, roles `user`, `platform-admin` y `platform-support`, y marca. Se importa desde el portal o con `POST /admin/superadmin/config/import`, aportando el secreto del cliente en `secretos`. `ConfigTransferApiTest` lo importa en cada ejecución para que siga siendo válido cuando cambie el formato.
+
+Trae las URI de **desarrollo** (`http://localhost:4200`); en otro entorno se ajustan tras importar. No incluye la URI de Back-Channel Logout (depende de los destinos autorizados por el operador, ver [BACKCHANNEL_LOGOUT.md](BACKCHANNEL_LOGOUT.md)), ni la marca de cliente propio, ni usuarios.

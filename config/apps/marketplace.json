@@ -1,0 +1,51 @@
+{
+  "formato": 1,
+  "generadoEn": "2026-11-17T00:00:00Z",
+  "apps": [
+    {
+      "code": "MARKETPLACE",
+      "name": "Marketplace STARGOLD",
+      "description": "Marketplace B2B de distribución horeca",
+      "accessTokenFormat": "JWT",
+      "roles": ["platform-admin", "platform-support", "user"],
+      "audiences": [
+        { "aud": "marketplace-api", "description": "API del marketplace", "endpoints": [] }
+      ],
+      "clients": [
+        {
+          "clientId": "marketplace-bff",
+          "confidential": true,
+          "requirePkce": true,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": ["http://localhost:4200/login/oauth2/code/auth-server"],
+          "postLogoutRedirectUris": ["http://localhost:4200/"],
+          "scopes": ["email", "offline_access", "openid", "profile"],
+          "grantTypes": ["authorization_code", "refresh_token"],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": ["marketplace-api"]
+        }
+      ],
+      "branding": {
+        "title": "STARGOLD",
+        "color": "#8a6d1d",
+        "message": "Accede a tu cuenta del marketplace",
+        "logo": null,
+        "lang": "es"
+      },
+      "attributes": []
+    }
+  ]
+}

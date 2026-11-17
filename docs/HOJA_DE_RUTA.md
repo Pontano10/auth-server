@@ -14,7 +14,7 @@ Lo que piden los consumidores (p. ej. STARGOLD) entra por [plan/entradas/](plan/
 
 Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entradas/stargold.md)). Orden propuesto, un PR por tanda:
 
-1. **P2.17** (AS-5): lo que falta de la primera tanda. Ya entregados el contrato de step-up (AS-4, [guía](STEP_UP_PARA_CLIENTES.md)) y la nota de aislamiento (AS-7).
+1. **Hecha la primera tanda** (AS-4, AS-7 y casi todo AS-5): step-up para clientes, nota de aislamiento, cliente propio y documento de `marketplace`. De P2.17 solo queda la siembra de ejemplo.
 2. **P2.15 + P2.14** (AS-3, AS-2): API y eventos para máquinas.
 3. **P2.13** (AS-1): registro abierto, con propuesta de diseño previa.
 4. **P2.12** (AS-6): varias instancias y carga con el perfil del marketplace.
@@ -125,7 +125,7 @@ Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entr
 | P2.13 — Registro abierto por aplicación (STARGOLD AS-1) | Capacidad `self-registration` apagada por defecto y activable por aplicación: formulario de alta (correo, nombre, contraseña conforme a la política y a la comprobación de contraseñas filtradas), verificación de correo obligatoria y continuación del `authorize` original. Límites por IP y por correo, respuesta uniforme que no permita enumerar cuentas, punto de extensión para un desafío anti-bots y aceptación de términos con versión. Reutiliza invitaciones, verificación de correo y cubos de límites. **Antes de codificar:** propuesta de diseño y modelo de amenazas en `docs/plan/`. Pruebas de enumeración, de límites, de acceso cruzado y e2e del recorrido completo. Valores de partida en DA-06. | Alta en el origen; no bloquea su desarrollo (alta por invitación hasta el lanzamiento abierto). Tanda 3. |
 | P2.14 — Eventos salientes de ciclo de vida de usuario (STARGOLD AS-2) | Webhook por aplicación, apagado por defecto, entregado desde la outbox existente con reintentos y entrega al menos una vez. Firma HMAC con secreto rotatorio, marca de tiempo y protección contra repetición; destinos sujetos a la misma política que Back-Channel Logout. Eventos mínimos: `user.blocked`, `user.unblocked`, `user.deleted` (anonimizado), `user.email_changed`, `user.email_verified`, con `sub`, tipo, instante e identificador único. Solo usuarios vinculados a la aplicación. Nombres y cuerpo pensados para poder mapearse a CAEP (P3.7) sin esperar a esa entrega. | Media. Tanda 2, junto a P2.15. |
 | P2.15 — Administración para clientes de máquina (STARGOLD AS-3) | Ampliar la API de máquina existente (`/provision/apps/{appCode}/**`) con bloquear, desbloquear y revocar sesiones, autorizadas por token de `client_credentials` con scopes `users.read`, `users.block` y `users.sessions.revoke`, **solo sobre usuarios vinculados a la aplicación del cliente**. Auditoría con el `client_id` como actor. Mantener compatible el acceso actual por Basic. Prueba de acceso cruzado entre aplicaciones obligatoria. Definir qué significa «bloquear» para una máquina (bloqueo en la aplicación, no de la cuenta global) antes de codificar. | Media. Tanda 2. |
-| P2.17 — Aplicación consumidora lista para usar (STARGOLD AS-5) | Entregado: ejemplo de Back-Channel Logout en desarrollo sin excepción nueva ([guía](BACKCHANNEL_LOGOUT.md), DA-04). Falta: (a) marca de cliente *first-party* que omite la pantalla de consentimiento, apagada por defecto y reservada al superadministrador (DA-03, **pendiente de confirmar por Cons**); (b) documento oficial exportable de la aplicación `marketplace` en `config/`, siembra de desarrollo con usuarios de prueba y un `compose` de ejemplo que un consumidor pueda levantar. | Alta en el origen; su walking skeleton ya funciona con siembra propia. |
+| P2.17 — Aplicación consumidora lista para usar (STARGOLD AS-5) | Entregado: cliente propio sin pantalla de consentimiento ([guía](OIDC_CONFIGURATION.md)), documento oficial `config/apps/marketplace.json` ([guía](TRANSFERENCIA_CONFIGURACION.md)) y ejemplo de Back-Channel Logout en desarrollo ([guía](BACKCHANNEL_LOGOUT.md)). Falta: siembra de desarrollo con usuarios de prueba y un `compose` de ejemplo mantenidos en este repo; hoy STARGOLD usa los suyos (`infra/dev/auth-server/`), que funcionan. | Baja: no bloquea al consumidor. |
 
 ## P3 — Capacidades avanzadas y de mayor riesgo
 
@@ -150,7 +150,6 @@ Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entr
 9. **P3.9:** elegir evaluación independiente y aprobar presupuesto y alcance.
 10. **RELEASE-01:** publicación aplazada hasta que el propietario considere el proyecto suficientemente estable y avanzado.
 11. **P2/P3:** concretar para cada capacidad su prioridad, alcance, niveles configurables y criterios de aceptación.
-12. **P2.17 (DA-03):** confirmar que un cliente propio marcado por el superadministrador puede omitir la pantalla de consentimiento. Recomendación: sí, con las salvaguardas de DA-03.
 
 ## Instrucciones para ejecutar esta hoja
 
