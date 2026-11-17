@@ -754,6 +754,32 @@
       ]
     },
     {
+      "id": "self-registration",
+      "title": "Registro abierto por aplicación (P2.13)",
+      "controllers": [
+        "AdminAppSelfRegistrationController",
+        "SelfRegistrationController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/SelfRegistrationTest.java",
+        "apps/portal-admin/src/app/pages/shared/app-self-registration-panel.component.spec.ts"
+      ],
+      "documents": [
+        "docs/REGISTRO_ABIERTO.md",
+        "docs/plan/REGISTRO_ABIERTO.md"
+      ]
+    },
+    {
       "id": "app-user-webhook",
       "title": "Eventos de ciclo de vida de usuario por webhook (P2.14)",
       "controllers": [
@@ -2296,6 +2322,42 @@
       "path": "/provision/apps/{appCode}/users/{userId}/sessions/revoke",
       "controller": "MachineUserController",
       "capability": "machine-user-admin"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/self-registration",
+      "controller": "AdminAppSelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/self-registration",
+      "controller": "AdminAppSelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "GET",
+      "path": "/register/options",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "POST",
+      "path": "/register/request",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/register/confirm",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "GET",

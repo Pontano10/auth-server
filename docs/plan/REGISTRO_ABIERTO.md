@@ -1,6 +1,6 @@
 # Propuesta de diseño: registro abierto por aplicación (P2.13, STARGOLD AS-1)
 
-Estado: **propuesta, sin codificar** (17-11-2026). Parte de DA-06 y fija las cifras que esa decisión
+Estado: **aprobada por Cons e implementada** (17-11-2026; guía vigente: [../REGISTRO_ABIERTO.md](../REGISTRO_ABIERTO.md)). Desviaciones respecto a esta propuesta: ver DA-11 en `decisiones-por-defecto.md`. Parte de DA-06 y fija las cifras que esa decisión
 dejaba abiertas. Cons puede cambiar cualquier cifra o la sección «A decidir» antes de implementar.
 
 ## 1. Objetivo y alcance

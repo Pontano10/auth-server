@@ -377,6 +377,13 @@ export interface AppWebhookResponse {
   secret?: string | null;
 }
 
+export interface AppSelfRegistrationResponse {
+  enabled: boolean;
+  defaultRole: string | null;
+  termsVersion: string | null;
+  termsUrl: string | null;
+}
+
 export interface AppWebhookRotation {
   secret: string;
   previousValidUntil: string | null;
@@ -1227,6 +1234,22 @@ export class AdminApiService {
 
   updateClient(clientId: string, payload: ClientUpdateRequest): Observable<ClientResponse> {
     return this.http.put<ClientResponse>(`/clients/${encodeURIComponent(clientId)}`, payload);
+  }
+
+  getAppSelfRegistration(appCode: string): Observable<AppSelfRegistrationResponse> {
+    return this.http.get<AppSelfRegistrationResponse>(
+      `/apps/${encodeURIComponent(appCode)}/self-registration`,
+    );
+  }
+
+  setAppSelfRegistration(
+    appCode: string,
+    config: AppSelfRegistrationResponse,
+  ): Observable<AppSelfRegistrationResponse> {
+    return this.http.put<AppSelfRegistrationResponse>(
+      `/apps/${encodeURIComponent(appCode)}/self-registration`,
+      config,
+    );
   }
 
   getAppWebhook(appCode: string): Observable<AppWebhookResponse> {

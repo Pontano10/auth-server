@@ -1,0 +1,365 @@
+package es.construk.authserver;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.repository.OutboxEventRepository;
+import es.construk.authserver.service.*;
+import es.construk.sendmail.EmailRequest;
+import es.construk.sendmail.EmailResult;
+import es.construk.sendmail.body.AlternativeBody;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MvcResult;
+
+/** P2.13: registro abierto por aplicación (docs/plan/REGISTRO_ABIERTO.md). */
+class SelfRegistrationTest extends SecurityFlowTestSupport {
+  @MockitoBean PrivilegedStepUp stepUp;
+
+  @Autowired AdminSelfRegistrationService admin;
+  @Autowired SelfRegistrationService registration;
+  @Autowired OutboxDispatcher dispatcher;
+  @Autowired OutboxEventRepository events;
+
+  Fixture f;
+  String appCode;
+  String roleName = "customer";
+
+  @BeforeEach
+  void setUp() throws Exception {
+    events.deleteAll();
+    jdbc.update("delete from oidc_registration_request");
+    reset(mail);
+    when(mail.send(any())).thenReturn(EmailResult.success(250, "fixture", "accepted"));
+    f = fixture(true);
+    appCode = f.client().getApp().getCode();
+    Role role = new Role();
+    role.setApp(f.client().getApp());
+    role.setName(roleName);
+    roles.save(role);
+  }
+
+  private String ip() {
+    return "ip-" + UUID.randomUUID();
+  }
+
+  private List<EmailRequest> sent() {
+    var captor = org.mockito.ArgumentCaptor.forClass(EmailRequest.class);
+    verify(mail, atLeast(0)).send(captor.capture());
+    return captor.getAllValues();
+  }
+
+  private static String html(EmailRequest r) {
+    return ((AlternativeBody) r.getBody()).getHtml();
+  }
+
+  private void enable() {
+    admin.configure(appCode, true, roleName, null, null);
+  }
+
+  /** Delivers the queued intents and returns the confirmation credential, if a link was sent. */
+  private String linkFor(String email) {
+    dispatcher.dispatch();
+    for (var r : sent()) {
+      if (!r.getTo().contains(email)) continue;
+      var m = Pattern.compile("register\\.html#([0-9a-f-]{36}\\.[A-Za-z0-9_-]{43})").matcher(html(r));
+      if (m.find()) return m.group(1);
+    }
+    return null;
+  }
+
+  // --- apagado por defecto -------------------------------------------------------------------
+
+  @Test
+  void isOffByDefaultAndQueuesNothing() {
+    var r = registration.request(appCode, "nobody@example.test", null, ip());
+    assertEquals(SelfRegistrationService.Status.DISABLED, r.status());
+    assertEquals(0, events.count());
+    admin.configure(appCode, false, null, null, null);
+    assertEquals(SelfRegistrationService.Status.DISABLED, registration.request(appCode, "n@example.test", null, ip()).status());
+  }
+
+  @Test
+  void enablingNeedsADefaultRoleOfThatAppAndTermsMustBeHttps() {
+    assertEquals(400, status(() -> admin.configure(appCode, true, null, null, null)));
+    assertEquals(400, status(() -> admin.configure(appCode, true, "nope", null, null)));
+    assertEquals(400, status(() -> admin.configure(appCode, true, roleName, "v1", "http://t.example/terms")));
+    assertEquals(400, status(() -> admin.configure(appCode, true, roleName, null, "https://t.example/terms")));
+    assertEquals(404, status(() -> admin.configure("GLOBAL", true, roleName, null, null)));
+    assertTrue(admin.configure(appCode, true, roleName, "v1", "https://t.example/terms").enabled());
+  }
+
+  private List<java.util.Map<String, Object>> rolesOf(String userId) {
+    return jdbc.queryForList(
+        "select r.name as name, a.code as code from oidc_user_role ur"
+            + " join oidc_role r on r.id = ur.role_id join oidc_app a on a.id = r.app_id"
+            + " where ur.user_id = ?",
+        userId);
+  }
+
+  private static int status(Runnable r) {
+    return assertThrows(org.springframework.web.server.ResponseStatusException.class, r::run)
+        .getStatusCode()
+        .value();
+  }
+
+  // --- anti-enumeración ----------------------------------------------------------------------
+
+  @Test
+  void answersTheSameForAnExistingAndANewAddressAndOnlySendsLinksToNewOnes() throws Exception {
+    enable();
+    String existing = "taken-" + UUID.randomUUID() + "@example.test";
+    User u = f.user();
+    u.setEmail(existing);
+    users.save(u);
+    String fresh = "fresh-" + UUID.randomUUID() + "@example.test";
+
+    var session = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, session));
+    MvcResult a = register(session, tx, existing, null, null);
+    MvcResult b = register(session, tx, fresh, null, null);
+    assertEquals(202, a.getResponse().getStatus());
+    assertEquals(a.getResponse().getStatus(), b.getResponse().getStatus());
+    assertEquals(a.getResponse().getContentAsString(), b.getResponse().getContentAsString());
+    assertEquals(a.getResponse().getContentType(), b.getResponse().getContentType());
+
+    assertNull(linkFor(existing), "una cuenta existente nunca recibe un enlace de alta");
+    assertNotNull(linkFor(fresh));
+    // El correo existente recibe el aviso, en español e inglés, sin crear solicitud.
+    var notice = sent().stream().filter(r -> r.getTo().contains(existing)).findFirst().orElseThrow();
+    assertTrue(notice.getSubject().contains("Ya tienes cuenta") && notice.getSubject().contains("already have"));
+    assertEquals(1, jdbc.queryForObject("select count(*) from oidc_registration_request", Integer.class));
+    assertEquals(0, users.findAll().stream().filter(x -> fresh.equals(x.getEmail())).count());
+  }
+
+  @Test
+  void aBadAddressIsRejectedLocallyAndTheHoneypotGetsTheSameAnswerButSendsNothing() throws Exception {
+    enable();
+    var session = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, session));
+    assertEquals(422, register(session, tx, "not-an-email", null, null).getResponse().getStatus());
+    var bot = register(session, tx, "bot-" + UUID.randomUUID() + "@example.test", null, "http://spam");
+    assertEquals(202, bot.getResponse().getStatus());
+    dispatcher.dispatch();
+    verify(mail, never()).send(any());
+  }
+
+  @Test
+  void withoutALoginTransactionTheAnswerIsNotFoundWhetherOrNotItIsEnabled() throws Exception {
+    enable();
+    var response =
+        mvc.perform(
+                post("/auth-server/register/request")
+                    .contextPath("/auth-server")
+                    .servletPath("/register/request")
+                    .with(csrf())
+                    .contentType("application/x-www-form-urlencoded")
+                    .param("email", "x@example.test"))
+            .andReturn()
+            .getResponse();
+    assertEquals(404, response.getStatus());
+    assertEquals(
+        404,
+        mvc.perform(get("/auth-server/register/options").contextPath("/auth-server").servletPath("/register/options"))
+            .andReturn()
+            .getResponse()
+            .getStatus());
+  }
+
+  // --- confirmación --------------------------------------------------------------------------
+
+  @Test
+  void theLinkCreatesAVerifiedAccountWithTheDefaultRoleOnlyOnceAndNeverFromAGet() throws Exception {
+    enable();
+    String email = "new-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    assertNotNull(credential);
+
+    // La página que abre el enlace no consume nada (los escáneres de correo precargan enlaces).
+    mvc.perform(get("/auth-server/register.html").contextPath("/auth-server").servletPath("/register.html"))
+        .andReturn();
+    assertEquals(
+        SelfRegistrationService.Outcome.USERNAME,
+        registration.confirm(credential, "a b", "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    assertEquals(
+        SelfRegistrationService.Outcome.PASSWORD,
+        registration.confirm(credential, "new" + UUID.randomUUID().toString().substring(0, 8), "x", "x"));
+    String username = "new" + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(
+        SelfRegistrationService.Outcome.CREATED,
+        registration.confirm(credential, username, "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+
+    var user = users.findByUsername(username).orElseThrow();
+    assertTrue(user.isEmailVerified());
+    assertEquals(email, user.getEmail());
+    var links = rolesOf(user.getUserId());
+    assertEquals(1, links.size());
+    assertEquals(roleName, links.getFirst().get("name"));
+    assertEquals(appCode, links.getFirst().get("code"), "solo el rol de la aplicación de origen");
+    assertNull(jdbc.queryForObject("select email_sealed from oidc_registration_request", String.class));
+
+    assertEquals(
+        SelfRegistrationService.Outcome.INVALID,
+        registration.confirm(credential, username + "2", "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"),
+        "un solo uso");
+  }
+
+  @Test
+  void aWrongSecretIsIndistinguishableAndFiveGuessesInvalidateTheRequest() {
+    enable();
+    String email = "guess-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    String id = credential.substring(0, 37);
+    String wrong = id + "A".repeat(43);
+    for (int i = 0; i < 5; i++)
+      assertEquals(SelfRegistrationService.Outcome.INVALID, registration.confirm(wrong, "gu" + i + "ess", "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    assertEquals(
+        SelfRegistrationService.Outcome.INVALID,
+        registration.confirm(credential, "guess" + UUID.randomUUID().toString().substring(0, 6), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"),
+        "tras cinco intentos erróneos el enlace bueno tampoco sirve");
+    assertEquals(SelfRegistrationService.Outcome.INVALID, registration.confirm("garbage", "u", "p", "p"));
+  }
+
+  @Test
+  void anExpiredOrReplacedLinkIsRejected() {
+    enable();
+    String email = "old-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String first = linkFor(email);
+    jdbc.update("update oidc_registration_request set expires_at = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(5)));
+    assertEquals(
+        SelfRegistrationService.Outcome.INVALID,
+        registration.confirm(first, "old" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+  }
+
+  @Test
+  void expiredUnconsumedRequestsArePurgedButConsumedOnesKeepTheTermsEvidence() {
+    admin.configure(appCode, true, roleName, "v1", null);
+    String email = "purge-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, "v1", ip());
+    String credential = linkFor(email);
+    String done = "done" + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(SelfRegistrationService.Outcome.CREATED, registration.confirm(credential, done, "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    String other = "other-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, other, "v1", ip());
+    assertNotNull(linkFor(other));
+    jdbc.update("update oidc_registration_request set expires_at = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(3 * 86400)));
+    registration.request(appCode, "trigger-" + UUID.randomUUID() + "@example.test", "v1", ip());
+    assertEquals(1, jdbc.queryForObject("select count(*) from oidc_registration_request", Integer.class));
+    assertEquals("v1", jdbc.queryForObject("select terms_version from oidc_registration_request", String.class));
+  }
+
+  @Test
+  void aLinkOfOneAppNeverGrantsARoleInAnother() {
+    enable();
+    String email = "cross-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    // Otra aplicación con registro abierto y su propio rol: no cambia a qué app pertenece la solicitud.
+    App other = new App();
+    other.setCode("OTHER-" + UUID.randomUUID().toString().substring(0, 8));
+    other.setName("Other");
+    other = apps.save(other);
+    Role r = new Role();
+    r.setApp(other);
+    r.setName(roleName);
+    roles.save(r);
+    admin.configure(other.getCode(), true, roleName, null, null);
+    String username = "cross" + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(
+        SelfRegistrationService.Outcome.CREATED,
+        registration.confirm(credential, username, "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+    var user = users.findByUsername(username).orElseThrow();
+    var granted = rolesOf(user.getUserId());
+    assertEquals(1, granted.size());
+    assertEquals(appCode, granted.getFirst().get("code"));
+  }
+
+  @Test
+  void disablingBeforeConfirmationBlocksTheAccountCreation() {
+    enable();
+    String email = "late-" + UUID.randomUUID() + "@example.test";
+    registration.request(appCode, email, null, ip());
+    String credential = linkFor(email);
+    admin.configure(appCode, false, roleName, null, null);
+    assertEquals(
+        SelfRegistrationService.Outcome.INVALID,
+        registration.confirm(credential, "late" + UUID.randomUUID().toString().substring(0, 8), "Str0ng!Passw0rd#2026", "Str0ng!Passw0rd#2026"));
+  }
+
+  // --- límites y términos --------------------------------------------------------------------
+
+  @Test
+  void termsAreRequiredWithTheCurrentVersionAndAreStored() {
+    admin.configure(appCode, true, roleName, "2026-11", "https://t.example/terms");
+    assertEquals(SelfRegistrationService.Status.TERMS, registration.request(appCode, "t@example.test", null, ip()).status());
+    assertEquals(SelfRegistrationService.Status.TERMS, registration.request(appCode, "t@example.test", "old", ip()).status());
+    String email = "terms-" + UUID.randomUUID() + "@example.test";
+    assertEquals(SelfRegistrationService.Status.ACCEPTED, registration.request(appCode, email, "2026-11", ip()).status());
+    assertNotNull(linkFor(email));
+    assertEquals("2026-11", jdbc.queryForObject("select terms_version from oidc_registration_request", String.class));
+    assertNotNull(jdbc.queryForObject("select terms_accepted_at from oidc_registration_request", java.sql.Timestamp.class));
+  }
+
+  @Test
+  void limitsPerIpAnswer429WithRetryAfterAndPerAddressStaySilent() throws Exception {
+    enable();
+    String ip = ip();
+    for (int i = 0; i < SelfRegistrationService.IP_PER_HOUR; i++)
+      assertEquals(
+          SelfRegistrationService.Status.ACCEPTED,
+          registration.request(appCode, "ip" + i + "-" + UUID.randomUUID() + "@example.test", null, ip).status());
+    var limited = registration.request(appCode, "late@example.test", null, ip);
+    assertEquals(SelfRegistrationService.Status.LIMITED, limited.status());
+    assertTrue(limited.retryAfterSeconds() > 0);
+
+    // Por dirección: la segunda petición seguida no recibe nada y la respuesta pública es la misma.
+    String same = "same-" + UUID.randomUUID() + "@example.test";
+    assertEquals(SelfRegistrationService.Status.ACCEPTED, registration.request(appCode, same, null, ip()).status());
+    assertEquals(SelfRegistrationService.Status.ACCEPTED, registration.request(appCode, same, null, ip()).status());
+    dispatcher.dispatch();
+    long toSame = sent().stream().filter(r -> r.getTo().contains(same)).count();
+    assertEquals(1, toSame, "el segundo se descarta sin delatar nada");
+  }
+
+  @Test
+  void anApplicationWideFloodTripsTheCircuitBreaker() {
+    enable();
+    for (int i = 0; i < SelfRegistrationService.APP_PER_HOUR; i++)
+      assertEquals(
+          SelfRegistrationService.Status.ACCEPTED,
+          registration.request(appCode, "f" + i + "@example.test", null, ip()).status());
+    assertEquals(SelfRegistrationService.Status.LIMITED, registration.request(appCode, "more@example.test", null, ip()).status());
+    assertTrue(jdbc.queryForObject("select count(*) from audit_log where action = 'REGISTRATION_FLOOD'", Integer.class) > 0);
+  }
+
+  private MvcResult register(MockHttpSession session, String tx, String email, String terms, String website)
+      throws Exception {
+    var req =
+        post("/auth-server/register/request")
+            .contextPath("/auth-server")
+            .servletPath("/register/request")
+            .session(session)
+            .with(csrf())
+            .contentType("application/x-www-form-urlencoded")
+            .param("transaction_id", tx)
+            .param("email", email);
+    if (terms != null) req = req.param("terms", terms);
+    if (website != null) req = req.param("website", website);
+    return mvc.perform(req).andReturn();
+  }
+}
