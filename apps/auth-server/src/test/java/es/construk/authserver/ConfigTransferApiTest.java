@@ -425,6 +425,59 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void openRegistrationTravelsWithTheAppAndOnlyWhenConfigured() throws Exception {
+    var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(
+        m(l(plain.get("apps")).get(0)).get("selfRegistration"),
+        "an app that never configured open registration exports none");
+
+    call(
+        "PUT",
+        "/admin/apps/" + code + "/self-registration",
+        Map.of("enabled", true, "defaultRole", "reader", "termsVersion", "v1"));
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> app = m(l(doc.get("apps")).get(0));
+    Map<String, Object> reg = m(app.get("selfRegistration"));
+    assertEquals(true, reg.get("enabled"));
+    assertEquals("reader", reg.get("defaultRole"));
+
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    reg.put("termsVersion", "v2");
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("REGISTRO_ABIERTO:ACTUALIZAR"), done.toString());
+    var stored = tree(call("GET", "/admin/apps/" + code + "/self-registration", null));
+    assertEquals("v2", stored.get("termsVersion"));
+
+    // A copy of the app gets its role first, so the default role resolves in the new app.
+    String copy = code + "R";
+    app.put("code", copy);
+    app.put("clients", List.of());
+    app.put("audiences", List.of());
+    json.readTree(importCall(Map.of("documento", doc), true));
+    var copied = tree(call("GET", "/admin/apps/" + copy + "/self-registration", null));
+    assertEquals(true, copied.get("enabled"));
+    assertEquals("reader", copied.get("defaultRole"));
+
+    app.put("code", code);
+    app.remove("selfRegistration");
+    json.readTree(importCall(Map.of("documento", doc), true));
+    assertEquals(
+        true,
+        tree(call("GET", "/admin/apps/" + code + "/self-registration", null)).get("enabled"),
+        "absent means unchanged");
+
+    app.put("selfRegistration", new HashMap<>(Map.of("enabled", true, "defaultRole", "no-such-role")));
+    var bad = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(bad.get("ok").asBoolean(), "an unknown default role is rejected by the dry run");
+  }
+
+  @Test
   void importAppliesDefaultsToAMinimalDocument() throws Exception {
     String fresh = code + "M";
     Map<String, Object> minimal =

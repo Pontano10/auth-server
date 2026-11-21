@@ -1,0 +1,14 @@
+{
+  "note": "Excepciones temporales a avisos de dependencias. Cada una nombra un aviso, sus paquetes y versión máxima, y caduca: pasada la fecha, la auditoría vuelve a fallar. Las decide Cons; ver docs/security/SECURITY_PROGRAM.md.",
+  "exceptions": [
+    {
+      "id": "GHSA-fc5q-39xc-vjpf",
+      "ecosystem": "npm",
+      "packages": ["picomatch"],
+      "maxVersion": "4.0.7",
+      "expires": "2026-12-17",
+      "decision": "SUP-01, Cons, 17-11-2026",
+      "reason": "ReDoS en picomatch <= 4.0.7 sin versión corregida publicada. Solo dependencia de desarrollo (vite, vitest, eslint, Angular CLI): no llega a la imagen ni al portal servido; los patrones glob los escribe el propio proyecto."
+    }
+  ]
+}

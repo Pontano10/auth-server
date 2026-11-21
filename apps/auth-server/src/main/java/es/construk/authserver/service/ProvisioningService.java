@@ -37,6 +37,7 @@ public class ProvisioningService {
   private final RoleRepository roleRepository;
   private final UserRoleRepository userRoleRepository;
   private final UserGroupRepository userGroupRepository;
+  private final es.construk.authserver.jpa.repository.UserAppBlockRepository appBlocks;
   private final PasswordEncoder passwordEncoder;
   private final PasswordStrengthService passwordStrengthService;
   private final PasswordHistoryService passwordHistoryService;
@@ -111,6 +112,7 @@ public class ProvisioningService {
 
   @Transactional(readOnly = true)
   public List<ProvisionUserSummaryResponse> listUsers(String appCode) {
+    var blocked = appBlocks.findUserIdsByAppCode(appCode);
     return userRepository.findByAppCode(appCode).stream()
         .map(
             u -> {
@@ -122,7 +124,8 @@ public class ProvisioningService {
                   u.isEnabled(),
                   u.isRequireMfa(),
                   u.getMfaMethod(),
-                  roles);
+                  roles,
+                  blocked.contains(u.getUserId()));
             })
         .sorted(
             Comparator.comparing(
@@ -150,7 +153,9 @@ public class ProvisioningService {
         user.getEmail(),
         user.isRequireMfa(),
         user.getMfaMethod(),
-        roles);
+        roles,
+        user.isEnabled(),
+        appBlocks.findUserIdsByAppCode(appCode).contains(user.getUserId()));
   }
 
   private User findOrCreateUser(String appCode, ProvisionUserRequest req) {

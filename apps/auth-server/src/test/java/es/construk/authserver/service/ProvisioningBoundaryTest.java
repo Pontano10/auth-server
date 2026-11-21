@@ -15,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class ProvisioningBoundaryTest extends AdminServiceFixture {
   @InjectMocks ProvisioningService service;
+  @org.mockito.Mock es.construk.authserver.jpa.repository.UserAppBlockRepository appBlocks;
 
   ProvisionUserRequest request(String sub, String name, String password, List<String> names) {
     return new ProvisionUserRequest(sub, name, null, null, null, password, names);

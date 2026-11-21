@@ -15,6 +15,11 @@ public class ProvisioningAccessService {
 
   public boolean canAccessApp(Authentication authentication, String appCode) {
     if (authentication == null || !authentication.isAuthenticated()) return false;
+    // Bearer tokens on /provision are machine tokens, judged by MachineAccessService. The superadmin
+    // shortcut is for Basic clients only: a person's token never grants provisioning here.
+    if (authentication
+        instanceof org.springframework.security.oauth2.server.resource.authentication
+            .BearerTokenAuthentication) return false;
     if (authentication.getAuthorities().stream()
         .anyMatch(a -> "ROLE_GLOBAL_superadmin".equals(a.getAuthority()))) return true;
     if ("GLOBAL".equals(appCode)

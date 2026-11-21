@@ -121,6 +121,17 @@
         const recovery = document.getElementById('recoverLink');
         if (recovery && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(transactionId || ''))
             recovery.href = 'recover.html?transaction_id=' + encodeURIComponent(transactionId);
+        const register = document.getElementById('registerLink');
+        if (register && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(transactionId || '')) {
+            // Offered only when the application of this login has open registration (404 otherwise).
+            fetch('register/options?transaction_id=' + encodeURIComponent(transactionId), { credentials: 'same-origin', cache: 'no-store' })
+                .then((response) => {
+                    if (!response.ok) return;
+                    register.href = 'register.html?transaction_id=' + encodeURIComponent(transactionId);
+                    register.hidden = false;
+                })
+                .catch(() => { /* Without the check the link simply stays hidden. */ });
+        }
         if (form && transactionId) {
             const field = document.createElement('input');
             field.type = 'hidden'; field.name = 'transaction_id'; field.value = transactionId;

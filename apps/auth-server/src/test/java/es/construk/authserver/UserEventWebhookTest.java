@@ -94,7 +94,10 @@ class UserEventWebhookTest extends SecurityFlowTestSupport {
 
   @Test
   void deliversASignedMinimalEventOnlyToLinkedAppsAndSealsTheSecret() throws Exception {
-    webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in");
+    var first = webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in");
+    assertTrue(first.secret().startsWith("whsec_"), "el primer secreto se muestra al activar");
+    assertNull(webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in").secret());
+    assertNull(webhookAdmin.get(app.getCode()).secret());
     assertTrue(webhookAdmin.get(app.getCode()).hasSecret());
     String sealed = jdbc.queryForObject(
         "select secret_current from oidc_app_webhook where app_id = ?", String.class, app.getId());
@@ -199,6 +202,30 @@ class UserEventWebhookTest extends SecurityFlowTestSupport {
             .sorted()
             .toList();
     assertEquals(java.util.List.of("user.blocked", "user.unblocked"), types);
+    // Additive fields: the block is of this app only, and milliseconds order two changes.
+    for (var e : events.findAll()) {
+      var body = json.readTree(e.getPayload());
+      assertEquals("app", body.get("scope").asString());
+      assertTrue(body.get("timeMs").asLong() >= body.get("time").asLong() * 1000);
+    }
+  }
+
+  @Test
+  void anAccountBlockSaysSoAndIsAnnouncedOnlyWhenTheStateChanges() {
+    webhookAdmin.configure(app.getCode(), true, "https://hooks.example.test/in");
+    events.deleteAll();
+    tx.executeWithoutResult(s -> accountAdmin.blockUser(member.getUserId()));
+    tx.executeWithoutResult(s -> accountAdmin.blockUser(member.getUserId()));
+    tx.executeWithoutResult(s -> accountAdmin.unblockUser(member.getUserId()));
+    tx.executeWithoutResult(s -> accountAdmin.unblockUser(member.getUserId()));
+    var bodies = events.findAll().stream().map(e -> json.readTree(e.getPayload())).toList();
+    assertEquals(2, bodies.size(), "a repeated block or unblock is not announced again");
+    for (var body : bodies) assertEquals("account", body.get("scope").asString());
+    // Events without a block keep the original shape: no scope field.
+    events.deleteAll();
+    tx.executeWithoutResult(
+        s -> lifecycle.publish(member.getUserId(), UserLifecycleEvents.EMAIL_VERIFIED));
+    assertFalse(json.readTree(events.findAll().get(0).getPayload()).has("scope"));
   }
 
   private String jdbcSecretPlain() {
@@ -208,4 +235,5 @@ class UserEventWebhookTest extends SecurityFlowTestSupport {
   }
 
   @Autowired es.construk.authserver.security.SecretEnvelope envelope;
+  @Autowired es.construk.authserver.service.AdminUserService accountAdmin;
 }

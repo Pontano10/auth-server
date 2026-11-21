@@ -17,9 +17,15 @@
     credential,
   );
   function announce(text, kind) {
-    message.textContent = t(text);
-    message.className = kind ? "alert " + kind : "alert";
+    // Role first and the text a moment later: many screen readers stay silent when a node turns
+    // into an alert with its content already inside.
+    const value = t(text);
     message.setAttribute("role", kind === "error" ? "alert" : "status");
+    message.className = kind ? "alert " + kind : "alert";
+    message.textContent = "";
+    setTimeout(() => {
+      message.textContent = value;
+    }, 50);
   }
   function fieldError(input, text) {
     const target = document.getElementById(input.id + "Error");
@@ -96,7 +102,10 @@
     policyList.replaceChildren(
       ...rules.map((rule) => {
         const item = document.createElement("li");
-        item.textContent = rule.text;
+        item.textContent = rule.text + " ";
+        rule.state = document.createElement("span");
+        rule.state.className = "sr-only";
+        item.append(rule.state);
         rule.item = item;
         return item;
       }),
@@ -108,6 +117,7 @@
     for (const rule of rules) {
       const ok = rule.test(password.value);
       rule.item.classList.toggle("met", ok);
+      rule.state.textContent = ok ? t("cumplido") : t("pendiente");
       met = met && ok;
     }
     return met;

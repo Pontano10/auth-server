@@ -16,8 +16,20 @@ Solo se avisa a las aplicaciones a las que la persona estaba vinculada (rol dire
 `user.deleted`, las que tenía antes de borrarse sus roles). Cuerpo mínimo, sin datos personales:
 
 ```json
-{"id":"<uuid>","type":"user.blocked","time":1790000000,"sub":"<userId>","app":"MI_APP"}
+{"id":"<uuid>","type":"user.blocked","time":1790000000,"sub":"<userId>","app":"MI_APP","timeMs":1790000000123,"scope":"app"}
 ```
+
+- `scope` (solo en `user.blocked`/`user.unblocked`): `account` = bloqueo de la **cuenta entera**
+  (administrador); `app` = bloqueo **solo en esta aplicación** (cliente de máquina, P2.15). Son
+  independientes: un `user.unblocked` con `scope: "account"` **no** levanta un bloqueo `app`
+  vigente; la persona sigue sin poder entrar en la aplicación hasta su propio desbloqueo.
+- `timeMs`: el mismo instante en milisegundos, para ordenar dos cambios del mismo segundo. La
+  entrega es «al menos una vez» y puede llegar desordenada: aplique solo el evento más reciente
+  por persona y `scope`, y reconcilie cuando dude con `GET /provision/apps/{app}/users/{userId}`
+  (`enabled` y `appBlocked`).
+- Solo se avisa cuando el estado **cambia**: bloquear dos veces no envía dos eventos.
+- Ambos campos son aditivos (17-11-2026): un receptor que ignore los campos desconocidos sigue
+  funcionando. Los demás eventos no llevan `scope`.
 
 `sub` es el identificador interno (el mismo de la API de máquina), no el subject *pairwise*
 (DA-09). Nombres y forma pensados para mapearse a CAEP (P3.7).
@@ -46,6 +58,12 @@ PUT  /admin/apps/{appCode}/webhook        {"enabled":true,"url":"https://…"}
 POST /admin/apps/{appCode}/webhook/rotate-secret   → {"secret":"whsec_…","previousValidUntil":"…"}
 ```
 
-El secreto se genera al activar, se guarda sellado (`SecretEnvelope`) y **solo se muestra al
-rotarlo**: el primero se obtiene rotando justo después de activar. Auditoría: `CONFIGURE_APP_WEBHOOK`,
-`ROTATE_APP_WEBHOOK_SECRET`. Pantalla del portal: pendiente.
+El secreto se genera al activar, se guarda sellado (`SecretEnvelope`) y **solo se muestra una vez**:
+la respuesta del `PUT` que lo crea lleva `secret` (el primero; después es `null`) y `rotate-secret`
+devuelve el nuevo. Auditoría: `CONFIGURE_APP_WEBHOOK`, `ROTATE_APP_WEBHOOK_SECRET`.
+
+## Portal
+
+Aplicación → pestaña **Seguridad** (solo superadministrador): activar o apagar, URL de destino,
+**Rotar secreto** y un aviso que muestra el secreto una sola vez hasta que se cierra. Las
+escrituras piden la reautenticación habitual (step-up).

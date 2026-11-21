@@ -21,7 +21,9 @@ public class AdminAppWebhookService {
   /** Tras rotar, el secreto anterior sigue firmando este tiempo para que el receptor migre. */
   static final Duration ROLLOVER = Duration.ofHours(24);
 
-  public record View(boolean enabled, String url, boolean hasSecret, Instant secretRotatedAt) {}
+  /** {@code secret} solo viaja en la respuesta que genera el primer secreto; nunca en {@link #get}. */
+  public record View(
+      boolean enabled, String url, boolean hasSecret, Instant secretRotatedAt, String secret) {}
 
   public record Rotated(String secret, Instant previousValidUntil) {}
 
@@ -34,9 +36,14 @@ public class AdminAppWebhookService {
 
   @Transactional(readOnly = true)
   public View get(String appCode) {
-    var app = app(appCode);
+    // Read-only: PostgreSQL refuses SELECT ... FOR UPDATE in a read-only transaction.
+    var app =
+        apps.findByCode(appCode)
+            .filter(a -> !"GLOBAL".equals(a.getCode()))
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aplicación no encontrada"));
     return webhooks.findById(app.getId()).map(AdminAppWebhookService::view)
-        .orElse(new View(false, null, false, null));
+        .orElse(new View(false, null, false, null, null));
   }
 
   /** Activar exige una URL permitida por el operador y genera el secreto la primera vez. */
@@ -60,13 +67,16 @@ public class AdminAppWebhookService {
     hook.setEnabled(enabled);
     hook.setUrl(clean);
     hook.setUpdatedAt(Instant.now());
+    String firstSecret = null;
     if (enabled && hook.getSecretCurrent() == null) {
-      hook.setSecretCurrent(envelope.seal(newSecret(), context(app.getId())));
+      firstSecret = newSecret();
+      hook.setSecretCurrent(envelope.seal(firstSecret, context(app.getId())));
       hook.setSecretRotatedAt(Instant.now());
     }
     webhooks.save(hook);
     audit.record("CONFIGURE_APP_WEBHOOK", "APP", appCode, appCode, "enabled=" + enabled);
-    return view(hook);
+    var v = view(hook);
+    return new View(v.enabled(), v.url(), v.hasSecret(), v.secretRotatedAt(), firstSecret);
   }
 
   /** Devuelve el secreto nuevo una sola vez; el anterior sigue válido durante {@link #ROLLOVER}. */
@@ -102,11 +112,15 @@ public class AdminAppWebhookService {
   }
 
   private static View view(AppWebhook h) {
-    return new View(h.isEnabled(), h.getUrl(), h.getSecretCurrent() != null, h.getSecretRotatedAt());
+    return new View(h.isEnabled(), h.getUrl(), h.getSecretCurrent() != null, h.getSecretRotatedAt(), null);
   }
 
+  /**
+   * Locks the app row, so two admins configuring or rotating at once are serialised: the second
+   * sees the first's secret (no lost rollover) and a first activation cannot collide on the key.
+   */
   private es.construk.authserver.jpa.entity.App app(String code) {
-    return apps.findByCode(code)
+    return apps.findByCodeForUpdate(code)
         .filter(a -> !"GLOBAL".equals(a.getCode()))
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aplicación no encontrada"));
   }

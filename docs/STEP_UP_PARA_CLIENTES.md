@@ -43,7 +43,7 @@ GET /authorize?response_type=code&client_id=marketplace-bff
 Comportamiento de `acr_values`:
 
 - Si la sesión ya alcanzó un segundo factor, no se pide otro. Si no, se pide uno además de la contraseña: **TOTP si la persona lo tiene dado de alta; si no, un código por correo.** Si la política de la aplicación o del cliente ya obliga a un método concreto, manda la política.
-- Es una petición **voluntaria**, como define OpenID Connect: los valores desconocidos se ignoran y, si la persona no tiene ni TOTP ni correo, se inicia sesión con lo que haya. Pedir `urn:construk:acr:mfa` a quien solo puede recibir un código por correo devuelve `mfa-email`.
+- Es una petición **voluntaria**, como define OpenID Connect: los valores desconocidos se ignoran y, si la persona no tiene ni TOTP ni correo, se inicia sesión con lo que haya. Pedir `urn:construk:acr:mfa` a quien solo puede recibir un código por correo devuelve `mfa-email`. Hoy el servidor, ante `acr_values=…:mfa`, se conforma con el código por correo **aunque la persona tenga TOTP o passkey**: si una operación exige `mfa`, el cliente debe comprobar el `acr` recibido y rechazar `mfa-email`. El BFF propio de auth-server no reenvía `acr_values` (sí `prompt` y `max_age`); los BFF de cada aplicación sí pueden enviarlo.
 - Con `prompt=none` nunca se añade un factor en silencio: la respuesta es `error=interaction_required`.
 - Más de 255 caracteres devuelve `error=invalid_request`.
 - Dentro de la misma sesión de navegador, lo ya demostrado se conserva: las autorizaciones siguientes informan el mismo `acr` sin volver a preguntar, hasta que se exija autenticación nueva (`max_age`, `prompt=login`) o la sesión caduque.

@@ -2,8 +2,12 @@
 
 Pruebas que se dejaron para el siguiente hito `/estabilizar` (CLAUDE.md §7). Una línea por entrada: área — qué falta — por qué se aplazó. Se vacía en cada hito; lo crítico no se aplaza.
 
+Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importar, el recorrido HTTP del step-up por riesgo sin MFA de política (`StepUpAcrTest.aRiskSignalAsksForTheMailedCodeAndTheFlowEndsWithACode`) y `OperationsEndpointsTest` ejecutada sola. Lo que sigue necesita navegador, PostgreSQL real o k6, y se valida en la CI del PR o en staging; nada es crítico.
+
 - Portal — login e2e inestable bajo carga de CI — se relanza una vez y se documenta; pendiente buscar la causa.
-- Tanda 2 (P2.14/P2.15) — sin PostgreSQL real (solo H2 en las pruebas) para la migración `2026-11-18_machine_admin_user_events.sql`, sin e2e de navegador ni de HTTPS real al webhook (`postJson` se prueba con el cliente simulado) — la primera ejecución completa será la CI del PR.
-- Tanda 2 — falta prueba de carga del bloqueo (`isBlocked` añade una consulta por `/authorize`) — medir con k6 en el hito de estabilización.
-- Step-up para clientes — la e2e `tests/e2e/specs/email-smtp/step-up.spec.ts` está escrita pero no se ha ejecutado en local — necesita el stack e2e con Mailpit; su primera ejecución será la CI del PR de la tanda 1.
-- Step-up por riesgo sin MFA de política — falta una prueba del recorrido completo por HTTP (contraseña → código → código de autorización) — comparte condición de salida con `acr_values`, que sí la tiene (`StepUpAcrTest`); añadir un caso a `RiskStepUpTest`.
+- P2.13 (registro abierto) — sin e2e de navegador del recorrido completo (solicitud → correo → confirmación) ni prueba automática de accesibilidad de `register.html`; sin carga k6 de `/register/request`. La CI (`browser`) ejecuta las e2e existentes; el recorrido nuevo necesita una spec.
+- P2.14 (pantalla del portal) — sin e2e de navegador de Aplicación → Seguridad → webhook; cubierto con pruebas de componente y de servicio.
+- Migraciones `2026-11-17/18/19` — no ejecutadas aún en PostgreSQL real; las ejecutará el job `postgresql` de la CI del PR.
+- Webhook — sin prueba de HTTPS real al receptor (`postJson` con cliente simulado) ni de rotaciones concurrentes (el bloqueo de fila de la aplicación se añadió en el hito; sin prueba de concurrencia).
+- Tanda 2 — falta medir con k6 el coste de `isBlocked` en `/authorize` (una consulta por petición).
+- Step-up para clientes — `tests/e2e/specs/email-smtp/step-up.spec.ts` escrita y no ejecutada en local; la ejecuta la CI.

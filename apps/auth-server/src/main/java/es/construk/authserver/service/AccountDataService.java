@@ -150,6 +150,7 @@ public class AccountDataService {
             "oidc_pairwise_subject",
             "oidc_user_app_state",
             "oidc_user_app_block",
+            "oidc_registration_request",
             "oidc_app_admin_user",
             "oidc_group_member",
             "oidc_group_admin",

@@ -27,20 +27,23 @@ public class AdminUserService {
   @Transactional
   public void blockUser(String userId) {
     User user = findUser(userId);
+    boolean changed = user.isEnabled();
     user.setEnabled(false);
     userRepository.save(user);
     credentialRevocationService.revokeForUser(userId);
     auditLogService.record("BLOCK_USER", "USER", userId, null, null);
-    events.publish(userId, UserLifecycleEvents.BLOCKED);
+    // Only a real change is announced: a repeated block would arrive with a new event id.
+    if (changed) events.publishAccount(userId, UserLifecycleEvents.BLOCKED);
   }
 
   @Transactional
   public void unblockUser(String userId) {
     User user = findUser(userId);
+    boolean changed = !user.isEnabled();
     user.setEnabled(true);
     userRepository.save(user);
     auditLogService.record("UNBLOCK_USER", "USER", userId, null, null);
-    events.publish(userId, UserLifecycleEvents.UNBLOCKED);
+    if (changed) events.publishAccount(userId, UserLifecycleEvents.UNBLOCKED);
   }
 
   @Transactional

@@ -368,6 +368,27 @@ export type ClientSecurityPolicyOverride = {
   requireMfa?: boolean | null;
 };
 
+export interface AppWebhookResponse {
+  enabled: boolean;
+  url: string | null;
+  hasSecret: boolean;
+  secretRotatedAt: string | null;
+  /** Only in the response that creates the first secret; shown once. */
+  secret?: string | null;
+}
+
+export interface AppSelfRegistrationResponse {
+  enabled: boolean;
+  defaultRole: string | null;
+  termsVersion: string | null;
+  termsUrl: string | null;
+}
+
+export interface AppWebhookRotation {
+  secret: string;
+  previousValidUntil: string | null;
+}
+
 export interface ClientFirstPartyResponse {
   firstParty: boolean;
 }
@@ -1213,6 +1234,40 @@ export class AdminApiService {
 
   updateClient(clientId: string, payload: ClientUpdateRequest): Observable<ClientResponse> {
     return this.http.put<ClientResponse>(`/clients/${encodeURIComponent(clientId)}`, payload);
+  }
+
+  getAppSelfRegistration(appCode: string): Observable<AppSelfRegistrationResponse> {
+    return this.http.get<AppSelfRegistrationResponse>(
+      `/apps/${encodeURIComponent(appCode)}/self-registration`,
+    );
+  }
+
+  setAppSelfRegistration(
+    appCode: string,
+    config: AppSelfRegistrationResponse,
+  ): Observable<AppSelfRegistrationResponse> {
+    return this.http.put<AppSelfRegistrationResponse>(
+      `/apps/${encodeURIComponent(appCode)}/self-registration`,
+      config,
+    );
+  }
+
+  getAppWebhook(appCode: string): Observable<AppWebhookResponse> {
+    return this.http.get<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`);
+  }
+
+  setAppWebhook(appCode: string, enabled: boolean, url: string): Observable<AppWebhookResponse> {
+    return this.http.put<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`, {
+      enabled,
+      url,
+    });
+  }
+
+  rotateAppWebhookSecret(appCode: string): Observable<AppWebhookRotation> {
+    return this.http.post<AppWebhookRotation>(
+      `/apps/${encodeURIComponent(appCode)}/webhook/rotate-secret`,
+      {},
+    );
   }
 
   getClientFirstParty(clientId: string): Observable<ClientFirstPartyResponse> {

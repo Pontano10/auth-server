@@ -32,6 +32,10 @@ Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 ~/auth-server/deploy/vps/desplegar-auth.sh --sin-copia
 ~/auth-server/deploy/vps/desplegar-auth.sh --sin-traer  # usa el árbol tal como está
 ~/auth-server/deploy/vps/desplegar-auth.sh volver       # imagen y portal anteriores
+#   Tras `volver` a una versión anterior al 17-11-2026, esa versión marca DEAD (y vacía) los eventos
+#   de outbox que no conoce (APP_USER_EVENT, SELF_REGISTRATION_REQUEST): se pierden. Quien pidió el
+#   alta debe pedirla otra vez y las aplicaciones reconcilian con users.read. Desde esta versión, un
+#   tipo desconocido espera (5 min, hasta 7 días) en vez de morir.
 
 # 2. Desde el PC (hace ssh y pide confirmación)
 scripts/desplegar.sh        # o scripts/desplegar.ps1 en Windows

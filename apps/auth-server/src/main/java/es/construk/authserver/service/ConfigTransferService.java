@@ -68,6 +68,7 @@ public class ConfigTransferService {
   private final GroupService groups;
   private final AdminEmailLoginService emailLogin;
   private final AdminAttributeService attributes;
+  private final AdminSelfRegistrationService selfRegistration;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
 
@@ -159,7 +160,20 @@ public class ConfigTransferService {
         audienceConfigs,
         clientConfigs,
         exportBranding(code),
-        exportAttributes(code, clientConfigs));
+        exportAttributes(code, clientConfigs),
+        exportSelfRegistration(code));
+  }
+
+  /** Null while the app has never configured open registration (the default: off). */
+  private ConfigDocument.SelfRegistrationConfig exportSelfRegistration(String code) {
+    if ("GLOBAL".equals(code)) return null; // the administration app has no open registration
+    var view = selfRegistration.get(code);
+    var config =
+        new ConfigDocument.SelfRegistrationConfig(
+            view.enabled(), view.defaultRole(), view.termsVersion(), view.termsUrl());
+    return new ConfigDocument.SelfRegistrationConfig(false, null, null, null).equals(config)
+        ? null
+        : config;
   }
 
   /** The app's attributes with their default and client values; null when the app has none. */
@@ -309,6 +323,26 @@ public class ConfigTransferService {
       importClient(client, code, audienceIds, secrets, actions);
     // Attributes after clients: client values need their client to exist.
     importAttributes(doc, code, actions);
+    // After roles: the default role must exist. Goes through the admin service (validated, audited).
+    importSelfRegistration(doc, code, actions);
+  }
+
+  private void importSelfRegistration(AppConfig doc, String code, List<Action> actions) {
+    var in = doc.selfRegistration();
+    if (in == null) return;
+    var current = selfRegistration.get(code);
+    boolean same =
+        current.enabled() == in.enabled()
+            && Objects.equals(current.defaultRole(), blankToNull(in.defaultRole()))
+            && Objects.equals(current.termsVersion(), blankToNull(in.termsVersion()))
+            && Objects.equals(current.termsUrl(), blankToNull(in.termsUrl()));
+    if (same) {
+      actions.add(new Action("REGISTRO_ABIERTO", code, SAME));
+      return;
+    }
+    selfRegistration.configure(
+        code, in.enabled(), in.defaultRole(), in.termsVersion(), in.termsUrl());
+    actions.add(new Action("REGISTRO_ABIERTO", code, UPDATE));
   }
 
   /**

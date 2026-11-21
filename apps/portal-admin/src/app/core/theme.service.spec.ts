@@ -74,16 +74,18 @@ describe('ThemeService', () => {
     const fixture = TestBed.createComponent(ThemePickerComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    const radios = [...element.querySelectorAll<HTMLButtonElement>('[role=radio]')];
+    // Native radios: one Tab stop per group and arrow keys come from the browser.
+    const radios = [...element.querySelectorAll<HTMLInputElement>('input[type=radio]')];
     expect(radios.length).toBe(7);
+    expect(new Set(radios.map((radio) => radio.name)).size).toBe(2);
 
-    radios.find((radio) => radio.textContent?.trim() === 'Noche')!.click();
-    element.querySelector<HTMLButtonElement>('[aria-label="Granado"]')!.click();
+    radios.find((radio) => radio.parentElement?.textContent?.trim() === 'Noche')!.click();
+    element.querySelector<HTMLInputElement>('input[aria-label="Granado"]')!.click();
     await fixture.whenStable();
     expect(root()['mode']).toBe('dark');
     expect(root()['theme']).toBe('granado');
-    expect(element.querySelector('[aria-label="Granado"]')!.getAttribute('aria-checked')).toBe(
-      'true',
+    expect(element.querySelector<HTMLInputElement>('input[aria-label="Granado"]')!.checked).toBe(
+      true,
     );
   });
 });

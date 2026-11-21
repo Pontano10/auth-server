@@ -63,6 +63,32 @@ class RetentionServiceTest extends BrowserSessionTestSupport {
   }
 
   @Test
+  void purgesUnusedRegistrationRequestsButKeepsConsumedOnes() throws Exception {
+    var f = fixture(false);
+    Long appId = f.client().getApp().getId();
+    Instant old = Instant.now().minus(Duration.ofDays(3));
+    String unused = java.util.UUID.randomUUID().toString();
+    String consumed = java.util.UUID.randomUUID().toString();
+    for (String id : java.util.List.of(unused, consumed))
+      jdbc.update(
+          "insert into oidc_registration_request (id, app_id, email_hash, secret_hash, attempts,"
+              + " created_at, expires_at, consumed_at, terms_version) values (?,?,?,?,0,?,?,?,?)",
+          id,
+          appId,
+          "h",
+          "s",
+          Timestamp.from(old),
+          Timestamp.from(old),
+          id.equals(consumed) ? Timestamp.from(old) : null,
+          "v1");
+
+    retention.run();
+
+    assertEquals(0, count("select count(*) from oidc_registration_request where id=?", unused));
+    assertEquals(1, count("select count(*) from oidc_registration_request where id=?", consumed));
+  }
+
+  @Test
   void keepsPendingOutboxAndRemovesFinishedEventsPastTheirWindow() {
     Instant now = Instant.now();
     String delivered = outbox("DELIVERED", now.minus(Duration.ofDays(8)));

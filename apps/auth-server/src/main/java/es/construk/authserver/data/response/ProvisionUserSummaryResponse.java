@@ -10,7 +10,9 @@ public record ProvisionUserSummaryResponse(
         Boolean enabled,
         Boolean requireMfa,
         String mfaMethod,
-        List<String> roles
+        List<String> roles,
+        // P2.15, additive: blocked in this app (enabled is the whole account).
+        Boolean appBlocked
 ) {
     public ProvisionUserSummaryResponse {
         roles = RecordCopies.immutableList(roles);

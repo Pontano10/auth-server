@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crear cuenta</title>
+    <meta name="color-scheme" content="light dark" />
+    <!-- strict-origin, not no-referrer: no-referrer makes the POST carry Origin: null (CORS rejects it). The link secret travels in the fragment, which is never sent. -->
+    <meta name="referrer" content="strict-origin" />
+    <link rel="icon" href="construk.svg" />
+    <link rel="stylesheet" href="assets/auth.css" />
+  </head>
+  <body>
+    <main class="card" aria-labelledby="registerTitle">
+      <header class="header">
+        <div class="brand">
+          <img src="construk.svg" alt="construk.es" />
+          <div class="brand-name">construk.es</div>
+        </div>
+        <h1 id="registerTitle">Crear cuenta</h1>
+        <p class="sub" id="registerSub"></p>
+      </header>
+      <div id="registerMessage" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
+      <form id="requestRegistration" class="section" method="post" action="register/request" hidden>
+        <input type="hidden" name="transaction_id" />
+        <input type="hidden" name="_csrf" />
+        <div class="field">
+          <label class="label" for="registerEmail">Correo electrónico</label>
+          <div class="control">
+            <input
+              id="registerEmail"
+              type="email"
+              name="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+              aria-describedby="registerEmailError"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+          <p class="field-error" id="registerEmailError" hidden></p>
+        </div>
+        <div class="sr-only" aria-hidden="true">
+          <label for="registerWebsite">No rellenar</label>
+          <input id="registerWebsite" type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="field" id="registerTermsField" hidden>
+          <label class="remember">
+            <input type="checkbox" id="registerTerms" aria-describedby="registerTermsError" />
+            <span id="registerTermsText">Acepto los términos</span>
+          </label>
+          <p class="helper"><a id="registerTermsLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Leer los términos <span class="sr-only">(se abre en una pestaña nueva)</span></a></p>
+          <p class="field-error" id="registerTermsError" hidden></p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Enviar enlace</button>
+        </div>
+      </form>
+      <form id="confirmRegistration" class="section" method="post" action="register/confirm" hidden>
+        <input type="hidden" name="credential" />
+        <input type="hidden" name="_csrf" />
+        <div class="field">
+          <label class="label" for="registerUsername">Usuario</label>
+          <div class="control">
+            <input
+              id="registerUsername"
+              type="text"
+              name="username"
+              autocomplete="username"
+              minlength="3"
+              maxlength="64"
+              pattern="[A-Za-z0-9._\-]{3,64}"
+              required
+              aria-describedby="registerUsernameHelp registerUsernameError"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+          <p class="helper" id="registerUsernameHelp">Letras, números, punto, guion y guion bajo.</p>
+          <p class="field-error" id="registerUsernameError" hidden></p>
+        </div>
+        <div class="field">
+          <label class="label" for="registerPassword">Contraseña</label>
+          <div class="control">
+            <input
+              id="registerPassword"
+              name="newPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+              aria-describedby="registerPolicy registerPasswordError"
+            />
+          </div>
+          <ul class="policy" id="registerPolicy" aria-label="Requisitos de la contraseña"></ul>
+          <p class="field-error" id="registerPasswordError" hidden></p>
+        </div>
+        <div class="field">
+          <label class="label" for="registerConfirmation">Repetir contraseña</label>
+          <div class="control">
+            <input
+              id="registerConfirmation"
+              name="confirmPwd"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+              aria-describedby="registerConfirmationError"
+            />
+          </div>
+          <p class="field-error" id="registerConfirmationError" hidden></p>
+        </div>
+        <label class="remember">
+          <input type="checkbox" id="registerReveal" />
+          <span>Mostrar las contraseñas</span>
+        </label>
+        <div class="actions">
+          <button class="btn" type="submit">Crear cuenta</button>
+        </div>
+      </form>
+    </main>
+    <script src="assets/i18n.js" defer></script>
+    <script src="assets/register.js" defer></script>
+    <script src="assets/branding.js" defer></script>
+  </body>
+</html>

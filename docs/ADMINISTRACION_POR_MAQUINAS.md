@@ -33,10 +33,11 @@ POST /provision/apps/MI_APP/users/{userId}/unblock          scope users.block
 POST /provision/apps/MI_APP/users/{userId}/sessions/revoke  scope users.sessions.revoke
 GET  /provision/apps/MI_APP/users[/{userId}]                scope users.read
 Authorization: Bearer <token>
-Content-Type: application/json
 ```
 
-Respuesta `204`. `userId` es el `sub` (identificador interno) que devuelve la propia API.
+Sin cuerpo. Respuesta `204`. La lectura devuelve, además de los datos de siempre, `enabled`
+(estado de la cuenta) y `appBlocked` (bloqueo en esta aplicación), para reconciliar si se pierde o
+desordena algún evento del webhook. `userId` es el `sub` (identificador interno) que devuelve la propia API.
 
 ## Garantías
 
@@ -44,7 +45,10 @@ Respuesta `204`. `userId` es el `sub` (identificador interno) que devuelve la pr
   cliente debe pertenecer a ella; si no, `403`. Una persona sin vínculo con la aplicación (rol
   directo o heredado de un grupo) o inexistente da el mismo `404`: no se revela nada de otras apps.
 - **Un scope por operación.** `users.read` no permite bloquear. Los roles personales no cuentan.
-- **Bearer solo en `/provision/**`**; en `/audiences/**` se sigue exigiendo Basic. El acceso
+- **Bearer solo en `/provision/**` y solo de máquina:** se rechaza (`401`) cualquier token cuya
+  audiencia no sea `<machine-audience>:<app>` o cuyo `sub` no sea el propio cliente. El token de una
+  persona, incluido el del portal de un superadministrador, no sirve aquí. En `/audiences/**` se
+  sigue exigiendo Basic. El acceso
   actual por Basic (alta, roles, listado, lectura) sigue igual y **no** sirve para las operaciones
   nuevas.
 - **Auditoría** con el `client_id` como actor: `APP_BLOCK_USER`, `APP_UNBLOCK_USER`,

@@ -109,6 +109,8 @@ class OperationsEndpointsTest {
     es.construk.authserver.ops.AuthMetrics.refreshReuse();
     es.construk.authserver.ops.AuthMetrics.rateLimited("/login");
     es.construk.authserver.ops.AuthMetrics.outboxHandlerFailure();
+    // The CORS counter is created on first use; warm it so the test passes on its own too.
+    es.construk.authserver.ops.AuthMetrics.corsRejected(true);
     String scrape = get(managementPort, "/actuator/prometheus").body();
     assertTrue(scrape.contains("auth_login_factor_total{factor=\"PASSWORD\",outcome=\"locked\""));
     assertTrue(scrape.contains("factor=\"OTHER\""), "unknown kinds collapse into one series");
