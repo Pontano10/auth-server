@@ -40,8 +40,13 @@ ver la tendencia.
   `auth.construk.es`: Cloudflare podría tomar la carga por un ataque, añade su propia latencia y no
   deja simular muchas IP. Lo que añade Cloudflare se comprueba aparte con un ensayo de humo contra el
   dominio público, si hace falta.
-- **Generadores fuera del VPS.** k6 en el propio VPS compite por la CPU con lo que mide; ahí solo
-  tienen sentido los perfiles humo y límites.
+- **Dónde corre k6.** Desde el 25-11-2026 lo recomendado es `carga.sh generar`, que lanza k6 en el
+  propio VPS (contenedor limitado a 1 CPU, red del host). El VPS tiene 8 vCPU y auth-server está
+  limitado a 2 por instancia, así que el generador no le quita CPU, y las latencias son las de un
+  BFF en la misma máquina o red, como el marketplace en su primer escalón. Desde un PC, el túnel
+  SSH añade 100-150 ms a cada petición (medido el 25-11: JWKS 8-11 ms en el VPS y 110-200 ms por el
+  túnel), más que algunos objetivos de p95: sirve para ver errores, no para juzgar latencias. Varios
+  PC solo hacen falta si una carga no cabe en 1 CPU (k6 avisa con `dropped_iterations`).
 
 ## Límites de seguridad y cómo no se tropieza con ellos
 
@@ -252,11 +257,16 @@ CARGA_COMMIT=$(git rev-parse --short HEAD) deploy/carga/carga.sh levantar --imag
 ```
 
 ```bash
-# PC: humo y los dos perfiles (con carga.sh metricas <ensayo> en el VPS a la vez)
-node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil humo --ensayo AAAA-MM-DD-humo-x1
-node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil marketplace --simultaneos 80 --ensayo AAAA-MM-DD-mkt80-x1
-node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil marketplace --simultaneos 2500 --ensayo AAAA-MM-DD-mkt2500-x1
+# VPS: humo y los dos perfiles; generar muestrea el servidor, recoge la base y registra el ensayo
+deploy/carga/carga.sh generar --perfil humo --ensayo AAAA-MM-DD-humo-x1
+deploy/carga/carga.sh generar --perfil marketplace --simultaneos 80 --ensayo AAAA-MM-DD-mkt80-x1
+deploy/carga/carga.sh generar --perfil marketplace --simultaneos 2500 --ensayo AAAA-MM-DD-mkt2500-x1
 ```
+
+El humo sirve para comprobar que todos los recorridos salen bien (100 %): con una muestra por paso,
+su latencia no decide nada, y la introspección y la renovación superan hoy su objetivo por la
+verificación Argon2 del secreto de cliente (unos 200 ms cada una; ver los hallazgos). Los ficheros
+del historial quedan en `tests/carga/historial/` de la copia `~/carga-auth/fuente`; se copian al PR.
 
 Después, lo mismo con `--instancias 2` (y 3 si 2 no basta para 2 500), registrando cada ensayo, y al terminar
 `deploy/carga/carga.sh parar` y `git -C ~/auth-server worktree remove ~/carga-auth/fuente`. El resultado (qué escalón cubre cada configuración y qué recurso se
@@ -320,7 +330,7 @@ admite PostgreSQL 18; con PostgreSQL 16 devuelve 500. El VPS usa 18.6.
 | Fichero | Qué hace |
 | --- | --- |
 | [deploy/carga/compose.yaml](../deploy/carga/compose.yaml) | Entorno aislado `auth-carga` (puerto 127.0.0.1:18094, red 172.31.250.0/24) |
-| [deploy/carga/carga.sh](../deploy/carga/carga.sh) | levantar (con `--instancias`), metricas, bd, parar |
+| [deploy/carga/carga.sh](../deploy/carga/carga.sh) | levantar (con `--instancias`), generar (k6 en el VPS), metricas, bd, parar |
 | [deploy/carga/compose.varias.yaml](../deploy/carga/compose.varias.yaml), [nginx.conf](../deploy/carga/nginx.conf) | Varias instancias detrás de un balanceador sin afinidad |
 | [tests/carga/preparar.mjs](../tests/carga/preparar.mjs) | Usuarios, TOTP, clientes, clave de firma y secretos sintéticos |
 | [tests/carga/escenario.js](../tests/carga/escenario.js) | Guion k6 con los recorridos |

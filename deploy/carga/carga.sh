@@ -6,6 +6,11 @@
 #       Genera usuarios y secretos nuevos, arranca PostgreSQL y auth-server en 127.0.0.1:18094 y
 #       deja datos-k6.json y servidor.meta.json en ~/carga-auth/actual/. Con --instancias N (N > 1)
 #       levanta N instancias (cada una con --cpus y --memoria) detrás de un balanceador sin afinidad.
+#   deploy/carga/carga.sh generar --perfil P --ensayo NOMBRE [--simultaneos N] [--llegada M]
+#                                 [--escala E] [--modo M] [--duracion D] [--nota TEXTO]
+#       Lanza k6 EN EL VPS (contenedor con 1 CPU, red del host, sin túnel) contra el entorno de
+#       carga, muestrea el servidor a la vez, recoge el estado de la base y registra el ensayo en
+#       tests/carga/historial/ de este checkout. Es la forma recomendada (docs/PRUEBAS_DE_CARGA.md).
 #   deploy/carga/carga.sh metricas <ensayo> [segundos]
 #       Muestrea CPU, memoria, carga, steal y conexiones cada 5 s en
 #       ~/carga-auth/resultados/<ensayo>/servidor.csv hasta Ctrl+C (o durante los segundos dados).
@@ -101,6 +106,46 @@ EOF
     echo "Copia a cada PC generador: $trabajo/datos-k6.json (credenciales sintéticas, solo valen aquí)."
     ;;
 
+  generar)
+    perfil=humo ensayo="" nota="" args=()
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --perfil) perfil="$2"; shift 2 ;;
+        --ensayo) ensayo="$2"; shift 2 ;;
+        --nota) nota="$2"; shift 2 ;;
+        --simultaneos|--llegada|--escala|--modo|--duracion) args+=("$1" "$2"); shift 2 ;;
+        *) echo "Opción desconocida: $1" >&2; exit 2 ;;
+      esac
+    done
+    [[ "$ensayo" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Falta --ensayo (letras, números, . _ -)" >&2; exit 2; }
+    [ -f "$trabajo/datos-k6.json" ] || { echo "No hay entorno de carga: carga.sh levantar" >&2; exit 1; }
+    # k6 es un binario estático: se copia de su imagen oficial y se ejecuta junto a Node (ejecutar.mjs
+    # y registrar.mjs), con la red del host para llegar a 127.0.0.1:$puerto como haría un BFF vecino.
+    imagen_k6="${REGISTRO_K6:-docker.io}/grafana/k6:1.4.2@sha256:3656673de3f30424e8ebcfa46acd9558d83b6a43612d0f668ffeac953950c6c7"
+    if [ ! -x "$raiz/bin/k6" ]; then
+      mkdir -p "$raiz/bin"
+      id_k6="$(docker create "$imagen_k6")"
+      docker cp "$id_k6:/usr/bin/k6" "$raiz/bin/k6"
+      docker rm "$id_k6" >/dev/null
+    fi
+    nodo=(docker run --rm --network host --cpus "${CARGA_CPUS_GENERADOR:-1.0}" --user "$(id -u):$(id -g)"
+      -e HOME=/tmp -e K6=/k6 -v "$raiz/bin/k6:/k6:ro" -v "$repo:/repo" -v "$trabajo:/trabajo:ro" -w /repo
+      "$registro/node:24.21.0-bookworm-slim")
+    "$0" metricas "$ensayo" >/dev/null 2>&1 &
+    muestreo=$!
+    trap 'kill "$muestreo" 2>/dev/null || true' EXIT
+    estado=0
+    "${nodo[@]}" node tests/carga/ejecutar.mjs --datos /trabajo/datos-k6.json --perfil "$perfil" --ensayo "$ensayo" "${args[@]}" || estado=$?
+    kill "$muestreo" 2>/dev/null || true
+    wait "$muestreo" 2>/dev/null || true
+    "$0" bd "$ensayo" >/dev/null
+    cp "$raiz/resultados/$ensayo/"* "$repo/tests/carga/resultados/$ensayo/"
+    "${nodo[@]}" node tests/carga/registrar.mjs "tests/carga/resultados/$ensayo" --nota "${nota:-generador en el VPS}"
+    echo "Errores del servidor (primeras líneas):"
+    head -n 10 "$raiz/resultados/$ensayo/servidor-errores.txt" 2>/dev/null || true
+    exit "$estado"
+    ;;
+
   metricas)
     ensayo="${1:?Indica el nombre del ensayo}"
     limite="${2:-0}"
@@ -170,7 +215,7 @@ EOF
     ;;
 
   *)
-    sed -n '2,19p' "$0"
+    sed -n '2,24p' "$0"
     exit 2
     ;;
 esac

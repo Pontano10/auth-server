@@ -63,7 +63,9 @@ async function leerCsv(fichero, acumulado) {
     const metrica = f[col.metric_name];
     if (!['http_req_duration', 'recorrido_ok', 'recorrido_duracion', 'respuestas_429'].includes(metrica)) continue;
     const etiquetas = Object.fromEntries((f[col.extra_tags] || '').split('&').filter(Boolean).map((p) => p.split('=')));
-    if (etiquetas.fase !== 'medida') continue;
+    // Las peticiones llevan fase=medida|preparacion; las métricas propias (recorrido_ok,
+    // recorrido_duracion, respuestas_429) solo llevan el recorrido y valen siempre.
+    if (metrica === 'http_req_duration' ? etiquetas.fase !== 'medida' : etiquetas.fase === 'preparacion') continue;
     // k6 escribe la hora en milisegundos (K6_CSV_TIME_FORMAT=unix_milli) o en segundos.
     const crudo = Number(f[col.timestamp]);
     const ms = crudo > 1e12 ? crudo : crudo * 1000;

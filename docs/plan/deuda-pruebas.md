@@ -11,3 +11,4 @@ Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importa
 - Webhook — sin prueba de HTTPS real al receptor (`postJson` con cliente simulado) ni de rotaciones concurrentes (el bloqueo de fila de la aplicación se añadió en el hito; sin prueba de concurrencia).
 - Tanda 2 — falta medir con k6 el coste de `isBlocked` en `/authorize` (una consulta por petición).
 - Step-up para clientes — `tests/e2e/specs/email-smtp/step-up.spec.ts` escrita y no ejecutada en local; la ejecuta la CI.
+- e2e `browser-fixture/consumer-revocation.spec.cjs` («opaque: revocación selectiva con refresh») — falló una vez en la CI del PR #207 (cambio sin código de servidor) con `503` en la introspección en línea en lugar de `200`; pasó al relanzarla. Sospecha: `ClientSecretVerificationGate` responde `503` cuando coinciden más de 4 verificaciones Argon2. Pendiente reproducir y decidir si la prueba debe reintentar tras `Retry-After` o si el umbral es bajo.
