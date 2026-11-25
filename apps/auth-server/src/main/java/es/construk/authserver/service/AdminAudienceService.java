@@ -31,6 +31,20 @@ public class AdminAudienceService {
   private final ClientAudienceRepository clientAudienceRepository;
   private final AuditLogService auditLogService;
   private final AppManagementAccessService appManagementAccessService;
+  private final es.construk.authserver.config.OidcProperties oidc;
+
+  /**
+   * P2.18: the machine audience of an app ({@code <machine>:<APP>}, DA-10) is reserved. No app may
+   * create or rename an audience into another app's machine audience, which would let its clients
+   * obtain tokens for that app's administration API.
+   */
+  private void requireOwnMachineAudience(String appCode, String aud) {
+    String prefix = oidc.getMachineAudience() + ":";
+    if (aud.regionMatches(true, 0, prefix, 0, prefix.length()) && !aud.equals(prefix + appCode))
+      throw new ResponseStatusException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "La audiencia " + prefix + "… está reservada a la API de máquina de cada aplicación");
+  }
 
   @Transactional(readOnly = true)
   public List<AudienceResponse> listAudiences(String appCode) {
@@ -46,6 +60,7 @@ public class AdminAudienceService {
     appManagementAccessService.requireCanManageApp(appCode);
     App app = findApp(appCode);
     String aud = req.aud().trim();
+    requireOwnMachineAudience(appCode, aud);
     audienceRepository
         .findByAud(aud)
         .ifPresent(
@@ -71,6 +86,7 @@ public class AdminAudienceService {
     String newAud = req.aud().trim();
 
     if (!newAud.equals(oldAud)) {
+      requireOwnMachineAudience(appCode, newAud);
       audienceRepository
           .findByAud(newAud)
           .ifPresent(

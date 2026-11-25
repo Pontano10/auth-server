@@ -307,6 +307,34 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void aRetriedLinkMailCarriesTheSameWorkingLink() {
+    enable();
+    String email = "again-" + UUID.randomUUID() + "@example.test";
+    when(mail.send(any()))
+        .thenReturn(EmailResult.failure("timeout after DATA"))
+        .thenReturn(EmailResult.success(250, "fixture", "accepted"));
+    registration.request(appCode, email, null, ip());
+    dispatcher.dispatch();
+    jdbc.update(
+        "update identity_outbox set available_at = ?, lease_until = null",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(1)));
+    dispatcher.dispatch();
+    var links = new java.util.LinkedHashSet<String>();
+    for (var r : sent()) {
+      var m = Pattern.compile("register\\.html#([0-9a-f-]{36}\\.[A-Za-z0-9_-]{43})").matcher(html(r));
+      if (m.find()) links.add(m.group(1));
+    }
+    assertEquals(1, links.size(), "both attempts mail the same link: " + links);
+    assertEquals(
+        SelfRegistrationService.Outcome.CREATED,
+        registration.confirm(
+            links.iterator().next(),
+            "r" + UUID.randomUUID().toString().substring(0, 8),
+            "Str0ng!Passw0rd#2026",
+            "Str0ng!Passw0rd#2026"));
+  }
+
+  @Test
   void refusedUsernamesSpendTheAttemptsOfTheLink() {
     enable();
     String email = "names-" + UUID.randomUUID() + "@example.test";
@@ -565,5 +593,128 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
     if (terms != null) req = req.param("terms", terms);
     if (website != null) req = req.param("website", website);
     return mvc.perform(req).andReturn();
+  }
+
+  // --- P2.19: volver autenticado en el mismo navegador (DA-13) ---------------------------------
+
+  private MvcResult confirmIn(MockHttpSession session, String credential, String username) throws Exception {
+    var req =
+        post("/auth-server/register/confirm")
+            .contextPath("/auth-server")
+            .servletPath("/register/confirm")
+            .with(csrf())
+            .with(r -> {
+              r.setRemoteAddr(ip());
+              return r;
+            })
+            .contentType("application/x-www-form-urlencoded")
+            .param("credential", credential)
+            .param("username", username)
+            .param("newPwd", "Str0ng!Passw0rd#2026")
+            .param("confirmPwd", "Str0ng!Passw0rd#2026");
+    if (session != null) req = req.session(session);
+    return mvc.perform(req).andReturn();
+  }
+
+  private static String signedInUser(MockHttpSession session) {
+    var context =
+        (org.springframework.security.core.context.SecurityContext)
+            session.getAttribute("SPRING_SECURITY_CONTEXT");
+    if (context == null || context.getAuthentication() == null) return null;
+    return context.getAuthentication().getPrincipal()
+            instanceof es.construk.authserver.config.SecurityUser user
+        ? user.getUsername()
+        : null;
+  }
+
+  @Test
+  void theSameBrowserIsSignedInWithPasswordEvidenceAndResumesItsAuthorizeOnce() throws Exception {
+    enable();
+    var browser = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, browser));
+    String email = "same-" + UUID.randomUUID() + "@example.test";
+    assertEquals(202, register(browser, tx, email, null, null).getResponse().getStatus());
+    String credential = linkFor(email);
+    String before = browser.getId();
+    String username = "s" + UUID.randomUUID().toString().substring(0, 8);
+
+    var done = confirmIn(browser, credential, username);
+    assertEquals(200, done.getResponse().getStatus());
+    var body = new tools.jackson.databind.ObjectMapper().readTree(done.getResponse().getContentAsString());
+    assertEquals("created", body.get("outcome").asText());
+    String next = body.get("continue").asText();
+    assertTrue(next.startsWith("/auth-server/authorize"), next);
+    assertTrue(next.contains(tx), "retoma la misma transacción");
+    var session = (MockHttpSession) done.getRequest().getSession(false);
+    assertNotEquals(before, session.getId(), "nuevo identificador de sesión");
+    assertEquals(username, signedInUser(session));
+    assertEquals(List.of("pwd"), es.construk.authserver.web.AuthenticationEvidence.get(session).methods());
+    String userId = users.findByUsername(username).orElseThrow().getUserId();
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from audit_log where action = 'SELF_REGISTRATION_SIGNED_IN' and target_id = ?",
+            Integer.class,
+            userId));
+    // The binding is single use: nothing else in this session can reuse it.
+    assertTrue(
+        ((java.util.Map<?, ?>) session.getAttribute("selfreg.pending")).isEmpty(), "vínculo consumido");
+  }
+
+  @Test
+  void anotherBrowserGetsTheAccountButNoSessionAndNoContinuation() throws Exception {
+    enable();
+    var browser = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, browser));
+    String email = "other-" + UUID.randomUUID() + "@example.test";
+    register(browser, tx, email, null, null);
+    String credential = linkFor(email);
+    var other = new MockHttpSession();
+    var done = confirmIn(other, credential, "o" + UUID.randomUUID().toString().substring(0, 8));
+    assertEquals(200, done.getResponse().getStatus());
+    assertFalse(done.getResponse().getContentAsString().contains("continue"));
+    assertNull(signedInUser(other));
+    assertNull(signedInUser(browser), "el navegador original tampoco entra solo");
+    var none = confirmIn(null, linkFor(email), "n" + UUID.randomUUID().toString().substring(0, 8));
+    assertFalse(none.getResponse().getContentAsString().contains("continue"));
+  }
+
+  @Test
+  void aRequestMadeWithoutTheBrowserBindingOrBoundToAnotherAppNeverSignsIn() throws Exception {
+    enable();
+    var browser = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, browser));
+    // A link of another app, artificially bound to this browser's transaction of the first app.
+    var otherApp = fixture(true);
+    String otherCode = otherApp.client().getApp().getCode();
+    Role role = new Role();
+    role.setApp(otherApp.client().getApp());
+    role.setName("buyer");
+    roles.save(role);
+    admin.configure(otherCode, true, "buyer", null, null);
+    String email = "cross-" + UUID.randomUUID() + "@example.test";
+    registration.request(otherCode, email, null, ip());
+    String credential = linkFor(email);
+    browser.setAttribute(
+        "selfreg.pending", new java.util.LinkedHashMap<>(java.util.Map.of(credential.substring(0, 36), tx)));
+    var done = confirmIn(browser, credential, "x" + UUID.randomUUID().toString().substring(0, 8));
+    assertEquals(200, done.getResponse().getStatus());
+    assertFalse(done.getResponse().getContentAsString().contains("continue"));
+    assertNull(signedInUser(browser));
+  }
+
+  @Test
+  void anExpiredLoginTransactionFallsBackToTheCurrentAnswer() throws Exception {
+    enable();
+    var browser = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, browser));
+    String email = "late-" + UUID.randomUUID() + "@example.test";
+    register(browser, tx, email, null, null);
+    String credential = linkFor(email);
+    browser.removeAttribute("auth.transactions"); // the 10-minute login transaction is gone
+    var done = confirmIn(browser, credential, "l" + UUID.randomUUID().toString().substring(0, 8));
+    assertEquals(200, done.getResponse().getStatus());
+    assertFalse(done.getResponse().getContentAsString().contains("continue"));
+    assertNull(signedInUser(browser));
   }
 }

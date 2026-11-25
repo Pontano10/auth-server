@@ -773,6 +773,8 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/SelfRegistrationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/controller/SelfRegistrationRaceTest.java",
+        "tests/e2e/specs/email-smtp/register-continue.spec.ts",
         "apps/portal-admin/src/app/pages/shared/app-self-registration-panel.component.spec.ts"
       ],
       "documents": [
@@ -798,6 +800,7 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/UserEventWebhookTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/UserEventSignatureExampleTest.java",
         "apps/portal-admin/src/app/pages/shared/app-webhook-panel.component.spec.ts"
       ],
       "documents": [

@@ -1,0 +1,67 @@
+# Entorno de DESARROLLO LOCAL de auth-server ya configurado (P2.17, STARGOLD AS-5).
+#
+#   docker compose -f deploy/dev/compose.yml up --build
+#
+# Siembra la aplicación de config/apps/marketplace.json (o las que indique DEV_CONFIG), un
+# superadministrador y un usuario de prueba por rol; ver deploy/dev/README.md. Todo es desechable:
+# `docker compose -f deploy/dev/compose.yml down -v` lo borra. Solo escucha en 127.0.0.1.
+name: auth-server-dev
+
+services:
+  seed:
+    image: node:24-alpine
+    working_dir: /repo
+    command: ["sh", "-c", "node deploy/dev/semilla.mjs /seed ${DEV_CONFIG:-config/apps/marketplace.json}"]
+    environment:
+      DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:-Dev-Local-2026!}
+      DEV_CLIENT_SECRET: ${DEV_CLIENT_SECRET:-dev-client-secret-0123456789-local}
+    volumes:
+      - ../..:/repo:ro
+      - seed:/seed
+
+  db:
+    image: postgres:18-alpine
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: auth-dev-only
+    volumes:
+      - ../../apps/auth-server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./02-seed.sh:/docker-entrypoint-initdb.d/02-seed.sh:ro
+      - seed:/seed:ro
+      - db:/var/lib/postgresql
+    command: ["postgres", "-c", "log_min_messages=warning"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      interval: 5s
+      retries: 20
+
+  auth-server:
+    build:
+      context: ../..
+      dockerfile: deploy/dev/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AUTH_DB_URL: jdbc:postgresql://db:5432/auth
+      AUTH_DB_USERNAME: auth
+      AUTH_DB_PASSWORD: auth-dev-only
+      AUTH_SECRETS_DIR: /seed/secrets/
+      OIDC_ISSUER: ${DEV_ISSUER_ORIGIN:-http://localhost:9000}/auth-server
+      OIDC_ALLOWED_ORIGINS: ${DEV_ALLOWED_ORIGINS:-http://localhost:4200}
+      # HTTP en loopback: las cookies no pueden ser Secure. Nunca así fuera de un equipo local.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: 'false'
+      # Destinos de Back-Channel Logout y webhooks (HTTPS e IP autorizada): en un compose.override.yml,
+      # ver deploy/dev/README.md y BACKCHANNEL_LOGOUT.md.
+    volumes:
+      - seed:/seed:ro
+    ports:
+      - 127.0.0.1:${DEV_PORT:-9000}:8080
+
+volumes:
+  seed:
+  db:

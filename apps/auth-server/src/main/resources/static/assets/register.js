@@ -146,6 +146,13 @@
         if (result && result.outcome === "created") {
           password.value = confirmation.value = "";
           confirmForm.hidden = true;
+          // P2.19: only the browser that asked for the link gets a continuation, and only to /authorize.
+          const next = typeof result.continue === "string" ? new URL(result.continue, location.origin) : null;
+          if (next && next.origin === location.origin && next.pathname === base.pathname + "authorize") {
+            announce("Cuenta creada. Te llevamos de vuelta a tu aplicación…", "success");
+            location.assign(next.href);
+            return;
+          }
           announce("Cuenta creada. Vuelve a tu aplicación e inicia sesión con tu usuario y contraseña.", "success");
           message.focus();
         } else if (result && result.outcome === "username") {

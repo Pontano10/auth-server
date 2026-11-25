@@ -65,12 +65,28 @@ public record ConfigDocument(
       List<ClientConfig> clients,
       Branding branding,
       List<AttributeConfig> attributes,
-      SelfRegistrationConfig selfRegistration) {
+      SelfRegistrationConfig selfRegistration,
+      WebhookConfig webhook) {
     public AppConfig {
       roles = RecordCopies.immutableList(roles);
       audiences = RecordCopies.immutableList(audiences);
       clients = RecordCopies.immutableList(clients);
       attributes = RecordCopies.immutableList(attributes);
+    }
+
+    /** An app without user-event webhook settings (exports before P2.18 have none). */
+    public AppConfig(
+        String code,
+        String name,
+        String description,
+        String accessTokenFormat,
+        List<String> roles,
+        List<AudienceConfig> audiences,
+        List<ClientConfig> clients,
+        Branding branding,
+        List<AttributeConfig> attributes,
+        SelfRegistrationConfig selfRegistration) {
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, attributes, selfRegistration, null);
     }
 
     /** An app without open registration settings (exports before P2.13 have none). */
@@ -84,7 +100,7 @@ public record ConfigDocument(
         List<ClientConfig> clients,
         Branding branding,
         List<AttributeConfig> attributes) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, attributes, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, attributes, null, null);
     }
 
     /** An app without custom attributes (older exports have none). */
@@ -97,7 +113,7 @@ public record ConfigDocument(
         List<AudienceConfig> audiences,
         List<ClientConfig> clients,
         Branding branding) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, null, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding, null, null, null);
     }
 
     public AppConfig(
@@ -108,7 +124,7 @@ public record ConfigDocument(
         List<String> roles,
         List<AudienceConfig> audiences,
         List<ClientConfig> clients) {
-      this(code, name, description, accessTokenFormat, roles, audiences, clients, null, null, null);
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, null, null, null, null);
     }
   }
 
@@ -118,6 +134,12 @@ public record ConfigDocument(
    */
   public record SelfRegistrationConfig(
       boolean enabled, String defaultRole, String termsVersion, String termsUrl) {}
+
+  /**
+   * User-event webhook of the app (P2.14/P2.18): switch and destination only. The signing secret
+   * never travels; absent from the document means "leave as it is".
+   */
+  public record WebhookConfig(boolean enabled, String url) {}
 
   /**
    * A custom attribute of the app: key, label and type, the app-level default and the values per
@@ -181,7 +203,8 @@ public record ConfigDocument(
       String sectorIdentifierUri,
       String idTokenSignedResponseAlg,
       List<String> allowedClaims,
-      List<String> audiences) {
+      List<String> audiences,
+      Boolean firstParty) {
     public ClientConfig {
       redirectUris = RecordCopies.immutableList(redirectUris);
       postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
@@ -189,6 +212,38 @@ public record ConfigDocument(
       grantTypes = RecordCopies.immutableList(grantTypes);
       allowedClaims = RecordCopies.immutableList(allowedClaims);
       audiences = RecordCopies.immutableList(audiences);
+    }
+
+    /** A client without the first-party mark (exports before P2.18 have none: leave as it is). */
+    public ClientConfig(
+        String clientId,
+        boolean confidential,
+        boolean requirePkce,
+        long accessTokenTtl,
+        long idTokenTtl,
+        long refreshTokenTtl,
+        boolean requireMfa,
+        String mfaMethod,
+        List<String> redirectUris,
+        List<String> postLogoutRedirectUris,
+        List<String> scopes,
+        List<String> grantTypes,
+        String accessTokenFormat,
+        String backchannelLogoutUri,
+        boolean backchannelLogoutSessionRequired,
+        String tokenEndpointAuthMethod,
+        String tokenEndpointAuthSigningAlg,
+        String clientJwks,
+        String subjectType,
+        String sectorIdentifierUri,
+        String idTokenSignedResponseAlg,
+        List<String> allowedClaims,
+        List<String> audiences) {
+      this(clientId, confidential, requirePkce, accessTokenTtl, idTokenTtl, refreshTokenTtl, requireMfa,
+          mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
+          backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
+          tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
+          idTokenSignedResponseAlg, allowedClaims, audiences, null);
     }
   }
 }

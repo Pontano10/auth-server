@@ -69,6 +69,7 @@ public class ConfigTransferService {
   private final AdminEmailLoginService emailLogin;
   private final AdminAttributeService attributes;
   private final AdminSelfRegistrationService selfRegistration;
+  private final AdminAppWebhookService webhooks;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
 
@@ -161,7 +162,15 @@ public class ConfigTransferService {
         clientConfigs,
         exportBranding(code),
         exportAttributes(code, clientConfigs),
-        exportSelfRegistration(code));
+        exportSelfRegistration(code),
+        exportWebhook(code));
+  }
+
+  /** Switch and destination of the user-event webhook; never the secret. Null if never configured. */
+  private ConfigDocument.WebhookConfig exportWebhook(String code) {
+    if ("GLOBAL".equals(code)) return null; // the administration app has no webhook
+    var view = webhooks.get(code);
+    return view.url() == null ? null : new ConfigDocument.WebhookConfig(view.enabled(), view.url());
   }
 
   /** Null while the app has never configured open registration (the default: off). */
@@ -252,7 +261,9 @@ public class ConfigTransferService {
                 ? audiences.clientAudiences(appCode, c.clientId()).stream()
                     .map(AudienceResponse::aud)
                     .toList()
-                : null));
+                : null,
+            // Only a confidential client can be first-party; public clients never carry the mark.
+            c.confidential() ? apps.isFirstParty(c.clientId()) : null));
   }
 
   // === Import ===
@@ -325,6 +336,24 @@ public class ConfigTransferService {
     importAttributes(doc, code, actions);
     // After roles: the default role must exist. Goes through the admin service (validated, audited).
     importSelfRegistration(doc, code, actions);
+    importWebhook(doc, code, actions);
+  }
+
+  /**
+   * The secret never travels. A webhook that has no secret yet in this installation is imported
+   * switched off: switching it on from the portal shows its first secret once, as usual.
+   */
+  private void importWebhook(AppConfig doc, String code, List<Action> actions) {
+    var in = doc.webhook();
+    if (in == null) return;
+    var current = webhooks.get(code);
+    boolean enable = in.enabled() && current.hasSecret();
+    if (current.enabled() == enable && Objects.equals(current.url(), blankToNull(in.url()))) {
+      actions.add(new Action("WEBHOOK", code, SAME));
+      return;
+    }
+    webhooks.configure(code, enable, in.url());
+    actions.add(new Action("WEBHOOK", code, UPDATE));
   }
 
   private void importSelfRegistration(AppConfig doc, String code, List<Action> actions) {
@@ -549,6 +578,12 @@ public class ConfigTransferService {
       }
     }
 
+    // Absent means "leave as it is"; the admin service validates (confidential only) and audits.
+    if (doc.firstParty() != null && apps.isFirstParty(clientId) != doc.firstParty()) {
+      apps.setFirstParty(clientId, doc.firstParty());
+      actions.add(new Action("CLIENTE_PROPIO", clientId, UPDATE));
+    }
+
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
     Set<String> now = new HashSet<>();
@@ -648,7 +683,8 @@ public class ConfigTransferService {
         blankToNull(c.sectorIdentifierUri()),
         blankToNull(c.idTokenSignedResponseAlg()) == null ? "RS256" : c.idTokenSignedResponseAlg().trim(),
         sorted(c.allowedClaims()),
-        c.audiences() == null ? null : sorted(c.audiences()));
+        c.audiences() == null ? null : sorted(c.audiences()),
+        c.firstParty());
   }
 
   private static ClientConfig withoutAudiences(ClientConfig c) {

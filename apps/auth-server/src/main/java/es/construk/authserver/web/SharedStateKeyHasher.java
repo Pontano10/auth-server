@@ -42,6 +42,16 @@ public final class SharedStateKeyHasher {
 
   public record AdvisoryLockKey(int first, int second) {}
 
+  /**
+   * Secret of an open-registration link (P2.18): keyed by the server-minted request id, so every
+   * delivery attempt of one request mails the same link. The id itself only ever travels inside
+   * that link.
+   */
+  public String registrationLinkSecret(String requestId) {
+    byte[] digest = HexFormat.of().parseHex(hash("auth-self-registration-link/v1", requestId));
+    return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+  }
+
   private String hash(String namespace, String value) {
     try {
       Mac mac = Mac.getInstance("HmacSHA256");

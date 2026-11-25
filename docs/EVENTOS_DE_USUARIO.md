@@ -42,6 +42,39 @@ El receptor debe comprobar la firma y que `t` esté dentro de su ventana (p. ej.
 renueva en cada intento. Durante una rotación van **dos** firmas `v1` (secreto nuevo y anterior,
 24 h): vale con que coincida una.
 
+Ejemplo de verificación en el receptor (Java 17+; el cuerpo es el texto **tal como llegó**, antes
+de interpretarlo como JSON). Lo mismo se comprueba en `UserEventSignatureExampleTest`.
+
+```java
+static boolean valid(String header, String body, String secret, long nowSeconds) throws Exception {
+  long t = -1;
+  var firmas = new java.util.ArrayList<String>();
+  for (String part : header.split(",")) {
+    String[] kv = part.trim().split("=", 2);
+    if (kv.length != 2) return false;
+    if (kv[0].equals("t")) t = Long.parseLong(kv[1]);
+    else if (kv[0].equals("v1")) firmas.add(kv[1]);
+  }
+  if (t < 0 || Math.abs(nowSeconds - t) > 300) return false; // ventana de 5 min
+  var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+  mac.init(new javax.crypto.spec.SecretKeySpec(
+      secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+  byte[] esperada = mac.doFinal((t + "." + body).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  for (String v1 : firmas) {
+    byte[] recibida;
+    try {
+      recibida = java.util.HexFormat.of().parseHex(v1);
+    } catch (IllegalArgumentException e) {
+      continue;
+    }
+    if (java.security.MessageDigest.isEqual(esperada, recibida)) return true; // tiempo constante
+  }
+  return false;
+}
+```
+
+Después de una firma válida, descartar el evento si su `X-Auth-Event-Id` ya se procesó.
+
 ## Entrega
 
 Desde la outbox existente: al menos una vez, reintentos con espera para `408`, `429`, `5xx` y

@@ -140,6 +140,7 @@
         'Te enviaremos un enlace para confirmar tu correo. Después elegirás usuario y contraseña.': 'We will send you a link to confirm your email. Then you will choose a username and password.',
         'Demasiados intentos. Vuelve a intentarlo en unos minutos.': 'Too many attempts. Try again in a few minutes.',
         'Cuenta creada. Vuelve a tu aplicación e inicia sesión con tu usuario y contraseña.': 'Account created. Go back to your application and sign in with your username and password.',
+        'Cuenta creada. Te llevamos de vuelta a tu aplicación…': 'Account created. Taking you back to your application…',
         'El enlace no es válido, ya se usó o ha caducado. Pide uno nuevo desde el inicio de sesión.': 'The link is not valid, was already used or has expired. Ask for a new one from the sign-in page.',
         'No se pudo enviar el formulario. Inténtalo de nuevo.': 'The form could not be sent. Try again.',
         'No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.': 'The server cannot be reached. Check the network and try again.',

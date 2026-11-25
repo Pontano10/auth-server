@@ -266,6 +266,12 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void aKnownAcrClassIsForwardedToTheAuthorizationRequest() throws Exception {
+    Login login = login("?acr_values=urn:construk:acr:mfa&returnTo=/auth-server/portal-admin/keys");
+    assertEquals("urn:construk:acr:mfa", login.params().get("acr_values"));
+  }
+
+  @Test
   void loginRejectsUnsafeTargetsAndParameters() throws Exception {
     int source = 10;
     for (String query :
@@ -277,7 +283,9 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
             "?returnTo=/auth-server/other",
             "?returnTo=/auth-server/portal-admin\\evil",
             "?prompt=none",
-            "?max_age=60")) {
+            "?max_age=60",
+            "?acr_values=urn:other:gold",
+            "?acr_values=urn:construk:acr:mfa%20urn:construk:acr:single")) {
       int sourceIp = source++;
       mvc.perform(
               get("/bff/portal-admin/login" + query)

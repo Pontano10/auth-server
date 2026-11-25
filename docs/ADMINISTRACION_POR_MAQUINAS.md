@@ -56,6 +56,16 @@ desordena algún evento del webhook. `userId` es el `sub` (identificador interno
 - Si la aplicación tiene [webhook de eventos](EVENTOS_DE_USUARIO.md), el bloqueo y el
   desbloqueo emiten `user.blocked` / `user.unblocked`.
 
+## Límite de frecuencia
+
+Cada cliente de máquina tiene **60 escrituras por minuto y aplicación** (bloquear, desbloquear,
+revocar sesiones); al superarlo responde `429` con `Retry-After` (P2.18, DA-10). Se cobra después
+de autorizar, así que nadie puede gastar el presupuesto de otro cliente. Las lecturas siguen con el
+límite general.
+
+La audiencia de máquina `auth-server-machine:<APP>` está reservada: ninguna aplicación puede crear
+ni renombrar una audiencia con el prefijo de otra (`422`).
+
 ## Límite conocido
 
 No se envía aviso Back-Channel Logout al bloquear en la aplicación: los tokens se revocan en la

@@ -71,6 +71,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [RELEASES.md](RELEASES.md) | Procedimiento de release |
 | [CHANGELOG.md](../CHANGELOG.md) | Cambios por versión |
 | [deploy/](../deploy/) | Configuraciones de staging y despliegue |
+| [deploy/dev/](../deploy/dev/README.md) | Entorno de desarrollo local ya configurado desde `config/apps/` (P2.17) |
 
 ## Seguridad
 

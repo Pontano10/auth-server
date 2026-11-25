@@ -234,7 +234,10 @@ public class AuthController {
           && requestedAcr > 1
           && es.construk.authserver.service.AcrLevels.level(
                   evidence == null ? null : evidence.methods())
-              < Math.min(requestedAcr, 2)
+              // The strong class is pursued only when the person has a strong factor (P2.18).
+              < (requestedAcr == 3 && mfaPolicyService.hasStrongFactor(userId)
+                  ? 3
+                  : Math.min(requestedAcr, 2))
           && mfaPolicyService.canStepUp(userId)) ctx.setRiskStepUp(true);
       // A second factor the external provider vouched for in this very sign-in counts only when no
       // specific method is configured and there is no risk step-up.

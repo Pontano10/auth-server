@@ -3,6 +3,7 @@ package es.construk.authserver;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -177,6 +178,24 @@ class MachineAdminApiTest extends SecurityFlowTestSupport {
     mvc.perform(call(a.app().getCode(), user.getUserId(), "unblock", token(a, "users.block")))
         .andExpect(status().isNoContent());
     assertFalse(appBlocks.isBlocked(user.getUserId(), a.app().getId()));
+  }
+
+  @Test
+  void eachMachineClientHasItsOwnWriteBudgetPerMinute() throws Exception {
+    Side a = side("users.block");
+    User user = member(a);
+    String token = token(a, "users.block");
+    for (int i = 0; i < 60; i++)
+      mvc.perform(call(a.app().getCode(), user.getUserId(), "unblock", token))
+          .andExpect(status().isNoContent());
+    mvc.perform(call(a.app().getCode(), user.getUserId(), "unblock", token))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().exists("Retry-After"));
+    // Another client keeps its own budget.
+    Side b = side("users.block");
+    User other = member(b);
+    mvc.perform(call(b.app().getCode(), other.getUserId(), "unblock", token(b, "users.block")))
+        .andExpect(status().isNoContent());
   }
 
   @Test

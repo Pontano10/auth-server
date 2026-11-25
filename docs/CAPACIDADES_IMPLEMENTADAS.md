@@ -37,7 +37,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
 - **Administración de personas por clientes de máquina (P2.15):** bloquear/desbloquear y cerrar sesiones en la aplicación propia con token `client_credentials` y scopes; acceso cruzado denegado. Véase [Administración por máquinas](ADMINISTRACION_POR_MAQUINAS.md).
 - **Eventos de usuario por webhook (P2.14):** `user.blocked`, `user.unblocked`, `user.deleted`, `user.email_changed`, `user.email_verified`, firmados con HMAC y desde la outbox; apagado por defecto. Véase [Eventos de usuario](EVENTOS_DE_USUARIO.md).
-- **Registro abierto por aplicación (P2.13):** correo primero, enlace de 24 h, rol por defecto, límites por IP/correo/aplicación y respuesta uniforme; apagado por defecto. Véase [Registro abierto](REGISTRO_ABIERTO.md).
+- **Registro abierto por aplicación (P2.13):** correo primero, enlace de 24 h, rol por defecto, límites por IP/correo/aplicación y respuesta uniforme; apagado por defecto. En el mismo navegador, la persona vuelve ya autenticada a su aplicación (P2.19). Véase [Registro abierto](REGISTRO_ABIERTO.md).
 - **Cliente propio sin pantalla de consentimiento:** marca por cliente, apagada por defecto y reservada al superadministrador global; el consentimiento se registra igualmente. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).

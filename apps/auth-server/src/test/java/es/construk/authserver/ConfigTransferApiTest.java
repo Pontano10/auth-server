@@ -40,6 +40,8 @@ import tools.jackson.databind.ObjectMapper;
 class ConfigTransferApiTest {
   @MockitoBean EmailClient mail;
   @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
+  @MockitoBean es.construk.authserver.service.BackchannelDestinationPolicy destinationPolicy;
+  @Autowired es.construk.authserver.service.AdminAppWebhookService webhookAdmin;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;
@@ -72,7 +74,7 @@ class ConfigTransferApiTest {
     var client = clients.findById("marketplace-bff").orElseThrow();
     assertTrue(client.isConfidential());
     assertTrue(client.isRequirePkce());
-    assertFalse(client.isFirstParty(), "the mark never travels in a document");
+    assertTrue(client.isFirstParty(), "the official document marks the BFF as first-party (P2.18)");
     var exported =
         json.readTree(call("GET", "/admin/superadmin/config/export?app=MARKETPLACE", null))
             .get("apps")
@@ -80,6 +82,7 @@ class ConfigTransferApiTest {
     assertEquals("STARGOLD", exported.get("branding").get("title").asString());
     assertEquals(3, exported.get("roles").size());
     assertEquals("marketplace-api", exported.get("clients").get(0).get("audiences").get(0).asString());
+    assertTrue(exported.get("clients").get(0).get("firstParty").asBoolean());
 
     // Importing it again changes nothing that matters and still succeeds.
     assertTrue(
@@ -422,6 +425,95 @@ class ConfigTransferApiTest {
     app.put("branding", new HashMap<>(Map.of("color", "rojo")));
     var bad = json.readTree(importCall(Map.of("documento", doc), false));
     assertFalse(bad.get("ok").asBoolean(), "invalid branding is rejected by the dry run");
+  }
+
+  @Test
+  void noAppCanCreateOrRenameAnAudienceIntoAnotherAppsMachineAudience() throws Exception {
+    String path = "/admin/superadmin/apps/" + code + "/audiences";
+    for (String aud : new String[] {"auth-server-machine:OTHER", "AUTH-SERVER-MACHINE:" + code + "X"}) {
+      var request =
+          post(path)
+              .with(identity("superadmin"))
+              .contentType("application/json")
+              .content(json.writeValueAsString(Map.of("aud", aud)));
+      mvc.perform(request).andExpect(status().isUnprocessableEntity());
+    }
+    long own =
+        json.readTree(call("POST", path, Map.of("aud", "auth-server-machine:" + code))).get("id").asLong();
+    long plain = json.readTree(call("POST", path, Map.of("aud", code + "-other"))).get("id").asLong();
+    mvc.perform(
+            put(path + "/" + plain)
+                .with(identity("superadmin"))
+                .contentType("application/json")
+                .content(json.writeValueAsString(Map.of("aud", "auth-server-machine:OTHER"))))
+        .andExpect(status().isUnprocessableEntity());
+    assertTrue(own > 0);
+  }
+
+  @Test
+  void theFirstPartyMarkTravelsOnlyForConfidentialClientsAndAbsentMeansUnchanged() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> app = m(l(doc.get("apps")).get(0));
+    Map<String, Object> confidential = null;
+    for (Object c : l(app.get("clients"))) {
+      var client = m(c);
+      if (Boolean.TRUE.equals(client.get("confidential"))) {
+        assertEquals(false, client.get("firstParty"));
+        confidential = client;
+      } else {
+        assertNull(client.get("firstParty"), "a public client never carries the mark");
+      }
+    }
+    assertNotNull(confidential);
+    String clientId = (String) confidential.get("clientId");
+    confidential.put("firstParty", true);
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("CLIENTE_PROPIO:ACTUALIZAR"), done.toString());
+    assertTrue(clients.findById(clientId).orElseThrow().isFirstParty());
+
+    confidential.remove("firstParty");
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+    json.readTree(importCall(Map.of("documento", doc), true));
+    assertTrue(clients.findById(clientId).orElseThrow().isFirstParty(), "absent means unchanged");
+
+    for (Object c : l(app.get("clients")))
+      if (!Boolean.TRUE.equals(m(c).get("confidential"))) m(c).put("firstParty", true);
+    var bad = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(bad.get("ok").asBoolean(), "a public client cannot be first-party");
+  }
+
+  @Test
+  void theWebhookTravelsWithoutItsSecretAndIsImportedOffWhereItHasNone() throws Exception {
+    var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(m(l(plain.get("apps")).get(0)).get("webhook"), "never configured: nothing travels");
+
+    String secret = webhookAdmin.configure(code, true, "https://hooks.example.test/in").secret();
+    assertNotNull(secret);
+    String exported = call("GET", "/admin/superadmin/config/export?app=" + code, null);
+    assertFalse(exported.contains(secret), "the signing secret never travels");
+    Map<String, Object> doc = tree(exported);
+    Map<String, Object> app = m(l(doc.get("apps")).get(0));
+    assertEquals(Map.of("enabled", true, "url", "https://hooks.example.test/in"), app.get("webhook"));
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    // A copy of the app has no secret yet: the webhook arrives switched off.
+    String copy = code + "W";
+    app.put("code", copy);
+    app.put("clients", List.of());
+    app.put("audiences", List.of());
+    app.remove("selfRegistration");
+    json.readTree(importCall(Map.of("documento", doc), true));
+    var copied = webhookAdmin.get(copy);
+    assertFalse(copied.enabled());
+    assertFalse(copied.hasSecret());
+    assertEquals("https://hooks.example.test/in", copied.url());
   }
 
   @Test

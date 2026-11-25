@@ -42,7 +42,7 @@ class BffLoginAdmissionTest {
   @Test
   void sourceAdmissionPrecedesDiscoveryAndAllocation() {
     when(rateLimits.allow(anyString(), eq(20), eq(Duration.ofMinutes(1)))).thenReturn(false);
-    var response = controller.login(null, null, null, request(), new MockHttpServletResponse());
+    var response = controller.login(null, null, null, null, request(), new MockHttpServletResponse());
     assertEquals(429, response.getStatusCode().value());
     assertEquals("60", response.getHeaders().getFirst("Retry-After"));
     assertEquals("no-store", response.getHeaders().getCacheControl());
@@ -60,7 +60,7 @@ class BffLoginAdmissionTest {
       when(transactions.start(anyString(), any()))
           .thenThrow(new BffLoginTransactions.CapacityExceededException(sourceLimit));
       var servletResponse = new MockHttpServletResponse();
-      var response = controller.login(null, null, null, request(), servletResponse);
+      var response = controller.login(null, null, null, null, request(), servletResponse);
       assertEquals(sourceLimit ? 429 : 503, response.getStatusCode().value());
       assertEquals(sourceLimit ? "60" : "1", response.getHeaders().getFirst("Retry-After"));
       assertEquals("no-store", response.getHeaders().getCacheControl());
@@ -73,7 +73,7 @@ class BffLoginAdmissionTest {
   void acceptedLoginKeepsRedirectAndTransactionCookie() {
     when(transactions.start(anyString(), any())).thenReturn("transaction-id");
     var servletResponse = new MockHttpServletResponse();
-    var response = controller.login(null, null, null, request(), servletResponse);
+    var response = controller.login(null, null, null, null, request(), servletResponse);
     assertEquals(302, response.getStatusCode().value());
     assertTrue(response.getHeaders().getFirst("Location").startsWith(
         "https://auth.test/auth-server/authorize?"));
@@ -90,18 +90,18 @@ class BffLoginAdmissionTest {
       request.removeHeader("X-Forwarded-For");
       request.addHeader("X-Forwarded-For", "198.51.100." + i);
       assertEquals(302,
-          limitedController.login(null, null, null, request, new MockHttpServletResponse())
+          limitedController.login(null, null, null, null, request, new MockHttpServletResponse())
               .getStatusCode().value());
     }
     var deniedResponse = new MockHttpServletResponse();
     assertEquals(429,
-        limitedController.login(null, null, null, request(), deniedResponse)
+        limitedController.login(null, null, null, null, request(), deniedResponse)
             .getStatusCode().value());
     assertNull(deniedResponse.getHeader("Set-Cookie"));
     var otherSource = request();
     otherSource.setRemoteAddr("192.0.2.2");
     assertEquals(302,
-        limitedController.login(null, null, null, otherSource, new MockHttpServletResponse())
+        limitedController.login(null, null, null, null, otherSource, new MockHttpServletResponse())
             .getStatusCode().value());
   }
 

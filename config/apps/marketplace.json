@@ -35,7 +35,8 @@
           "sectorIdentifierUri": null,
           "idTokenSignedResponseAlg": "RS256",
           "allowedClaims": [],
-          "audiences": ["marketplace-api"]
+          "audiences": ["marketplace-api"],
+          "firstParty": true
         }
       ],
       "branding": {

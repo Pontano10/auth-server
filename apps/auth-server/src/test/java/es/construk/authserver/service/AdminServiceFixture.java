@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 abstract class AdminServiceFixture {
+  @org.mockito.Spy es.construk.authserver.config.OidcProperties oidcProperties = new es.construk.authserver.config.OidcProperties();
   @Mock AppBlockService appBlocks;
   @Mock UserLifecycleEvents lifecycleEvents;
   @Mock EntityManager entityManager;

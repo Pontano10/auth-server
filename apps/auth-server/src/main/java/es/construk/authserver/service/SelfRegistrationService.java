@@ -16,10 +16,8 @@ import es.construk.authserver.web.SharedStateKeyHasher;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
@@ -52,7 +50,6 @@ public class SelfRegistrationService implements OutboxHandler {
   public static final int APP_PER_HOUR = 300;
   public static final int CONFIRM_IP_PER_HOUR = 20;
   public static final int MAX_BAD_SECRETS = 5;
-  private static final SecureRandom RANDOM = new SecureRandom();
   private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9._-]{3,64}$");
   private static final Pattern CREDENTIAL =
       Pattern.compile("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{43}$");
@@ -65,7 +62,12 @@ public class SelfRegistrationService implements OutboxHandler {
     LIMITED
   }
 
-  public record Requested(Status status, long retryAfterSeconds) {}
+  /** {@code requestId} is set only when accepted: it lets the caller bind the request to its browser. */
+  public record Requested(Status status, long retryAfterSeconds, String requestId) {
+    Requested(Status status, long retryAfterSeconds) {
+      this(status, retryAfterSeconds, null);
+    }
+  }
 
   public enum Outcome {
     CREATED,
@@ -73,6 +75,13 @@ public class SelfRegistrationService implements OutboxHandler {
     USERNAME,
     PASSWORD,
     LIMITED
+  }
+
+  /** Outcome of a confirmation; on {@code CREATED} it names the request, account and app. */
+  public record Confirmed(Outcome outcome, String requestId, String userId, Long appId) {
+    static Confirmed of(Outcome outcome) {
+      return new Confirmed(outcome, null, null, null);
+    }
   }
 
   private record Intent(
@@ -130,7 +139,8 @@ public class SelfRegistrationService implements OutboxHandler {
     }
     Instant now = Instant.now();
     // Expired requests are purged in batches by RetentionService, not on this public path.
-    String key = TYPE + ":" + UUID.randomUUID();
+    String id = UUID.randomUUID().toString();
+    String key = TYPE + ":" + id;
     outbox.enqueue(
         key,
         TYPE,
@@ -145,7 +155,7 @@ public class SelfRegistrationService implements OutboxHandler {
             context(key)),
         true);
     audit.record("SELF_REGISTRATION_REQUESTED", "APP", appCode, appCode, null);
-    return new Requested(Status.ACCEPTED, 0);
+    return new Requested(Status.ACCEPTED, 0, id);
   }
 
   @Override
@@ -189,7 +199,9 @@ public class SelfRegistrationService implements OutboxHandler {
       var message = RegistrationMail.alreadyRegistered(app, issuer + "/recover.html");
       return mailer.send(id, intent.email(), message.subject(), message.html(), message.text());
     }
-    String secret = randomSecret();
+    // Same secret on every retry of this request: a link mailed by an attempt that later failed
+    // (SMTP timeout after acceptance) keeps working.
+    String secret = hasher.registrationLinkSecret(id);
     Instant now = Instant.now();
     tx.executeWithoutResult(
         s -> {
@@ -223,41 +235,47 @@ public class SelfRegistrationService implements OutboxHandler {
   /** Public: the link secret is the only proof. A wrong, used or expired link all look the same. */
   @Transactional
   public Outcome confirm(String credential, String username, String password, String confirmation) {
-    if (credential == null || !CREDENTIAL.matcher(credential).matches()) return Outcome.INVALID;
+    return register(credential, username, password, confirmation).outcome();
+  }
+
+  /** Same as {@link #confirm}, also naming the created account so the caller may continue its login. */
+  @Transactional
+  public Confirmed register(String credential, String username, String password, String confirmation) {
+    if (credential == null || !CREDENTIAL.matcher(credential).matches()) return Confirmed.of(Outcome.INVALID);
     Instant now = Instant.now();
     var request = requests.findByIdForUpdate(credential.substring(0, 36)).orElse(null);
     if (request == null || !request.pending(now) || request.getAttempts() >= MAX_BAD_SECRETS)
-      return Outcome.INVALID;
+      return Confirmed.of(Outcome.INVALID);
     if (!MessageDigest.isEqual(
         request.getSecretHash().getBytes(StandardCharsets.UTF_8),
         hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) {
       request.setAttempts(request.getAttempts() + 1);
       if (request.getAttempts() >= MAX_BAD_SECRETS) request.setRevokedAt(now);
-      return Outcome.INVALID;
+      return Confirmed.of(Outcome.INVALID);
     }
     var config = options(request.getAppId()).orElse(null);
     var role = config == null ? null : roles.findById(config.getDefaultRoleId()).orElse(null);
-    if (role == null || !role.getApp().getId().equals(request.getAppId())) return Outcome.INVALID;
+    if (role == null || !role.getApp().getId().equals(request.getAppId())) return Confirmed.of(Outcome.INVALID);
     String email;
     try {
       email = envelope.open(request.getEmailSealed(), rowContext(request.getId()));
     } catch (RuntimeException ex) {
-      return Outcome.INVALID;
+      return Confirmed.of(Outcome.INVALID);
     }
     String name = username == null ? "" : username.strip();
     if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent()) {
       // Each refused username spends one attempt of the link: no unbounded probing of names.
       request.setAttempts(request.getAttempts() + 1);
       if (request.getAttempts() >= MAX_BAD_SECRETS) request.setRevokedAt(now);
-      return Outcome.USERNAME;
+      return Confirmed.of(Outcome.USERNAME);
     }
-    if (users.findFirstByEmailIgnoreCase(email).isPresent()) return Outcome.INVALID;
+    if (users.findFirstByEmailIgnoreCase(email).isPresent()) return Confirmed.of(Outcome.INVALID);
     if (password == null || password.length() > 256 || !password.equals(confirmation))
-      return Outcome.PASSWORD;
+      return Confirmed.of(Outcome.PASSWORD);
     try {
       strength.validateOrThrow(password);
     } catch (ResponseStatusException e) {
-      return Outcome.PASSWORD;
+      return Confirmed.of(Outcome.PASSWORD);
     }
     var user = new User();
     user.setUsername(name);
@@ -268,7 +286,8 @@ public class SelfRegistrationService implements OutboxHandler {
     String hash = encoder.encode(password);
     user.setPasswordHash(hash);
     user.setPasswordChangedAt(now);
-    var saved = users.save(user);
+    // Flush now: two confirmations racing for one username fail here, inside the call, as 422.
+    var saved = users.saveAndFlush(user);
     history.record(saved.getUserId(), hash);
     var link = new UserRole();
     link.setId(new UserRoleId(saved.getUserId(), role.getId()));
@@ -280,7 +299,19 @@ public class SelfRegistrationService implements OutboxHandler {
     request.setEmailSealed(null);
     String appCode = role.getApp().getCode();
     audit.record("SELF_REGISTRATION_COMPLETED", "USER", saved.getUserId(), appCode, role.getName());
-    return Outcome.CREATED;
+    return new Confirmed(Outcome.CREATED, request.getId(), saved.getUserId(), request.getAppId());
+  }
+
+  /** Username of an account this service just created (the controller signs it in). */
+  @Transactional(readOnly = true)
+  public String usernameOf(String userId) {
+    return users.findById(userId).map(User::getUsername).orElseThrow();
+  }
+
+  /** P2.19: the new account was signed in in the browser that asked for the link. */
+  public void signedIn(Confirmed result) {
+    String appCode = apps.findById(result.appId()).map(a -> a.getCode()).orElse(null);
+    audit.record("SELF_REGISTRATION_SIGNED_IN", "USER", result.userId(), appCode, null);
   }
 
   private static String context(String key) {
@@ -289,12 +320,6 @@ public class SelfRegistrationService implements OutboxHandler {
 
   private static String rowContext(String id) {
     return "auth-server/self-registration-request/v1/" + id;
-  }
-
-  private static String randomSecret() {
-    byte[] random = new byte[32];
-    RANDOM.nextBytes(random);
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(random);
   }
 
   private static String hash(String secret) {

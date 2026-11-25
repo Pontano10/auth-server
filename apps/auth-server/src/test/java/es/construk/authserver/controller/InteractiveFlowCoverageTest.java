@@ -83,9 +83,9 @@ class InteractiveFlowCoverageTest {
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
     assertTrue(PreAuthContext.get(r).isMfaOk());
     when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(true);
-    when(mfaPolicy.methodFor("user", "client", false)).thenReturn(MfaMethod.NONE);
+    when(mfaPolicy.methodFor("user", "client", false, false)).thenReturn(MfaMethod.NONE);
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
-    when(mfaPolicy.methodFor("user", "client", false)).thenReturn(MfaMethod.EMAIL_CODE);
+    when(mfaPolicy.methodFor("user", "client", false, false)).thenReturn(MfaMethod.EMAIL_CODE);
     when(mfaPolicy.getEmail("user")).thenReturn("alice@example.test");
     assertEquals("forward:/mfa.html", controller.mfaPage(r));
     assertEquals(204, controller.status(r).getStatusCode().value());

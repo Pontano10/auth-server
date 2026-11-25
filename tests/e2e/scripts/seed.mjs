@@ -190,6 +190,8 @@ client({ id: 'demo-api', app: 2, confidential: true, secretHash: DEMO_API_SECRET
 sql.push(
   insert('oidc_endpoint_policy', { id: 1, aud_id: 2, http_method: 'GET', path_pattern: '/api/greeting', description: 'Saludo de ejemplo' }),
   insert('oidc_role_permission', { role_id: 3, endpoint_policy_id: 1 }),
+  // P2.13/P2.19: open registration on the demo app only (role «reader»); every other app stays off.
+  insert('oidc_app_self_registration', { app_id: 2, enabled: true, default_role_id: 3 }),
   insert('oidc_key', {
     kid: randomUUID(),
     alg: 'RS256',

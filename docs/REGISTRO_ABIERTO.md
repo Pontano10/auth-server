@@ -16,8 +16,18 @@ STARGOLD AS-1. **Apagado por defecto**; el diseño y el análisis de amenazas es
      nada ni se concede ningún rol.
 3. Con el enlace (en el fragmento de la URL, nunca en el servidor) elige usuario y contraseña
    (política de fortaleza y filtraciones). `POST /register/confirm` crea la cuenta con el correo ya
-   verificado y **solo el rol por defecto de la aplicación**. No se inicia sesión sola: la persona
-   vuelve a su aplicación y entra con su contraseña. Abrir la página (`GET`) no consume el enlace.
+   verificado y **solo el rol por defecto de la aplicación**. Abrir la página (`GET`) no consume el
+   enlace.
+4. **Vuelta a la aplicación (P2.19, DA-13).** Si el enlace se abre en el **mismo navegador** que
+   pidió el alta y su inicio de sesión sigue abierto (10 minutos), la respuesta de `/register/confirm`
+   incluye `continue`: la cuenta queda con sesión iniciada (evidencia `pwd`, identificador de sesión
+   nuevo) y se retoma el `authorize` original, que sigue aplicando MFA obligatorio, consentimiento y
+   el resto de controles. El vínculo navegador ↔ solicitud vive en la sesión y es de un solo uso.
+   En **otro navegador** o con el inicio de sesión caducado se crea la cuenta igual, pero no se inicia
+   sesión: la persona vuelve a su aplicación y entra con su contraseña. Nunca se inicia sesión con
+   solo el enlace. Auditoría: `SELF_REGISTRATION_SIGNED_IN`.
+5. Si dos altas eligen a la vez el mismo usuario, la segunda recibe `422 username` y su enlace sigue
+   valiendo.
 
 ## Límites
 

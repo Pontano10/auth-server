@@ -60,13 +60,16 @@ public class BffLoginController {
       @RequestParam(required = false) String returnTo,
       @RequestParam(required = false) String prompt,
       @RequestParam(name = "max_age", required = false) String maxAge,
+      @RequestParam(name = "acr_values", required = false) String acrValues,
       HttpServletRequest request,
       HttpServletResponse response) {
     if (!properties.isEnabled()) return ResponseEntity.notFound().build();
     String target = returnTo == null ? portalHome() : returnTo;
     if (!safeReturnTo(target)
         || (prompt != null && !"login".equals(prompt))
-        || (maxAge != null && !"0".equals(maxAge))) {
+        || (maxAge != null && !"0".equals(maxAge))
+        // P2.18: one class this server knows, forwarded as is; the OP decides and asserts `acr`.
+        || (acrValues != null && !es.construk.authserver.service.AcrLevels.SUPPORTED.contains(acrValues))) {
       return ResponseEntity.badRequest().build();
     }
     String remoteAddress = request.getRemoteAddr();
@@ -119,6 +122,7 @@ public class BffLoginController {
             .append("&code_challenge_method=S256");
     if (prompt != null) authorize.append("&prompt=login");
     if (maxAge != null) authorize.append("&max_age=0");
+    if (acrValues != null) authorize.append("&acr_values=").append(BffOidcClient.enc(acrValues));
     return redirect(authorize.toString());
   }
 

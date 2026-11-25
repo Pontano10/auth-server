@@ -66,6 +66,21 @@ public class MfaPolicyService {
     return totp.status(userId).enabled() ? MfaMethod.TOTP : MfaMethod.EMAIL_CODE;
   }
 
+  /**
+   * P2.18: when the client asked for the strong class ({@code urn:construk:acr:mfa}) and the person
+   * has TOTP, the second factor is TOTP even where policy would mail a code; a mailed code can only
+   * reach {@code mfa-email}. Without TOTP the usual method applies and the `acr` tells the truth.
+   */
+  public MfaMethod methodFor(String userId, String clientId, boolean riskStepUp, boolean strongRequested) {
+    if (strongRequested && hasStrongFactor(userId)) return MfaMethod.TOTP;
+    return methodFor(userId, clientId, riskStepUp);
+  }
+
+  /** Whether the person can prove the strong class with a factor this page asks for (TOTP). */
+  public boolean hasStrongFactor(String userId) {
+    return totp.status(userId).enabled();
+  }
+
   public MfaMethod preferredMethod(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
