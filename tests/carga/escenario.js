@@ -4,7 +4,7 @@
 //
 // Variables:
 //   DATOS        datos-k6.json generado por preparar.mjs (obligatorio)
-//   PERFIL       humo | normal | escalonada | pico | resistencia | limites   (por defecto humo)
+//   PERFIL       humo | normal | escalonada | pico | resistencia | limites | marketplace   (por defecto humo)
 //   ESCALA       multiplica todas las tasas (por defecto 1)
 //   MODO         capacidad (reparte IPs y clientes: mide el servidor) | realista (una IP de
 //                backend y un cliente, como Gestión: mide también los límites)   (por defecto capacidad)
@@ -13,6 +13,8 @@
 //   INICIO       instante ISO en que todos los PC empiezan (opcional; sincroniza varios PC)
 //   SIN_IP       1 para no enviar X-Forwarded-For (servidor sin proxy de confianza)
 //   DURACION     sustituye la duración de normal (10m) y resistencia (60m), p. ej. 2m
+//   SIMULTANEOS  perfil marketplace: personas simultáneas en hora punta (por defecto 80; año 3: 2500)
+//   LLEGADA      perfil marketplace: minutos en que entran todas (por defecto 10)
 import http from 'k6/http';
 import exec from 'k6/execution';
 import { sleep } from 'k6';
@@ -31,7 +33,13 @@ const CALLBACK = DATOS.callback;
 if (GENERADOR < 1 || GENERADOR > GENERADORES || GENERADORES > 6) throw new Error('GENERADOR debe ir de 1 a GENERADORES (máximo 6)');
 
 export const options = {
-  scenarios: escenarios(PERFIL, { escala: ESCALA, generadores: GENERADORES, duracion: __ENV.DURACION }),
+  scenarios: escenarios(PERFIL, {
+    escala: ESCALA,
+    generadores: GENERADORES,
+    duracion: __ENV.DURACION,
+    simultaneos: __ENV.SIMULTANEOS,
+    llegada: __ENV.LLEGADA,
+  }),
   thresholds: umbrales(PERFIL),
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max', 'count'],
   // Cada iteración es un navegador nuevo; las cookies no pasan de una a otra.
@@ -148,7 +156,8 @@ export function setup() {
   const disco = http.get(`${EMISOR}/.well-known/openid-configuration`, { tags: { name: 'descubrimiento', fase: 'preparacion' } });
   if (disco.status !== 200) throw new Error(`auth-server no responde en ${EMISOR} (HTTP ${disco.status})`);
   const tokens = [];
-  const cuantos = PERFIL === 'limites' ? 0 : Number(__ENV.TOKENS_INTROSPECCION || 10);
+  // Sin introspección en limites ni en marketplace (sus API validan el JWT en local).
+  const cuantos = PERFIL === 'limites' || PERFIL === 'marketplace' ? 0 : Number(__ENV.TOKENS_INTROSPECCION || 10);
   for (let i = 0; i < cuantos; i++) {
     // Usuarios del final del rango para no coincidir con los recorridos.
     const n = DATOS.usuarios.sinMfa - (GENERADOR - 1) * cuantos - i;

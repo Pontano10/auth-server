@@ -78,3 +78,6 @@ networks:
       config:
         - subnet: 172.31.250.0/24
           gateway: 172.31.250.1
+          # Direcciones automáticas en la mitad alta: 172.31.250.2 queda fija para el balanceador
+          # de compose.varias.yaml.
+          ip_range: 172.31.250.128/25

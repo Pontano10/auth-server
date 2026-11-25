@@ -18,7 +18,7 @@ Entrada de STARGOLD, contrastada el 17-11-2026 y revisada el 25-11-2026 ([regist
 2. **Hecha la segunda tanda** (#203 y #204: P2.15 + P2.14, AS-3 y AS-2): API de máquina, webhook de eventos y su pantalla del portal.
 3. **Hecho P2.13** (#204, AS-1): registro abierto.
 4. **Hecha la cuarta tanda** (P2.19 continuidad del alta, P2.17 siembra y `compose` de desarrollo, P2.18 remates): ver [REGISTRO_ABIERTO.md](REGISTRO_ABIERTO.md) y [deploy/dev](../deploy/dev/README.md).
-5. **P2.12** (AS-6): varias instancias y carga con el perfil del marketplace. Cons dio el «sí» el 25-11-2026; cada paso en el VPS se confirma con él antes de ejecutarlo.
+5. **P2.12** (AS-6): varias instancias y carga con el perfil del marketplace. Cons dio el «sí» el 25-11-2026; cada paso en el VPS se confirma con él antes de ejecutarlo. Hechas las herramientas (varias instancias en el entorno de carga, perfil `marketplace`, DA-15); falta el ensayo en el VPS y publicar el dimensionamiento en [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el-marketplace).
 
 ## Cómo leer las prioridades
 

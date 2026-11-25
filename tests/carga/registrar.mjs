@@ -120,6 +120,10 @@ function leerServidor() {
           cargaMax: r1(max('carga1')),
           stealMax: r1(max('steal_pct')),
           conexionesBdMax: max('conexiones_bd'),
+          // Ensayos con varias instancias (columnas añadidas en P2.12; los antiguos no las tienen).
+          ...(col.auth_cpu_max !== undefined
+            ? { cpuInstanciaMax: r1(max('auth_cpu_max')), instancias: max('instancias') }
+            : {}),
         }
       : undefined,
   };
@@ -222,6 +226,7 @@ const registro = {
   perfil,
   modo: parametros.MODO,
   escala: Number(parametros.ESCALA || 1),
+  ...(perfil === 'marketplace' ? { simultaneos: Number(parametros.SIMULTANEOS || 80), llegada: Number(parametros.LLEGADA || 10) } : {}),
   generadores: generadores.map((g) => ({ ...g.equipo, k6: g.k6 })),
   servidor: servidorMeta,
   nota,
@@ -232,7 +237,7 @@ const registro = {
     respuestas429: acumulado.limitados,
   },
   veredicto:
-    ['humo', 'normal', 'resistencia'].includes(perfil)
+    ['humo', 'normal', 'resistencia', 'marketplace'].includes(perfil)
       ? objetivosSuperados.length || recorridosFallidos.length || fallos / (total || 1) > 0.01
         ? 'no cumple'
         : 'cumple'
@@ -268,19 +273,26 @@ const lineas = [
 ];
 for (const r of todos) {
   lineas.push(
-    `| [${r.ensayo}](${r.ensayo}.json) | ${celda(r.servidor?.commit?.slice(0, 7))} | ${r.perfil} | ${celda(r.modo)} | ${r.escala} | ${r.generadores.length} | ${r.totales.porSegundo} | ${r.totales.fallosPct} % | ${p95(r, 'login')} | ${p95(r, 'token_codigo')} | ${p95(r, 'token_refresco')} | ${p95(r, 'introspeccion')} | ${celda(r.recursos?.cpuAuthMax)} % | ${r.saturacion ? `${r.saturacion.escalon ? `x${r.saturacion.escalon}: ` : `min ${r.saturacion.minuto}: `}${r.saturacion.motivo}` : '–'} | ${r.veredicto} |`,
+    `| [${r.ensayo}](${r.ensayo}.json) | ${celda(r.servidor?.commit?.slice(0, 7))} | ${r.perfil}${r.simultaneos ? ` ${r.simultaneos}` : ''}${(r.servidor?.instancias || 1) > 1 ? ` ×${r.servidor.instancias}` : ''} | ${celda(r.modo)} | ${r.escala} | ${r.generadores.length} | ${r.totales.porSegundo} | ${r.totales.fallosPct} % | ${p95(r, 'login')} | ${p95(r, 'token_codigo')} | ${p95(r, 'token_refresco')} | ${p95(r, 'introspeccion')} | ${celda(r.recursos?.cpuAuthMax)} % | ${r.saturacion ? `${r.saturacion.escalon ? `x${r.saturacion.escalon}: ` : `min ${r.saturacion.minuto}: `}${r.saturacion.motivo}` : '–'} | ${r.veredicto} |`,
   );
 }
-lineas.push('', 'Latencias en ms. CPU en % de un núcleo (200 % = los 2 núcleos asignados a auth-server).', '');
+lineas.push('', 'Latencias en ms. CPU en % de un núcleo, sumando todas las instancias (200 % = los 2 núcleos de una instancia). «marketplace 2500 ×2»: perfil del marketplace con 2 500 personas simultáneas y 2 instancias.', '');
 
-// Comparación de cada ensayo con el anterior del mismo perfil, modo y escala.
+// Comparación de cada ensayo con el anterior del mismo perfil, modo, escala, personas e instancias.
 const comparaciones = [];
 for (let i = 0; i < todos.length; i++) {
   const actual = todos[i];
   const previo = todos
     .slice(0, i)
     .reverse()
-    .find((r) => r.perfil === actual.perfil && r.modo === actual.modo && r.escala === actual.escala);
+    .find(
+      (r) =>
+        r.perfil === actual.perfil &&
+        r.modo === actual.modo &&
+        r.escala === actual.escala &&
+        r.simultaneos === actual.simultaneos &&
+        (r.servidor?.instancias || 1) === (actual.servidor?.instancias || 1),
+    );
   if (!previo) continue;
   const cambios = [];
   for (const n of CLAVE) {

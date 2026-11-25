@@ -91,6 +91,7 @@ si el uso real cambia; `--escala` multiplica todo sin tocar el fichero.
 | `pico` | ~9 min | x1 → x30 en 20 s, 3 min, vuelta a x1 | Llegada en masa y recuperación | informativo |
 | `resistencia` | 60 min | x3 constante | Fugas de memoria, crecimiento de tablas, conexiones | cumple / no cumple |
 | `limites` | 2 min | 20/s desde una IP | Que los límites por IP siguen saltando | cumple / no cumple |
+| `marketplace` | llegada + 10 min | N personas entran en `--llegada` minutos y siguen renovando | Capacidad para el marketplace STARGOLD (80 el año 1, 2 500 el año 3) | cumple / no cumple |
 
 Todos usan un modelo **abierto** (llegadas a ritmo fijo, `arrival-rate`): si el servidor se frena, las
 peticiones se acumulan como con usuarios reales y la latencia lo refleja. Un modelo cerrado (N
@@ -189,6 +190,84 @@ marcando con ⚠️ los p95 que empeoran un 20 % o más. El historial se sube al
 deploy/carga/carga.sh parar      # borra contenedores, base en memoria y secretos
 ```
 
+## Varias instancias y perfil del marketplace (P2.12, STARGOLD AS-6)
+
+### Varias instancias
+
+`deploy/carga/carga.sh levantar --instancias N` (de 1 a 8) levanta N instancias de auth-server, cada
+una con los `--cpus` y `--memoria` indicados, contra la misma base y detrás de un balanceador nginx
+([compose.varias.yaml](../deploy/carga/compose.varias.yaml), [nginx.conf](../deploy/carga/nginx.conf))
+en el mismo puerto 127.0.0.1:18094. El balanceador reparte **por turnos y sin afinidad**: un mismo
+inicio de sesión pasa por varias instancias (authorize en una, login en otra, canje en una tercera),
+que es la forma más exigente de comprobar que sesiones, transacciones de login, límites, códigos y
+refresh tokens viven en la base. Cada respuesta lleva `X-Auth-Carga-Instancia` con la instancia que
+la sirvió. Sin `--instancias`, o con 1, el entorno es el de siempre y los ensayos siguen siendo
+comparables con el historial.
+
+`carga.sh metricas` suma la CPU y la memoria de todas las instancias en `auth_cpu` y `auth_mem_mb`
+(así se lee igual que con una) y añade `auth_cpu_max` (la instancia más cargada: si una va al límite
+y la otra no, el reparto está desigual) e `instancias`. `carga.sh bd` junta los errores de todas.
+
+Lo que **no** mide este entorno: la caída de una instancia en mitad del ensayo, desplegar una
+versión nueva instancia a instancia ni la red entre máquinas distintas. El reparto entre instancias
+y la tolerancia a perder un nodo los prueba en cada PR `browser-cluster` (dos nodos con
+`scripts/verify_cluster.sh`); aquí se mide la capacidad.
+
+### Perfil del marketplace
+
+Traduce el plan de capacidad del marketplace (ADR 0013 de STARGOLD: unas 80 personas simultáneas
+en hora punta el año 1 y 2 500 el año 3) a lo que eso supone para auth-server, con la configuración
+de `config/apps/marketplace.json`: BFF confidencial con `client_secret_basic`, access token JWT de
+300 s (sus API validan en local con JWKS: no hay introspección) y refresh token de 8 h.
+
+| Tráfico | Durante la llegada (`--llegada`, 10 min por defecto) | Los 10 min siguientes |
+| --- | --- | --- |
+| Inicios de sesión | N repartidos (5 % con TOTP) | N/60 por minuto (dispositivos nuevos, sesiones caducadas) |
+| Renovaciones (`/token` con refresh) | de 0 a N/4 por minuto | N/4 por minuto (cada sesión renueva cada ~4 min) |
+| Descubrimiento y JWKS | 10 por minuto | 10 por minuto |
+
+Para N = 2 500: unos 250 logins por minuto durante la llegada y 625 renovaciones por minuto
+(~10 por segundo). Cada renovación verifica el secreto del BFF con Argon2 (ver los hallazgos de
+abajo), así que se espera que sea este el paso que marque el dimensionamiento. Un `--llegada` menor
+(p. ej. 2) simula a todos entrando a la vez tras el cierre de cocina. Criterio de interpretación en
+DA-15 de [decisiones-por-defecto.md](plan/decisiones-por-defecto.md).
+
+Veredicto: cumple si todos los pasos medidos están por debajo de su objetivo de p95, cada recorrido
+sale bien en el 99 % de los casos y fallan menos del 1 % de las peticiones. El historial distingue
+los ensayos por personas e instancias («marketplace 2500 ×2»).
+
+### Ensayo propuesto en el VPS
+
+Cada bloque se ejecuta solo cuando Cons lo pide por escrito en el hilo. Sin CI corriendo (ver arriba).
+Un generador basta para los dos perfiles (unas 20 peticiones por segundo en el de 2 500); con
+`--usuarios 4000` cada inicio de sesión es de una persona distinta.
+
+```bash
+# VPS: copia aparte de main (no se toca el checkout de despliegue), imagen y 1 instancia
+git -C ~/auth-server fetch origin
+git -C ~/auth-server worktree add --detach ~/carga-auth/fuente origin/main
+cd ~/carga-auth/fuente
+docker build -f deploy/vps/auth-server.Dockerfile -t auth-server:carga .
+CARGA_COMMIT=$(git rev-parse --short HEAD) deploy/carga/carga.sh levantar --imagen auth-server:carga --usuarios 4000 --formato JWT
+```
+
+```bash
+# PC: humo y los dos perfiles (con carga.sh metricas <ensayo> en el VPS a la vez)
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil humo --ensayo AAAA-MM-DD-humo-x1
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil marketplace --simultaneos 80 --ensayo AAAA-MM-DD-mkt80-x1
+node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil marketplace --simultaneos 2500 --ensayo AAAA-MM-DD-mkt2500-x1
+```
+
+Después, lo mismo con `--instancias 2` (y 3 si 2 no basta para 2 500), registrando cada ensayo, y al terminar
+`deploy/carga/carga.sh parar` y `git -C ~/auth-server worktree remove ~/carga-auth/fuente`. El resultado (qué escalón cubre cada configuración y qué recurso se
+agota) se publica en la sección «Dimensionamiento para el marketplace» de esta guía.
+
+## Dimensionamiento para el marketplace
+
+Pendiente del ensayo en el VPS. Con los datos se rellena, por escalón (80 y 2 500 personas): número
+de instancias, CPU y memoria por instancia, conexiones de base, p95 de login y de renovación, y el
+recurso que se agota primero.
+
 ## Cómo leer los resultados
 
 - **p95 y p99, no la media.** La media esconde a los usuarios que esperan.
@@ -241,7 +320,8 @@ admite PostgreSQL 18; con PostgreSQL 16 devuelve 500. El VPS usa 18.6.
 | Fichero | Qué hace |
 | --- | --- |
 | [deploy/carga/compose.yaml](../deploy/carga/compose.yaml) | Entorno aislado `auth-carga` (puerto 127.0.0.1:18094, red 172.31.250.0/24) |
-| [deploy/carga/carga.sh](../deploy/carga/carga.sh) | levantar, metricas, bd, parar |
+| [deploy/carga/carga.sh](../deploy/carga/carga.sh) | levantar (con `--instancias`), metricas, bd, parar |
+| [deploy/carga/compose.varias.yaml](../deploy/carga/compose.varias.yaml), [nginx.conf](../deploy/carga/nginx.conf) | Varias instancias detrás de un balanceador sin afinidad |
 | [tests/carga/preparar.mjs](../tests/carga/preparar.mjs) | Usuarios, TOTP, clientes, clave de firma y secretos sintéticos |
 | [tests/carga/escenario.js](../tests/carga/escenario.js) | Guion k6 con los recorridos |
 | [tests/carga/lib/](../tests/carga/lib/) | Perfiles y objetivos, flujo OIDC, TOTP y resumen |

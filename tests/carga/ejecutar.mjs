@@ -5,6 +5,7 @@
 //   node tests/carga/ejecutar.mjs --datos datos-k6.json --perfil escalonada --ensayo 2026-11-20-escalonada
 //        [--escala 1] [--modo capacidad|realista] [--generador 1 --generadores 1]
 //        [--inicio 2026-11-20T20:00:00Z] [--emisor http://127.0.0.1:18094/auth-server] [--duracion 2m]
+//        [--simultaneos 80 --llegada 10]   (perfil marketplace)
 //
 // Deja en tests/carga/resultados/<ensayo>/:
 //   gen-<n>.csv.gz      cada petición (para percentiles exactos al juntar varios PC)
@@ -60,6 +61,8 @@ for (const [clave, nombre] of [
   ['EMISOR', 'emisor'],
   ['DURACION', 'duracion'],
   ['SIN_IP', 'sin-ip'],
+  ['SIMULTANEOS', 'simultaneos'],
+  ['LLEGADA', 'llegada'],
 ]) {
   const valor = opcion(nombre);
   if (valor !== undefined) env[clave] = valor;
