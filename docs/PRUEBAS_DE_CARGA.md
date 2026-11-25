@@ -274,9 +274,67 @@ agota) se publica en la sección «Dimensionamiento para el marketplace» de est
 
 ## Dimensionamiento para el marketplace
 
-Pendiente del ensayo en el VPS. Con los datos se rellena, por escalón (80 y 2 500 personas): número
-de instancias, CPU y memoria por instancia, conexiones de base, p95 de login y de renovación, y el
-recurso que se agota primero.
+Ensayo del **25-11-2026** en el VPS de pruebas (evidencia de **staging**, no de producción). Se paró el
+resto de servicios del VPS y se reinició antes de empezar. k6 corrió en el propio VPS (`carga.sh
+generar`). Configuración: commit `d68d118`, tokens JWT, 4 000 usuarios sembrados y cada instancia con
+2 CPU, 2 GB de memoria y su pool de 10 conexiones; base de datos con 1 CPU. Datos completos en
+[el historial](../tests/carga/historial/README.md).
+
+| Escalón | Instancias | Pet./s | Fallos | p95 login | p95 token (código) | p95 renovación | CPU auth máx. | Steal máx. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 personas | 1 | 1,2 | 0 % | 690 ms | 626 ms | 622 ms | 231 % | 49 % |
+| 2 500 personas | 1 | 8,1 | 28 % | 6,5 s | 1,8 s | 2,9 s | 383 % | 44 % |
+| 2 500 personas | 2 | 11,9 | 19 % | 6,9 s | 2,4 s | 2,9 s | 1 014 % | 65 % |
+| 2 500 personas | 3 | 16,3 | 14 % | 6,9 s | 2,6 s | 4,3 s | 1 815 % | 64 % |
+
+**Escalón de 80 personas (arranque del marketplace): una instancia basta.** No falló ninguna
+petición y todos los recorridos salieron bien, con una carga de CPU media del 21 %. Solo se pasan de
+su objetivo los dos pasos de token: p95 de 626 ms (objetivo 400) en el canje del código y de 622 ms
+(objetivo 300) en la renovación. Hubo picos de 1,2 a 1,8 s en el minuto en que coincidieron más
+peticiones. La CPU de la instancia no llegó a su límite.
+
+**Escalón de 2 500 personas: no se alcanza en este VPS con ninguna configuración.** Cada instancia
+más sube el caudal (8,1 → 11,9 → 16,3 peticiones/s) y baja los fallos (28 → 19 → 14 %). Ni con 3
+instancias el login baja de 6,9 s de p95. Los fallos son casi todos `503` de degradación
+controlada; no se devolvieron `429`.
+
+**Qué se agota, en orden:**
+
+1. **CPU por la autenticación del cliente y el login.**
+   - El BFF del marketplace es un cliente confidencial. Cada canje de código y cada renovación
+     verifica su secreto con Argon2, de unos 200 ms de CPU.
+   - `ClientSecretVerificationGate` admite 4 verificaciones a la vez por instancia y responde `503`
+     al resto.
+   - Por eso la renovación, que no hace nada más costoso, ya pasa de 300 ms con 80 personas.
+   - El login suma la verificación Argon2 de la contraseña y la firma de los tokens.
+2. **Cerrojo de sesión de `/authorize`, login y consentimiento.**
+   - `JdbcAuthorizationSessionLockManager` mantiene una conexión de base de datos durante toda la
+     petición.
+   - Admite como máximo 4 cerrojos a la vez por instancia
+     (`app.shared-state.session-lock.max-concurrent-locks`, limitado a pool − 2).
+   - Quien espera más de 5 s (`wait-timeout`) recibe `503`. Ese es el escalón de ~5 s que aparece en
+     el p50 de login, consentimiento y MFA.
+3. **Pool de 10 conexiones por instancia** (`AUTH_DB_POOL_MAX_SIZE`).
+   - Con 1 y 3 instancias hubo unas 140 peticiones esperando conexión y timeouts de Hikari de 30 s.
+   - También hubo errores `500` sueltos y respuestas de 60 s en el balanceador.
+4. **El propio VPS.**
+   - 8 vCPU compartidas, con un steal del 44 al 65 % bajo carga y una carga media de 25,6 con
+     3 instancias.
+   - k6 ocupa además 1 CPU del mismo host.
+   - Por eso estos números son el techo de **este** VPS, no la capacidad del servidor.
+
+**Recomendación de dimensionamiento:**
+
+- **E1 (hasta ~80 personas simultáneas):** 1 instancia de 2 CPU y 2 GB y la base actual. Para
+  cumplir los objetivos de token hace falta abaratar la autenticación del cliente (P2.20); con más
+  instancias no se arregla, porque la latencia viene de Argon2 y no de la cola.
+- **E2 (2 500 personas):**
+  - Necesita P2.20 y repetir el ensayo con generadores fuera del VPS y CPU dedicada.
+  - Como orientación: 3 o más instancias, un pool de 20-30 conexiones por instancia (sin pasar de
+    `max_connections` de PostgreSQL, con PgBouncer si hace falta) y 2 CPU para la base de datos.
+- **La estimación bruta sin P2.20 no es viable.** Si cada login cuesta ~0,5 s de CPU (contraseña,
+  cliente, firma) y llegan 2 500 en 10 minutos (~4,2/s, más las renovaciones), hacen falta unos
+  4-5 núcleos libres de steal solo para eso.
 
 ## Cómo leer los resultados
 

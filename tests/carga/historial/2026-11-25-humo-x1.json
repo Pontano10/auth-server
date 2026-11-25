@@ -1,0 +1,360 @@
+{
+ "ensayo": "2026-11-25-humo-x1",
+ "fecha": "2026-11-25T17:50:47.055Z",
+ "duracionS": 18,
+ "perfil": "humo",
+ "modo": "capacidad",
+ "escala": 1,
+ "generadores": [
+  {
+   "nombre": "srv1643448",
+   "sistema": "linux",
+   "cpus": 8,
+   "memoriaGb": 31,
+   "k6": "k6 v1.4.2+dirty (commit/5b725e8a6a-dirty, go1.25.3, linux/amd64)"
+  }
+ ],
+ "servidor": {
+  "imagen": "auth-server:carga",
+  "idImagen": "aafc408419a7",
+  "commit": "d68d118",
+  "cpus": "2.0",
+  "memoria": "2g",
+  "formatoToken": "JWT",
+  "instancias": 1,
+  "usuarios": 4000,
+  "fraccionMfa": 0.3,
+  "clientes": 20,
+  "host": "srv1643448",
+  "vcpuHost": 8,
+  "levantado": "2026-11-25T17:50:39Z"
+ },
+ "nota": "VPS, 1 instancia",
+ "totales": {
+  "peticiones": 40,
+  "porSegundo": 2.2,
+  "fallosPct": 0,
+  "respuestas429": 0
+ },
+ "veredicto": "no cumple",
+ "objetivosSuperados": [
+  "introspeccion",
+  "token_refresco"
+ ],
+ "recorridosFallidos": [],
+ "saturacion": {
+  "minuto": 0,
+  "motivo": "token_refresco p95 312.3 ms, introspeccion p95 235.1 ms"
+ },
+ "pasos": {
+  "admin_apps": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 52.6,
+   "p95": 52.6,
+   "p99": 52.6,
+   "max": 52.6,
+   "objetivoP95": 500,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_auditoria": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 66.8,
+   "p95": 66.8,
+   "p99": 66.8,
+   "max": 66.8,
+   "objetivoP95": 1000,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_buscar": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 213.7,
+   "p95": 213.7,
+   "p99": 213.7,
+   "max": 213.7,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_usuarios": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 176.9,
+   "p95": 176.9,
+   "p99": 176.9,
+   "max": 176.9,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "authorize": {
+   "n": 13,
+   "porSegundo": 0.7,
+   "fallos": 0,
+   "p50": 59.6,
+   "p95": 161.9,
+   "p99": 161.9,
+   "max": 161.9,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 13
+   }
+  },
+  "consent": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 31.4,
+   "p95": 119.9,
+   "p99": 119.9,
+   "max": 119.9,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 4
+   }
+  },
+  "descubrimiento": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 31.1,
+   "p95": 31.1,
+   "p99": 31.1,
+   "max": 31.1,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "introspeccion": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 235.1,
+   "p95": 235.1,
+   "p99": 235.1,
+   "max": 235.1,
+   "objetivoP95": 100,
+   "estados": {
+    "200": 1
+   }
+  },
+  "jwks": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 18.9,
+   "p95": 18.9,
+   "p99": 18.9,
+   "max": 18.9,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "login": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 310.3,
+   "p95": 782.4,
+   "p99": 782.4,
+   "max": 782.4,
+   "objetivoP95": 800,
+   "estados": {
+    "302": 4
+   }
+  },
+  "mfa": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 60.8,
+   "p95": 60.8,
+   "p99": 60.8,
+   "max": 60.8,
+   "objetivoP95": 500,
+   "estados": {
+    "302": 1
+   }
+  },
+  "mfa_inicio": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 51.4,
+   "p95": 51.4,
+   "p99": 51.4,
+   "max": 51.4,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_perfil": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 55.9,
+   "p95": 55.9,
+   "p99": 55.9,
+   "max": 55.9,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_sesiones": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 57.3,
+   "p95": 57.3,
+   "p99": 57.3,
+   "max": 57.3,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "token_codigo": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 176.3,
+   "p95": 341.3,
+   "p99": 341.3,
+   "max": 341.3,
+   "objetivoP95": 400,
+   "estados": {
+    "200": 4
+   }
+  },
+  "token_refresco": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 312.3,
+   "p95": 312.3,
+   "p99": 312.3,
+   "max": 312.3,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "userinfo": {
+   "n": 3,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 22.7,
+   "p95": 57.5,
+   "p99": 57.5,
+   "max": 57.5,
+   "objetivoP95": 150,
+   "estados": {
+    "200": 3
+   }
+  }
+ },
+ "recorridos": {
+  "administracion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 1950
+  },
+  "introspeccion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 237
+  },
+  "login": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 845
+  },
+  "login_mfa": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 1070
+  },
+  "portal": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 694
+  },
+  "publico": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 51
+  },
+  "refresco": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 313
+  }
+ },
+ "recursos": {
+  "muestras": 5,
+  "cpuAuthMedia": 102.5,
+  "cpuAuthMax": 166,
+  "memAuthMaxMb": 761,
+  "cpuBdMax": 41.6,
+  "memBdMaxMb": 140,
+  "cargaMax": 1.6,
+  "stealMax": 15.6,
+  "conexionesBdMax": 11,
+  "cpuInstanciaMax": 166,
+  "instancias": 1
+ },
+ "evolucion": [
+  {
+   "minuto": 0,
+   "porSegundo": 0.5,
+   "fallosPct": 0,
+   "p95": {
+    "login": 361.1,
+    "mfa": 60.8,
+    "token_codigo": 341.3,
+    "token_refresco": 312.3,
+    "introspeccion": 235.1,
+    "userinfo": 57.5
+   },
+   "cpuAuth": 138.5,
+   "memAuthMb": 761,
+   "conexionesBd": 11
+  },
+  {
+   "minuto": 1,
+   "porSegundo": 0.2,
+   "fallosPct": 0,
+   "p95": {
+    "login": 782.4,
+    "token_codigo": 176.3,
+    "admin_usuarios": 176.9
+   },
+   "cpuAuth": 166,
+   "memAuthMb": 686,
+   "conexionesBd": 11
+  }
+ ]
+}
