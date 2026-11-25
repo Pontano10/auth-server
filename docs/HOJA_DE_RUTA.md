@@ -12,12 +12,13 @@ La hoja sintetiza los asuntos abiertos que constaban en PLAN_ACCION_IDENTIDAD_20
 
 Lo que piden los consumidores (p. ej. STARGOLD) entra por [plan/entradas/](plan/entradas/README.md) y forma parte de este trabajo: cada necesidad se contrasta con el código y se ordena aquí con las demás, enlazando el punto P2.x/P3.x cuando solapa (AS-6 de STARGOLD es P2.12; AS-7, P3.3). No se duplican capacidades.
 
-Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entradas/stargold.md)). Orden propuesto, un PR por tanda:
+Entrada de STARGOLD, contrastada el 17-11-2026 y revisada el 25-11-2026 ([registro y evidencia](plan/entradas/stargold.md)). Orden propuesto, un PR por tanda:
 
-1. **Hecha la primera tanda** (AS-4, AS-7 y casi todo AS-5): step-up para clientes, nota de aislamiento, cliente propio y documento de `marketplace`. De P2.17 solo queda la siembra de ejemplo.
-2. **Hecha la segunda tanda** (P2.15 + P2.14, AS-3 y AS-2): API de máquina, webhook de eventos y su pantalla del portal (en `main` y en la rama `claude/entrada-stargold-t3`, respectivamente).
-3. **Hecho P2.13** (AS-1): registro abierto, en la rama `claude/entrada-stargold-t3` (sin PR).
-4. **P2.12** (AS-6): varias instancias y carga con el perfil del marketplace.
+1. **Hecha la primera tanda** (#202: AS-4, AS-7 y casi todo AS-5): step-up para clientes, nota de aislamiento, cliente propio y documento de `marketplace`.
+2. **Hecha la segunda tanda** (#203 y #204: P2.15 + P2.14, AS-3 y AS-2): API de máquina, webhook de eventos y su pantalla del portal.
+3. **Hecho P2.13** (#204, AS-1): registro abierto.
+4. **Siguiente tanda (un PR):** P2.19 (AS-1, continuidad del alta) + P2.17 (resto de AS-5: siembra y `compose`) + P2.18 (remates).
+5. **P2.12** (AS-6): varias instancias y carga con el perfil del marketplace; necesita el «sí» de Cons para usar el VPS.
 
 ## Cómo leer las prioridades
 
@@ -123,6 +124,7 @@ Entrada de STARGOLD, contrastada el 17-11-2026 ([registro y evidencia](plan/entr
 | P2.11 — Riesgo avanzado de acceso | Ampliar el step-up actual solo con señales justificadas: IP o país, automatización y patrones de acceso. Definir fuentes, privacidad, retención, umbrales, falsos positivos, explicación al usuario y recuperación ante bloqueo. Diseño propuesto en [REGISTRO_DINAMICO_Y_RIESGO.md](plan/REGISTRO_DINAMICO_Y_RIESGO.md). | El riesgo residual se demuestra con un consumidor y señales fiables. |
 | P2.12 — Varias instancias en staging | Desplegar más de una instancia, validar estado compartido, balanceo, sesiones, revocación, outbox, actualizaciones y recuperación operacional. El clúster de CI no demuestra por sí solo este despliegue. Para STARGOLD (AS-6): medir además los perfiles de 80 y 2 500 inicios de sesión simultáneos con renovación de tokens y publicar el dimensionamiento por escalón en [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md). | ConsGest exige alta disponibilidad o hay un segundo consumidor con ese requisito: STARGOLD lo es en su escalón E2. |
 | P2.18 — Remates del hito de estabilización del 17-11-2026 | Menores aplazados por los revisores: exportar/importar el webhook de eventos (sin secreto) y la marca de cliente propio (`marketplace.json` aún no la recoge); impedir que una aplicación cree la audiencia `auth-server-machine:<otra>`; traducir a `USERNAME` el choque de dos altas simultáneas con el mismo usuario (hoy `500`); reutilizar el secreto del enlace de alta en los reintentos SMTP; que el BFF propio reenvíe `acr_values`; que `acr_values=…:mfa` exija TOTP/passkey cuando la persona los tenga; ejemplo de verificación de `X-Auth-Signature` en la guía; límite de frecuencia propio de la API de máquina (DA-10). | Baja: ninguno bloquea a un consumidor; agrupar en la siguiente tanda. |
+| P2.19 — Continuidad del registro abierto (STARGOLD AS-1) | El «Hecho cuando» de AS-1 pide que la persona vuelva **autenticada** a la aplicación en un solo recorrido; hoy la pantalla final le pide volver e iniciar sesión. Variante compatible (DA-13): si el enlace del correo se abre en el **mismo navegador** que empezó el alta (cookie `__Host-` ligada a la solicitud) y el `authorize` original sigue vigente, se inicia sesión con `amr` `pwd` + `email`, se rota la sesión y se retoma el `authorize`; en cualquier otro caso, comportamiento actual. Apagado salvo que la aplicación tenga el registro abierto activo. Pruebas: mismo y otro navegador, enlace reutilizado, `authorize` caducado, aplicación con MFA obligatorio (pide el segundo factor antes de continuar), acceso cruzado entre aplicaciones; e2e del recorrido completo. | Media-alta: lo pide el origen para su lanzamiento abierto (DP-15 de STARGOLD), que aún no tiene fecha. |
 | P2.17 — Aplicación consumidora lista para usar (STARGOLD AS-5) | Entregado: cliente propio sin pantalla de consentimiento ([guía](OIDC_CONFIGURATION.md)), documento oficial `config/apps/marketplace.json` ([guía](TRANSFERENCIA_CONFIGURACION.md)) y ejemplo de Back-Channel Logout en desarrollo ([guía](BACKCHANNEL_LOGOUT.md)). Falta: siembra de desarrollo con usuarios de prueba y un `compose` de ejemplo mantenidos en este repo; hoy STARGOLD usa los suyos (`infra/dev/auth-server/`), que funcionan. | Baja: no bloquea al consumidor. |
 
 ## P3 — Capacidades avanzadas y de mayor riesgo
