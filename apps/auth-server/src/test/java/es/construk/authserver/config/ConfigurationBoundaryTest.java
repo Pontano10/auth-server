@@ -127,6 +127,7 @@ class ConfigurationBoundaryTest {
             new es.construk.authserver.service.ClientIdMetadataDocumentPolicy(
                 new es.construk.authserver.config.OidcProperties()),
             new ClientSecretVerificationGate(4),
+            es.construk.authserver.service.VerifiedClientSecretCache.disabled(),
             mock(es.construk.authserver.web.AuthenticationRateLimitFilter.class));
     ClientAuthenticationProvider provider = new ClientAuthenticationProvider(authenticationService);
     Client client = new Client("c");

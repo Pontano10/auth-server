@@ -58,6 +58,7 @@ class TokenExchangeCoverageTest extends AdminServiceFixture {
                 new ClientIdMetadataDocumentPolicy(
                     new es.construk.authserver.config.OidcProperties()),
                 new ClientSecretVerificationGate(4),
+                VerifiedClientSecretCache.disabled(),
                 mock(es.construk.authserver.web.AuthenticationRateLimitFilter.class)),
             authorization,
             audiences,

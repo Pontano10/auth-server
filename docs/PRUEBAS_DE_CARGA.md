@@ -325,14 +325,18 @@ controlada; no se devolvieron `429`.
 
 **Recomendación de dimensionamiento:**
 
-- **E1 (hasta ~80 personas simultáneas):** 1 instancia de 2 CPU y 2 GB y la base actual. Para
-  cumplir los objetivos de token hace falta abaratar la autenticación del cliente (P2.20); con más
-  instancias no se arregla, porque la latencia viene de Argon2 y no de la cola.
+- **E1 (hasta ~80 personas simultáneas):** 1 instancia de 2 CPU y 2 GB y la base actual. Los
+  objetivos de token dependían de abaratar la autenticación del cliente; con más instancias no se
+  arregla, porque la latencia venía de Argon2 y no de la cola. Desde P2.20 hay una caché de
+  secretos ya verificados ([OPERATIONS.md](OPERATIONS.md#capacidad-por-instancia-p220)), pendiente
+  de medir en el VPS.
 - **E2 (2 500 personas):**
-  - Necesita P2.20 y repetir el ensayo con generadores fuera del VPS y CPU dedicada.
+  - Hay que repetir el ensayo con la caché de P2.20, con generadores fuera del VPS y con CPU
+    dedicada. El pool y los cerrojos se pasan al entorno de carga con `CARGA_POOL`,
+    `CARGA_CERROJOS` y `CARGA_CACHE_SECRETOS`; conviene anotarlos con `--nota`.
   - Como orientación: 3 o más instancias, un pool de 20-30 conexiones por instancia (sin pasar de
     `max_connections` de PostgreSQL, con PgBouncer si hace falta) y 2 CPU para la base de datos.
-- **La estimación bruta sin P2.20 no es viable.** Si cada login cuesta ~0,5 s de CPU (contraseña,
+- **Sin la caché de P2.20, la estimación bruta no salía viable.** Si cada login cuesta ~0,5 s de CPU (contraseña,
   cliente, firma) y llegan 2 500 en 10 minutos (~4,2/s, más las renovaciones), hacen falta unos
   4-5 núcleos libres de steal solo para eso.
 

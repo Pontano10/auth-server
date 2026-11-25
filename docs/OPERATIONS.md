@@ -187,8 +187,36 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
 - Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). En el VPS, comprobar primero el peer inmediato tal como lo ve Tomcat, ya que el puerto en loopback del host puede aparecer como la IP del bridge dentro del contenedor. Guardar la expresión en `~/auth-server-datos/.env` y comprobar la IP efectiva del cliente y que una cabecera enviada directamente por un origen no confiable se ignora. Sin la variable no se confía en ningún proxy (SEC-01).
 - La limitación compartida usa la IP de origen; `/login` y `/password/recovery/request` aplican además 10 solicitudes/minuto por cuenta y por IP. Los clientes confidenciales consumen su cuota propia solo después de autenticar; las tasas por endpoint y el presupuesto del BFF se describen en «Estado compartido».
-- Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el job `browser-cluster` (parte del check `browser`); que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La aplicación no configura una caché local/distribuida que requiera una prueba de caída adicional; revisar este punto si se incorpora una.
+- Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el job `browser-cluster` (parte del check `browser`); que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La única caché local es la de secretos de cliente ya verificados (P2.20, ver «Capacidad por instancia»). No necesita prueba de caída: perderla solo obliga a repetir Argon2, y su clave incluye el hash guardado, así que una rotación la invalida en todas las instancias sin coordinarlas. Revisar este punto si se incorpora otra caché.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
+
+### Capacidad por instancia (P2.20)
+
+El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el-marketplace) identificó tres límites por instancia. Todos se ajustan con variables de entorno.
+
+| Variable | Valor por defecto | Qué limita |
+| --- | --- | --- |
+| `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL` | `5m` (`0` la apaga; máximo `1h`) | Cuánto tiempo recuerda la instancia que un secreto de cliente ya coincidió con su hash Argon2. Mientras dura, `/token`, `/introspect` y `/revoke` no repiten Argon2 para ese cliente. |
+| `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES` | `1000` | Tamaño máximo de esa caché. Si se llena, primero se descartan las entradas caducadas y, si sigue llena, se vacía. |
+| `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` | Verificaciones Argon2 de secretos de cliente a la vez; el resto recibe `503` con reintento. |
+| `AUTH_DB_POOL_MAX_SIZE` | `10` | Conexiones a PostgreSQL por instancia. |
+| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `4` | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
+| `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `5s` | Espera máxima por ese cerrojo antes de responder `503`. |
+
+**Caché de secretos verificados:**
+- Solo guarda verificaciones correctas: un secreto erróneo paga Argon2 siempre.
+- Nunca guarda el secreto. Guarda un HMAC con una clave aleatoria que vive solo en la memoria del proceso, calculado sobre el cliente, el hash guardado y el secreto presentado.
+- Rotar el secreto cambia el hash guardado, así que el secreto anterior deja de valer en el acto en todas las instancias.
+- Las comprobaciones de método registrado, cliente confidencial y límites por cliente se siguen haciendo en cada petición.
+
+**Regla para subir el cerrojo de sesión:** cada petición con cerrojo usa dos conexiones, la del cerrojo y la de sus consultas. Por eso conviene `cerrojos ≤ (pool − reservadas) / 2`:
+- con el pool por defecto (10), 4 cerrojos;
+- con un pool de 20, hasta 9;
+- con un pool de 30, hasta 14.
+
+Antes de subir el pool, comprobar `max_connections` de PostgreSQL: el `infra-db` del VPS lo comparte con Gestión. La suma de los pools de todas las instancias y consumidores debe quedar por debajo. Si no cabe, poner PgBouncer delante.
+
+Los valores por defecto no cambian con P2.20, porque son seguros para una instancia en el VPS compartido. Cada aumento se valida con el perfil `marketplace` de [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
 
 ### Restauración de la base de autenticación
 

@@ -60,6 +60,7 @@ class ClientAuthenticationServiceTest {
           replayService,
           new ClientIdMetadataDocumentPolicy(new es.construk.authserver.config.OidcProperties()),
           new ClientSecretVerificationGate(1),
+          VerifiedClientSecretCache.disabled(),
           rateLimit);
 
   private Client client;
@@ -94,6 +95,7 @@ class ClientAuthenticationServiceTest {
             replayService,
             policy,
             new ClientSecretVerificationGate(4),
+            VerifiedClientSecretCache.disabled(),
             rateLimit);
 
     assertThrows(
@@ -249,6 +251,60 @@ class ClientAuthenticationServiceTest {
     assertThrows(
         OAuthClientAuthException.class,
         () -> service.authenticateBasicCredentials("unknown-client", "secret"));
+  }
+
+  @Test
+  void verifiedSecretCacheSkipsArgon2OnlyForTheSameSecretAndStoredHash() {
+    var cachedService =
+        new ClientAuthenticationService(
+            clients,
+            passwordEncoder,
+            jwtService,
+            replayService,
+            new ClientIdMetadataDocumentPolicy(new es.construk.authserver.config.OidcProperties()),
+            new ClientSecretVerificationGate(1),
+            new VerifiedClientSecretCache(java.time.Duration.ofMinutes(5), 10),
+            rateLimit);
+    client.setTokenEndpointAuthMethod("client_secret_basic");
+    client.setClientSecretHash("secret-hash");
+    when(passwordEncoder.matches("secret", "secret-hash")).thenReturn(true);
+
+    assertSame(
+        client, cachedService.authenticate(basic(CLIENT_ID + ":secret"), null, null, null, null));
+    assertSame(
+        client, cachedService.authenticate(basic(CLIENT_ID + ":secret"), null, null, null, null));
+    assertSame(client, cachedService.authenticateBasicCredentials(CLIENT_ID, "secret"));
+    verify(passwordEncoder, times(1)).matches("secret", "secret-hash");
+    // Cached or not, every token-endpoint authentication is still charged to the client's limit.
+    verify(rateLimit, times(2)).chargeAuthenticatedClient(client);
+
+    // A wrong secret is never cached: it pays Argon2 every time and keeps failing.
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> cachedService.authenticateBasicCredentials(CLIENT_ID, "wrong"));
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> cachedService.authenticateBasicCredentials(CLIENT_ID, "wrong"));
+    verify(passwordEncoder, times(2)).matches("wrong", "secret-hash");
+
+    // Rotation changes the stored hash: the old secret is checked again and rejected.
+    client.setClientSecretHash("rotated-hash");
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> cachedService.authenticateBasicCredentials(CLIENT_ID, "secret"));
+    verify(passwordEncoder).matches("secret", "rotated-hash");
+
+    // The registered method and confidentiality are still enforced before the cache.
+    client.setClientSecretHash("secret-hash");
+    client.setTokenEndpointAuthMethod("client_secret_post");
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> cachedService.authenticate(basic(CLIENT_ID + ":secret"), null, null, null, null));
+    client.setTokenEndpointAuthMethod("client_secret_basic");
+    client.setConfidential(false);
+    assertThrows(
+        OAuthClientAuthException.class,
+        () -> cachedService.authenticateBasicCredentials(CLIENT_ID, "secret"));
   }
 
   @Test

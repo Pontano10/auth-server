@@ -44,6 +44,10 @@ oidc:
 auth:
   client-auth:
     max-concurrent-secret-verifications: ${AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS:4}
+    # Caché por instancia de secretos de cliente ya verificados (PERF-01). 0 la desactiva.
+    verified-secret-cache:
+      ttl: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL:5m}
+      max-entries: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES:1000}
   par:
     request-uri-lifetime-seconds: ${AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS:90}
     max-request-bytes: ${AUTH_PAR_MAX_REQUEST_BYTES:16384}

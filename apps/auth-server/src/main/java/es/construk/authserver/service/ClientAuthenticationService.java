@@ -47,6 +47,7 @@ public class ClientAuthenticationService {
   private final ClientAssertionReplayService replayService;
   private final ClientIdMetadataDocumentPolicy clientIdMetadataPolicy;
   private final ClientSecretVerificationGate secretVerificationGate;
+  private final VerifiedClientSecretCache verifiedSecrets;
   private final AuthenticationRateLimitFilter rateLimit;
 
   public Client authenticate(
@@ -157,13 +158,17 @@ public class ClientAuthenticationService {
         || secret.isBlank()
         || secret.length() > 256
         || client.getClientSecretHash() == null) throw invalidClient();
+    String storedHash = client.getClientSecretHash();
+    // Same secret already matched this exact stored hash moments ago: skip Argon2 (PERF-01).
+    if (verifiedSecrets.contains(client.getClientId(), storedHash, secret)) return;
     // Saturation is not a wrong credential: a client must retry, not discard its secret.
     if (!secretVerificationGate.tryAcquire()) throw new ClientAuthenticationBusyException();
     try {
-      if (!passwordEncoder.matches(secret, client.getClientSecretHash())) throw invalidClient();
+      if (!passwordEncoder.matches(secret, storedHash)) throw invalidClient();
     } finally {
       secretVerificationGate.release();
     }
+    verifiedSecrets.remember(client.getClientId(), storedHash, secret);
   }
 
   private String[] parseBasic(String authorization) {
