@@ -217,10 +217,19 @@ public class ConfigTransferService {
             app.getBrandingColor(),
             app.getBrandingMessage(),
             app.getBrandingLogo(),
-            app.getBrandingLang());
-    return new ConfigDocument.Branding(null, null, null, null, null).equals(branding)
+            app.getBrandingLang(),
+            exportTexts(app));
+    return new ConfigDocument.Branding(null, null, null, null, null, Map.of()).equals(branding)
         ? null
         : branding;
+  }
+
+  /** Always present (maybe empty) so that importing the document reproduces the texts exactly. */
+  private static Map<String, ConfigDocument.BrandingText> exportTexts(es.construk.authserver.jpa.entity.App app) {
+    Map<String, ConfigDocument.BrandingText> out = new java.util.TreeMap<>();
+    AppBranding.texts(app)
+        .forEach((lang, t) -> out.put(lang, new ConfigDocument.BrandingText(t.title(), t.message())));
+    return out;
   }
 
   private EndpointConfig exportEndpoint(EndpointPolicyResponse ep) {
@@ -441,7 +450,12 @@ public class ConfigTransferService {
             app.getBrandingMessage(),
             app.getBrandingLogo());
     String wantedLang = AppBranding.lang(doc.branding().lang());
-    if (current.equals(wanted) && Objects.equals(app.getBrandingLang(), wantedLang)) {
+    // A document from before per-language texts has none: those stay as they are.
+    var currentTexts = AppBranding.texts(app);
+    var wantedTexts = doc.branding().texts() == null ? currentTexts : importTexts(doc.branding().texts());
+    if (current.equals(wanted)
+        && Objects.equals(app.getBrandingLang(), wantedLang)
+        && currentTexts.equals(wantedTexts)) {
       actions.add(new Action("MARCA", code, SAME));
       return;
     }
@@ -450,8 +464,16 @@ public class ConfigTransferService {
     app.setBrandingMessage(wanted.message());
     app.setBrandingLogo(wanted.logo());
     app.setBrandingLang(wantedLang);
+    AppBranding.storeTexts(app, wantedTexts);
     appRepository.save(app);
     actions.add(new Action("MARCA", code, UPDATE));
+  }
+
+  private static Map<String, AppBranding.Texts> importTexts(Map<String, ConfigDocument.BrandingText> in) {
+    Map<String, AppBranding.Texts> texts = new java.util.HashMap<>();
+    in.forEach(
+        (lang, t) -> texts.put(lang, t == null ? null : new AppBranding.Texts(t.title(), t.message())));
+    return AppBranding.validateTexts(texts);
   }
 
   private void importRoles(AppConfig doc, String code, boolean exists, List<Action> actions) {

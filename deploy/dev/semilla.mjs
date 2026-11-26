@@ -134,6 +134,10 @@ function importApp(app, source) {
       branding_message: text(branding.message),
       branding_logo: text(branding.logo),
       branding_lang: text(branding.lang),
+      branding_title_es: text(branding.texts?.es?.title) || null,
+      branding_message_es: text(branding.texts?.es?.message) || null,
+      branding_title_en: text(branding.texts?.en?.title) || null,
+      branding_message_en: text(branding.texts?.en?.message) || null,
     }),
   );
   const roles = {};

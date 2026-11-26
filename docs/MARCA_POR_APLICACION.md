@@ -8,6 +8,7 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 | Color | `#rrggbb`. Sustituye al color de acento. |
 | Mensaje | Texto de hasta 280 caracteres que se muestra encima del formulario. |
 | Logo | PNG, JPEG o WebP en `data:` base64, hasta 64 KB. Se comprueba que los bytes coinciden con el tipo declarado. **No se admite SVG.** |
+| Textos por idioma | Título y mensaje propios para `es` y `en`, con las mismas reglas. Cada uno, si existe, sustituye al título o al mensaje común cuando la pantalla está en ese idioma. |
 
 ## Cómo funciona
 
@@ -31,10 +32,21 @@ Las pantallas alojadas (login, MFA, cambio y recuperación de contraseña, conse
 
 Solo se sustituyen textos que coinciden exactamente con el diccionario, así que los nombres de marca y los mensajes de la aplicación no se tocan. La columna es `branding_lang` (migración `2026-11-07_branding_lang.sql`, valores `es`/`en`/vacío) y viaja en exportar/importar. Para añadir un idioma o un texto nuevo se añade su entrada al diccionario (la clave es el texto en español). La pantalla de consentimiento ya usa la marca de la transacción (título, color y logo). Los tests e2e fijan el navegador en `es-ES` porque comprueban los textos en español.
 
-## Pendiente
+## Textos por idioma
 
-Textos de marca (título y mensaje) distintos por idioma: hoy se escriben en el idioma que quiera la aplicación.
+El título y el mensaje comunes valen para cualquier idioma. Si la aplicación necesita otro texto en un idioma, lo escribe en «Textos por idioma» (portal) o en `texts` (API y exportación):
+
+```json
+{ "title": "Tienda", "message": "Entra con tu cuenta",
+  "texts": { "en": { "title": "Shop", "message": "Sign in with your account" } } }
+```
+
+- Solo `es` y `en`; otro idioma se rechaza con `400`. Un idioma o campo vacío no se guarda y se usa el texto común.
+- La página elige el texto del idioma en que se muestra (el que decide el apartado «Idiomas») y, si no hay, el común. Se aplica igual con `textContent`.
+- `GET /login/branding` y `GET …/branding` devuelven `texts` solo con los idiomas que tienen algo. Un `PUT` sin `texts` los deja como están (compatible con quien no los conoce); con `texts: {}` se borran. El portal siempre los envía.
+- Correos: en los bilingües (invitación y registro abierto) la parte española usa el título en español y la inglesa el título en inglés; el correo del código (solo en español) usa el título en español. Si no hay título del idioma, el común.
+- Columnas `branding_title_es`, `branding_title_en`, `branding_message_es` y `branding_message_en` (migración aditiva `2026-11-26_branding_texts.sql`). Desactivarlo es dejarlas vacías: el comportamiento es el de antes.
 
 ## Exportar e importar
 
-La exportación de configuración incluye `branding` (título, color, mensaje y logo) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`).
+La exportación de configuración incluye `branding` (título, color, mensaje, logo, idioma y `texts`) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`). Dentro de `branding`, un documento sin `texts` (los anteriores a esta función) deja los textos por idioma como están; con `texts`, aunque sea `{}`, se sustituyen. La exportación siempre escribe `texts` para que importarla reproduzca la marca exacta.

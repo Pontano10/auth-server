@@ -140,4 +140,60 @@ class AppBrandingTest {
     when(apps.findByCode("A1")).thenReturn(Optional.of(app));
     assertTrue(controller.put("A1", new AppBrandingController.BrandingBody("", "", "", "")).isEmpty());
   }
+
+  @Test
+  void perLanguageTextsAreValidatedStoredAndShownOnlyWhenSet() {
+    var apps = mock(AppRepository.class);
+    var audit = mock(AuditLogService.class);
+    var controller = new AppBrandingController(apps, mock(ClientRepository.class), audit);
+    var app = new App();
+    app.setCode("A1");
+    when(apps.findByCode("A1")).thenReturn(Optional.of(app));
+
+    var texts = new java.util.HashMap<String, AppBranding.Texts>();
+    texts.put(" EN ", new AppBranding.Texts(" Shop ", "Sign in"));
+    texts.put("es", new AppBranding.Texts(" ", ""));
+    var saved =
+        controller.put(
+            "A1", new AppBrandingController.BrandingBody("Tienda", null, "Entra", null, null, texts));
+    assertEquals(
+        java.util.Map.of("en", java.util.Map.of("title", "Shop", "message", "Sign in")),
+        saved.get("texts"),
+        "blank languages are dropped and keys normalised");
+    assertEquals("Shop", app.getBrandingTitleEn());
+    assertNull(app.getBrandingTitleEs());
+
+    // Only supported languages, and the same limits as the shared texts.
+    for (var bad :
+        java.util.List.of(
+            java.util.Map.of("fr", new AppBranding.Texts("x", null)),
+            java.util.Map.of("en", new AppBranding.Texts("x".repeat(81), null)),
+            java.util.Map.of("en", new AppBranding.Texts(null, "y".repeat(281))),
+            java.util.Map.of("es", new AppBranding.Texts("a\u0007b", null))))
+      assertThrows(
+          ResponseStatusException.class,
+          () -> controller.put("A1", new AppBrandingController.BrandingBody("T", null, null, null, null, bad)));
+    assertEquals("Shop", app.getBrandingTitleEn(), "a rejected update changes nothing");
+
+    // An entry with no value, or no texts at all, clears them.
+    var nullEntry = new java.util.HashMap<String, AppBranding.Texts>();
+    nullEntry.put("en", null);
+    assertTrue(AppBranding.validateTexts(nullEntry).isEmpty());
+    assertTrue(AppBranding.validateTexts(null).isEmpty());
+    var kept = controller.put("A1", new AppBrandingController.BrandingBody("Tienda", null, null, null));
+    assertEquals("Shop", app.getBrandingTitleEn(), "a caller that does not know texts leaves them");
+    assertTrue(kept.containsKey("texts"));
+    var cleared =
+        controller.put(
+            "A1", new AppBrandingController.BrandingBody("Tienda", null, null, null, null, java.util.Map.of()));
+    assertFalse(cleared.containsKey("texts"));
+    assertNull(app.getBrandingTitleEn());
+
+    // Spanish only message.
+    controller.put(
+        "A1",
+        new AppBrandingController.BrandingBody(
+            null, null, null, null, null, java.util.Map.of("es", new AppBranding.Texts(null, "Hola"))));
+    assertEquals(java.util.Map.of("es", java.util.Map.of("message", "Hola")), controller.get("A1").get("texts"));
+  }
 }

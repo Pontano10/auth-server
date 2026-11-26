@@ -1,11 +1,12 @@
 import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { AdminApiService, AppBranding } from '../../../services/admin-api.service';
+import { AdminApiService, AppBranding, BrandingLang } from '../../../services/admin-api.service';
 import { humanizeError } from '../../../utils/humanize-error';
 
 export const MAX_LOGO_BYTES = 64 * 1024;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
+const LANG_NAMES: Record<BrandingLang, string> = { es: 'español', en: 'inglés' };
 
 /** Client-side check; the server repeats it and is the one that decides. */
 export function brandingProblem(b: AppBranding): string | null {
@@ -13,6 +14,12 @@ export function brandingProblem(b: AppBranding): string | null {
   if ((b.title ?? '').length > 80) return 'El título admite hasta 80 caracteres.';
   if ((b.message ?? '').length > 280) return 'El mensaje admite hasta 280 caracteres.';
   if (b.lang && b.lang !== 'es' && b.lang !== 'en') return 'El idioma debe ser es o en.';
+  for (const [lang, t] of Object.entries(b.texts ?? {})) {
+    const name = LANG_NAMES[lang as BrandingLang] ?? lang;
+    if ((t?.title ?? '').length > 80) return `El título en ${name} admite hasta 80 caracteres.`;
+    if ((t?.message ?? '').length > 280)
+      return `El mensaje en ${name} admite hasta 280 caracteres.`;
+  }
   return null;
 }
 
@@ -53,6 +60,34 @@ export function brandingProblem(b: AppBranding): string | null {
             ><span>Mensaje bajo el título</span>
             <textarea class="input" name="message" [(ngModel)]="message" maxlength="280"></textarea>
           </label>
+          <fieldset class="field texts">
+            <legend>Textos por idioma (opcional)</legend>
+            <p class="muted">
+              Si los rellenas, sustituyen al título y al mensaje de arriba cuando la pantalla se
+              muestra en ese idioma. Lo que dejes vacío usa el texto común.
+            </p>
+            @for (lang of langs; track lang) {
+              <label class="field"
+                ><span>Título en {{ langName(lang) }}</span>
+                <input
+                  class="input"
+                  [name]="'title-' + lang"
+                  [(ngModel)]="texts[lang].title"
+                  maxlength="80"
+                  [attr.lang]="lang"
+              /></label>
+              <label class="field"
+                ><span>Mensaje en {{ langName(lang) }}</span>
+                <textarea
+                  class="input"
+                  [name]="'message-' + lang"
+                  [(ngModel)]="texts[lang].message"
+                  maxlength="280"
+                  [attr.lang]="lang"
+                ></textarea>
+              </label>
+            }
+          </fieldset>
           <label class="field"
             ><span>Idioma por defecto de las pantallas</span>
             <select class="input" name="lang" [(ngModel)]="lang">
@@ -93,6 +128,11 @@ export function brandingProblem(b: AppBranding): string | null {
         max-height: 64px;
         max-width: 240px;
       }
+      .texts {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px;
+      }
       .preview {
         border: 2px solid var(--border);
         border-radius: var(--radius);
@@ -113,6 +153,8 @@ export class AppDetailBrandingComponent {
   message = '';
   logo = '';
   lang = '';
+  readonly langs: BrandingLang[] = ['es', 'en'];
+  texts: Record<BrandingLang, { title: string; message: string }> = emptyTexts();
 
   constructor() {
     effect(() => {
@@ -127,6 +169,10 @@ export class AppDetailBrandingComponent {
     });
   }
 
+  langName(lang: BrandingLang): string {
+    return LANG_NAMES[lang];
+  }
+
   validColor(): boolean {
     return COLOR.test(this.color);
   }
@@ -137,6 +183,11 @@ export class AppDetailBrandingComponent {
     this.message = b.message ?? '';
     this.logo = b.logo ?? '';
     this.lang = b.lang ?? '';
+    this.texts = emptyTexts();
+    for (const lang of this.langs) {
+      this.texts[lang].title = b.texts?.[lang]?.title ?? '';
+      this.texts[lang].message = b.texts?.[lang]?.message ?? '';
+    }
   }
 
   pickLogo(event: Event): void {
@@ -161,6 +212,7 @@ export class AppDetailBrandingComponent {
       message: this.message,
       logo: this.logo,
       lang: this.lang,
+      texts: { es: { ...this.texts.es }, en: { ...this.texts.en } },
     };
     const problem = brandingProblem(body);
     if (problem) {
@@ -185,4 +237,8 @@ export class AppDetailBrandingComponent {
         },
       });
   }
+}
+
+function emptyTexts(): Record<BrandingLang, { title: string; message: string }> {
+  return { es: { title: '', message: '' }, en: { title: '', message: '' } };
 }

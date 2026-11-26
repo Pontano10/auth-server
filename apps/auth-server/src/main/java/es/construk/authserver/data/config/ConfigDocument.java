@@ -157,11 +157,31 @@ public record ConfigDocument(
   }
 
   /** Login branding of an app (P2.2); absent in the document means "leave as is". */
-  public record Branding(String title, String color, String message, String logo, String lang) {
+  public record Branding(
+      String title,
+      String color,
+      String message,
+      String logo,
+      String lang,
+      java.util.Map<String, BrandingText> texts) {
+    public Branding {
+      texts =
+          texts == null
+              ? null
+              : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(texts));
+    }
+
+    public Branding(String title, String color, String message, String logo, String lang) {
+      this(title, color, message, logo, lang, null);
+    }
+
     public Branding(String title, String color, String message, String logo) {
-      this(title, color, message, logo, null);
+      this(title, color, message, logo, null, null);
     }
   }
+
+  /** Title and message of one language (`es` or `en`); absent `texts` leaves them as they are. */
+  public record BrandingText(String title, String message) {}
 
   public record AudienceConfig(String aud, String description, List<EndpointConfig> endpoints) {
     public AudienceConfig {

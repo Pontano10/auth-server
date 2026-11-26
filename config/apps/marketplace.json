@@ -44,7 +44,12 @@
         "color": "#8a6d1d",
         "message": "Accede a tu cuenta del marketplace",
         "logo": null,
-        "lang": "es"
+        "lang": "es",
+        "texts": {
+          "en": {
+            "message": "Sign in to your marketplace account"
+          }
+        }
       },
       "attributes": []
     }

@@ -62,5 +62,10 @@ class OneTimeCodeMailTest {
     app.setBrandingTitle("Otra");
     app.setBrandingColor("#000000");
     assertEquals(new MailBrand("Otra", "#000000"), MailBrand.of(app));
+    // P2.2: per-language titles replace the shared one in their language only.
+    app.setBrandingTitleEn("Other");
+    assertEquals(new MailBrand("Otra", "#000000", "Other"), MailBrand.of(app));
+    app.setBrandingTitleEs("Otra ES");
+    assertEquals(new MailBrand("Otra ES", "#000000", "Other"), MailBrand.of(app));
   }
 }

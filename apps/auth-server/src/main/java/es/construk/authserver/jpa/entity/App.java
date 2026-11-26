@@ -45,6 +45,19 @@ public class App {
   @Column(name = "branding_lang", length = 2)
   private String brandingLang;
 
+  /** Per-language login texts (P2.2); each one, when set, replaces the title or message above. */
+  @Column(name = "branding_title_es", length = 80)
+  private String brandingTitleEs;
+
+  @Column(name = "branding_title_en", length = 80)
+  private String brandingTitleEn;
+
+  @Column(name = "branding_message_es", length = 280)
+  private String brandingMessageEs;
+
+  @Column(name = "branding_message_en", length = 280)
+  private String brandingMessageEn;
+
   @OneToMany(mappedBy = "app", fetch = FetchType.LAZY)
   private List<Role> roles = new ArrayList<>();
 }

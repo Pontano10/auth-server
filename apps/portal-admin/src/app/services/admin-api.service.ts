@@ -310,7 +310,12 @@ export type AppBranding = {
   logo?: string | null;
   /** Default language of the hosted pages: 'es' (default) or 'en'. */
   lang?: string | null;
+  /** Title and message per language ('es', 'en'); each replaces the shared one in that language. */
+  texts?: Partial<Record<BrandingLang, BrandingTexts>> | null;
 };
+
+export type BrandingLang = 'es' | 'en';
+export type BrandingTexts = { title?: string | null; message?: string | null };
 
 export type PagedResponse<T> = {
   items: T[];

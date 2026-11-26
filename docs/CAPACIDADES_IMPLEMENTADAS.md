@@ -33,7 +33,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
 - **Revisión de seguridad de la cuenta** en Mi perfil: lista de correo verificado, segundo factor, sesiones sin uso reciente y permisos dados, con acceso directo a la acción correctiva.
 - **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).
-- **Marca por aplicación en el login:** título, color, logo y mensaje configurables por la superadministración. Véase [Marca por aplicación](MARCA_POR_APLICACION.md).
+- **Marca por aplicación en el login:** título, color, logo y mensaje configurables por la superadministración, con título y mensaje propios en español e inglés si se quiere. Véase [Marca por aplicación](MARCA_POR_APLICACION.md).
 - **Atributos personalizados por aplicación y claims.** Véase [Atributos e invitaciones](ATRIBUTOS_E_INVITACIONES.md).
 - **Administración de personas por clientes de máquina (P2.15):** bloquear/desbloquear y cerrar sesiones en la aplicación propia con token `client_credentials` y scopes; acceso cruzado denegado. Véase [Administración por máquinas](ADMINISTRACION_POR_MAQUINAS.md).
 - **Eventos de usuario por webhook (P2.14):** `user.blocked`, `user.unblocked`, `user.deleted`, `user.email_changed`, `user.email_verified`, firmados con HMAC y desde la outbox; apagado por defecto. Véase [Eventos de usuario](EVENTOS_DE_USUARIO.md).

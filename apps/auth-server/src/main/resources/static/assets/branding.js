@@ -25,8 +25,14 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
         { credentials: 'same-origin', cache: 'no-store' }))
         .then(response => response.ok ? response.json() : Promise.reject())
         .then(brand => {
-            if (typeof brand.title === 'string' && brand.title.length <= 80) {
-                document.querySelectorAll('.brand-name').forEach(element => { element.textContent = brand.title; });
+            // Title and message in the language shown, when the application wrote them for it.
+            const own = brand.texts && typeof brand.texts === 'object'
+                && Object.prototype.hasOwnProperty.call(brand.texts, window.i18nLang) ? brand.texts[window.i18nLang] : null;
+            const pick = (field) => own && typeof own[field] === 'string' ? own[field] : brand[field];
+            const title = pick('title');
+            const message = pick('message');
+            if (typeof title === 'string' && title.length <= 80) {
+                document.querySelectorAll('.brand-name').forEach(element => { element.textContent = title; });
             }
             if (typeof window.i18nDefault === 'function') window.i18nDefault(brand.lang);
             if (typeof brand.color === 'string' && /^#[0-9a-f]{6}$/i.test(brand.color)) {
@@ -56,10 +62,10 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
             if (typeof brand.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(brand.logo)) {
                 document.querySelectorAll('.brand img').forEach(element => { element.src = brand.logo; });
             }
-            if (typeof brand.message === 'string' && brand.message.length <= 280) {
+            if (typeof message === 'string' && message.length <= 280) {
                 const note = document.createElement('p');
                 note.className = 'brand-message';
-                note.textContent = brand.message;
+                note.textContent = message;
                 const form = document.querySelector('form');
                 if (form && form.parentNode) form.parentNode.insertBefore(note, form);
             }

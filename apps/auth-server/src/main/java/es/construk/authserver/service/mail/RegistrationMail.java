@@ -20,10 +20,10 @@ public final class RegistrationMail {
   public static InvitationMail.Message confirm(App app, String link, Instant expiresAt) {
     MailBrand brand = MailBrand.of(app);
     String when = WHEN.format(expiresAt) + " (UTC)";
-    String subject = "Confirma tu correo en " + brand.name() + " / Confirm your email on " + brand.name();
+    String subject = "Confirma tu correo en " + brand.name() + " / Confirm your email on " + brand.nameEn();
     String es1 = "Has pedido crear una cuenta en " + brand.name() + ".";
     String es2 = "El enlace caduca el " + when + " y solo sirve una vez. Si no has sido tú, ignora este mensaje: no se crea nada.";
-    String en1 = "You asked to create an account on " + brand.name() + ".";
+    String en1 = "You asked to create an account on " + brand.nameEn() + ".";
     String en2 = "The link expires on " + when + " and works only once. If it was not you, ignore this message: nothing is created.";
     return render(brand, subject, es1, es2, en1, en2, link, "Continuar / Continue");
   }
@@ -31,10 +31,10 @@ public final class RegistrationMail {
   /** Notice for an address that already has an account: the link only offers a password reset. */
   public static InvitationMail.Message alreadyRegistered(App app, String recoverLink) {
     MailBrand brand = MailBrand.of(app);
-    String subject = "Ya tienes cuenta en " + brand.name() + " / You already have an account on " + brand.name();
+    String subject = "Ya tienes cuenta en " + brand.name() + " / You already have an account on " + brand.nameEn();
     String es1 = "Alguien ha intentado crear una cuenta en " + brand.name() + " con este correo, pero ya tienes una.";
     String es2 = "Si has sido tú, inicia sesión desde la aplicación o recupera tu contraseña si no la recuerdas. Si no, ignora este mensaje.";
-    String en1 = "Someone tried to create an account on " + brand.name() + " with this address, but you already have one.";
+    String en1 = "Someone tried to create an account on " + brand.nameEn() + " with this address, but you already have one.";
     String en2 = "If it was you, sign in from the application or reset your password if you do not remember it. If not, ignore this message.";
     return render(brand, subject, es1, es2, en1, en2, recoverLink, "Recuperar contraseña / Reset password");
   }

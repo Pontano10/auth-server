@@ -23,10 +23,10 @@ public final class InvitationMail {
   public static Message render(App app, String inviter, String link, Instant expiresAt) {
     MailBrand brand = app == null ? MailBrand.DEFAULT : MailBrand.of(app);
     String when = WHEN.format(expiresAt) + " (UTC)";
-    String subject = "Te han invitado a " + brand.name() + " / You have been invited to " + brand.name();
+    String subject = "Te han invitado a " + brand.name() + " / You have been invited to " + brand.nameEn();
     String es1 = inviter + " te ha invitado a crear una cuenta en " + brand.name() + ".";
     String es2 = "El enlace caduca el " + when + " y solo sirve una vez. Si no lo esperabas, ignora este mensaje: no se crea nada.";
-    String en1 = inviter + " has invited you to create an account on " + brand.name() + ".";
+    String en1 = inviter + " has invited you to create an account on " + brand.nameEn() + ".";
     String en2 = "The link expires on " + when + " and works only once. If you did not expect this, ignore this message: nothing is created.";
     String safeLink = HtmlUtils.htmlEscape(link);
     String button =

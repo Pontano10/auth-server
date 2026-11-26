@@ -40,4 +40,18 @@ class InvitationMailTest {
     assertFalse(mail.html().contains("<b>ana</b>"), "the inviter name is escaped");
     assertTrue(mail.html().contains("background:#1d5c47"));
   }
+
+  @Test
+  void eachLanguageUsesItsOwnTitleWhenTheAppHasOne() {
+    var app = new App();
+    app.setBrandingTitle("Tienda");
+    app.setBrandingTitleEn("Shop");
+    var mail = InvitationMail.render(app, "ana", LINK, EXPIRES);
+    assertEquals("Te han invitado a Tienda / You have been invited to Shop", mail.subject());
+    assertTrue(mail.html().contains("crear una cuenta en Tienda."));
+    assertTrue(mail.html().contains("create an account on Shop."));
+    var registration = RegistrationMail.confirm(app, LINK, EXPIRES);
+    assertEquals("Confirma tu correo en Tienda / Confirm your email on Shop", registration.subject());
+    assertTrue(RegistrationMail.alreadyRegistered(app, LINK).text().contains("account on Shop with"));
+  }
 }

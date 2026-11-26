@@ -29,16 +29,26 @@ public class AppBrandingController {
   private final ClientRepository clients;
   private final AuditLogService audit;
 
-  public record BrandingBody(String title, String color, String message, String logo, String lang) {
+  public record BrandingBody(
+      String title,
+      String color,
+      String message,
+      String logo,
+      String lang,
+      Map<String, AppBranding.Texts> texts) {
+    public BrandingBody(String title, String color, String message, String logo, String lang) {
+      this(title, color, message, logo, lang, null);
+    }
+
     public BrandingBody(String title, String color, String message, String logo) {
-      this(title, color, message, logo, null);
+      this(title, color, message, logo, null, null);
     }
   }
 
   /** What the login page may show: only the app of the caller's own login transaction. */
   @GetMapping("/login/branding")
   @Transactional(readOnly = true)
-  public Map<String, String> loginBranding(HttpServletRequest request) {
+  public Map<String, Object> loginBranding(HttpServletRequest request) {
     var flow = PreAuthContext.get(request);
     if (flow == null) return Map.of();
     return clients
@@ -51,14 +61,14 @@ public class AppBrandingController {
   @GetMapping("/admin/superadmin/apps/{code}/branding")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   @Transactional(readOnly = true)
-  public Map<String, String> get(@PathVariable String code) {
+  public Map<String, Object> get(@PathVariable String code) {
     return publicView(find(code));
   }
 
   @PutMapping("/admin/superadmin/apps/{code}/branding")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   @Transactional
-  public Map<String, String> put(@PathVariable String code, @RequestBody BrandingBody body) {
+  public Map<String, Object> put(@PathVariable String code, @RequestBody BrandingBody body) {
     App app = find(code);
     var v = AppBranding.validate(new AppBranding.Values(body.title(), body.color(), body.message(), body.logo()));
     app.setBrandingTitle(v.title());
@@ -66,6 +76,8 @@ public class AppBrandingController {
     app.setBrandingMessage(v.message());
     app.setBrandingLogo(v.logo());
     app.setBrandingLang(AppBranding.lang(body.lang()));
+    // Absent texts (an older caller) leave them as they are; {} clears them.
+    if (body.texts() != null) AppBranding.storeTexts(app, AppBranding.validateTexts(body.texts()));
     apps.save(app);
     audit.record("UPDATE_APP_BRANDING", "APP", code, code, null);
     return publicView(app);
@@ -75,13 +87,25 @@ public class AppBrandingController {
     return apps.findByCode(code).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
 
-  static Map<String, String> publicView(App app) {
-    Map<String, String> view = new LinkedHashMap<>();
+  static Map<String, Object> publicView(App app) {
+    Map<String, Object> view = new LinkedHashMap<>();
     if (app.getBrandingTitle() != null) view.put("title", app.getBrandingTitle());
     if (app.getBrandingColor() != null) view.put("color", app.getBrandingColor());
     if (app.getBrandingMessage() != null) view.put("message", app.getBrandingMessage());
     if (app.getBrandingLogo() != null) view.put("logo", app.getBrandingLogo());
     if (app.getBrandingLang() != null) view.put("lang", app.getBrandingLang());
+    var texts = AppBranding.texts(app);
+    if (!texts.isEmpty()) {
+      Map<String, Map<String, String>> out = new LinkedHashMap<>();
+      texts.forEach(
+          (lang, t) -> {
+            Map<String, String> one = new LinkedHashMap<>();
+            if (t.title() != null) one.put("title", t.title());
+            if (t.message() != null) one.put("message", t.message());
+            out.put(lang, one);
+          });
+      view.put("texts", out);
+    }
     return view;
   }
 }
