@@ -119,4 +119,22 @@ describe('Pestañas de la seguridad global', () => {
     expect(component.rewrapBusy()).toBe(false);
     fixture.destroy();
   });
+
+  it('lista las reglas de composición activadas para avisar de que bajan el nivel ASVS', () => {
+    const { component } = setup('password');
+    const off = {
+      pwdRequireUpper: false,
+      pwdRequireLower: false,
+      pwdRequireDigit: false,
+      pwdRequireSymbol: false,
+    };
+    expect(component.compositionRules(off as never)).toEqual([]);
+    expect(
+      component.compositionRules({
+        ...off,
+        pwdRequireUpper: true,
+        pwdRequireSymbol: true,
+      } as never),
+    ).toEqual(['mayúscula', 'símbolo']);
+  });
 });

@@ -87,6 +87,7 @@ Además del nivel de acceso, el panel «Nivel ASVS según los ajustes» está en
 - Los tokens con prueba de posesión (V10.4.14, DPoP o mTLS) aún no existen (P3.2): por eso **ningún ámbito pasa hoy de L2**, y el panel lo dice.
 - El correo no debe ser factor (V6.3.6, L3): falla si el inicio sin contraseña por correo está encendido o si el MFA es obligatorio sin un método fijado distinto del código por correo.
 - El panel de una aplicación muestra sus valores; cada cliente puede rebajarlos y se mide en su pestaña.
+- **Reglas de composición (V6.2.5, L1):** ASVS pide *no* obligar a usar mayúsculas, minúsculas, números o símbolos, porque llevan a patrones previsibles («Verano2026!»). Activar cualquiera de esos interruptores en Seguridad › Contraseñas deja el ámbito por debajo de L1, aunque parezca «más seguro». Lo que ASVS sí pide: longitud mínima ≥ 8 (recomendado 15 si no hay MFA obligatorio), admitir ≥ 64 caracteres y rechazar contraseñas filtradas (comprobación HIBP del servidor, `IDENTITY_PASSWORD_BREACH_CHECK=hibp` por defecto). El portal lo explica junto a los interruptores y en el panel («Por qué»).
 
 El panel dice qué falta para el siguiente nivel y tiene un botón «Recalcular» tras cambiar ajustes. Es una estimación (`asvs-controls.ts`), no una certificación ni una declaración de conformidad.
 

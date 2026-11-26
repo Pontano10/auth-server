@@ -277,7 +277,11 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
                 min="4"
                 [(ngModel)]="m.pwdMinLength"
                 name="pwdMinLength"
+                aria-describedby="pwd-min-help"
               />
+              <small id="pwd-min-help" class="muted"
+                >ASVS pide 8 o más. Recomendado: 12–15, y 15 si no hay MFA obligatorio.</small
+              >
             </label>
             <label class="field">
               <span>Longitud máxima</span>
@@ -305,32 +309,65 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
               </button>
             </div>
           </div>
+          <p id="pwd-composition-help" class="muted small">
+            Opcional y desaconsejado. ASVS (requisito 6.2.5) pide <strong>no</strong> obligar a usar
+            mayúsculas, números o símbolos: producen contraseñas previsibles como «Verano2026!» y no
+            las hacen más seguras. Protege más una longitud mínima alta y rechazar contraseñas
+            filtradas, que el servidor ya hace por defecto. Activar cualquiera de estas reglas baja
+            el nivel en la pestaña ASVS.
+          </p>
+          @if (compositionRules(m).length) {
+            <p class="composition-warning small" role="status">
+              Con «{{ compositionRules(m).join(', ') }}» activado no se cumple el Nivel 1 de ASVS.
+              Para subir de nivel, desactívalo y aumenta la longitud mínima.
+            </p>
+          }
           <div class="grid-two">
             <label class="row gap small toggle-label">
               <span>Requiere mayúscula</span>
               <span class="toggle">
-                <input type="checkbox" [(ngModel)]="m.pwdRequireUpper" name="pwdRequireUpper" />
+                <input
+                  type="checkbox"
+                  [(ngModel)]="m.pwdRequireUpper"
+                  name="pwdRequireUpper"
+                  aria-describedby="pwd-composition-help"
+                />
                 <span class="toggle-slider"></span>
               </span>
             </label>
             <label class="row gap small toggle-label">
               <span>Requiere minúscula</span>
               <span class="toggle">
-                <input type="checkbox" [(ngModel)]="m.pwdRequireLower" name="pwdRequireLower" />
+                <input
+                  type="checkbox"
+                  [(ngModel)]="m.pwdRequireLower"
+                  name="pwdRequireLower"
+                  aria-describedby="pwd-composition-help"
+                />
                 <span class="toggle-slider"></span>
               </span>
             </label>
             <label class="row gap small toggle-label">
               <span>Requiere número</span>
               <span class="toggle">
-                <input type="checkbox" [(ngModel)]="m.pwdRequireDigit" name="pwdRequireDigit" />
+                <input
+                  type="checkbox"
+                  [(ngModel)]="m.pwdRequireDigit"
+                  name="pwdRequireDigit"
+                  aria-describedby="pwd-composition-help"
+                />
                 <span class="toggle-slider"></span>
               </span>
             </label>
             <label class="row gap small toggle-label">
               <span>Requiere símbolo</span>
               <span class="toggle">
-                <input type="checkbox" [(ngModel)]="m.pwdRequireSymbol" name="pwdRequireSymbol" />
+                <input
+                  type="checkbox"
+                  [(ngModel)]="m.pwdRequireSymbol"
+                  name="pwdRequireSymbol"
+                  aria-describedby="pwd-composition-help"
+                />
                 <span class="toggle-slider"></span>
               </span>
             </label>
@@ -628,6 +665,13 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
         padding: 18px;
         box-shadow: var(--shadow);
       }
+      .composition-warning {
+        margin: 0 0 12px;
+        padding: 8px 12px;
+        border-left: 4px solid var(--warn);
+        background: var(--warn-soft);
+        border-radius: 6px;
+      }
       .section-box {
         margin-top: 14px;
       }
@@ -844,6 +888,16 @@ export class GlobalSecurityPageComponent {
   newKeyActivate = false;
 
   readonly canGenerate = computed(() => !!this.model());
+
+  /** Composition rules switched on; ASVS 5.0.0 6.2.5 asks for none (see asvs-controls.ts). */
+  compositionRules(m: GlobalSecurityPolicyResponse): string[] {
+    return [
+      m.pwdRequireUpper && 'mayúscula',
+      m.pwdRequireLower && 'minúscula',
+      m.pwdRequireDigit && 'número',
+      m.pwdRequireSymbol && 'símbolo',
+    ].filter((x): x is string => !!x);
+  }
 
   /** Each section has its own address so it can be shared and reached with "back". */
   selectTab(tab: 'access' | 'session' | 'asvs' | 'password' | 'keys' | 'coord'): void {

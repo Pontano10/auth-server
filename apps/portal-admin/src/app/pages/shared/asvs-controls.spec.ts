@@ -74,6 +74,7 @@ describe('evaluateAsvs', () => {
     expect(r.level).toBe(0);
     expect(r.missing[0].rule.id).toBe('v5.0.0-6.2.5');
     expect(r.missing[0].actual).toBe('mayúscula, número');
+    expect(r.missing[0].rule.why).toContain('longitud');
   });
 
   it('is below L1 when a password rule fails', () => {

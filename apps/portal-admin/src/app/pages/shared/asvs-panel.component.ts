@@ -66,7 +66,12 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
               >
               <ul>
                 @for (m of r.missing; track m.rule.id) {
-                  <li>{{ m.rule.setting }}: {{ m.rule.target }} (ahora {{ m.actual }}).</li>
+                  <li>
+                    {{ m.rule.setting }}: {{ m.rule.target }} (ahora {{ m.actual }}).
+                    @if (m.rule.why) {
+                      <br /><span class="muted small">Por qué: {{ m.rule.why }}</span>
+                    }
+                  </li>
                 }
               </ul>
             </div>
@@ -116,6 +121,9 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
                       {{ row.rule.title }}<br /><small class="muted"
                         >ASVS {{ idOf(row.rule) }}</small
                       >
+                      @if (row.rule.why) {
+                        <br /><small class="muted">{{ row.rule.why }}</small>
+                      }
                     </td>
                     <td>Nivel {{ row.rule.level }}</td>
                     <td class="hide-narrow">{{ row.rule.setting }}</td>

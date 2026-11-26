@@ -56,6 +56,8 @@ export type AsvsRule = {
   setting: string;
   /** Required value, shown when the rule is not met. */
   target: string;
+  /** Plain-language reason behind the requirement, shown next to it in the panel. */
+  why?: string;
   /** Not achievable yet with any setting: caps the level but is not offered as an improvement. */
   unavailable?: boolean;
   /** Rules without it apply to every scope; OAuth rules apply only to a client. */
@@ -94,6 +96,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     title: 'Longitud mínima de contraseña',
     setting: 'Contraseñas (global) · longitud mínima',
     target: '8 caracteres o más',
+    why: 'La longitud es lo que más protege una contraseña. ASVS pide 8 como mínimo; si no hay MFA obligatorio conviene 15.',
     met: (i) => i.password.pwdMinLength >= 8,
     actual: (i) => `${i.password.pwdMinLength} caracteres`,
   },
@@ -103,6 +106,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     title: 'Contraseñas largas admitidas',
     setting: 'Contraseñas (global) · longitud máxima',
     target: '64 caracteres o más',
+    why: 'Permite frases de contraseña y gestores de contraseñas sin recortarlas.',
     met: (i) => i.password.pwdMaxLength >= 64,
     actual: (i) => `${i.password.pwdMaxLength} caracteres`,
   },
@@ -112,6 +116,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     title: 'Contraseñas sin reglas de composición',
     setting: 'Contraseñas (global) · exigir mayúscula, minúscula, número y símbolo',
     target: 'Todas desactivadas',
+    why: 'ASVS prohíbe obligar a usar mayúsculas, números o símbolos: la gente acaba con patrones previsibles (Verano2026!) que no son más seguros. Lo que protege es la longitud y rechazar contraseñas filtradas.',
     met: (i) => composition(i).length === 0,
     actual: (i) => (composition(i).length === 0 ? 'Sin reglas' : composition(i).join(', ')),
   },
