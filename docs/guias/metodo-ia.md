@@ -14,6 +14,20 @@ Cómo se trabaja con Claude en este repositorio. Adaptado del método de STARGOL
 | [`docs/plan/deuda-pruebas.md`](../plan/deuda-pruebas.md) | Pruebas aplazadas al siguiente hito. |
 | `.claude/commands/` | `/siguiente-tarea` (alias `/siguiente-slice`), `/atender-entrada <proyecto>`, `/estabilizar`. |
 | `.claude/agents/` | Revisores `revisor-seguridad`, `revisor-tecnico`, `revisor-contratos`, `revisor-ux`, que se lanzan en `/estabilizar`. |
+| Skill `modern-web-guidance` | Guías web actuales para todo trabajo de front/UX (ver abajo). |
+
+## Front/UX con modern-web-guidance
+
+Todo trabajo de interfaz (portal `apps/portal-admin` y páginas alojadas de login, consentimiento, MFA, invitaciones, etc. en `apps/auth-server/src/main/resources/static/`) usa la skill **modern-web-guidance** ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)), que da las prácticas web actuales de Chrome para HTML, CSS y JS de cliente. **No aplica a backend** (Java, SQL, configuración).
+
+| Momento | Qué se hace |
+|---|---|
+| `/siguiente-tarea` (y `/siguiente-slice`) con front, **antes de codificar** | Invocar la skill o, si no está disponible, `npx -y modern-web-guidance@latest search "<caso>"` (p. ej. «accessible form validation», «dialog focus», «passkey sign-in») y `retrieve <id>` de las guías que encajen. Aplicarlas respetando las decisiones del repo (Angular del portal, CSP estricta, ES/EN, WCAG 2.2 AA, marca por aplicación). |
+| Al terminar esa tarea | `npx -y modern-web-guidance@latest legacy-scan <archivos tocados> --json`; corregir lo que afecte a accesibilidad, seguridad o compatibilidad; el resto, a `deuda-pruebas.md` o a la hoja. Citar en el PR las guías aplicadas. |
+| `/estabilizar` con cambios de interfaz | `legacy-scan` de `apps/portal-admin/src` y de `static/`, contraste de los cambios con las guías y salida entregada a `revisor-ux`. Se corrige lo grave y medio. |
+| `/atender-entrada` | Si una necesidad trae front, se marca en la hoja para que la tarea aplique la skill. |
+
+Si una guía choca con una decisión firme (§3 de `CLAUDE.md`) o con la CSP del servidor, manda la decisión del repo y se anota en `decisiones-por-defecto.md`. Sin red, se sigue sin la skill y se dice en el PR.
 
 ## Prompts habituales
 

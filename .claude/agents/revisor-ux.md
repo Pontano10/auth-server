@@ -10,4 +10,6 @@ Tarea: revisar SOLO el diff de interfaz indicado (páginas alojadas del servidor
 
 Busca: pasos o clics sobrantes; mensajes de error poco accionables o que filtren si una cuenta existe; foco, teclado, etiquetas, contraste y lector de pantalla; estados vacío, carga y error; textos solo en un idioma o ES/EN descompensados (el español debe estar al 100 %); marca por aplicación ilegible en modo claro u oscuro; comportamiento móvil.
 
+Apóyate en `modern-web-guidance` (guías actuales de Chrome sobre HTML, CSS y JS de cliente): si recibes salida de `legacy-scan`, úsala; si no, ejecuta `npx -y modern-web-guidance@latest legacy-scan <archivo o carpeta del diff> --json` y, para cada patrón dudoso (formulario, diálogo, foco, animación, passkeys…), `npx -y modern-web-guidance@latest search "<caso>"` y `retrieve <id>`. Cita el id de la guía en el hallazgo. Si no hay red, dilo y revisa sin ella.
+
 Devuelve como máximo 15 hallazgos ordenados por gravedad: archivo:línea, problema, impacto en la persona usuaria, corrección propuesta. Si no hay hallazgos, dilo en una línea. No reescribas código.
