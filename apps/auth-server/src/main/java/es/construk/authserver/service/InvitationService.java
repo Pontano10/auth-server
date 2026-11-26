@@ -131,6 +131,60 @@ public class InvitationService {
     return summary(created);
   }
 
+  /**
+   * P2.23: an app's machine client invites someone to its own app with one of its roles. Same
+   * rules as a person's invitation (single use, 7 days, address not in use, pending cap per
+   * inviter), with the client as inviter. The caller has already checked app and scope.
+   */
+  @Transactional(propagation = Propagation.NEVER)
+  public Summary inviteAsClient(String clientId, String email, String appCode, String roleName) {
+    String inviter = machineInviter(clientId);
+    String address = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+    if (address.length() > 254 || !IdentityMailService.mailbox(address)) throw bad("email");
+    String app = blankToNull(appCode);
+    String role = blankToNull(roleName);
+    if (app == null || role == null || "GLOBAL".equals(app)) throw bad("role");
+    String secret = randomSecret();
+    var created =
+        tx.execute(
+            status -> {
+              boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
+              if (!exists) throw bad("role");
+              Instant now = Instant.now();
+              if (users.findByEmail(address).isPresent())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+              if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
+              for (var old : invitations.findPendingForEmail(address, now)) old.setRevokedAt(now);
+              var invitation = new Invitation();
+              invitation.setId(UUID.randomUUID().toString());
+              invitation.setSecretHash(hash(secret));
+              invitation.setEmail(address);
+              invitation.setAppCode(app);
+              invitation.setRoleName(role);
+              invitation.setInvitedBy(inviter);
+              invitation.setExpiresAt(now.plus(TTL));
+              invitations.save(invitation);
+              audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
+              return invitation;
+            });
+    var message = message(inviter, created, secret);
+    var result =
+        mailer.send(created.getId(), address, message.subject(), message.html(), message.text());
+    if (!result.success()) {
+      tx.executeWithoutResult(
+          status -> invitations.findById(created.getId()).ifPresent(i -> i.setRevokedAt(Instant.now())));
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "mail_not_sent");
+    }
+    return summary(created);
+  }
+
+  /** The inviter recorded for a machine client: fits the 64-character column. */
+  static String machineInviter(String clientId) {
+    String id = clientId == null ? "" : clientId;
+    return "client:" + (id.length() > 57 ? id.substring(0, 57) : id);
+  }
+
   @Transactional(readOnly = true)
   public List<Summary> pending() {
     var auth = SecurityContextHolder.getContext().getAuthentication();

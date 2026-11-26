@@ -32,6 +32,9 @@ public class AuthController {
   private final AuthorizationService authorizationService;
   private final TokenService tokenService;
   private final ConsentService consentService;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private es.construk.authserver.service.GroupSelection groupSelection;
   private final MfaPolicyService mfaPolicyService;
   private final AuthLoginEventService authLoginEventService;
   private final AccountSecurityService accountSecurityService;
@@ -289,8 +292,32 @@ public class AuthController {
           (!consentSatisfied || req.hasPrompt("consent"))
               && !ctx.isConsentOk();
 
+      // 4b) Multigrupo (P2.22): grupo activo de un cliente que deja elegirlo. La pertenencia se
+      // comprueba aquí y otra vez al emitir el código; nunca se fía de la petición.
+      String activeGroup = null;
+      boolean needGroup = false;
+      var groupMode =
+          groupSelection == null
+              ? es.construk.authserver.jpa.entity.GroupMode.ALL
+              : groupSelection.modeOf(clientId);
+      if (groupMode.selectable()) {
+        String requestedGroup = es.construk.authserver.service.GroupSelection.selected(scope);
+        var mine =
+            groupSelection.activeGroups(userId).stream()
+                .map(es.construk.authserver.jpa.entity.UserGroup::getSlug)
+                .toList();
+        boolean choose = groupMode == es.construk.authserver.jpa.entity.GroupMode.CHOOSE;
+        if (requestedGroup != null && mine.contains(requestedGroup)) activeGroup = requestedGroup;
+        else if (ctx.getChosenGroup() != null && mine.contains(ctx.getChosenGroup()))
+          activeGroup = ctx.getChosenGroup();
+        else if (requestedGroup != null && !choose)
+          throw new OAuthRedirectException("access_denied", redirectUri, state);
+        else if (choose && mine.size() == 1) activeGroup = mine.get(0);
+        else if (choose && mine.size() > 1) needGroup = true;
+      }
+
       // prompt=none: si hace falta interacción → error
-      if (req.hasPrompt("none") && (needMfa || needConsent)) {
+      if (req.hasPrompt("none") && (needMfa || needConsent || needGroup)) {
         PreAuthContext.complete(session, ctx);
         String err = needConsent ? "consent_required" : "interaction_required";
         var loc = OAuthUris.response(redirectUri, "error", err, state);
@@ -315,11 +342,19 @@ public class AuthController {
                 .toUri();
         return ResponseEntity.status(HttpStatus.FOUND).location(loc).build();
       }
+      if (needGroup) {
+        var loc =
+            UriComponentsBuilder.fromPath(ctxPath + "/group-select")
+                .queryParam("transaction_id", ctx.getTransactionId())
+                .build(true)
+                .toUri();
+        return ResponseEntity.status(HttpStatus.FOUND).location(loc).build();
+      }
 
       // 6) Emitir code (todo satisfecho)
       String code =
           authorizationService.issueAuthorizationCode(
-              req, userId, evidence, opSessionId, ctx.getConsentId());
+              req, userId, evidence, opSessionId, ctx.getConsentId(), activeGroup);
 
       // Login completo: registra éxito global para este client (incluye casos sin MFA y/o sin
       // consentimiento).

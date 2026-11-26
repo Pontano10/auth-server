@@ -407,3 +407,36 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 input[aria-invalid="true"] { border-color: var(--danger); }
 /* A hint that belongs to one field sits under it, not centred like the card's footer links. */
 .field .helper { margin: 6px 0 0; padding: 0; text-align: left; font-size: 13px; }
+
+/* Multigrupo (P2.22): group chooser */
+.group-options {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.group-options legend {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+.choice input[type="radio"] {
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+.choice:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.small { font-size: 13px; }

@@ -49,6 +49,12 @@ public class TokenService {
   private final es.construk.authserver.jpa.repository.UserRepository users;
   private final PairwiseSubjectService pairwiseSubjects;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private GroupSelection groupSelection;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private AuditLogService audit;
+
   /**
    * OAuth 2.0 client_credentials: creates a client principal with explicitly requested
    * client-authorized scopes and an explicitly assigned resource audience. It never creates a
@@ -173,7 +179,11 @@ public class TokenService {
     Set<String> available = new java.util.LinkedHashSet<>(OAuthScopes.parse(subject.getScopes()));
     available.remove("openid");
     available.remove("offline_access");
-    available.retainAll(currentScopes);
+    // A multigrupo client keeps the subject token's active group (P2.22).
+    available.removeIf(
+        s ->
+            !currentScopes.contains(s)
+                && !(GroupSelection.selectable(client) && GroupSelection.isSelector(s)));
     Set<String> scopes = available;
     if (requestedScope != null) {
       if (!OAuthScopes.isValid(requestedScope)) throw oauth("invalid_scope");
@@ -522,14 +532,27 @@ public class TokenService {
 
     // Rotación: crear nuevo par tokens
     String grantedScope = family.getGrant().getScopes();
-    String effectiveScope = effectiveScope(grantedScope, requestedScope);
+    boolean groupSwitch = GroupSelection.selectable(client);
+    String effectiveScope =
+        groupSwitch
+            ? switchableScope(grantedScope, old.getScopes(), requestedScope, userId)
+            : effectiveScope(grantedScope, requestedScope);
     Set<String> allowedScopes = currentClientScopes(client);
     Set<String> grantedScopes = OAuthScopes.parse(grantedScope);
-    if (!allowedScopes.containsAll(OAuthScopes.parse(effectiveScope))
+    if (!GroupSelection.allowed(client, allowedScopes, OAuthScopes.parse(effectiveScope))
         || (grantedScopes.contains("openid") && !allowedScopes.contains("openid"))
         || (grantedScopes.contains("offline_access")
             && !allowedScopes.contains("offline_access"))) throw oauth("invalid_scope");
-    validateGroupSelectorSubset(grantedScope, effectiveScope);
+    if (!groupSwitch) validateGroupSelectorSubset(grantedScope, effectiveScope);
+    String previousGroup = GroupSelection.selected(old.getScopes());
+    String nextGroup = GroupSelection.selected(effectiveScope);
+    if (groupSwitch && audit != null && !Objects.equals(previousGroup, nextGroup))
+      audit.record(
+          "SWITCH_ACTIVE_GROUP",
+          "USER",
+          userId,
+          client.getApp() == null ? null : client.getApp().getCode(),
+          "client=" + client.getClientId() + " group=" + (nextGroup == null ? "*" : nextGroup));
     validateClaimsForGrant(grantedScope, family.getGrant().getClaimsRequest(), client);
     var format = tokenPolicy.format(client);
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
@@ -698,7 +721,34 @@ public class TokenService {
   }
 
   private void requireCurrentClientScopes(Client client, String scope, String error) {
-    if (!currentClientScopes(client).containsAll(OAuthScopes.parse(scope))) throw oauth(error);
+    if (!GroupSelection.allowed(client, currentClientScopes(client), OAuthScopes.parse(scope)))
+      throw oauth(error);
+  }
+
+  /**
+   * Multigrupo (P2.22): a selectable client renews with the scope it had (keeping its active
+   * group) or narrows it, and may name another active group with {@code group:<slug>} if the person
+   * is a member right now. Selectors are not part of the grant: consent covers the app.
+   */
+  private String switchableScope(
+      String granted, String current, String requested, String userId) {
+    String wanted =
+        OAuthParameters.optional(requested) == null
+            ? (current != null && OAuthScopes.isValid(current) ? current : granted)
+            : requested;
+    if (!OAuthScopes.isValid(wanted)) throw oauth("invalid_scope");
+    var base = OAuthScopes.parse(GroupSelection.withoutSelectors(granted));
+    var scopes = OAuthScopes.parse(wanted);
+    var selectors = GroupClaims.activeGroups(wanted);
+    if (selectors.size() > 1) throw oauth("invalid_scope");
+    for (String s : scopes)
+      if (!GroupSelection.isSelector(s) && !base.contains(s)) throw oauth("invalid_scope");
+    String group = selectors.isEmpty() ? null : selectors.iterator().next();
+    if (group != null
+        && (!GroupSelection.SLUG.matcher(group).matches()
+            || groupSelection == null
+            || !groupSelection.isActiveMember(userId, group))) throw oauth("invalid_scope");
+    return GroupSelection.withSelector(String.join(" ", scopes), group);
   }
 
   private static void validateGroupSelectorSubset(String parentScope, String derivedScope) {

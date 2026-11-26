@@ -219,7 +219,7 @@ class InteractiveFlowCoverageTest {
             passkeys,
             sessionSecurity);
     when(authorization.getLoggedUserIdOrThrow()).thenReturn("user");
-    when(authorization.issueAuthorizationCode(any(), eq("user"), any(), eq("op-session"), any()))
+    when(authorization.issueAuthorizationCode(any(), eq("user"), any(), eq("op-session"), any(), any()))
         .thenReturn("issued-code");
     for (boolean pwd : new boolean[] {false, true})
       for (boolean mfaAllowed : new boolean[] {false, true}) {

@@ -1,8 +1,10 @@
-# Administración de personas por clientes de máquina (P2.15)
+# Administración de personas y grupos por clientes de máquina (P2.15, P2.23)
 
-Un cliente confidencial (p. ej. el backoffice de una aplicación) puede **bloquear, desbloquear y
-cerrar las sesiones** de las personas de **su** aplicación con un token `client_credentials`.
-Origen: STARGOLD AS-3. Apagado por defecto: sin cliente de máquina configurado, no cambia nada.
+Un cliente confidencial (p. ej. el backoffice de una aplicación) puede gestionar a las personas y
+los grupos de **su** aplicación con un token `client_credentials`, sin entrar en el portal: alta,
+roles, atributos, bloqueo, sesiones, recuperación de contraseña, invitaciones y grupos propios.
+Origen: STARGOLD AS-3 (bloqueo) y generalización P2.23. Apagado por defecto: sin cliente de
+máquina configurado, no cambia nada.
 
 ## Qué significa «bloquear» para una máquina
 
@@ -19,9 +21,23 @@ Es un bloqueo **en la aplicación**, no de la cuenta global (decisión DA-08):
 
 1. Crear una **audiencia** en la aplicación con valor `auth-server-machine:<CÓDIGO_APP>`
    (el prefijo es `oidc.machine-audience`; las audiencias son únicas, por eso lleva el código).
-2. Cliente confidencial con `grantTypes` = `client_credentials`, scopes entre `users.read`,
-   `users.block` y `users.sessions.revoke`, y esa audiencia asignada
+2. Cliente confidencial con `grantTypes` = `client_credentials`, los scopes que necesite (tabla
+   siguiente; el portal los muestra en Clientes › Permisos) y esa audiencia asignada
    ([Client Credentials](CLIENT_CREDENTIALS.md)).
+
+| Scope | Permite |
+| --- | --- |
+| `users.read` | Listar y consultar personas, sus roles (`GET …/roles`) y sus atributos |
+| `users.write` | Alta o edición (`POST …/users`) y quitar de la aplicación (`DELETE …/users/{id}`) |
+| `users.roles` | Dar o quitar roles de la aplicación |
+| `users.attributes` | Fijar atributos de la aplicación en una persona |
+| `users.block` | Bloquear y desbloquear en la aplicación |
+| `users.sessions.revoke` | Cerrar sus sesiones en la aplicación |
+| `users.recovery` | Enviar el correo de recuperación de contraseña |
+| `users.invite` | Invitar a la aplicación con uno de sus roles |
+| `groups.read` | Listar los grupos de la aplicación con sus atributos y los miembros de los propios |
+| `groups.write` | Crear grupos propios y cambiar su nombre, estado, roles y atributos |
+| `groups.members` | Añadir o quitar personas de la aplicación en sus grupos |
 
 ## Uso
 
@@ -39,6 +55,60 @@ Sin cuerpo. Respuesta `204`. La lectura devuelve, además de los datos de siempr
 (estado de la cuenta) y `appBlocked` (bloqueo en esta aplicación), para reconciliar si se pierde o
 desordena algún evento del webhook. `userId` es el `sub` (identificador interno) que devuelve la propia API.
 
+## Personas (P2.23)
+
+```http
+POST   /provision/apps/MI_APP/users                         users.write   {"username","email","roles":[…]}
+DELETE /provision/apps/MI_APP/users/{userId}                users.write
+PUT    /provision/apps/MI_APP/users/{userId}/roles/{rol}    users.roles
+DELETE /provision/apps/MI_APP/users/{userId}/roles/{rol}    users.roles
+GET    /provision/apps/MI_APP/users/{userId}/attributes     users.attributes o users.read
+PUT    /provision/apps/MI_APP/users/{userId}/attributes/{clave}   users.attributes   {"value":"…"}
+POST   /provision/apps/MI_APP/users/{userId}/password-recovery    users.recovery     → 202
+POST   /provision/apps/MI_APP/invitations                   users.invite  {"email","role"}  → 201
+GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → cabecera X-Total-Count
+```
+
+- **Una máquina nunca fija contraseñas**: `tempPassword` en el alta da `422`. La persona nueva entra
+  por invitación (recomendado: crea la cuenta y fija su contraseña), por federación o por
+  recuperación si su correo ya está verificado. La recuperación aplica las mismas reglas y límites
+  que el formulario público y la respuesta (`202`) no dice si se envió.
+- El alta edita a una persona existente solo si pertenece **únicamente** a esta aplicación, como
+  el acceso Basic de siempre; si no, `403`. Cambiar el correo o los factores no se hace por aquí.
+- **Quitar de la aplicación** borra sus roles directos y atributos de la aplicación, la saca de los
+  grupos propiedad de la aplicación y cierra sus sesiones en ella. La cuenta global sigue activa.
+- La lista sin parámetros devuelve todo, como antes. Con `q` (usuario o correo), `limit` (1–500,
+  100 por defecto) u `offset`, devuelve una página y el total en `X-Total-Count`.
+- La invitación queda a nombre del cliente (`client:<id>`), con las reglas de siempre: un solo uso,
+  7 días, correo no usado y 50 pendientes como máximo por invitador.
+
+## Grupos (P2.23)
+
+Un superadministrador puede nombrar una **aplicación propietaria** de un grupo (Grupos › Aplicación
+propietaria, o `PUT /admin/groups/{id}/owner`). Los grupos que crea la máquina nacen como suyos.
+
+```http
+GET    /provision/apps/MI_APP/groups                        groups.read
+GET    /provision/apps/MI_APP/groups/{slug}                 groups.read
+GET    /provision/apps/MI_APP/groups/{slug}/members         groups.read   (solo grupos propios)
+POST   /provision/apps/MI_APP/groups                        groups.write  {"slug","name"}  → 201
+PATCH  /provision/apps/MI_APP/groups/{slug}                 groups.write  {"name"?, "enabled"?}
+PUT    /provision/apps/MI_APP/groups/{slug}/attributes/{clave}    groups.write  {"value":"…"}
+PUT    /provision/apps/MI_APP/groups/{slug}/roles/{rol}     groups.write
+DELETE /provision/apps/MI_APP/groups/{slug}/roles/{rol}     groups.write
+PUT    /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
+DELETE /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
+```
+
+- La lista incluye los grupos propios y los que llevan roles o atributos de la aplicación, cada uno
+  con `owned` y **solo los atributos de esta aplicación**. Sirve, por ejemplo, para que el backend
+  cree al arrancar un pool por grupo ([Multigrupo](MULTIGRUPO.md)).
+- Solo se modifican los grupos propios; uno ajeno da el mismo `404` que uno inexistente.
+- Solo se añaden personas ya vinculadas a la aplicación. Si un administrador dio al grupo roles
+  de otra aplicación, la máquina ya no puede añadir miembros (`403 group_grants_foreign_roles`).
+- No se borran grupos por máquina: se desactivan (`"enabled": false`).
+- **En los atributos van referencias, no secretos** (nada de cadenas de conexión ni contraseñas).
+
 ## Garantías
 
 - **Solo su aplicación:** el token debe llevar la audiencia de la aplicación de la URL **y** el
@@ -52,14 +122,19 @@ desordena algún evento del webhook. `userId` es el `sub` (identificador interno
   actual por Basic (alta, roles, listado, lectura) sigue igual y **no** sirve para las operaciones
   nuevas.
 - **Auditoría** con el `client_id` como actor: `APP_BLOCK_USER`, `APP_UNBLOCK_USER`,
-  `APP_REVOKE_USER_SESSIONS`.
+  `APP_REVOKE_USER_SESSIONS`, `MACHINE_PROVISION_USER`, `MACHINE_REMOVE_USER_FROM_APP`,
+  `ADD/REMOVE_USER_ROLE`, `SET/CLEAR_USER_ATTRIBUTE` (sin el valor), `MACHINE_PASSWORD_RECOVERY`,
+  `INVITE_USER` y las de grupos (`CREATE_GROUP`, `ADD_GROUP_MEMBER`…).
+- Las escrituras llevan `Content-Type: application/json` aunque no tengan cuerpo (`415` si falta).
 - Si la aplicación tiene [webhook de eventos](EVENTOS_DE_USUARIO.md), el bloqueo y el
   desbloqueo emiten `user.blocked` / `user.unblocked`.
 
 ## Límite de frecuencia
 
-Cada cliente de máquina tiene **60 escrituras por minuto y aplicación** (bloquear, desbloquear,
-revocar sesiones); al superarlo responde `429` con `Retry-After` (P2.18, DA-10). Se cobra después
+Cada cliente de máquina tiene **60 escrituras por minuto y aplicación**, compartidas por todas las
+operaciones de escritura (alta, roles, atributos, bloqueo, sesiones, recuperación, invitaciones y
+grupos); al superarlo responde `429` con `Retry-After` (P2.18, DA-10). Para una carga masiva se
+puede subir con `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE`. Se cobra después
 de autorizar, así que nadie puede gastar el presupuesto de otro cliente. Las lecturas siguen con el
 límite general.
 

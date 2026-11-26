@@ -48,6 +48,9 @@ public class AuthorizationService {
 
   @org.springframework.beans.factory.annotation.Autowired private JwtService jwtService;
   @org.springframework.beans.factory.annotation.Autowired private OpSessionManager opSessions;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private GroupSelection groupSelection;
   @Transactional
   public String validateAuthorizeParams(AuthorizeRequest r) {
     if (r.getResponseMode() != null && !"query".equals(r.getResponseMode()))
@@ -80,7 +83,7 @@ public class AuthorizationService {
     Set<String> scopes = OAuthScopes.parse(r.getScope());
     Set<String> allowed =
         c.getAllowedScopes().stream().map(s -> s.getScope()).collect(Collectors.toSet());
-    if (!scopes.contains("openid") || !allowed.containsAll(scopes))
+    if (!scopes.contains("openid") || !GroupSelection.allowed(c, allowed, scopes))
       throw redirectError(r, "invalid_scope");
     if (c.getAllowedGrantTypes().stream()
         .noneMatch(g -> "authorization_code".equals(g.getGrantType()))) {
@@ -194,8 +197,33 @@ public class AuthorizationService {
       es.construk.authserver.web.AuthenticationEvidence evidence,
       String opSessionId,
       String consentReceipt) {
+    return issueAuthorizationCode(r, userId, evidence, opSessionId, consentReceipt, null);
+  }
+
+  /**
+   * {@code activeGroup} is the group chosen for a multigrupo client (P2.22): the code carries it as
+   * the only {@code group:} selector and consent is judged without selectors. Null keeps the
+   * request's scope as it came.
+   */
+  @Transactional
+  public String issueAuthorizationCode(
+      AuthorizeRequest r,
+      String userId,
+      es.construk.authserver.web.AuthenticationEvidence evidence,
+      String opSessionId,
+      String consentReceipt,
+      String activeGroup) {
     validateAuthorizeParams(r);
     Client client = clientRepo.getReferenceById(r.getClientId());
+    boolean selectable = GroupSelection.selectable(client);
+    if (activeGroup != null && !selectable) throw redirectError(r, "invalid_scope");
+    String consentScope = selectable ? GroupSelection.withoutSelectors(r.getScope()) : r.getScope();
+    String codeScope =
+        selectable ? GroupSelection.withSelector(r.getScope(), activeGroup) : r.getScope();
+    if (activeGroup != null
+        && groupSelection != null
+        && !groupSelection.isActiveMember(userId, activeGroup))
+      throw redirectError(r, "access_denied");
     User user =
         userRepo
             .findByUserIdForUpdate(userId)
@@ -227,9 +255,9 @@ public class AuthorizationService {
     if (opSessionId != null || ac.getClaimsRequest() != null) {
       String current =
           ac.getClaimsRequest() == null
-              ? consentService.currentReceiptForUpdate(userId, client.getClientId(), r.getScope())
+              ? consentService.currentReceiptForUpdate(userId, client.getClientId(), consentScope)
               : consentService.currentReceiptForUpdate(
-                  userId, client.getClientId(), r.getScope(), ac.getClaimsRequest());
+                  userId, client.getClientId(), consentScope, ac.getClaimsRequest());
       if (current == null
           || (r.hasPrompt("consent") && consentReceipt == null)
           || (consentReceipt != null && !consentReceipt.equals(current)))
@@ -237,7 +265,7 @@ public class AuthorizationService {
       ac.setConsentId(current);
     }
     ac.setRedirectUri(r.getRedirectUri());
-    ac.setScopes(OAuthScopes.canonical(r.getScope()));
+    ac.setScopes(OAuthScopes.canonical(codeScope));
     ac.setResource(r.getResource());
     if (evidence != null) {
       ac.setAuthenticatedAt(evidence.authenticatedAt());

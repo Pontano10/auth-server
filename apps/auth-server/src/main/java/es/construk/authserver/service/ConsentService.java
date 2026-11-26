@@ -35,7 +35,26 @@ public class ConsentService {
   public String currentReceipt(
       String userId, String clientId, String requestedScopes, String requestedClaims) {
     return receipt(
-        repo.findByUserUserIdAndClientClientId(userId, clientId), requestedScopes, requestedClaims);
+        repo.findByUserUserIdAndClientClientId(userId, clientId),
+        consentScope(clientId, requestedScopes),
+        requestedClaims);
+  }
+
+  /**
+   * Multigrupo (P2.22): for a client that lets the person pick the active group, consent covers
+   * the app, not the group, so {@code group:} selectors are left out of the consent decision.
+   */
+  private String consentScope(String clientId, String requestedScopes) {
+    if (requestedScopes == null || clientId == null) return requestedScopes;
+    var client = clients.findById(clientId).orElse(null);
+    return consentScope(client, requestedScopes);
+  }
+
+  private static String consentScope(Client client, String requestedScopes) {
+    if (requestedScopes == null
+        || !GroupSelection.selectable(client)
+        || !es.construk.authserver.util.OAuthScopes.isValid(requestedScopes)) return requestedScopes;
+    return GroupSelection.withoutSelectors(requestedScopes);
   }
 
   public String currentReceiptForUpdate(String userId, String clientId, String scopes) {
@@ -44,7 +63,8 @@ public class ConsentService {
 
   public String currentReceiptForUpdate(
       String userId, String clientId, String scopes, String requestedClaims) {
-    return receipt(repo.findForUpdate(userId, clientId), scopes, requestedClaims);
+    return receipt(
+        repo.findForUpdate(userId, clientId), consentScope(clientId, scopes), requestedClaims);
   }
 
   private String receipt(Optional<Consent> opt, String requestedScopes, String requestedClaims) {
@@ -140,6 +160,7 @@ public class ConsentService {
         .filter(User::isEnabled)
         .orElseThrow(
             () -> new es.construk.authserver.exception.OAuthJsonException("login_required"));
+    requestedScopes = consentScope(client, requestedScopes);
     var requested = es.construk.authserver.util.OAuthScopes.parse(requestedScopes);
     OidcClaimsRequest.Request requestedClaimSet;
     try {

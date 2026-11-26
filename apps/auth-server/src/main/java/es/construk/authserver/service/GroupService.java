@@ -55,7 +55,8 @@ public class GroupService {
       boolean enabled,
       List<Member> members,
       List<RoleRef> roles,
-      List<AttributeValue> attributes) {}
+      List<AttributeValue> attributes,
+      String ownerApp) {}
 
   private final UserGroupRepository groups;
   private final GroupAttributeRepository values;
@@ -64,6 +65,9 @@ public class GroupService {
   private final UserRepository users;
   private final AppManagementAccessService access;
   private final AuditLogService audit;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  private es.construk.authserver.jpa.repository.AppRepository apps;
 
   /** Superadmin sees every group; a group administrator, only theirs. */
   @Transactional(readOnly = true)
@@ -172,6 +176,36 @@ public class GroupService {
     return toDetail(groups.save(g));
   }
 
+  /**
+   * P2.23: names the app whose machine client may manage this group (members, its roles and its
+   * attributes), or none. Superadmin only: it hands group management to an app.
+   */
+  @Transactional
+  public Detail setOwner(Long id, String appCode) {
+    requireSuperadmin();
+    var g = find(id);
+    Long ownerId = null;
+    String code = appCode == null || appCode.isBlank() ? null : appCode.strip();
+    if (code != null) {
+      if ("GLOBAL".equals(code)) throw bad("owner");
+      ownerId =
+          apps.findByCode(code)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "App no encontrada"))
+              .getId();
+    }
+    if (!java.util.Objects.equals(ownerId, g.getOwnerAppId())) {
+      g.setOwnerAppId(ownerId);
+      groups.save(g);
+      audit.record("SET_GROUP_OWNER", "GROUP", g.getSlug(), code, null);
+    }
+    return toDetail(g);
+  }
+
+  private String ownerCode(UserGroup g) {
+    if (g.getOwnerAppId() == null || apps == null) return null;
+    return apps.findById(g.getOwnerAppId()).map(es.construk.authserver.jpa.entity.App::getCode).orElse(null);
+  }
+
   @Transactional
   public Detail addRole(Long id, String appCode, String roleName) {
     var g = find(id);
@@ -235,7 +269,7 @@ public class GroupService {
         attributes.put(v.getDef().getApp().getCode() + "/" + v.getDef().getKey(), v.getValue());
       result.add(
           new es.construk.authserver.data.config.ConfigDocument.GroupConfig(
-              g.getSlug(), g.getName(), g.isEnabled(), roleNames, attributes));
+              g.getSlug(), g.getName(), g.isEnabled(), roleNames, attributes, ownerCode(g)));
     }
     return result;
   }
@@ -264,6 +298,12 @@ public class GroupService {
     if (!name.equals(g.getName()) || doc.enabled() != g.isEnabled()) {
       if (existing.isPresent()) changed = true;
       update(id, name, doc.enabled());
+    }
+    // Absent owner means "leave as it is" (exports before P2.23 have none).
+    if (doc.ownerApp() != null
+        && !java.util.Objects.equals(doc.ownerApp().isBlank() ? null : doc.ownerApp().strip(), ownerCode(g))) {
+      setOwner(id, doc.ownerApp());
+      changed = true;
     }
     for (String ref : doc.roles()) {
       int slash = ref == null ? -1 : ref.indexOf('/');
@@ -338,7 +378,9 @@ public class GroupService {
           new AttributeValue(def.getId(), code, def.getKey(), def.getLabel(), def.getType().name(), value));
     }
     attributes.sort(Comparator.comparing(AttributeValue::appCode).thenComparing(AttributeValue::key));
-    return new Detail(g.getId(), g.getSlug(), g.getName(), g.isEnabled(), members, roleRefs, attributes);
+    return new Detail(
+        g.getId(), g.getSlug(), g.getName(), g.isEnabled(), members, roleRefs, attributes,
+        ownerCode(g));
   }
 
   private boolean canManage(String appCode) {

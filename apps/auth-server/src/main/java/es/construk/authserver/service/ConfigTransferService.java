@@ -272,7 +272,9 @@ public class ConfigTransferService {
                     .toList()
                 : null,
             // Only a confidential client can be first-party; public clients never carry the mark.
-            c.confidential() ? apps.isFirstParty(c.clientId()) : null));
+            c.confidential() ? apps.isFirstParty(c.clientId()) : null,
+            // ALL is the default: exported only when the client uses multigrupo (P2.22).
+            groupModeForExport(c.clientId())));
   }
 
   // === Import ===
@@ -605,6 +607,19 @@ public class ConfigTransferService {
       apps.setFirstParty(clientId, doc.firstParty());
       actions.add(new Action("CLIENTE_PROPIO", clientId, UPDATE));
     }
+    // Absent means "leave as it is" (P2.22).
+    if (doc.groupMode() != null) {
+      es.construk.authserver.jpa.entity.GroupMode wanted;
+      try {
+        wanted = es.construk.authserver.jpa.entity.GroupMode.valueOf(doc.groupMode());
+      } catch (IllegalArgumentException ex) {
+        throw bad("Modo de grupo no válido en el cliente " + clientId);
+      }
+      if (apps.getGroupMode(clientId) != wanted) {
+        apps.setGroupMode(clientId, wanted);
+        actions.add(new Action("CLIENTE_MULTIGRUPO", clientId, UPDATE));
+      }
+    }
 
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
@@ -706,7 +721,8 @@ public class ConfigTransferService {
         blankToNull(c.idTokenSignedResponseAlg()) == null ? "RS256" : c.idTokenSignedResponseAlg().trim(),
         sorted(c.allowedClaims()),
         c.audiences() == null ? null : sorted(c.audiences()),
-        c.firstParty());
+        c.firstParty(),
+        blankToNull(c.groupMode()) == null ? null : c.groupMode().trim().toUpperCase(Locale.ROOT));
   }
 
   private static ClientConfig withoutAudiences(ClientConfig c) {
@@ -757,6 +773,11 @@ public class ConfigTransferService {
 
   private static boolean blank(String value) {
     return value == null || value.isBlank();
+  }
+
+  private String groupModeForExport(String clientId) {
+    var mode = apps.getGroupMode(clientId);
+    return mode == es.construk.authserver.jpa.entity.GroupMode.ALL ? null : mode.name();
   }
 
   private static String blankToNull(String value) {

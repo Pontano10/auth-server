@@ -28,7 +28,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [OIDC_CONFORMANCE.md](OIDC_CONFORMANCE.md) | Preparar y ejecutar la suite oficial de OpenID en local |
 | [BACKCHANNEL_LOGOUT.md](BACKCHANNEL_LOGOUT.md) | Back-Channel Logout mediante outbox |
 | [CLIENT_CREDENTIALS.md](CLIENT_CREDENTIALS.md) | client_credentials para identidades de servicio |
-| [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | Bloquear y cerrar sesiones de personas de una aplicación con token de máquina |
+| [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | API de máquina: el backend de una aplicación gestiona sus personas y grupos (bloqueo, sesiones, roles, atributos, invitaciones, grupos) |
 | [EVENTOS_DE_USUARIO.md](EVENTOS_DE_USUARIO.md) | Webhook firmado de eventos de ciclo de vida de usuario |
 | [TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md) | Intercambio de tokens, RFC 8693 |
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel global, aplicación y cliente |
@@ -46,6 +46,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |
 | [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md) | Atributos personalizados, claims e invitaciones |
 | [GRUPOS.md](GRUPOS.md) | Grupos de usuarios: roles heredados y atributos de grupo en el token |
+| [MULTIGRUPO.md](MULTIGRUPO.md) | Un grupo activo por sesión (p. ej. un pool de base de datos por cliente) y cambio sin volver a entrar |
 | [PERMISOS_ADMINISTRADORES.md](PERMISOS_ADMINISTRADORES.md) | Qué puede y qué no puede hacer un administrador de aplicación frente al superadmin |
 | [AUDITORIA_EXTERNA.md](AUDITORIA_EXTERNA.md) | Envío opcional de la auditoría a un colector externo por HTTP |
 | [DEVICE_AUTHORIZATION.md](DEVICE_AUTHORIZATION.md) | Autorización de dispositivos sin navegador (RFC 8628) |

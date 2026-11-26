@@ -71,6 +71,30 @@ public class AdminClientController {
                         adminAppService.setFirstParty(clientId, request.firstParty())));
     }
 
+    public record GroupModeRequest(
+            @jakarta.validation.constraints.NotNull
+            @jakarta.validation.constraints.Pattern(regexp = "ALL|SWITCH|CHOOSE") String groupMode) {}
+
+    public record GroupModeResponse(String groupMode) {}
+
+    /** Multigrupo (P2.22): how the client works with the person's groups. App administrators. */
+    @GetMapping("/clients/{clientId}/group-mode")
+    public GroupModeResponse groupMode(@PathVariable String clientId) {
+        return new GroupModeResponse(adminAppService.getGroupMode(clientId).name());
+    }
+
+    @PutMapping("/clients/{clientId}/group-mode")
+    public GroupModeResponse setGroupMode(@PathVariable String clientId,
+                                          @Valid @RequestBody GroupModeRequest request) {
+        return stepUp.execute(
+                "CLIENT_GROUP_MODE_SET",
+                () -> new GroupModeResponse(
+                        adminAppService.setGroupMode(
+                                clientId,
+                                es.construk.authserver.jpa.entity.GroupMode.valueOf(request.groupMode()))
+                                .name()));
+    }
+
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {

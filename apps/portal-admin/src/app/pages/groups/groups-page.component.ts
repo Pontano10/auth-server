@@ -117,6 +117,31 @@ import { humanizeError } from '../../utils/humanize-error';
             </p>
           }
 
+          <h3>Aplicación propietaria</h3>
+          <p class="muted small" data-testid="group-owner">
+            {{
+              d.ownerApp
+                ? 'La aplicación ' +
+                  d.ownerApp +
+                  ' puede gestionar este grupo con su cliente de máquina (miembros, sus roles y sus atributos).'
+                : 'Ninguna: solo lo gestionan personas administradoras.'
+            }}
+          </p>
+          @if (superadmin()) {
+            <form class="row-space" (ngSubmit)="setOwner(d)">
+              <input
+                class="input"
+                name="owner"
+                aria-label="Aplicación propietaria (código)"
+                placeholder="código de aplicación (vacío = ninguna)"
+                [(ngModel)]="ownerApp"
+              />
+              <button class="btn secondary" type="submit" [disabled]="busy()">
+                Guardar propietaria
+              </button>
+            </form>
+          }
+
           <h3>Miembros</h3>
           <form class="row-space" (ngSubmit)="addMember(d)">
             <input
@@ -248,6 +273,7 @@ export class GroupsPageComponent implements OnInit {
   newSlug = '';
   newName = '';
   memberName = '';
+  ownerApp = '';
   roleApp = '';
   roleName = '';
   private readonly edits = new Map<number, string>();
@@ -262,7 +288,15 @@ export class GroupsPageComponent implements OnInit {
 
   open(id: number): void {
     this.edits.clear();
-    this.run(this.api.group(id), (d) => this.detail.set(d));
+    this.run(this.api.group(id), (d) => {
+      this.detail.set(d);
+      this.ownerApp = d.ownerApp ?? '';
+    });
+  }
+
+  setOwner(d: GroupDetail): void {
+    const code = this.ownerApp.trim();
+    this.change(this.api.setGroupOwner(d.id, code ? code : null), true);
   }
 
   create(): void {

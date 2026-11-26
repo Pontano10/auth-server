@@ -197,6 +197,7 @@ El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el
 | Variable | Valor por defecto | Qué limita |
 | --- | --- | --- |
 | `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL` | `5m` (`0` la apaga; máximo `1h`) | Cuánto tiempo recuerda la instancia que un secreto de cliente ya coincidió con su hash Argon2. Mientras dura, `/token`, `/introspect` y `/revoke` no repiten Argon2 para ese cliente. |
+| `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE` | `60` | Escrituras por minuto que admite la API de máquina de cada aplicación (bloqueos, altas, roles, atributos, grupos…); al pasarlo, `429` con `Retry-After`. Ver [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md). |
 | `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES` | `1000` | Tamaño máximo de esa caché. Si se llena, primero se descartan las entradas caducadas y, si sigue llena, se vacía. |
 | `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` | Verificaciones Argon2 de secretos de cliente a la vez; el resto recibe `503` con reintento. |
 | `AUTH_DB_POOL_MAX_SIZE` | `10` | Conexiones a PostgreSQL por instancia. |

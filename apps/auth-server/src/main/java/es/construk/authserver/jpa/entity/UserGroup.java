@@ -35,6 +35,10 @@ public class UserGroup {
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
 
+  /** P2.23: the app whose machine client may manage this group; null = people only. */
+  @Column(name = "owner_app_id")
+  private Long ownerAppId;
+
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(name = "oidc_group_member", joinColumns = @JoinColumn(name = "group_id"))
   @Column(name = "user_id", length = 64, nullable = false)

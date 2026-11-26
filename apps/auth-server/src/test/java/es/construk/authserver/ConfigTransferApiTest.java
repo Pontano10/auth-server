@@ -532,6 +532,37 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void theGroupModeTravelsOnlyWhenItIsNotTheDefault() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> client = m(l(m(l(doc.get("apps")).get(0)).get("clients")).get(0));
+    assertNull(client.get("groupMode"), "the default mode does not travel");
+    String clientId = (String) client.get("clientId");
+    client.put("groupMode", " choose ");
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("CLIENTE_MULTIGRUPO:ACTUALIZAR"), done.toString());
+    assertEquals(
+        es.construk.authserver.jpa.entity.GroupMode.CHOOSE,
+        clients.findById(clientId).orElseThrow().getGroupMode());
+    Map<String, Object> again = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var exported =
+        l(m(l(again.get("apps")).get(0)).get("clients")).stream()
+            .map(ConfigTransferApiTest::m)
+            .filter(c -> clientId.equals(c.get("clientId")))
+            .findFirst()
+            .orElseThrow();
+    assertEquals("CHOOSE", exported.get("groupMode"));
+    // Same mode: nothing to do. An unknown mode is refused.
+    var same = json.readTree(importCall(Map.of("documento", again), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+    exported.put("groupMode", "EVERYTHING");
+    assertFalse(json.readTree(importCall(Map.of("documento", again), false)).get("ok").asBoolean());
+  }
+
+  @Test
   void theWebhookTravelsWithoutItsSecretAndIsImportedOffWhereItHasNone() throws Exception {
     var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
     assertNull(m(l(plain.get("apps")).get(0)).get("webhook"), "never configured: nothing travels");

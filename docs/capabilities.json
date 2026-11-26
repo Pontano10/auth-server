@@ -552,6 +552,26 @@
       ]
     },
     {
+      "id": "multigroup-login",
+      "title": "Multigrupo: elegir el grupo al entrar y cambiarlo al renovar el token (P2.22)",
+      "controllers": [
+        "GroupSelectController"
+      ],
+      "portalCoverage": "hosted-flow",
+      "screenFiles": [
+        "apps/auth-server/src/main/resources/static/group-select.html"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/MultigroupLoginTest.java",
+        "apps/portal-admin/src/app/pages/shared/client-group-mode-panel.component.spec.ts"
+      ],
+      "documents": [
+        "docs/MULTIGRUPO.md",
+        "docs/GRUPOS.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
       "id": "logout",
       "title": "Cierre de sesión OIDC",
       "controllers": [
@@ -752,6 +772,23 @@
         "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminApiTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/ProvisionBearerIsolationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/service/AuthorizationServiceTest.java"
+      ],
+      "documents": [
+        "docs/ADMINISTRACION_POR_MAQUINAS.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
+      "id": "machine-admin-api",
+      "title": "API de administración por máquina: personas, roles, atributos, invitaciones y grupos propios (P2.23)",
+      "controllers": [
+        "MachineAdminController"
+      ],
+      "portalCoverage": "api-only",
+      "apiOnlyReason": "API para procesos de máquina (token client_credentials con scopes); no la usa una persona desde el portal.",
+      "roles": [],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminGeneralApiTest.java"
       ],
       "documents": [
         "docs/ADMINISTRACION_POR_MAQUINAS.md",
@@ -974,6 +1011,36 @@
     },
     {
       "method": "GET",
+      "path": "/admin/apps/{appCode}/self-registration",
+      "controller": "AdminAppSelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/self-registration",
+      "controller": "AdminAppSelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/webhook",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/webhook/rotate-secret",
+      "controller": "AdminAppWebhookController",
+      "capability": "app-user-webhook"
+    },
+    {
+      "method": "GET",
       "path": "/admin/apps/{appCode}/attributes",
       "controller": "AdminAttributeController",
       "capability": "application-management"
@@ -1147,12 +1214,6 @@
       "capability": "application-management"
     },
     {
-      "method": "DELETE",
-      "path": "/admin/superadmin/clients/{clientId}",
-      "controller": "AdminClientController",
-      "capability": "application-management"
-    },
-    {
       "method": "GET",
       "path": "/admin/superadmin/clients/{clientId}/first-party",
       "controller": "AdminClientController",
@@ -1161,6 +1222,24 @@
     {
       "method": "PUT",
       "path": "/admin/superadmin/clients/{clientId}/first-party",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/clients/{clientId}/group-mode",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/clients/{clientId}/group-mode",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/clients/{clientId}",
       "controller": "AdminClientController",
       "capability": "application-management"
     },
@@ -1239,6 +1318,12 @@
     {
       "method": "PUT",
       "path": "/admin/groups/{id}",
+      "controller": "AdminGroupController",
+      "capability": "group-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/groups/{id}/owner",
       "controller": "AdminGroupController",
       "capability": "group-management"
     },
@@ -2044,6 +2129,24 @@
       "capability": "federated-login"
     },
     {
+      "method": "GET",
+      "path": "/group-select",
+      "controller": "GroupSelectController",
+      "capability": "multigroup-login"
+    },
+    {
+      "method": "GET",
+      "path": "/group-select/options",
+      "controller": "GroupSelectController",
+      "capability": "multigroup-login"
+    },
+    {
+      "method": "POST",
+      "path": "/group-select/choose",
+      "controller": "GroupSelectController",
+      "capability": "multigroup-login"
+    },
+    {
       "method": "POST",
       "path": "/invitation/accept",
       "controller": "InvitationController",
@@ -2072,6 +2175,126 @@
       "path": "/logout",
       "controller": "LogoutController",
       "capability": "logout"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/users/{userId}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/users/{userId}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/users/{userId}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/users/{userId}/attributes",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/users/{userId}/attributes/{key}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/password-recovery",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/invitations",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/groups",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/groups/{slug}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/groups/{slug}/members",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/groups",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PATCH",
+      "path": "/provision/apps/{appCode}/groups/{slug}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/groups/{slug}/attributes/{key}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/groups/{slug}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/groups/{slug}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/groups/{slug}/members/{userId}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/groups/{slug}/members/{userId}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/block",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/unblock",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/users/{userId}/sessions/revoke",
+      "controller": "MachineUserController",
+      "capability": "machine-user-admin"
     },
     {
       "method": "GET",
@@ -2251,6 +2474,30 @@
       "capability": "client-provisioning"
     },
     {
+      "method": "GET",
+      "path": "/register/options",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration"
+    },
+    {
+      "method": "POST",
+      "path": "/register/request",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/register/confirm",
+      "controller": "SelfRegistrationController",
+      "capability": "self-registration",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/revoke",
       "controller": "TokenMgmtController",
@@ -2312,78 +2559,6 @@
       "path": "/userinfo",
       "controller": "UserInfoController",
       "capability": "oidc-resource-apis"
-    },
-    {
-      "method": "POST",
-      "path": "/provision/apps/{appCode}/users/{userId}/block",
-      "controller": "MachineUserController",
-      "capability": "machine-user-admin"
-    },
-    {
-      "method": "POST",
-      "path": "/provision/apps/{appCode}/users/{userId}/unblock",
-      "controller": "MachineUserController",
-      "capability": "machine-user-admin"
-    },
-    {
-      "method": "POST",
-      "path": "/provision/apps/{appCode}/users/{userId}/sessions/revoke",
-      "controller": "MachineUserController",
-      "capability": "machine-user-admin"
-    },
-    {
-      "method": "GET",
-      "path": "/admin/apps/{appCode}/self-registration",
-      "controller": "AdminAppSelfRegistrationController",
-      "capability": "self-registration"
-    },
-    {
-      "method": "PUT",
-      "path": "/admin/apps/{appCode}/self-registration",
-      "controller": "AdminAppSelfRegistrationController",
-      "capability": "self-registration"
-    },
-    {
-      "method": "GET",
-      "path": "/register/options",
-      "controller": "SelfRegistrationController",
-      "capability": "self-registration"
-    },
-    {
-      "method": "POST",
-      "path": "/register/request",
-      "controller": "SelfRegistrationController",
-      "capability": "self-registration",
-      "consumes": [
-        "application/x-www-form-urlencoded"
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/register/confirm",
-      "controller": "SelfRegistrationController",
-      "capability": "self-registration",
-      "consumes": [
-        "application/x-www-form-urlencoded"
-      ]
-    },
-    {
-      "method": "GET",
-      "path": "/admin/apps/{appCode}/webhook",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook"
-    },
-    {
-      "method": "PUT",
-      "path": "/admin/apps/{appCode}/webhook",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook"
-    },
-    {
-      "method": "POST",
-      "path": "/admin/apps/{appCode}/webhook/rotate-secret",
-      "controller": "AdminAppWebhookController",
-      "capability": "app-user-webhook"
     }
   ]
 }

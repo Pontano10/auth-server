@@ -221,6 +221,46 @@ public class AdminAppService {
   }
 
   @Transactional(readOnly = true)
+  public es.construk.authserver.jpa.entity.GroupMode getGroupMode(String clientId) {
+    Client client =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    return client.getGroupMode();
+  }
+
+  /**
+   * Multigrupo (P2.22). A selectable mode lets the client name any group the person belongs to
+   * with {@code group:<slug>}, so it is refused for a client of the global app (no groups there).
+   */
+  @Transactional
+  public es.construk.authserver.jpa.entity.GroupMode setGroupMode(
+      String clientId, es.construk.authserver.jpa.entity.GroupMode mode) {
+    Client client =
+        clientRepository
+            .findByClientIdForUpdate(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    if (mode.selectable() && (client.getApp() == null || "GLOBAL".equals(client.getApp().getCode())))
+      throw new ResponseStatusException(
+          HttpStatus.UNPROCESSABLE_ENTITY, "El modo multigrupo no aplica a clientes globales");
+    if (client.getGroupMode() != mode) {
+      client.setGroupMode(mode);
+      clientRepository.save(client);
+      auditLogService.record(
+          "CLIENT_GROUP_MODE_SET",
+          "CLIENT",
+          clientId,
+          client.getApp() != null ? client.getApp().getCode() : null,
+          "groupMode=" + mode.name());
+    }
+    return client.getGroupMode();
+  }
+
+  @Transactional(readOnly = true)
   public boolean isFirstParty(String clientId) {
     return clientRepository
         .findById(clientId)

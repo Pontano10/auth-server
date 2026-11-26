@@ -40,7 +40,7 @@ Los atributos de grupo usan los atributos personalizados que ya define cada apli
 
 - Lleva **un elemento por cada grupo activo** del usuario, con los atributos de la aplicación del recurso (audiencia), tal como están guardados en cada grupo.
 - Además, el claim de atributos (`urn:construk:auth:attributes:v1`) lleva el **valor efectivo** de cada atributo, resuelto por niveles: usuario → grupo activo → cliente → valor por defecto de la aplicación. El grupo activo es el elegido con `group:<slug>` o, sin elección, el único grupo del usuario; con varios grupos y sin elección ese nivel se salta. Detalle en [ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md).
-- Si el usuario está en varios grupos, la aplicación elige por `slug`. Elegir un único grupo «activo» en el login queda como mejora pendiente.
+- Si el usuario está en varios grupos, la aplicación elige por `slug`. Para trabajar con un grupo cada vez (elegirlo en el login o cambiarlo sin volver a entrar), ver [Multigrupo](MULTIGRUPO.md).
 - **Roles**: los heredados aparecen junto a los directos en `roles` y en el claim de autorización, con el mismo formato `ROLE_APP_rol`, y también como permisos de sesión del portal.
 - **No pongas secretos** (contraseñas, cadenas de conexión) en atributos: solo identificadores.
 
@@ -59,13 +59,17 @@ Portal: **Grupos** en el menú.
 
 ## Configuración (exportar/importar)
 
-La copia completa de configuración incluye una sección `groups` (código, nombre, estado, roles como `APP/rol` y atributos como `APP/clave`), **sin miembros**. Al importar se crean o actualizan los grupos después de las aplicaciones (sus roles y atributos deben existir), nunca se borra nada ni se tocan los miembros. La exportación de una sola aplicación no incluye grupos.
+La copia completa de configuración incluye una sección `groups` (código, nombre, estado, roles como `APP/rol`, atributos como `APP/clave` y aplicación propietaria `ownerApp`), **sin miembros**. Al importar se crean o actualizan los grupos después de las aplicaciones (sus roles y atributos deben existir), nunca se borra nada ni se tocan los miembros. La exportación de una sola aplicación no incluye grupos.
 
 ## Grupo activo
 
-Si el usuario está en varios grupos, la aplicación puede pedir el scope `group:<slug>` junto a `attributes`: el claim lleva entonces solo ese grupo. Si el usuario no pertenece a ese grupo (o está desactivado), el claim no se emite. El scope se autoriza por cliente como cualquier otro: un administrador añade exactamente `group:<slug>` a los scopes permitidos del cliente. Sin ningún scope `group:`, el claim sigue llevando todos los grupos.
+Si el usuario está en varios grupos, la aplicación puede pedir el scope `group:<slug>` junto a `attributes`: el claim lleva entonces solo ese grupo. Si el usuario no pertenece a ese grupo (o está desactivado), el claim no se emite. El scope se autoriza por cliente como cualquier otro: un administrador añade exactamente `group:<slug>` a los scopes permitidos del cliente. Con el modo **Multigrupo** del cliente (`SWITCH` o `CHOOSE`) no hace falta darlo de alta: vale cualquier grupo al que pertenezca la persona, se puede elegir en el login y cambiar al renovar el token ([MULTIGRUPO.md](MULTIGRUPO.md)). Sin ningún scope `group:`, el claim sigue llevando todos los grupos.
 
 **Dos modos de trabajo.** Sin scope `group:` la aplicación trabaja con todos los grupos a la vez: el claim lleva todos y los roles de todos se suman (grupos complementarios). Con `group:<slug>` el usuario trabaja en un grupo elegido: el claim lleva solo ese grupo y, de los roles que vienen de grupos, solo cuentan los de ese grupo. Los roles asignados directamente al usuario se conservan siempre. La aplicación sabe en qué modo está mirando el claim: un solo grupo significa que se eligió uno. Esto vale para el claim `urn:construk:auth:authorization:v1`, para `/introspect` y para `/userinfo`; el principal del inicio de sesión del portal sigue sumando todos los roles.
+
+## Aplicación propietaria (P2.23)
+
+Un superadministrador puede asignar a un grupo una **aplicación propietaria** (Grupos › Aplicación propietaria, o `PUT /admin/groups/{id}/owner` con `{"appCode": "…"}` y step-up; `null` la quita; nunca `GLOBAL`). El backend de esa aplicación puede entonces gestionar el grupo con la [API de máquina](ADMINISTRACION_POR_MAQUINAS.md#grupos-p223): crearlo, renombrarlo, fijar sus atributos y roles de la aplicación y añadir o quitar miembros. Los grupos que crea una máquina nacen con su aplicación como propietaria. La propietaria viaja en exportar/importar (`ownerApp`; ausente = sin cambios). Auditoría `SET_GROUP_OWNER`. **Requiere la migración** `2026-11-27_multigrupo_y_api_maquina.sql`.
 
 ## Pendiente
 

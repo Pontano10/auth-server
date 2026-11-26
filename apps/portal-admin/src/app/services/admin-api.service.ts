@@ -394,6 +394,13 @@ export interface AppWebhookRotation {
   previousValidUntil: string | null;
 }
 
+/** Multigrupo (P2.22): how a client works with the person's groups. */
+export type GroupMode = 'ALL' | 'SWITCH' | 'CHOOSE';
+
+export interface ClientGroupModeResponse {
+  groupMode: GroupMode;
+}
+
 export interface ClientFirstPartyResponse {
   firstParty: boolean;
 }
@@ -570,6 +577,8 @@ export interface GroupDetail {
   members: GroupMember[];
   roles: { appCode: string; name: string }[];
   attributes: GroupAttributeValue[];
+  /** P2.23: app whose machine client may manage the group; null = people only. */
+  ownerApp?: string | null;
 }
 
 export interface IdentityProviderView {
@@ -1049,6 +1058,10 @@ export class AdminApiService {
     return this.http.put<GroupDetail>(`/groups/${id}`, body);
   }
 
+  setGroupOwner(id: number, appCode: string | null): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`/groups/${id}/owner`, { appCode });
+  }
+
   deleteGroup(id: number): Observable<void> {
     return this.http.delete<void>(`/groups/${id}`);
   }
@@ -1272,6 +1285,19 @@ export class AdminApiService {
     return this.http.post<AppWebhookRotation>(
       `/apps/${encodeURIComponent(appCode)}/webhook/rotate-secret`,
       {},
+    );
+  }
+
+  getClientGroupMode(clientId: string): Observable<ClientGroupModeResponse> {
+    return this.http.get<ClientGroupModeResponse>(
+      `/clients/${encodeURIComponent(clientId)}/group-mode`,
+    );
+  }
+
+  setClientGroupMode(clientId: string, groupMode: GroupMode): Observable<ClientGroupModeResponse> {
+    return this.http.put<ClientGroupModeResponse>(
+      `/clients/${encodeURIComponent(clientId)}/group-mode`,
+      { groupMode },
     );
   }
 

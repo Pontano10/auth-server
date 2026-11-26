@@ -26,8 +26,72 @@ import {
 
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 import { ClientFirstPartyPanelComponent } from '../../shared/client-first-party-panel.component';
+import { ClientGroupModePanelComponent } from '../../shared/client-group-mode-panel.component';
 import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
+
+/**
+ * Scopes de la API de administración por máquina (P2.15/P2.23). Solo sirven a un cliente
+ * confidencial con client_credentials y la audiencia auth-server-machine:<APP>; cada uno abre un
+ * tipo de operación sobre personas o grupos de su propia aplicación.
+ */
+export const MACHINE_SCOPES = [
+  {
+    value: 'users.read',
+    note: 'Máquina: leer personas',
+    help: 'Lista y consulta las personas de esta aplicación, sus roles y sus atributos.',
+  },
+  {
+    value: 'users.write',
+    note: 'Máquina: alta y baja',
+    help: 'Da de alta o edita personas de esta aplicación (sin fijar contraseñas) y las quita de ella. La cuenta global no se borra.',
+  },
+  {
+    value: 'users.roles',
+    note: 'Máquina: roles',
+    help: 'Da o quita roles de esta aplicación a sus personas.',
+  },
+  {
+    value: 'users.attributes',
+    note: 'Máquina: atributos',
+    help: 'Fija los atributos de esta aplicación en sus personas.',
+  },
+  {
+    value: 'users.block',
+    note: 'Máquina: bloquear',
+    help: 'Bloquea o desbloquea a una persona solo en esta aplicación.',
+  },
+  {
+    value: 'users.sessions.revoke',
+    note: 'Máquina: cerrar sesiones',
+    help: 'Cierra las sesiones de una persona en esta aplicación.',
+  },
+  {
+    value: 'users.recovery',
+    note: 'Máquina: recuperación',
+    help: 'Envía a una persona el correo para elegir una contraseña nueva (si su correo está verificado).',
+  },
+  {
+    value: 'users.invite',
+    note: 'Máquina: invitar',
+    help: 'Envía invitaciones a esta aplicación con uno de sus roles.',
+  },
+  {
+    value: 'groups.read',
+    note: 'Máquina: leer grupos',
+    help: 'Lista los grupos de esta aplicación con sus atributos (por ejemplo, el pool de cada uno).',
+  },
+  {
+    value: 'groups.write',
+    note: 'Máquina: gestionar grupos',
+    help: 'Crea grupos propiedad de esta aplicación y cambia su nombre, estado, roles y atributos.',
+  },
+  {
+    value: 'groups.members',
+    note: 'Máquina: miembros',
+    help: 'Añade o quita personas de esta aplicación en sus grupos.',
+  },
+];
 
 @Component({
   standalone: true,
@@ -38,6 +102,7 @@ import { ClientSecurityPanelComponent } from '../../shared/client-security-panel
     SessionSecurityPanelComponent,
     ClientSecurityPanelComponent,
     ClientFirstPartyPanelComponent,
+    ClientGroupModePanelComponent,
   ],
   template: `
     <section class="stack">
@@ -569,6 +634,7 @@ import { ClientSecurityPanelComponent } from '../../shared/client-security-panel
                     [clientId]="selected.clientId"
                     [confidential]="selected.confidential"
                   />
+                  <app-client-group-mode-panel [clientId]="selected.clientId" />
                 </div>
               }
             }
@@ -786,6 +852,7 @@ export class AppDetailClientsComponent implements OnChanges {
       note: 'Refresh tokens',
       help: 'Permite seguir renovando el acceso sin que la persona vuelva a iniciar sesión, mientras no se revoque. Requiere el grant refresh_token. Los roles no necesitan scope: siempre van en el token de la aplicación.',
     },
+    ...MACHINE_SCOPES,
   ];
   grantOptions = [
     {

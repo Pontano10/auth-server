@@ -116,6 +116,11 @@
         'No se solicitan claims adicionales al scope.': 'No additional claims are requested for the scope.',
         'No se pudo cargar la información de consentimiento.': 'Could not load the consent information.',
         'No autorizado o sin contexto de consentimiento': 'Not authorized or no consent context',
+        // Group chooser (P2.22)
+        'Elige con qué grupo entrar': 'Choose the group to sign in with', 'Grupo': 'Group',
+        'Perteneces a varios grupos. La aplicación trabajará con los datos del que elijas y podrás cambiarlo después desde la propia aplicación.': 'You belong to several groups. The application will work with the data of the one you choose, and you can change it later from the application itself.',
+        'No perteneces a ningún grupo activo. Pide acceso a quien administra la aplicación.': 'You do not belong to any active group. Ask the application administrator for access.',
+        'No se pudieron cargar tus grupos. Vuelve a iniciar el acceso desde la aplicación.': 'Your groups could not be loaded. Start the sign-in again from the application.',
         // Invitation
         'Ese usuario no es válido o ya existe. Prueba con otro.': 'That username is not valid or already exists. Try another one.',
         'La contraseña no cumple los requisitos o aparece en filtraciones públicas. Elige otra.': 'The password does not meet the requirements or appears in public breaches. Choose another one.',

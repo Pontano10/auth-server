@@ -492,4 +492,44 @@ class GroupsTest {
     var again = configTransfer.importConfig(doc, java.util.Map.of(), true);
     assertTrue(again.acciones().stream().anyMatch(a -> a.tipo().equals("GRUPO") && a.accion().equals("SIN_CAMBIOS")));
   }
+
+  @Test
+  void onlyASuperadminSetsTheOwnerAppAndItTravelsInTheConfiguration() {
+    actAs("superadmin", newUser());
+    var app = newApp();
+    String slug = slug();
+    var g = groups.create(slug, "Propio");
+    assertNull(g.ownerApp());
+    assertEquals(400, statusOf(() -> groups.setOwner(g.id(), "GLOBAL")));
+    assertEquals(404, statusOf(() -> groups.setOwner(g.id(), "NOAPP-" + UUID.randomUUID())));
+    assertEquals(app.getCode(), groups.setOwner(g.id(), " " + app.getCode() + " ").ownerApp());
+    // Same owner again: no new audit entry.
+    long before = auditLog.findAll().stream().filter(l -> "SET_GROUP_OWNER".equals(l.getAction())).count();
+    groups.setOwner(g.id(), app.getCode());
+    assertEquals(before, auditLog.findAll().stream().filter(l -> "SET_GROUP_OWNER".equals(l.getAction())).count());
+
+    var mine = configTransfer.export(null).groups().stream().filter(x -> x.slug().equals(slug)).findFirst().orElseThrow();
+    assertEquals(app.getCode(), mine.ownerApp());
+    assertNull(groups.setOwner(g.id(), " ").ownerApp());
+    assertNull(groups.setOwner(g.id(), null).ownerApp());
+    var doc = new es.construk.authserver.data.config.ConfigDocument(
+        1, Instant.now(), java.util.List.of(), java.util.List.of(mine));
+    var applied = configTransfer.importConfig(doc, java.util.Map.of(), true);
+    assertTrue(applied.ok());
+    assertEquals(app.getCode(), groups.detail(g.id()).ownerApp());
+    // An absent owner leaves it; a blank one removes it.
+    var keep = new es.construk.authserver.data.config.ConfigDocument.GroupConfig(
+        slug, mine.name(), mine.enabled(), mine.roles(), mine.attributes());
+    configTransfer.importConfig(new es.construk.authserver.data.config.ConfigDocument(
+        1, Instant.now(), java.util.List.of(), java.util.List.of(keep)), java.util.Map.of(), true);
+    assertEquals(app.getCode(), groups.detail(g.id()).ownerApp());
+    var clear = new es.construk.authserver.data.config.ConfigDocument.GroupConfig(
+        slug, mine.name(), mine.enabled(), mine.roles(), mine.attributes(), "");
+    configTransfer.importConfig(new es.construk.authserver.data.config.ConfigDocument(
+        1, Instant.now(), java.util.List.of(), java.util.List.of(clear)), java.util.Map.of(), true);
+    assertNull(groups.detail(g.id()).ownerApp());
+
+    actAs("admin", newUser());
+    assertEquals(403, statusOf(() -> groups.setOwner(g.id(), app.getCode())));
+  }
 }

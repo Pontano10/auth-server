@@ -342,8 +342,11 @@ public class SecurityConfig {
                         "/mfa/**",
                         "/consent",
                         "/consent/**",
+                        "/group-select",
+                        "/group-select/**",
                         "/mfa.html",
-                        "/consent.html")
+                        "/consent.html",
+                        "/group-select.html")
                     .authenticated()
                     .anyRequest()
                     .denyAll())

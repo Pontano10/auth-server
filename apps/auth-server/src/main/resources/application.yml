@@ -52,6 +52,9 @@ auth:
     request-uri-lifetime-seconds: ${AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS:90}
     max-request-bytes: ${AUTH_PAR_MAX_REQUEST_BYTES:16384}
     require-pushed-authorization-requests: ${AUTH_PAR_REQUIRED:false}
+  # API de administración por máquina (P2.15/P2.23): escrituras por cliente, aplicación y minuto.
+  machine-admin:
+    writes-per-minute: ${AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE:60}
 
 # BFF de portal-admin (ADR 0018). Desactivado mientras falte el secreto del cliente.
 bff:

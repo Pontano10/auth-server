@@ -33,6 +33,8 @@ public final class PreAuthContext implements java.io.Serializable {
   private volatile long passkeyRecoveryEpoch;
   private volatile boolean consentOk;
   private volatile String consentId;
+  /** Multigrupo (P2.22): group the person picked on the chooser for this transaction. */
+  private volatile String chosenGroup;
   private transient HttpSession ownerSession;
 
   public void approveConsent(String receipt) {
@@ -44,6 +46,11 @@ public final class PreAuthContext implements java.io.Serializable {
   public void clearConsent() {
     consentOk = false;
     consentId = null;
+    persist();
+  }
+
+  public void chooseGroup(String slug) {
+    chosenGroup = Objects.requireNonNull(slug);
     persist();
   }
 
@@ -217,6 +224,7 @@ public final class PreAuthContext implements java.io.Serializable {
       flow.mfaOk = false;
       flow.riskStepUp = false;
       flow.passkeyRecoveryAt = null;
+      flow.chosenGroup = null;
       flow.clearConsent();
       clearFactorState(flow.factorSession(session));
     }

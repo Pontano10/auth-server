@@ -94,6 +94,11 @@ public class Client {
   @Column(name = "first_party", nullable = false)
   private boolean firstParty = false;
 
+  /** Multigrupo (P2.22): how the client works with the person's groups. ALL keeps the old way. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "group_mode", length = 16, nullable = false)
+  private GroupMode groupMode = GroupMode.ALL;
+
   @Column(name = "mfa_method", length = 20) // "EMAIL_CODE", "COORDINATE_CARD", etc.
   private String mfaMethod;
 

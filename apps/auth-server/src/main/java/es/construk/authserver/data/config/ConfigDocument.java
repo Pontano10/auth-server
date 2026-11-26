@@ -48,10 +48,21 @@ public record ConfigDocument(
       String name,
       boolean enabled,
       List<String> roles,
-      java.util.Map<String, String> attributes) {
+      java.util.Map<String, String> attributes,
+      String ownerApp) {
     public GroupConfig {
       roles = RecordCopies.immutableList(roles);
       attributes = attributes == null ? java.util.Map.of() : java.util.Map.copyOf(attributes);
+    }
+
+    /** A group without owner (exports before P2.23 have none: leave as it is). */
+    public GroupConfig(
+        String slug,
+        String name,
+        boolean enabled,
+        List<String> roles,
+        java.util.Map<String, String> attributes) {
+      this(slug, name, enabled, roles, attributes, null);
     }
   }
 
@@ -224,7 +235,8 @@ public record ConfigDocument(
       String idTokenSignedResponseAlg,
       List<String> allowedClaims,
       List<String> audiences,
-      Boolean firstParty) {
+      Boolean firstParty,
+      String groupMode) {
     public ClientConfig {
       redirectUris = RecordCopies.immutableList(redirectUris);
       postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
@@ -263,7 +275,40 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, null, null);
+    }
+
+    /** A client without the group mode (exports before P2.22 have none: leave as it is). */
+    public ClientConfig(
+        String clientId,
+        boolean confidential,
+        boolean requirePkce,
+        long accessTokenTtl,
+        long idTokenTtl,
+        long refreshTokenTtl,
+        boolean requireMfa,
+        String mfaMethod,
+        List<String> redirectUris,
+        List<String> postLogoutRedirectUris,
+        List<String> scopes,
+        List<String> grantTypes,
+        String accessTokenFormat,
+        String backchannelLogoutUri,
+        boolean backchannelLogoutSessionRequired,
+        String tokenEndpointAuthMethod,
+        String tokenEndpointAuthSigningAlg,
+        String clientJwks,
+        String subjectType,
+        String sectorIdentifierUri,
+        String idTokenSignedResponseAlg,
+        List<String> allowedClaims,
+        List<String> audiences,
+        Boolean firstParty) {
+      this(clientId, confidential, requirePkce, accessTokenTtl, idTokenTtl, refreshTokenTtl, requireMfa,
+          mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
+          backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
+          tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, null);
     }
   }
 }

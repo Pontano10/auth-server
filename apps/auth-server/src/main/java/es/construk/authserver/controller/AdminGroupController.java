@@ -23,6 +23,8 @@ public class AdminGroupController {
 
   public record ValueRequest(String value) {}
 
+  public record OwnerRequest(String appCode) {}
+
   private final GroupService groups;
   private final PrivilegedStepUp stepUp;
 
@@ -45,6 +47,13 @@ public class AdminGroupController {
   public GroupService.Detail update(@PathVariable Long id, @RequestBody GroupRequest request) {
     return stepUp.execute(
         "GROUP_UPDATE", () -> groups.update(id, request.name(), request.enabled()));
+  }
+
+  /** P2.23: the app whose machine client may manage the group; empty removes it. */
+  @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
+  @PutMapping("/{id}/owner")
+  public GroupService.Detail setOwner(@PathVariable Long id, @RequestBody OwnerRequest request) {
+    return stepUp.execute("GROUP_OWNER_SET", () -> groups.setOwner(id, request.appCode()));
   }
 
   @DeleteMapping("/{id}")
