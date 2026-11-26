@@ -1,8 +1,19 @@
-import { GlobalSecurityPolicyResponse } from '../../services/admin-api.service';
+import {
+  ClientResponse,
+  EmailLoginScope,
+  GlobalSecurityPolicyResponse,
+  SecurityPolicyConfigResponse,
+} from '../../services/admin-api.service';
 
-/** Settings the evaluation reads (global scope). Mirrors docs/security/asvs-ajustes.csv. */
+export type AsvsScope = 'global' | 'app' | 'client';
+
+/**
+ * Effective settings the evaluation reads for one scope (global, application or client).
+ * Mirrors docs/security/asvs-ajustes.csv. Password strength is always global (one password
+ * per user); limits, MFA, session and e-mail login resolve client > app > global.
+ */
 export type AsvsInput = {
-  policy: Pick<
+  password: Pick<
     GlobalSecurityPolicyResponse,
     | 'pwdMinLength'
     | 'pwdMaxLength'
@@ -10,13 +21,22 @@ export type AsvsInput = {
     | 'pwdRequireLower'
     | 'pwdRequireDigit'
     | 'pwdRequireSymbol'
-    | 'maxPwdAttempts'
-    | 'maxMfaAttempts'
-    | 'lockMfaMinutes'
-    | 'pwdMaxAgeDays'
-  > & { guardrails: Pick<GlobalSecurityPolicyResponse['guardrails'], 'requireMfa'> };
+  >;
+  limits: Pick<
+    SecurityPolicyConfigResponse,
+    'maxPwdAttempts' | 'maxMfaAttempts' | 'lockMfaMinutes' | 'pwdMaxAgeDays'
+  >;
+  /** MFA required for this scope, global caps included. */
+  requireMfa: boolean;
+  /** One-time e-mail code login usable in this scope. */
+  emailLogin: boolean;
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
+  /** Only for the client scope: OAuth settings of that client. */
+  client?: Pick<
+    ClientResponse,
+    'confidential' | 'requirePkce' | 'grantTypes' | 'refreshTokenTtl' | 'tokenEndpointAuthMethod'
+  > | null;
 };
 
 export type AsvsRule = {
@@ -26,6 +46,8 @@ export type AsvsRule = {
   setting: string;
   /** Required value, shown when the rule is not met. */
   target: string;
+  /** Rules without it apply to every scope; OAuth rules apply only to a client. */
+  applies?: (i: AsvsInput) => boolean;
   met: (i: AsvsInput) => boolean;
   actual: (i: AsvsInput) => string;
 };
@@ -33,12 +55,24 @@ export type AsvsRule = {
 const hours = (s: number) => (s % 3600 === 0 ? `${s / 3600} h` : `${Math.round(s / 60)} min`);
 const composition = (i: AsvsInput) =>
   [
-    i.policy.pwdRequireUpper && 'mayúscula',
-    i.policy.pwdRequireLower && 'minúscula',
-    i.policy.pwdRequireDigit && 'número',
-    i.policy.pwdRequireSymbol && 'símbolo',
+    i.password.pwdRequireUpper && 'mayúscula',
+    i.password.pwdRequireLower && 'minúscula',
+    i.password.pwdRequireDigit && 'número',
+    i.password.pwdRequireSymbol && 'símbolo',
   ].filter((x): x is string => !!x);
 const minutes = (s: number) => `${Math.round(s / 60)} min`;
+const isClient = (i: AsvsInput) => !!i.client;
+const grants = (i: AsvsInput) => i.client?.grantTypes ?? [];
+const has = (i: AsvsInput, g: string) => grants(i).includes(g);
+/** The server enforces PKCE S256 for public clients even if the flag is off. */
+const pkce = (i: AsvsInput) => !!i.client && (i.client.requirePkce || !i.client.confidential);
+const LEGACY_GRANTS = ['implicit', 'password'];
+const AUTH_METHODS: Record<string, string> = {
+  client_secret_basic: 'secreto (Basic)',
+  client_secret_post: 'secreto (POST)',
+  private_key_jwt: 'clave privada (private_key_jwt)',
+  none: 'ninguna (cliente público)',
+};
 
 /** Only controls whose ASVS requirement maps directly to a setting. Not a conformance claim. */
 export const ASVS_RULES: readonly AsvsRule[] = [
@@ -46,25 +80,25 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.2.1',
     level: 1,
     title: 'Longitud mínima de contraseña',
-    setting: 'Contraseñas · longitud mínima',
+    setting: 'Contraseñas (global) · longitud mínima',
     target: '8 caracteres o más',
-    met: (i) => i.policy.pwdMinLength >= 8,
-    actual: (i) => `${i.policy.pwdMinLength} caracteres`,
+    met: (i) => i.password.pwdMinLength >= 8,
+    actual: (i) => `${i.password.pwdMinLength} caracteres`,
   },
   {
     id: 'v5.0.0-6.2.9',
     level: 1,
     title: 'Contraseñas largas admitidas',
-    setting: 'Contraseñas · longitud máxima',
+    setting: 'Contraseñas (global) · longitud máxima',
     target: '64 caracteres o más',
-    met: (i) => i.policy.pwdMaxLength >= 64,
-    actual: (i) => `${i.policy.pwdMaxLength} caracteres`,
+    met: (i) => i.password.pwdMaxLength >= 64,
+    actual: (i) => `${i.password.pwdMaxLength} caracteres`,
   },
   {
     id: 'v5.0.0-6.2.5',
     level: 1,
     title: 'Contraseñas sin reglas de composición',
-    setting: 'Contraseñas · exigir mayúscula, minúscula, número y símbolo',
+    setting: 'Contraseñas (global) · exigir mayúscula, minúscula, número y símbolo',
     target: 'Todas desactivadas',
     met: (i) => composition(i).length === 0,
     actual: (i) => (composition(i).length === 0 ? 'Sin reglas' : composition(i).join(', ')),
@@ -73,38 +107,48 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.3.1',
     level: 1,
     title: 'Límite de intentos de contraseña',
-    setting: 'Contraseñas · intentos antes de bloquear',
+    setting: 'Límites · intentos de contraseña antes de bloquear',
     target: '10 intentos o menos',
-    met: (i) => i.policy.maxPwdAttempts > 0 && i.policy.maxPwdAttempts <= 10,
-    actual: (i) => `${i.policy.maxPwdAttempts} intentos`,
+    met: (i) => i.limits.maxPwdAttempts > 0 && i.limits.maxPwdAttempts <= 10,
+    actual: (i) => `${i.limits.maxPwdAttempts} intentos`,
+  },
+  {
+    id: 'v5.0.0-10.4.4',
+    level: 1,
+    title: 'Sin flujos OAuth obsoletos',
+    setting: 'Cliente · tipos de concesión',
+    target: 'Ni implicit ni password',
+    applies: isClient,
+    met: (i) => !grants(i).some((g) => LEGACY_GRANTS.includes(g)),
+    actual: (i) => grants(i).join(', ') || 'ninguno',
   },
   {
     id: 'v5.0.0-6.3.3',
     level: 2,
     title: 'Segundo factor obligatorio',
-    setting: 'Topes globales · MFA obligatorio',
+    setting: 'Límites · MFA obligatorio (o topes globales)',
     target: 'Activado',
-    met: (i) => i.policy.guardrails.requireMfa,
-    actual: (i) => (i.policy.guardrails.requireMfa ? 'Activado' : 'Desactivado'),
+    met: (i) => i.requireMfa,
+    actual: (i) => (i.requireMfa ? 'Activado' : 'Desactivado'),
   },
   {
     id: 'v5.0.0-6.2.10',
     level: 2,
     title: 'Contraseña sin caducidad periódica',
-    setting: 'Contraseñas · caducidad (días)',
+    setting: 'Límites · caducidad de la contraseña (días)',
     target: '0 (no caduca)',
-    met: (i) => i.policy.pwdMaxAgeDays === 0,
-    actual: (i) => (i.policy.pwdMaxAgeDays === 0 ? 'No caduca' : `${i.policy.pwdMaxAgeDays} días`),
+    met: (i) => i.limits.pwdMaxAgeDays === 0,
+    actual: (i) => (i.limits.pwdMaxAgeDays === 0 ? 'No caduca' : `${i.limits.pwdMaxAgeDays} días`),
   },
   {
     id: 'v5.0.0-6.6.3',
     level: 2,
     title: 'Límite de intentos de códigos de segundo factor',
-    setting: 'Contraseñas · intentos de MFA y bloqueo de MFA',
+    setting: 'Límites · intentos de MFA y bloqueo de MFA',
     target: '10 intentos o menos y bloqueo mayor que 0 min',
     met: (i) =>
-      i.policy.maxMfaAttempts > 0 && i.policy.maxMfaAttempts <= 10 && i.policy.lockMfaMinutes > 0,
-    actual: (i) => `${i.policy.maxMfaAttempts} intentos, bloqueo ${i.policy.lockMfaMinutes} min`,
+      i.limits.maxMfaAttempts > 0 && i.limits.maxMfaAttempts <= 10 && i.limits.lockMfaMinutes > 0,
+    actual: (i) => `${i.limits.maxMfaAttempts} intentos, bloqueo ${i.limits.lockMfaMinutes} min`,
   },
   {
     id: 'v5.0.0-7.3.2',
@@ -125,6 +169,26 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     actual: (i) => minutes(i.sessionIdleSeconds),
   },
   {
+    id: 'v5.0.0-10.4.6',
+    level: 2,
+    title: 'PKCE obligatorio en el flujo con código',
+    setting: 'Cliente · exigir PKCE',
+    target: 'Activado (los clientes públicos lo llevan siempre)',
+    applies: (i) => isClient(i) && has(i, 'authorization_code'),
+    met: pkce,
+    actual: (i) => (pkce(i) ? 'Exigido (S256)' : 'No exigido'),
+  },
+  {
+    id: 'v5.0.0-10.4.8',
+    level: 2,
+    title: 'Caducidad absoluta del refresh token',
+    setting: 'Cliente · vida del refresh token',
+    target: 'Mayor que 0 (la rotación no la alarga)',
+    applies: (i) => isClient(i) && has(i, 'refresh_token'),
+    met: (i) => (i.client?.refreshTokenTtl ?? 0) > 0,
+    actual: (i) => hours(i.client?.refreshTokenTtl ?? 0),
+  },
+  {
     id: 'v5.0.0-7.3.2-l3',
     level: 3,
     title: 'Duración máxima de la sesión (alta garantía)',
@@ -142,10 +206,39 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     met: (i) => i.sessionIdleSeconds <= 15 * 60,
     actual: (i) => minutes(i.sessionIdleSeconds),
   },
+  {
+    id: 'v5.0.0-6.3.6',
+    level: 3,
+    title: 'El correo no es un factor de autenticación',
+    setting: 'Inicio sin contraseña por correo',
+    target: 'Desactivado en este ámbito',
+    met: (i) => !i.emailLogin,
+    actual: (i) => (i.emailLogin ? 'Activado' : 'Desactivado'),
+  },
+  {
+    id: 'v5.0.0-10.4.16',
+    level: 3,
+    title: 'Autenticación fuerte del cliente',
+    setting: 'Cliente · confidencial y método de autenticación',
+    target: 'Confidencial con private_key_jwt',
+    applies: isClient,
+    met: (i) => !!i.client?.confidential && i.client.tokenEndpointAuthMethod === 'private_key_jwt',
+    actual: (i) => AUTH_METHODS[i.client?.tokenEndpointAuthMethod ?? 'none'] ?? '-',
+  },
+  {
+    id: 'v5.0.0-10.4.14',
+    level: 3,
+    title: 'Tokens ligados al emisor (DPoP o mTLS)',
+    setting: 'Servidor · tokens con prueba de posesión',
+    target: 'DPoP o mTLS (aún no disponible, P3.2)',
+    applies: isClient,
+    met: () => false,
+    actual: () => 'Tokens bearer',
+  },
 ];
 
 export type AsvsResult = {
-  /** Highest level whose mapped rules are all met; 0 if some L1 rule fails. */
+  /** Highest level whose applicable rules are all met; 0 if some L1 rule fails. */
   level: 0 | 1 | 2 | 3;
   rows: { rule: AsvsRule; met: boolean; actual: string }[];
   /** Unmet rules that block the next level. */
@@ -153,7 +246,7 @@ export type AsvsResult = {
 };
 
 export function evaluateAsvs(input: AsvsInput): AsvsResult {
-  const rows = ASVS_RULES.map((rule) => ({
+  const rows = ASVS_RULES.filter((rule) => !rule.applies || rule.applies(input)).map((rule) => ({
     rule,
     met: rule.met(input),
     actual: rule.actual(input),
@@ -171,4 +264,41 @@ export function evaluateAsvs(input: AsvsInput): AsvsResult {
           .filter((r) => r.rule.level <= next && !r.met)
           .map(({ rule, actual }) => ({ rule, actual }));
   return { level, rows, missing };
+}
+
+/** Responses the panel loads; the scope decides which of them are present. */
+export type AsvsSources = {
+  global: GlobalSecurityPolicyResponse;
+  /** Effective limits of the app or client (absent for the global scope). */
+  effective?: SecurityPolicyConfigResponse | null;
+  session: { effectiveMaxSeconds: number; effectiveIdleSeconds: number };
+  emailOverrides?: EmailLoginScope[];
+  appCode?: string;
+  client?: ClientResponse | null;
+};
+
+/**
+ * Builds the input for one scope. E-mail login: the global switch is the master; a client
+ * override beats its application's one (docs/EMAIL_LOGIN.md).
+ */
+export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
+  const limits = scope === 'global' || !s.effective ? s.global : s.effective;
+  const override = (kind: 'app' | 'client', code?: string) =>
+    code ? s.emailOverrides?.find((o) => o.scope === kind && o.code === code) : undefined;
+  const scoped =
+    (scope === 'client' ? override('client', s.client?.clientId) : undefined) ??
+    (scope !== 'global' ? override('app', s.client?.appCode ?? s.appCode) : undefined);
+  const emailLogin = !!s.global.emailLoginEnabled && (scoped ? scoped.enabled : true);
+  return {
+    password: s.global,
+    limits,
+    requireMfa:
+      !!s.global.guardrails?.requireMfa ||
+      !!(scope !== 'global' && s.effective?.requireMfa) ||
+      !!(scope === 'client' && s.client?.requireMfa),
+    emailLogin,
+    sessionMaxSeconds: s.session.effectiveMaxSeconds,
+    sessionIdleSeconds: s.session.effectiveIdleSeconds,
+    client: scope === 'client' ? (s.client ?? null) : null,
+  };
 }

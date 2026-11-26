@@ -26,12 +26,14 @@ import {
 
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 import { ClientFirstPartyPanelComponent } from '../../shared/client-first-party-panel.component';
+import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-detail-clients',
   imports: [
+    AsvsPanelComponent,
     FormsModule,
     SessionSecurityPanelComponent,
     ClientSecurityPanelComponent,
@@ -560,6 +562,7 @@ import { ClientSecurityPanelComponent } from '../../shared/client-security-panel
                   </p>
                   <app-session-security-panel scope="client" [key]="selected.clientId" />
                   <app-client-security-panel [clientId]="selected.clientId" />
+                  <app-asvs-panel scope="client" [key]="selected.clientId" />
                   <app-client-first-party-panel
                     [clientId]="selected.clientId"
                     [confidential]="selected.confidential"

@@ -1,13 +1,20 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Observable, forkJoin, map, of } from 'rxjs';
 import { AdminApiService } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
-import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
+import { AsvsInput, AsvsScope, asvsInput, evaluateAsvs } from './asvs-controls';
+
+const SCOPE_TEXT: Record<AsvsScope, string> = {
+  global: 'los ajustes globales guardados',
+  app: 'los ajustes efectivos de esta aplicación (aplicación y global)',
+  client: 'los ajustes efectivos de este cliente (cliente, aplicación y global)',
+};
 
 /**
- * One-glance ASVS view: the level that results from the effective global settings, each mapped
- * control with its setting and value, and what blocks the next level. Estimate, not certification.
+ * One-glance ASVS view: the level that results from the effective settings of one scope
+ * (global, application or client), each mapped control with its setting and value, and what
+ * blocks the next level. Estimate, not certification.
  */
 @Component({
   standalone: true,
@@ -19,18 +26,26 @@ import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
           <div>
             <h3>Nivel ASVS según los ajustes</h3>
             <p class="muted">
-              Se calcula con los ajustes globales guardados sobre {{ total }} controles de ASVS
-              5.0.0 relacionados con un ajuste (de 345). No es una certificación.
+              Se calcula con {{ scopeText() }} sobre {{ total() }} controles de ASVS 5.0.0
+              relacionados con un ajuste (de 345). No es una certificación.
             </p>
           </div>
-          @if (result(); as r) {
-            <span class="level-badge">{{
-              r.level === 0 ? 'Por debajo de L1' : 'L' + r.level
-            }}</span>
-          }
+          <div class="row gap">
+            @if (result(); as r) {
+              <span class="level-badge" aria-live="polite">{{
+                r.level === 0 ? 'Por debajo de L1' : 'L' + r.level
+              }}</span>
+            }
+            <button class="btn secondary" type="button" (click)="load()" [disabled]="loading()">
+              Recalcular
+            </button>
+          </div>
         </div>
         @if (error()) {
           <p class="muted" role="alert">{{ error() }}</p>
+        }
+        @if (loading() && !result()) {
+          <p class="muted">Calculando…</p>
         }
         @if (result(); as r) {
           @if (r.missing.length) {
@@ -78,8 +93,14 @@ import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
             </tbody>
           </table>
           <p class="muted small">
-            Los controles sin ajuste asociado (MFA, tokens, auditoría...) se añaden aquí según se
-            relacionen con un ajuste y su evidencia.
+            @if (scope === 'client') {
+              Los controles de OAuth dependen del cliente: solo se muestran los que aplican a sus
+              tipos de concesión.
+            } @else {
+              Los controles de OAuth (PKCE, refresh token, autenticación del cliente) se evalúan en
+              cada cliente.
+            }
+            Los controles sin ajuste asociado se revisan en la matriz del programa de seguridad.
           </p>
         </div>
       }
@@ -106,32 +127,66 @@ import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
     `,
   ],
 })
-export class AsvsPanelComponent {
+export class AsvsPanelComponent implements OnChanges {
   private readonly api = inject(AdminApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly total = ASVS_RULES.length;
+  /** Scope evaluated; `key` is the app code or the client id. */
+  @Input() scope: AsvsScope = 'global';
+  @Input() key = '';
+
   readonly input = signal<AsvsInput | null>(null);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly scopeText = signal(SCOPE_TEXT.global);
   readonly result = computed(() => {
     const i = this.input();
     return i ? evaluateAsvs(i) : null;
   });
+  readonly total = computed(() => this.result()?.rows.length ?? 0);
 
-  constructor() {
-    forkJoin({
-      policy: this.api.getGlobalSecurityPolicy(),
-      session: this.api.getSessionSecurity('global'),
-    })
+  ngOnChanges(): void {
+    this.load();
+  }
+
+  load(): void {
+    if (this.scope !== 'global' && !this.key) return;
+    const scope = this.scope;
+    this.scopeText.set(SCOPE_TEXT[scope]);
+    this.loading.set(true);
+    this.error.set(null);
+    this.sources(scope, this.key)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ policy, session }) =>
-          this.input.set({
-            policy,
-            sessionMaxSeconds: session.effectiveMaxSeconds,
-            sessionIdleSeconds: session.effectiveIdleSeconds,
-          }),
-        error: (err) => this.error.set(humanizeError(err)),
+        next: (input) => {
+          this.input.set(input);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.input.set(null);
+          this.error.set(humanizeError(err));
+          this.loading.set(false);
+        },
       });
+  }
+
+  private sources(scope: AsvsScope, key: string): Observable<AsvsInput> {
+    const global = this.api.getGlobalSecurityPolicy();
+    const session = this.api.getSessionSecurity(scope, key);
+    if (scope === 'global') {
+      return forkJoin({ global, session }).pipe(map((s) => asvsInput('global', s)));
+    }
+    const emailOverrides = this.api.emailLoginScopes();
+    if (scope === 'app') {
+      const effective = this.api.getAppSecurityPolicy(key).pipe(map((v) => v.effective));
+      return forkJoin({ global, session, emailOverrides, effective, appCode: of(key) }).pipe(
+        map((s) => asvsInput('app', s)),
+      );
+    }
+    const effective = this.api.getClientSecurityPolicy(key).pipe(map((v) => v.effective));
+    const client = this.api.getClient(key);
+    return forkJoin({ global, session, emailOverrides, effective, client }).pipe(
+      map((s) => asvsInput('client', s)),
+    );
   }
 }
