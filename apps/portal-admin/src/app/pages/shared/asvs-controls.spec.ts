@@ -3,7 +3,7 @@ import {
   GlobalSecurityPolicyResponse,
   SecurityPolicyConfigResponse,
 } from '../../services/admin-api.service';
-import { AsvsInput, asvsInput, evaluateAsvs } from './asvs-controls';
+import { AsvsInput, asvsInput, controlId, evaluateAsvs } from './asvs-controls';
 
 const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
   password: {
@@ -17,6 +17,7 @@ const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
   limits: { maxPwdAttempts: 5, maxMfaAttempts: 5, lockMfaMinutes: 15, pwdMaxAgeDays: 0 },
   requireMfa: true,
   emailLogin: false,
+  emailMfa: false,
   sessionMaxSeconds: 12 * 3600,
   sessionIdleSeconds: 15 * 60,
   ...over,
@@ -44,10 +45,12 @@ const client = (over: Partial<ClientResponse> = {}): ClientResponse =>
 const ids = (r: ReturnType<typeof evaluateAsvs>) => r.missing.map((m) => m.rule.id);
 
 describe('evaluateAsvs', () => {
-  it('reaches L3 when every mapped rule is met', () => {
+  it('se queda en L2 aunque se cumpla todo: L3 necesita tokens con prueba de posesión (10.4.14)', () => {
     const r = evaluateAsvs(base());
-    expect(r.level).toBe(3);
+    expect(r.level).toBe(2);
     expect(r.missing).toEqual([]);
+    expect(r.maxReachable).toBe(2);
+    expect(r.rows.find((row) => row.rule.id === 'v5.0.0-10.4.14')?.met).toBe(false);
   });
 
   it('stays at L1 when session limits only meet the L1 rules and lists what blocks L2', () => {
@@ -90,15 +93,19 @@ describe('evaluateAsvs', () => {
     expect(many.level).toBe(1);
   });
 
-  it('el inicio por correo impide L3 (6.3.6) sin afectar a L2', () => {
-    const r = evaluateAsvs(base({ emailLogin: true }));
-    expect(r.level).toBe(2);
-    expect(ids(r)).toEqual(['v5.0.0-6.3.6']);
+  it('el correo como inicio o como segundo factor incumple 6.3.6 sin afectar a L2', () => {
+    for (const over of [{ emailLogin: true }, { emailMfa: true }]) {
+      const r = evaluateAsvs(base(over));
+      expect(r.level).toBe(2);
+      expect(r.rows.find((row) => row.rule.id === 'v5.0.0-6.3.6')?.met).toBe(false);
+    }
   });
 
-  it('sin cliente no evalúa controles de OAuth', () => {
+  it('sin cliente solo evalúa el control de OAuth que depende del servidor (10.4.14)', () => {
     const r = evaluateAsvs(base());
-    expect(r.rows.some((row) => row.rule.id.startsWith('v5.0.0-10.'))).toBe(false);
+    expect(
+      r.rows.filter((row) => row.rule.id.startsWith('v5.0.0-10.')).map((row) => row.rule.id),
+    ).toEqual(['v5.0.0-10.4.14']);
   });
 });
 
@@ -106,12 +113,14 @@ describe('evaluateAsvs en un cliente', () => {
   it('un cliente con secreto llega a L2; L3 pide private_key_jwt y tokens con prueba de posesión', () => {
     const r = evaluateAsvs(base({ client: client() }));
     expect(r.level).toBe(2);
-    expect(ids(r)).toEqual(['v5.0.0-10.4.16', 'v5.0.0-10.4.14']);
+    expect(ids(r)).toEqual(['v5.0.0-10.4.16']);
+    expect(r.maxReachable).toBe(2);
     const strong = evaluateAsvs(
       base({ client: client({ tokenEndpointAuthMethod: 'private_key_jwt' }) }),
     );
     expect(strong.level).toBe(2);
-    expect(ids(strong)).toEqual(['v5.0.0-10.4.14']);
+    expect(ids(strong)).toEqual([]);
+    expect(strong.rows.find((row) => row.rule.id === 'v5.0.0-10.4.14')?.met).toBe(false);
   });
 
   it('un cliente confidencial sin PKCE no pasa de L1 (10.4.6)', () => {
@@ -247,5 +256,61 @@ describe('asvsInput', () => {
     expect(
       asvsInput('app', { global: capped, session, effective: noMfa, appCode: 'shop' }).requireMfa,
     ).toBe(true);
+  });
+});
+
+describe('controlId', () => {
+  it('muestra el identificador de ASVS sin prefijo ni sufijo interno', () => {
+    const r = evaluateAsvs(base());
+    expect(r.rows.map((row) => controlId(row.rule))).toContain('7.3.2');
+    expect(r.rows.map((row) => controlId(row.rule))).not.toContain('7.3.2-l3');
+  });
+});
+
+describe('asvsInput: el correo como segundo factor', () => {
+  const g = {
+    pwdMinLength: 12,
+    pwdMaxLength: 128,
+    pwdRequireUpper: false,
+    pwdRequireLower: false,
+    pwdRequireDigit: false,
+    pwdRequireSymbol: false,
+    pwdAllowedSymbols: '',
+    maxPwdAttempts: 5,
+    maxMfaAttempts: 5,
+    lockPwdMinutes: 15,
+    lockMfaMinutes: 15,
+    pwdHistorySize: 5,
+    pwdMaxAgeDays: 0,
+    emailLoginEnabled: false,
+    guardrails: {
+      attemptsMin: 1,
+      attemptsMax: 10,
+      lockMinutesMin: 1,
+      lockMinutesMax: 60,
+      maxAgeDaysCap: 0,
+      requireMfa: true,
+    },
+  } as GlobalSecurityPolicyResponse;
+  const session = { effectiveMaxSeconds: 3600, effectiveIdleSeconds: 600 };
+
+  it('con MFA obligatorio y sin método fijado se cuenta el código por correo', () => {
+    expect(asvsInput('global', { global: g, session }).emailMfa).toBe(true);
+    expect(asvsInput('client', { global: g, session, client: client() }).emailMfa).toBe(true);
+    expect(
+      asvsInput('client', { global: g, session, client: client({ mfaMethod: 'EMAIL_CODE' }) })
+        .emailMfa,
+    ).toBe(true);
+  });
+
+  it('un cliente con TOTP fijado no usa el correo como factor', () => {
+    expect(
+      asvsInput('client', { global: g, session, client: client({ mfaMethod: 'TOTP' }) }).emailMfa,
+    ).toBe(false);
+  });
+
+  it('sin MFA obligatorio el correo no es segundo factor', () => {
+    const noMfa = { ...g, guardrails: { ...g.guardrails, requireMfa: false } };
+    expect(asvsInput('global', { global: noMfa, session }).emailMfa).toBe(false);
   });
 });

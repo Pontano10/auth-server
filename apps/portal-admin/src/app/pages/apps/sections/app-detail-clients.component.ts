@@ -562,7 +562,9 @@ import { ClientSecurityPanelComponent } from '../../shared/client-security-panel
                   </p>
                   <app-session-security-panel scope="client" [key]="selected.clientId" />
                   <app-client-security-panel [clientId]="selected.clientId" />
-                  <app-asvs-panel scope="client" [key]="selected.clientId" />
+                  @if (formTab() === 'security') {
+                    <app-asvs-panel scope="client" [key]="selected.clientId" />
+                  }
                   <app-client-first-party-panel
                     [clientId]="selected.clientId"
                     [confidential]="selected.confidential"

@@ -8,9 +8,9 @@ v5.0.0-6.3.3,2,requireMfa;guardrails.requireMfa;client.requireMfa,"MFA obligator
 v5.0.0-6.2.5,1,pwdRequireUpper;pwdRequireLower;pwdRequireDigit;pwdRequireSymbol,"sin reglas de composición de caracteres",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.2.10,2,pwdMaxAgeDays,"sin caducidad periódica (0 = no caduca; efectivo en el ámbito)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-6.6.3,2,maxMfaAttempts;lockMfaMinutes,"intentos de MFA >0 y <=10 con bloqueo >0 min (efectivo en el ámbito)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
-v5.0.0-6.3.6,3,emailLoginEnabled;oidc_email_login_override,"inicio sin contraseña por correo apagado en el ámbito (global maestro; cliente > aplicación)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
-v5.0.0-10.4.4,1,client.grantTypes,"solo clientes: sin concesiones implicit ni password",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-6.3.6,3,emailLoginEnabled;oidc_email_login_override;requireMfa;client.mfaMethod,"inicio sin contraseña por correo apagado en el ámbito (global maestro; cliente > aplicación) y, si el MFA es obligatorio, un método fijado distinto de EMAIL_CODE (sin método, el servidor recurre al código por correo: MfaPolicyService)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-10.4.4,1,client.grantTypes,"solo clientes: sin concesiones implicit ni password (comprobación parcial: no mide si cada concesión hace falta)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-10.4.6,2,client.requirePkce;client.confidential,"solo clientes con authorization_code: PKCE exigido (los públicos lo llevan siempre, AuthorizationService)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
 v5.0.0-10.4.8,2,client.refreshTokenTtl,"solo clientes con refresh_token: vida >0 (la rotación no alarga la caducidad de la familia, TokenService)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
-v5.0.0-10.4.14,3,(no disponible),"solo clientes: tokens con prueba de posesión (DPoP o mTLS); no existe hasta P3.2, por eso ningún cliente llega a L3",portal ASVS (asvs-controls.ts),BRECHA_CONOCIDA
-v5.0.0-10.4.16,3,client.confidential;client.tokenEndpointAuthMethod,"solo clientes: confidencial con private_key_jwt",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA
+v5.0.0-10.4.14,3,(no disponible),"todos los ámbitos: tokens con prueba de posesión (DPoP o mTLS); no existe hasta P3.2, por eso ningún ámbito llega a L3",portal ASVS (asvs-controls.ts),BRECHA_CONOCIDA
+v5.0.0-10.4.16,3,client.confidential;client.tokenEndpointAuthMethod,"solo clientes: confidencial con private_key_jwt (mTLS también valdría; no se ofrece hasta P3.2)",portal ASVS (asvs-controls.ts),PROPUESTO_SIN_EVIDENCIA

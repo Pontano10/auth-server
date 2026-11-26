@@ -30,12 +30,22 @@ export type AsvsInput = {
   requireMfa: boolean;
   /** One-time e-mail code login usable in this scope. */
   emailLogin: boolean;
+  /**
+   * The mailed code can be the second factor: MFA is required and no stronger method is fixed
+   * (the server falls back to EMAIL_CODE, MfaPolicyService.preferredMethod).
+   */
+  emailMfa: boolean;
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
   /** Only for the client scope: OAuth settings of that client. */
   client?: Pick<
     ClientResponse,
-    'confidential' | 'requirePkce' | 'grantTypes' | 'refreshTokenTtl' | 'tokenEndpointAuthMethod'
+    | 'confidential'
+    | 'requirePkce'
+    | 'grantTypes'
+    | 'refreshTokenTtl'
+    | 'tokenEndpointAuthMethod'
+    | 'mfaMethod'
   > | null;
 };
 
@@ -46,6 +56,8 @@ export type AsvsRule = {
   setting: string;
   /** Required value, shown when the rule is not met. */
   target: string;
+  /** Not achievable yet with any setting: caps the level but is not offered as an improvement. */
+  unavailable?: boolean;
   /** Rules without it apply to every scope; OAuth rules apply only to a client. */
   applies?: (i: AsvsInput) => boolean;
   met: (i: AsvsInput) => boolean;
@@ -115,7 +127,8 @@ export const ASVS_RULES: readonly AsvsRule[] = [
   {
     id: 'v5.0.0-10.4.4',
     level: 1,
-    title: 'Sin flujos OAuth obsoletos',
+    title:
+      'Sin flujos OAuth obsoletos (comprobación parcial: no mide si cada concesión hace falta)',
     setting: 'Cliente · tipos de concesión',
     target: 'Ni implicit ni password',
     applies: isClient,
@@ -171,7 +184,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
   {
     id: 'v5.0.0-10.4.6',
     level: 2,
-    title: 'PKCE obligatorio en el flujo con código',
+    title: 'PKCE obligatorio en el flujo con código (protege el código de autorización)',
     setting: 'Cliente · exigir PKCE',
     target: 'Activado (los clientes públicos lo llevan siempre)',
     applies: (i) => isClient(i) && has(i, 'authorization_code'),
@@ -181,8 +194,8 @@ export const ASVS_RULES: readonly AsvsRule[] = [
   {
     id: 'v5.0.0-10.4.8',
     level: 2,
-    title: 'Caducidad absoluta del refresh token',
-    setting: 'Cliente · vida del refresh token',
+    title: 'Caducidad absoluta del token de renovación (refresh token)',
+    setting: 'Cliente · vida del token de renovación',
     target: 'Mayor que 0 (la rotación no la alarga)',
     applies: (i) => isClient(i) && has(i, 'refresh_token'),
     met: (i) => (i.client?.refreshTokenTtl ?? 0) > 0,
@@ -210,10 +223,16 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.3.6',
     level: 3,
     title: 'El correo no es un factor de autenticación',
-    setting: 'Inicio sin contraseña por correo',
-    target: 'Desactivado en este ámbito',
-    met: (i) => !i.emailLogin,
-    actual: (i) => (i.emailLogin ? 'Activado' : 'Desactivado'),
+    setting: 'Inicio sin contraseña por correo y método del segundo factor',
+    target: 'Correo apagado y un segundo factor fijado que no sea el código por correo',
+    met: (i) => !i.emailLogin && !i.emailMfa,
+    actual: (i) =>
+      [
+        i.emailLogin && 'inicio por correo activado',
+        i.emailMfa && 'el segundo factor puede ser el correo',
+      ]
+        .filter(Boolean)
+        .join('; ') || 'El correo no es factor',
   },
   {
     id: 'v5.0.0-10.4.16',
@@ -228,12 +247,12 @@ export const ASVS_RULES: readonly AsvsRule[] = [
   {
     id: 'v5.0.0-10.4.14',
     level: 3,
-    title: 'Tokens ligados al emisor (DPoP o mTLS)',
-    setting: 'Servidor · tokens con prueba de posesión',
-    target: 'DPoP o mTLS (aún no disponible, P3.2)',
-    applies: isClient,
+    title: 'Tokens ligados a quien los recibe (DPoP o mTLS)',
+    setting: 'No hay ajuste: el servidor aún no lo ofrece',
+    target: 'Tokens con prueba de posesión',
+    unavailable: true,
     met: () => false,
-    actual: () => 'Tokens bearer',
+    actual: () => 'Tokens al portador (sin prueba de posesión)',
   },
 ];
 
@@ -241,9 +260,14 @@ export type AsvsResult = {
   /** Highest level whose applicable rules are all met; 0 if some L1 rule fails. */
   level: 0 | 1 | 2 | 3;
   rows: { rule: AsvsRule; met: boolean; actual: string }[];
-  /** Unmet rules that block the next level. */
+  /** Unmet rules that block the next level and can be fixed with a setting. */
   missing: { rule: AsvsRule; actual: string }[];
+  /** Highest level reachable today; below 3 when an unavailable rule applies. */
+  maxReachable: 1 | 2 | 3;
 };
+
+/** Public control id: the "-l3" suffix only tells apart the stricter variant of a rule. */
+export const controlId = (rule: AsvsRule) => rule.id.replace(/-l3$/, '').replace(/^v5\.0\.0-/, '');
 
 export function evaluateAsvs(input: AsvsInput): AsvsResult {
   const rows = ASVS_RULES.filter((rule) => !rule.applies || rule.applies(input)).map((rule) => ({
@@ -261,9 +285,11 @@ export function evaluateAsvs(input: AsvsInput): AsvsResult {
     level === 3
       ? []
       : rows
-          .filter((r) => r.rule.level <= next && !r.met)
+          .filter((r) => r.rule.level <= next && !r.met && !r.rule.unavailable)
           .map(({ rule, actual }) => ({ rule, actual }));
-  return { level, rows, missing };
+  const blocked = rows.filter((r) => r.rule.unavailable && !r.met).map((r) => r.rule.level);
+  const maxReachable = (blocked.length ? Math.max(1, Math.min(...blocked) - 1) : 3) as 1 | 2 | 3;
+  return { level, rows, missing, maxReachable };
 }
 
 /** Responses the panel loads; the scope decides which of them are present. */
@@ -289,14 +315,19 @@ export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
     (scope === 'client' ? override('client', s.client?.clientId) : undefined) ??
     (scope !== 'global' ? override('app', s.client?.appCode ?? s.appCode) : undefined);
   const emailLogin = !!s.global.emailLoginEnabled && (scoped ? scoped.enabled : true);
+  const requireMfa =
+    !!s.global.guardrails?.requireMfa ||
+    !!(scope !== 'global' && s.effective?.requireMfa) ||
+    !!(scope === 'client' && s.client?.requireMfa);
+  // Only a client fixes its MFA method; elsewhere the e-mail fallback is assumed.
+  const method = scope === 'client' ? (s.client?.mfaMethod ?? null) : null;
+  const emailMfa = requireMfa && (!method || method === 'NONE' || method === 'EMAIL_CODE');
   return {
     password: s.global,
     limits,
-    requireMfa:
-      !!s.global.guardrails?.requireMfa ||
-      !!(scope !== 'global' && s.effective?.requireMfa) ||
-      !!(scope === 'client' && s.client?.requireMfa),
+    requireMfa,
     emailLogin,
+    emailMfa,
     sessionMaxSeconds: s.session.effectiveMaxSeconds,
     sessionIdleSeconds: s.session.effectiveIdleSeconds,
     client: scope === 'client' ? (s.client ?? null) : null,
