@@ -255,7 +255,7 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
       }
 
       @if (tab() === 'asvs') {
-        <app-asvs-panel />
+        <app-asvs-panel scope="global" />
       }
 
       @if (tab() === 'password' && model(); as m) {

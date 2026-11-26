@@ -20,6 +20,7 @@ import {
 } from '../../../services/admin-api.service';
 
 import { accessLevel } from '../../shared/access-level';
+import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { AppSelfRegistrationPanelComponent } from '../../shared/app-self-registration-panel.component';
 import { AppWebhookPanelComponent } from '../../shared/app-webhook-panel.component';
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
@@ -28,6 +29,7 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
   standalone: true,
   selector: 'app-detail-security',
   imports: [
+    AsvsPanelComponent,
     FormsModule,
     SessionSecurityPanelComponent,
     AppWebhookPanelComponent,
@@ -36,6 +38,9 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
   template: `
     <section class="stack">
       <app-session-security-panel scope="app" [key]="appCode" />
+      @if (isSuperadmin()) {
+        <app-asvs-panel scope="app" [key]="appCode" />
+      }
       <app-app-self-registration-panel [appCode]="appCode" />
       <app-app-webhook-panel [appCode]="appCode" />
       <div class="card-surface section-box">

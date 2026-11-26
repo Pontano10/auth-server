@@ -74,6 +74,18 @@ El portal muestra, en Aplicaciones › Seguridad y en la pestaña de seguridad d
 
 Al pasar el ratón sobre el nivel se ve qué falta para el siguiente. Es una estimación, no una certificación (`access-level.ts`).
 
+### Nivel ASVS por ámbito
+
+Además del nivel de acceso, el panel «Nivel ASVS según los ajustes» está en tres sitios: Seguridad › ASVS (global), Aplicaciones › Seguridad y la pestaña de seguridad de cada cliente (solo superadministradores). Cada uno usa los valores efectivos de su ámbito y relaciona cada control de ASVS 5.0.0 con el ajuste que lo cumple ([asvs-ajustes.csv](security/asvs-ajustes.csv)):
+
+- La fortaleza de la contraseña siempre es la global. Los intentos, el bloqueo de MFA, la caducidad, el MFA obligatorio, la sesión y el inicio por correo se resuelven cliente > aplicación > global (y los topes globales).
+- En un cliente se añaden los controles de OAuth que aplican a sus concesiones: sin `implicit` ni `password` (V10.4.4), PKCE con `authorization_code` (V10.4.6), caducidad del refresh token (V10.4.8) y `private_key_jwt` (V10.4.16).
+- Los tokens con prueba de posesión (V10.4.14, DPoP o mTLS) aún no existen (P3.2): por eso **ningún ámbito pasa hoy de L2**, y el panel lo dice.
+- El correo no debe ser factor (V6.3.6, L3): falla si el inicio sin contraseña por correo está encendido o si el MFA es obligatorio sin un método fijado distinto del código por correo.
+- El panel de una aplicación muestra sus valores; cada cliente puede rebajarlos y se mide en su pestaña.
+
+El panel dice qué falta para el siguiente nivel y tiene un botón «Recalcular» tras cambiar ajustes. Es una estimación (`asvs-controls.ts`), no una certificación ni una declaración de conformidad.
+
 ## Sesión SSO reutilizada y MFA
 
 Cada petición de autorización vuelve a evaluar si la aplicación exige MFA. Una sesión SSO iniciada sin segundo factor (o con otro método distinto del que pide esta aplicación) **no** vale para una aplicación que lo exige: el usuario pasa por `/mfa` antes de recibir el código. La prueba `PasskeyEvidenceTest` cubre los casos «sin factor», «marcadores» y «método distinto».

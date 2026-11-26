@@ -1,87 +1,145 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { AdminApiService } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
-import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
+import { AsvsInput, AsvsScope, asvsInput, controlId, evaluateAsvs } from './asvs-controls';
+
+const SCOPE_TEXT: Record<AsvsScope, string> = {
+  global: 'los ajustes globales guardados',
+  app: 'los ajustes que realmente se aplican a esta aplicación',
+  client: 'los ajustes que realmente se aplican a este cliente',
+};
 
 /**
- * One-glance ASVS view: the level that results from the effective global settings, each mapped
- * control with its setting and value, and what blocks the next level. Estimate, not certification.
+ * One-glance ASVS view: the level that results from the effective settings of one scope
+ * (global, application or client), each mapped control with its setting and value, and what
+ * blocks the next level. Estimate, not certification.
  */
 @Component({
   standalone: true,
   selector: 'app-asvs-panel',
   template: `
-    <section class="stack">
+    <section class="stack" [attr.aria-busy]="loading()">
       <div class="card-surface section-box">
         <div class="row space">
           <div>
             <h3>Nivel ASVS según los ajustes</h3>
             <p class="muted">
-              Se calcula con los ajustes globales guardados sobre {{ total }} controles de ASVS
-              5.0.0 relacionados con un ajuste (de 345). No es una certificación.
+              Se calcula con {{ scopeText() }}. De los 345 requisitos de ASVS 5.0.0, aquí se miden
+              los {{ total() || '' }} que dependen de un ajuste. Es una estimación, no una
+              certificación.
             </p>
           </div>
-          @if (result(); as r) {
-            <span class="level-badge">{{
-              r.level === 0 ? 'Por debajo de L1' : 'L' + r.level
+          <div class="row gap">
+            <span class="level-badge" role="status" [attr.aria-label]="statusLabel()">{{
+              badge()
             }}</span>
-          }
+            <button
+              #recalc
+              class="btn secondary"
+              type="button"
+              aria-label="Recalcular nivel ASVS"
+              (click)="load(recalc)"
+              [disabled]="loading()"
+            >
+              {{ loading() ? 'Calculando…' : 'Recalcular' }}
+            </button>
+          </div>
         </div>
         @if (error()) {
-          <p class="muted" role="alert">{{ error() }}</p>
+          <p class="muted" role="alert">
+            No se pudo calcular el nivel ({{ error() }}). Pulsa «Recalcular»; si sigue fallando,
+            comprueba que tu sesión sigue abierta.
+          </p>
         }
         @if (result(); as r) {
+          @if (r.level >= r.maxReachable && r.level < 3) {
+            <p class="muted">
+              Es el nivel máximo alcanzable hoy: el Nivel {{ r.level + 1 }} necesita tokens con
+              prueba de posesión, que el servidor aún no ofrece.
+            </p>
+          }
           @if (r.missing.length) {
             <div class="improvements">
-              <strong>Para subir a {{ r.level === 0 ? 'L1' : 'L' + (r.level + 1) }}:</strong>
+              <strong
+                >{{ r.level >= r.maxReachable ? 'Además, para el' : 'Para subir al' }} Nivel
+                {{ r.level + 1 }} hace falta:</strong
+              >
               <ul>
                 @for (m of r.missing; track m.rule.id) {
                   <li>{{ m.rule.setting }}: {{ m.rule.target }} (ahora {{ m.actual }}).</li>
                 }
               </ul>
             </div>
-          } @else {
-            <p class="muted">Cumple todos los controles relacionados con un ajuste.</p>
+          } @else if (r.level === 3) {
+            <p class="muted">Cumple todos los requisitos que dependen de un ajuste.</p>
+          }
+          @if (scope === 'app') {
+            <p class="muted small">
+              Son los valores de la aplicación. Cada cliente puede cambiarlos (por ejemplo, quitar
+              el MFA obligatorio) y se mide aparte, en su pestaña de seguridad.
+            </p>
+          } @else if (scope === 'global') {
+            <p class="muted small">
+              Son los valores por defecto. Aplicaciones y clientes pueden cambiarlos y se miden
+              aparte.
+            </p>
           }
         }
       </div>
       @if (result(); as r) {
-        <div class="card-surface section-box">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Control</th>
-                <th>Nivel</th>
-                <th>Ajuste</th>
-                <th>Requisito</th>
-                <th>Valor actual</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of r.rows; track row.rule.id) {
+        <details class="card-surface section-box" [open]="scope === 'global'">
+          <summary>Detalle por requisito ({{ r.rows.length }})</summary>
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            aria-label="Detalle de requisitos ASVS"
+          >
+            <table class="table">
+              <caption class="sr-only">
+                Requisitos de ASVS 5.0.0 medidos con un ajuste, su valor actual y si se cumplen
+              </caption>
+              <thead>
                 <tr>
-                  <td>
-                    {{ row.rule.title }}<br /><small class="muted">{{ row.rule.id }}</small>
-                  </td>
-                  <td>L{{ row.rule.level }}</td>
-                  <td>{{ row.rule.setting }}</td>
-                  <td>{{ row.rule.target }}</td>
-                  <td>{{ row.actual }}</td>
-                  <td [class.ok]="row.met" [class.bad]="!row.met">
-                    {{ row.met ? 'Cumple' : 'No cumple' }}
-                  </td>
+                  <th scope="col">Requisito</th>
+                  <th scope="col">Nivel</th>
+                  <th scope="col" class="hide-narrow">Ajuste</th>
+                  <th scope="col">Se pide</th>
+                  <th scope="col">Valor actual</th>
+                  <th scope="col">Estado</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (row of r.rows; track row.rule.id) {
+                  <tr>
+                    <td>
+                      {{ row.rule.title }}<br /><small class="muted"
+                        >ASVS {{ idOf(row.rule) }}</small
+                      >
+                    </td>
+                    <td>Nivel {{ row.rule.level }}</td>
+                    <td class="hide-narrow">{{ row.rule.setting }}</td>
+                    <td>{{ row.rule.target }}</td>
+                    <td>{{ row.actual }}</td>
+                    @if (row.rule.unavailable && !row.met) {
+                      <td>No disponible</td>
+                    } @else {
+                      <td [class.ok]="row.met" [class.bad]="!row.met">
+                        {{ row.met ? 'Cumple' : 'No cumple' }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           <p class="muted small">
-            Los controles sin ajuste asociado (MFA, tokens, auditoría...) se añaden aquí según se
-            relacionen con un ajuste y su evidencia.
+            Los requisitos que no dependen de un ajuste se revisan en la matriz del programa de
+            seguridad.
           </p>
-        </div>
+        </details>
       }
     </section>
   `,
@@ -103,35 +161,115 @@ import { ASVS_RULES, AsvsInput, evaluateAsvs } from './asvs-controls';
       .small {
         font-size: 12px;
       }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      @media (max-width: 640px) {
+        .hide-narrow {
+          display: none;
+        }
+      }
     `,
   ],
 })
-export class AsvsPanelComponent {
+export class AsvsPanelComponent implements OnChanges {
   private readonly api = inject(AdminApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly total = ASVS_RULES.length;
+  /** Scope evaluated; `key` is the app code or the client id. */
+  @Input() scope: AsvsScope = 'global';
+  @Input() key = '';
+
   readonly input = signal<AsvsInput | null>(null);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly scopeText = signal(SCOPE_TEXT.global);
   readonly result = computed(() => {
     const i = this.input();
     return i ? evaluateAsvs(i) : null;
   });
+  readonly total = computed(() => this.result()?.rows.length ?? 0);
+  readonly badge = computed(() => {
+    const r = this.result();
+    if (this.loading() && !r) return 'Calculando…';
+    if (!r) return '—';
+    return r.level === 0 ? 'Por debajo de L1 (estimado)' : `L${r.level} estimado`;
+  });
+  readonly statusLabel = computed(() => {
+    const r = this.result();
+    if (this.loading()) return 'Calculando el nivel ASVS';
+    if (!r) return 'Nivel ASVS sin calcular';
+    return r.level === 0
+      ? 'Nivel ASVS estimado según los ajustes: por debajo del nivel 1'
+      : `Nivel ASVS estimado según los ajustes: nivel ${r.level}`;
+  });
+  readonly idOf = controlId;
+
+  private readonly requests = new Subject<{ scope: AsvsScope; key: string; focus?: HTMLElement }>();
 
   constructor() {
-    forkJoin({
-      policy: this.api.getGlobalSecurityPolicy(),
-      session: this.api.getSessionSecurity('global'),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ policy, session }) =>
-          this.input.set({
-            policy,
-            sessionMaxSeconds: session.effectiveMaxSeconds,
-            sessionIdleSeconds: session.effectiveIdleSeconds,
-          }),
-        error: (err) => this.error.set(humanizeError(err)),
+    this.requests
+      .pipe(
+        switchMap(({ scope, key, focus }) =>
+          this.sources(scope, key).pipe(
+            map((input) => ({ input, error: null as string | null, focus })),
+            catchError((err) => of({ input: null, error: humanizeError(err), focus })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ input, error, focus }) => {
+        this.input.set(input);
+        this.error.set(error);
+        this.loading.set(false);
+        // After change detection re-enables the button.
+        if (focus) setTimeout(() => focus.focus());
       });
+  }
+
+  ngOnChanges(): void {
+    // A different app or client must never show the previous one's level.
+    this.input.set(null);
+    this.load();
+  }
+
+  load(focus?: HTMLElement): void {
+    if (this.scope !== 'global' && !this.key) return;
+    this.scopeText.set(SCOPE_TEXT[this.scope]);
+    this.loading.set(true);
+    this.error.set(null);
+    this.requests.next({ scope: this.scope, key: this.key, focus });
+  }
+
+  private sources(scope: AsvsScope, key: string): Observable<AsvsInput> {
+    const global = this.api.getGlobalSecurityPolicy();
+    const session = this.api.getSessionSecurity(scope, key);
+    if (scope === 'global') {
+      return forkJoin({ global, session }).pipe(map((s) => asvsInput('global', s)));
+    }
+    const emailOverrides = this.api.emailLoginScopes();
+    if (scope === 'app') {
+      const effective = this.api.getAppSecurityPolicy(key).pipe(map((v) => v.effective));
+      return forkJoin({ global, session, emailOverrides, effective, appCode: of(key) }).pipe(
+        map((s) => asvsInput('app', s)),
+      );
+    }
+    const effective = this.api.getClientSecurityPolicy(key).pipe(map((v) => v.effective));
+    const client = this.api.getClient(key);
+    return forkJoin({ global, session, emailOverrides, effective, client }).pipe(
+      map((s) => asvsInput('client', s)),
+    );
   }
 }
