@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { PermissionsService } from '../../core/permissions.service';
@@ -17,8 +17,10 @@ import { humanizeError } from '../../utils/humanize-error';
   selector: 'app-invitations',
   imports: [FormsModule, DatePipe],
   template: `
-    <div class="card-surface invitations">
-      <h2>Invitar por correo</h2>
+    <div class="invitations" [class.card-surface]="!embedded()">
+      @if (!embedded()) {
+        <h2>Invitar por correo</h2>
+      }
       <p class="muted">
         La persona recibe un enlace de un solo uso (caduca a los 7 días) para elegir su usuario y su
         contraseña. Su correo queda verificado al usarlo.
@@ -131,6 +133,8 @@ import { humanizeError } from '../../utils/humanize-error';
   ],
 })
 export class InvitationsComponent implements OnInit {
+  /** Inside a dialog: no card and no heading (the dialog has them). */
+  readonly embedded = input(false);
   private readonly api = inject(AdminApiService);
   private readonly perms = inject(PermissionsService);
   private readonly destroyRef = inject(DestroyRef);

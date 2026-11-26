@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { PermissionsService } from '../../core/permissions.service';
 import { AdminApiService, AppResponse } from '../../services/admin-api.service';
@@ -13,12 +13,15 @@ import { AppDetailClientsComponent } from './sections/app-detail-clients.compone
 import { AppDetailRolesComponent } from './sections/app-detail-roles.component';
 import { AppDetailSecurityComponent } from './sections/app-detail-security.component';
 import { AppDetailUsersComponent } from './sections/app-detail-users.component';
+import { AppDetailSettingsComponent } from './sections/app-detail-settings.component';
+import { ScopeLadderComponent } from '../shared/scope-ladder.component';
 
 interface TabItem {
   id: Tab;
   label: string;
 }
-type Tab = 'clients' | 'roles' | 'audiences' | 'attributes' | 'branding' | 'security' | 'users';
+type Tab =
+  'clients' | 'roles' | 'audiences' | 'attributes' | 'branding' | 'security' | 'users' | 'settings';
 const TABS: readonly Tab[] = [
   'clients',
   'roles',
@@ -27,6 +30,7 @@ const TABS: readonly Tab[] = [
   'branding',
   'security',
   'users',
+  'settings',
 ];
 function toTab(value: string | null): Tab {
   return TABS.includes(value as Tab) ? (value as Tab) : 'clients';
@@ -44,6 +48,9 @@ function toTab(value: string | null): Tab {
     AppDetailRolesComponent,
     AppDetailSecurityComponent,
     AppDetailUsersComponent,
+    AppDetailSettingsComponent,
+    RouterLink,
+    ScopeLadderComponent,
   ],
   template: `
     @if (error()) {
@@ -54,56 +61,81 @@ function toTab(value: string | null): Tab {
       </section>
     } @else if (app(); as current) {
       <section class="wrapper">
-        <header class="header">
-          <div>
-            <p class="eyebrow">Aplicación</p>
-            <h1>{{ current.name }}</h1>
-            <p class="muted">{{ current.description || 'Sin descripción' }}</p>
+        @if (clientView()) {
+          <!-- A client is its own page: the app's tabs give way to the client's sections. -->
+          <a
+            class="eyebrow-link"
+            [routerLink]="['/app/apps', current.code]"
+            [queryParams]="{ tab: 'clients' }"
+          >
+            ← {{ current.name }} · Clientes
+          </a>
+          <app-detail-clients [appCode]="appCode()" />
+        } @else {
+          <a class="eyebrow-link" routerLink="/app/apps">← Aplicaciones</a>
+          <header class="page-header">
+            <div>
+              <h1>
+                {{ current.name }} <span class="code-tag">{{ current.code }}</span>
+              </h1>
+              <p class="lead">{{ current.description || 'Sin descripción' }}</p>
+            </div>
+          </header>
+          <nav class="subtabs" aria-label="Secciones de la aplicación">
+            @for (t of tabList(); track t.id) {
+              <a
+                class="subtab"
+                [routerLink]="[]"
+                [queryParams]="{
+                  tab: t.id === 'clients' ? null : t.id,
+                  client: null,
+                  section: null,
+                }"
+                queryParamsHandling="merge"
+                [attr.aria-current]="tab() === t.id ? 'page' : null"
+                >{{ t.label }}</a
+              >
+            }
+          </nav>
+          <div class="tab-body">
+            @switch (tab()) {
+              @case ('clients') {
+                <app-detail-clients [appCode]="appCode()" />
+              }
+              @case ('roles') {
+                <app-detail-roles [appCode]="appCode()" />
+              }
+              @case ('audiences') {
+                <app-detail-audiences [appCode]="appCode()" />
+              }
+              @case ('attributes') {
+                <app-detail-attributes [appCode]="appCode()" />
+              }
+              @case ('branding') {
+                @if (isSuperadmin()) {
+                  <app-detail-branding [appCode]="appCode()" />
+                }
+              }
+              @case ('security') {
+                @if (isSuperadmin()) {
+                  <app-scope-ladder here="APP" [names]="{ APP: current.code }" />
+                  <app-detail-security [appCode]="appCode()" />
+                }
+              }
+              @case ('users') {
+                <app-detail-users [appCode]="appCode()" />
+              }
+              @case ('settings') {
+                @if (isSuperadmin()) {
+                  <app-detail-settings [app]="current" (changed)="app.set($event)" />
+                }
+              }
+            }
           </div>
-        </header>
-        <nav class="subtabs" aria-label="Secciones de la aplicación">
-          @for (t of tabList(); track t.id) {
-            <button
-              type="button"
-              class="subtab"
-              [class.active]="tab() === t.id"
-              [attr.aria-current]="tab() === t.id ? 'page' : null"
-              (click)="selectTab(t.id)"
-            >
-              {{ t.label }}
-            </button>
-          }
-        </nav>
-        @switch (tab()) {
-          @case ('clients') {
-            <app-detail-clients [appCode]="appCode()" />
-          }
-          @case ('roles') {
-            <app-detail-roles [appCode]="appCode()" />
-          }
-          @case ('audiences') {
-            <app-detail-audiences [appCode]="appCode()" />
-          }
-          @case ('attributes') {
-            <app-detail-attributes [appCode]="appCode()" />
-          }
-          @case ('branding') {
-            @if (isSuperadmin()) {
-              <app-detail-branding [appCode]="appCode()" />
-            }
-          }
-          @case ('security') {
-            @if (isSuperadmin()) {
-              <app-detail-security [appCode]="appCode()" />
-            }
-          }
-          @case ('users') {
-            <app-detail-users [appCode]="appCode()" />
-          }
         }
       </section>
     } @else {
-      <p role="status">Cargando aplicación...</p>
+      <p role="status" class="muted">Cargando aplicación…</p>
     }
   `,
   styleUrls: ['./app-detail-shared.css'],
@@ -129,7 +161,13 @@ export class AppDetailPageComponent {
     ...(this.isSuperadmin() ? [{ id: 'branding' as Tab, label: 'Marca' }] : []),
     ...(this.isSuperadmin() ? [{ id: 'security' as Tab, label: 'Seguridad' }] : []),
     { id: 'users', label: 'Usuarios' },
+    ...(this.isSuperadmin() ? [{ id: 'settings' as Tab, label: 'Ajustes' }] : []),
   ]);
+  /** ?client=<id|new> shows that client as its own page. */
+  readonly clientView = toSignal(
+    this.route.queryParamMap.pipe(map((params) => !!params.get('client'))),
+    { initialValue: false },
+  );
   readonly appCode = toSignal(this.route.paramMap.pipe(map((params) => params.get('code') ?? '')), {
     initialValue: '',
   });
@@ -153,14 +191,6 @@ export class AppDetailPageComponent {
   }
   loadApp(): void {
     this.reload.update((value) => value + 1);
-  }
-  /** Each tab has its own address so it can be shared, bookmarked and reached with "back". */
-  selectTab(tab: Tab): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { tab: tab === 'clients' ? null : tab, client: null },
-      queryParamsHandling: 'merge',
-    });
   }
   goBack(): void {
     void this.router.navigateByUrl('/app/apps');

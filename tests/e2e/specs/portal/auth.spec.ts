@@ -181,6 +181,14 @@ async function profileTab(page: Page, name: string) {
     .click();
 }
 
+/** Opens a section of an application; each one is a link with its own address. */
+async function appTab(page: Page, name: string) {
+  await page
+    .getByRole("navigation", { name: "Secciones de la aplicación" })
+    .getByRole("link", { name, exact: true })
+    .click();
+}
+
 test("una ruta protegida no acepta una sesión inexistente", async ({
   page,
 }) => {
@@ -364,11 +372,11 @@ test("el administrador de aplicación tiene vistas acotadas a sus permisos", asy
     page.getByRole("link", { name: "Seguridad", exact: true }),
   ).toHaveCount(0);
   await page.locator(".app-row").filter({ hasText: demoAppName }).click();
-  await page.getByRole("button", { name: "Roles", exact: true }).click();
+  await appTab(page, "Roles");
   await expect(
     page.getByRole("button", { name: "Crear", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Usuarios", exact: true }).click();
+  await appTab(page, "Usuarios");
   await expect(
     page.getByRole("button", { name: "Guardar usuario", exact: true }),
   ).toHaveCount(0);
@@ -532,18 +540,19 @@ test.describe("Administración contra el servidor real", () => {
     const applicable = Math.min(43200, ceiling);
     expect(policy.enforcedMaxSeconds).toBe(applicable);
     const panel = page.locator("app-session-security-panel");
-    await expect(panel).toContainText("Configurado: 12 h");
+    const maxLine = panel.locator(".source-line").first();
     const displayed =
       applicable % 3600 === 0
         ? `${applicable / 3600} h`
         : applicable % 60 === 0
           ? `${applicable / 60} min`
           : `${applicable} s`;
-    await expect(panel).toContainText(`Máximo aplicable: ${displayed}`);
+    await expect(maxLine).toContainText(`Se aplica ${displayed}`);
     if (ceiling < 43200) {
-      await expect(panel).toContainText(
-        "El servidor limita la duración máxima",
-      );
+      await expect(maxLine).toContainText("Limitado por el tope global");
+      await expect(panel).toContainText(`El servidor no admite más de ${displayed}`);
+    } else {
+      await expect(maxLine).toContainText("Definido aquí");
     }
   });
   test("hereda duración e inactividad desde aplicación y cliente", async ({
@@ -552,57 +561,55 @@ test.describe("Administración contra el servidor real", () => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page.locator(".app-row").filter({ hasText: demoAppName }).click();
-    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+    await appTab(page, "Seguridad");
     const appPanel = page.locator("app-session-security-panel");
-    await expect(appPanel).toContainText("de el nivel global");
+    const sourceLine = (panel: typeof appPanel, index: number) =>
+      panel.locator(".source-line").nth(index);
+    await expect(sourceLine(appPanel, 0)).toContainText("Heredado de Global");
     await appPanel.locator("input[name=sessionMaxHours]").fill("6");
     await appPanel.locator("input[name=sessionIdleMinutes]").fill("5");
     await appPanel
       .getByRole("button", { name: "Guardar", exact: true })
       .click();
-    await expect(appPanel).toContainText("Configurado: 6 h");
-    await page.getByRole("button", { name: "Clientes", exact: true }).click();
+    await expect(sourceLine(appPanel, 0)).toContainText("Se aplica 6 h");
+    await expect(sourceLine(appPanel, 0)).toContainText("Definido aquí");
+    await appTab(page, "Clientes");
     await page.locator(".client").filter({ hasText: "demo-spa" }).click();
     await page
       .getByRole("navigation", { name: "Secciones del cliente" })
       .getByRole("button", { name: "Seguridad", exact: true })
       .click();
     const clientPanel = page.locator("app-session-security-panel");
-    await expect(clientPanel).toContainText(
-      "Configurado: 6 h (de la aplicación)",
-    );
-    await expect(clientPanel).toContainText(
-      "Efectivo guardado: 5 min (de la aplicación)",
-    );
+    await expect(sourceLine(clientPanel, 0)).toContainText("Se aplica 6 h");
+    await expect(sourceLine(clientPanel, 0)).toContainText("Heredado de Aplicación");
+    await expect(sourceLine(clientPanel, 1)).toContainText("Se aplica 5 min");
+    await expect(sourceLine(clientPanel, 1)).toContainText("Heredado de Aplicación");
     await clientPanel.locator("input[name=sessionMaxHours]").fill("3");
     await clientPanel.locator("input[name=sessionIdleMinutes]").fill("2");
     await clientPanel
       .getByRole("button", { name: "Guardar", exact: true })
       .click();
-    await expect(clientPanel).toContainText(
-      "Configurado: 3 h (de este cliente)",
-    );
-    await expect(clientPanel).toContainText(
-      "Efectivo guardado: 2 min (de este cliente)",
-    );
+    await expect(sourceLine(clientPanel, 0)).toContainText("Se aplica 3 h");
+    await expect(sourceLine(clientPanel, 0)).toContainText("Definido aquí");
+    await expect(sourceLine(clientPanel, 1)).toContainText("Se aplica 2 min");
+    await expect(sourceLine(clientPanel, 1)).toContainText("Definido aquí");
     await clientPanel.locator("input[name=sessionMaxHours]").fill("");
     await clientPanel.locator("input[name=sessionIdleMinutes]").fill("");
     await clientPanel
       .getByRole("button", { name: "Guardar", exact: true })
       .click();
-    await expect(clientPanel).toContainText(
-      "Configurado: 6 h (de la aplicación)",
-    );
+    await expect(sourceLine(clientPanel, 0)).toContainText("Se aplica 6 h");
+    await expect(sourceLine(clientPanel, 0)).toContainText("Heredado de Aplicación");
     await page
-      .getByRole("button", { name: "Seguridad", exact: true })
-      .first()
+      .getByRole("link", { name: `← ${demoAppName} · Clientes` })
       .click();
+    await appTab(page, "Seguridad");
     await appPanel.locator("input[name=sessionMaxHours]").fill("");
     await appPanel.locator("input[name=sessionIdleMinutes]").fill("");
     await appPanel
       .getByRole("button", { name: "Guardar", exact: true })
       .click();
-    await expect(appPanel).toContainText("de el nivel global");
+    await expect(sourceLine(appPanel, 0)).toContainText("Heredado de Global");
   });
   test("revocar el acceso de otro navegador cierra su portal y conserva el actual", async ({
     page,
@@ -657,7 +664,7 @@ test.describe("Administración contra el servidor real", () => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page.locator(".app-row").filter({ hasText: demoAppName }).click();
-    await page.getByRole("button", { name: "Roles", exact: true }).click();
+    await appTab(page, "Roles");
     await expect(page).toHaveURL(/tab=roles/);
     await page.reload();
     await expect(page.locator("input[name=roleName]")).toBeVisible();
@@ -674,7 +681,9 @@ test.describe("Administración contra el servidor real", () => {
     await palette.getByRole("combobox").fill(demoAppName);
     await palette.getByRole("option").filter({ hasText: demoAppName }).click();
     await expect(
-      page.getByRole("button", { name: "Clientes", exact: true }),
+      page
+        .getByRole("navigation", { name: "Secciones de la aplicación" })
+        .getByRole("link", { name: "Clientes", exact: true }),
     ).toBeVisible();
   });
   test("guarda roles, audiencias, policies y un cliente público con su audiencia", async ({
@@ -683,13 +692,13 @@ test.describe("Administración contra el servidor real", () => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page.locator(".app-row").filter({ hasText: demoAppName }).click();
-    await page.getByRole("button", { name: "Roles", exact: true }).click();
+    await appTab(page, "Roles");
     await page.locator("input[name=roleName]").fill("writer-e2e");
     await page.getByRole("button", { name: "Crear", exact: true }).click();
     await expect(
       page.locator(".role-list li").filter({ hasText: "writer-e2e" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Audiencias", exact: true }).click();
+    await appTab(page, "Audiencias");
     await page
       .getByRole("button", { name: "Nueva audiencia", exact: true })
       .click();
@@ -711,7 +720,7 @@ test.describe("Administración contra el servidor real", () => {
     await expect(
       page.locator(".policy-item").filter({ hasText: "/reports/**" }),
     ).toContainText("writer-e2e");
-    await page.getByRole("button", { name: "Clientes", exact: true }).click();
+    await appTab(page, "Clientes");
     const clientTab = (name: string) =>
       page
         .getByRole("navigation", { name: "Secciones del cliente" })
@@ -724,25 +733,28 @@ test.describe("Administración contra el servidor real", () => {
     await page
       .locator("textarea[name=redirectUris]")
       .fill("https://construk.es/callback");
-    await clientTab("Seguridad");
+    await clientTab("Tokens");
     await page.locator("select[name=clientTokenFormat]").selectOption("JWT");
     await clientTab("Permisos");
     await page.getByRole("checkbox", { name: "UI_E2E", exact: true }).check();
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Crear cliente", exact: true })
+      .click();
     await expect(
-      page.getByRole("heading", { name: "Editar cliente" }),
+      page.getByRole("heading", { name: "ui-e2e-public", level: 1 }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Guardar", exact: true }),
     ).toBeEnabled();
-    await page.getByRole("button", { name: "Roles", exact: true }).click();
-    await page.getByRole("button", { name: "Clientes", exact: true }).click();
+    await page
+      .getByRole("link", { name: `← ${demoAppName} · Clientes` })
+      .click();
     await page.locator(".client").filter({ hasText: "ui-e2e-public" }).click();
     await clientTab("Permisos");
     await expect(
       page.getByRole("checkbox", { name: "UI_E2E", exact: true }),
     ).toBeChecked();
-    await clientTab("Seguridad");
+    await clientTab("Tokens");
     await expect(page.locator("select[name=clientTokenFormat]")).toHaveValue(
       "JWT",
     );
@@ -757,8 +769,9 @@ test.describe("Administración contra el servidor real", () => {
   }) => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
-    const app = page.locator(".app-row").filter({ hasText: demoAppName });
-    await app.getByRole("button", { name: "Editar", exact: true }).click();
+    await page.locator(".app-row").filter({ hasText: demoAppName }).click();
+    await appTab(page, "Ajustes");
+    await expect(page).toHaveURL(/tab=settings/);
     const format = page.locator("select[name=appTokenFormat]");
     for (const value of ["JWT", "INHERIT"]) {
       await format.selectOption(value);
@@ -1254,7 +1267,11 @@ test.describe("Nivel de acceso de una aplicación", () => {
     await login(page);
     await page.getByRole("link", { name: "Apps", exact: true }).click();
     await page.locator(".app-row").filter({ hasText: demoAppName }).click();
-    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+    await appTab(page, "Seguridad");
+    await page
+      .getByRole("navigation", { name: "Secciones de seguridad" })
+      .getByRole("link", { name: "Bloqueos y MFA", exact: true })
+      .click();
   }
   test("muestra L3 con MFA, pocos intentos y bloqueo largo", async ({
     page,
@@ -1340,13 +1357,18 @@ test.describe("Grupos de usuarios", () => {
     await login(page);
     await page.getByRole("link", { name: "Grupos", exact: true }).click();
     await expect(page.getByText("No hay grupos todavía.")).toBeVisible();
-    await page.getByLabel("Código del grupo").fill("acme");
-    await page.getByLabel("Nombre del grupo").fill("Acme S.L.");
-    await page
+    await page.getByRole("button", { name: "Nuevo grupo", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
+    await dialog.getByLabel("Nombre del grupo").fill("Acme S.L.");
+    await dialog.getByLabel("Código del grupo").fill("acme");
+    await dialog
       .getByRole("button", { name: "Crear grupo", exact: true })
       .click();
-    await expect(page.getByRole("cell", { name: "Acme S.L." })).toBeVisible();
-    await page.getByRole("button", { name: "Abrir", exact: true }).click();
+    // The new group opens on its own page, with its address.
+    await expect(
+      page.getByRole("heading", { name: /Acme S\.L\./, level: 1 }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/groups\/1$/);
     await page.getByLabel("Usuario a añadir").fill("ana");
     await page.getByRole("button", { name: "Añadir", exact: true }).click();
     await expect(page.getByText("ana", { exact: true })).toBeVisible();
@@ -1354,5 +1376,7 @@ test.describe("Grupos de usuarios", () => {
     await page.getByLabel("Nombre del rol").fill("reader");
     await page.getByRole("button", { name: "Añadir rol", exact: true }).click();
     await expect(page.getByText("DEMO · reader")).toBeVisible();
+    await page.getByRole("link", { name: "← Grupos", exact: true }).click();
+    await expect(page.getByRole("cell", { name: /Acme S\.L\./ })).toBeVisible();
   });
 });

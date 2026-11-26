@@ -63,7 +63,9 @@
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/apps/app-detail-page.component.spec.ts",
-        "apps/portal-admin/src/app/services/admin-api.service.spec.ts"
+        "apps/portal-admin/src/app/services/admin-api.service.spec.ts",
+        "apps/portal-admin/src/app/pages/apps/apps-page.component.spec.ts",
+        "apps/portal-admin/src/app/pages/apps/sections/app-detail-settings.component.spec.ts"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
@@ -80,6 +82,10 @@
       "uiRoutes": [
         {
           "path": "/app/groups",
+          "guard": "admin-or-superadmin"
+        },
+        {
+          "path": "/app/groups/:id",
           "guard": "admin-or-superadmin"
         }
       ],
@@ -297,6 +303,10 @@
         {
           "path": "/app/apps/:code",
           "guard": "admin-or-superadmin"
+        },
+        {
+          "path": "/app/configuration",
+          "guard": "superadmin"
         }
       ],
       "roles": [
@@ -305,7 +315,8 @@
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
-        "apps/portal-admin/src/app/pages/shared/session-security-panel.component.spec.ts"
+        "apps/portal-admin/src/app/pages/shared/session-security-panel.component.spec.ts",
+        "apps/portal-admin/src/app/pages/configuration/effective-config.spec.ts"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",

@@ -49,11 +49,25 @@ export const appRoutes: Route[] = [
           import('./pages/groups/groups-page.component').then((m) => m.GroupsPageComponent),
       },
       {
+        path: 'groups/:id',
+        canMatch: [requireAdminOrSuperadmin],
+        loadComponent: () =>
+          import('./pages/groups/groups-page.component').then((m) => m.GroupsPageComponent),
+      },
+      {
         path: 'security',
         canMatch: [requireSuperadmin],
         loadComponent: () =>
           import('./pages/security/global-security-page.component').then(
             (m) => m.GlobalSecurityPageComponent,
+          ),
+      },
+      {
+        path: 'configuration',
+        canMatch: [requireSuperadmin],
+        loadComponent: () =>
+          import('./pages/configuration/configuration-page.component').then(
+            (m) => m.ConfigurationPageComponent,
           ),
       },
       {

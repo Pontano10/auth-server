@@ -29,12 +29,16 @@ import { ClientFirstPartyPanelComponent } from '../../shared/client-first-party-
 import { ClientGroupModePanelComponent } from '../../shared/client-group-mode-panel.component';
 import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
+import { ScopeLadderComponent } from '../../shared/scope-ladder.component';
+import { ScopeSourceComponent } from '../../shared/scope-source.component';
 
 /**
  * Scopes de la API de administración por máquina (P2.15/P2.23). Solo sirven a un cliente
  * confidencial con client_credentials y la audiencia auth-server-machine:<APP>; cada uno abre un
  * tipo de operación sobre personas o grupos de su propia aplicación.
  */
+type ClientTab = 'general' | 'auth' | 'tokens' | 'perms' | 'security' | 'access';
+
 export const MACHINE_SCOPES = [
   {
     value: 'users.read',
@@ -103,6 +107,8 @@ export const MACHINE_SCOPES = [
     ClientSecurityPanelComponent,
     ClientFirstPartyPanelComponent,
     ClientGroupModePanelComponent,
+    ScopeLadderComponent,
+    ScopeSourceComponent,
   ],
   template: `
     <section class="stack">
@@ -162,37 +168,71 @@ export const MACHINE_SCOPES = [
           </table>
         </div>
       } @else {
-        <div class="row">
-          <button class="btn secondary" type="button" (click)="backToList()">← Clientes</button>
-        </div>
-        <form class="card-surface form" (ngSubmit)="saveClient()" #clientForm="ngForm">
-          <fieldset class="form-fields" [disabled]="busy()">
-            <div class="row space">
-              <h3>{{ selectedClient() ? 'Editar cliente' : 'Nuevo cliente' }}</h3>
-              @if (selectedClient() && isSuperadmin()) {
-                <button
-                  class="btn danger"
-                  type="button"
-                  (click)="deleteClient()"
-                  [disabled]="busy()"
-                >
-                  Eliminar
-                </button>
+        <header class="page-header client-head">
+          <div>
+            <h1>
+              {{ selectedClient()?.clientId || 'Nuevo cliente' }}
+              @if (selectedClient(); as sc) {
+                <span class="badge">{{ sc.confidential ? 'Confidencial' : 'Público' }}</span>
               }
+            </h1>
+            <p class="lead">
+              @if (selectedClient()) {
+                Cliente de la aplicación {{ appCode }}. Los valores vacíos heredan de la aplicación.
+              } @else {
+                Registra una aplicación web, móvil o backend que iniciará sesión con esta app.
+              }
+            </p>
+          </div>
+          @if (selectedClient() && isSuperadmin()) {
+            <div class="actions">
+              <button class="btn danger" type="button" (click)="deleteClient()" [disabled]="busy()">
+                Eliminar
+              </button>
             </div>
-            <nav class="subtabs" aria-label="Secciones del cliente">
-              @for (t of visibleFormTabs(); track t.id) {
-                <button
-                  type="button"
-                  class="subtab"
-                  [class.active]="formTab() === t.id"
-                  [attr.aria-current]="formTab() === t.id ? 'page' : null"
-                  (click)="formTab.set(t.id)"
-                >
-                  {{ t.label }}
-                </button>
-              }
-            </nav>
+          }
+        </header>
+        <nav class="subtabs" aria-label="Secciones del cliente">
+          @for (t of visibleFormTabs(); track t.id) {
+            <button
+              type="button"
+              class="subtab"
+              [attr.aria-current]="formTab() === t.id ? 'page' : null"
+              (click)="formTab.set(t.id)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </nav>
+        @if (selectedClient(); as selected) {
+          @if (isSuperadmin() && formTab() === 'security') {
+            <div class="stack pane-outside">
+              <app-scope-ladder
+                here="CLIENT"
+                [names]="{ APP: appCode, CLIENT: selected.clientId }"
+              />
+              <app-session-security-panel scope="client" [key]="selected.clientId" />
+              <app-client-security-panel [clientId]="selected.clientId" />
+              <app-asvs-panel scope="client" [key]="selected.clientId" />
+            </div>
+          }
+          @if (isSuperadmin() && formTab() === 'access') {
+            <div class="stack pane-outside">
+              <app-client-first-party-panel
+                [clientId]="selected.clientId"
+                [confidential]="selected.confidential"
+              />
+              <app-client-group-mode-panel [clientId]="selected.clientId" />
+            </div>
+          }
+        }
+        <form
+          class="card-surface form"
+          (ngSubmit)="saveClient()"
+          #clientForm="ngForm"
+          [hidden]="!isFormTab()"
+        >
+          <fieldset class="form-fields" [disabled]="busy()">
             <div class="pane" [hidden]="formTab() !== 'general'">
               <div class="grid-two client-top-grid">
                 <label class="field">
@@ -496,7 +536,7 @@ export const MACHINE_SCOPES = [
                 </div>
               }
             </div>
-            <div class="pane" [hidden]="formTab() !== 'security'">
+            <div class="pane" [hidden]="formTab() !== 'tokens'">
               <div class="grid-two wide">
                 <label class="field">
                   <span>Formato del access token</span>
@@ -509,6 +549,14 @@ export const MACHINE_SCOPES = [
                     <option value="OPAQUE">Opaco</option>
                     <option value="JWT">JWT firmado</option>
                   </select>
+                  <app-scope-source
+                    here="CLIENT"
+                    [source]="
+                      clientModel.accessTokenFormat && clientModel.accessTokenFormat !== 'INHERIT'
+                        ? 'CLIENT'
+                        : 'APP'
+                    "
+                  />
                   <span class="muted small"
                     >Afecta a próximas emisiones; el ID token siempre es un JWT firmado.</span
                   >
@@ -616,28 +664,6 @@ export const MACHINE_SCOPES = [
                 </label>
               </div>
             </div>
-            @if (selectedClient(); as selected) {
-              @if (isSuperadmin()) {
-                <div class="pane" [hidden]="formTab() !== 'security'">
-                  <h4 class="section-title">Sesión SSO y nivel de seguridad</h4>
-                  <p class="muted small">
-                    Es independiente de la vida de los tokens de arriba: aquí se decide cuánto
-                    tiempo puede mantenerse la sesión del navegador para este cliente. Si lo dejas
-                    vacío, se hereda de la aplicación o del global.
-                  </p>
-                  <app-session-security-panel scope="client" [key]="selected.clientId" />
-                  <app-client-security-panel [clientId]="selected.clientId" />
-                  @if (formTab() === 'security') {
-                    <app-asvs-panel scope="client" [key]="selected.clientId" />
-                  }
-                  <app-client-first-party-panel
-                    [clientId]="selected.clientId"
-                    [confidential]="selected.confidential"
-                  />
-                  <app-client-group-mode-panel [clientId]="selected.clientId" />
-                </div>
-              }
-            }
             <div class="pane" [hidden]="formTab() !== 'perms'">
               <div class="grid-two wide">
                 <div class="field">
@@ -701,10 +727,10 @@ export const MACHINE_SCOPES = [
             }
             <div class="row gap">
               <button class="btn primary" type="submit" [disabled]="clientForm.invalid || busy()">
-                Guardar
+                {{ selectedClient() ? 'Guardar' : 'Crear cliente' }}
               </button>
-              <button class="btn secondary" type="button" (click)="resetClientForm()">
-                Limpiar
+              <button class="btn secondary" type="button" (click)="backToList()">
+                {{ selectedClient() ? 'Cerrar' : 'Cancelar' }}
               </button>
             </div>
           </fieldset>
@@ -729,13 +755,21 @@ export class AppDetailClientsComponent implements OnChanges {
   readonly isSuperadmin = computed(() => this.perms.isSuperadmin());
 
   readonly formTabs = [
-    { id: 'general', label: 'General' },
-    { id: 'auth', label: 'Autenticación' },
-    { id: 'security', label: 'Seguridad' },
-    { id: 'perms', label: 'Permisos' },
+    { id: 'general', label: 'General', form: true },
+    { id: 'auth', label: 'Autenticación', form: true },
+    { id: 'tokens', label: 'Tokens', form: true },
+    { id: 'perms', label: 'Permisos', form: true },
+    { id: 'security', label: 'Seguridad', form: false },
+    { id: 'access', label: 'Grupos y consentimiento', form: false },
   ] as const;
-  readonly formTab = signal<'general' | 'auth' | 'security' | 'perms'>('general');
-  readonly visibleFormTabs = computed(() => this.formTabs);
+  readonly formTab = signal<ClientTab>('general');
+  /** The last two tabs save on their own and only exist once the client does. */
+  readonly visibleFormTabs = computed(() =>
+    this.formTabs.filter((t) => t.form || (this.selectedClient() && this.isSuperadmin())),
+  );
+  readonly isFormTab = computed(
+    () => this.formTabs.find((t) => t.id === this.formTab())?.form ?? true,
+  );
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -764,7 +798,7 @@ export class AppDetailClientsComponent implements OnChanges {
           const found = list.find((c) => c.clientId === param);
           if (found) {
             this.selectClient(found);
-            if (changed) this.formTab.set('general');
+            this.formTab.set(this.initialTab());
           }
         }
         this.lastParam = param;
@@ -784,10 +818,16 @@ export class AppDetailClientsComponent implements OnChanges {
     this.setClientParam(null);
   }
 
+  /** ?section=security|access|tokens|perms|auth opens that tab (links from other pages). */
+  private initialTab(): ClientTab {
+    const wanted = this.route.snapshot.queryParamMap.get('section');
+    return this.formTabs.some((t) => t.id === wanted) ? (wanted as ClientTab) : 'general';
+  }
+
   private setClientParam(client: string | null, replaceUrl = false): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { client },
+      queryParams: { client, section: null },
       queryParamsHandling: 'merge',
       replaceUrl,
     });

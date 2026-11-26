@@ -5,6 +5,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { humanizeError } from '../../utils/humanize-error';
 
 import { InvitationsComponent } from './invitations.component';
+import { DialogComponent } from '../shared/dialog.component';
 import { UserAttributesComponent } from '../shared/user-attributes.component';
 import { PersonalDataComponent } from '../shared/personal-data.component';
 import { DatePipe } from '@angular/common';
@@ -65,6 +66,7 @@ export function toUserTab(value: string | null): UserTab {
     FactorRecoveryComponent,
     RouterLink,
     LoginHistoryComponent,
+    DialogComponent,
   ],
   template: `
     <section class="wrapper">
@@ -468,9 +470,14 @@ export function toUserTab(value: string | null): UserTab {
               Busca una cuenta y ábrela para gestionar su perfil, roles, seguridad y sesiones.
             </p>
           </div>
-          <button class="btn primary" type="button" (click)="startCreate()" [disabled]="busy()">
-            Nuevo
-          </button>
+          <div class="row gap">
+            <button class="btn secondary" type="button" (click)="inviting.set(true)">
+              Invitar por correo
+            </button>
+            <button class="btn primary" type="button" (click)="startCreate()" [disabled]="busy()">
+              Nuevo
+            </button>
+          </div>
         </header>
         <div class="toolbar">
           <input
@@ -573,7 +580,14 @@ export function toUserTab(value: string | null): UserTab {
             </div>
           </div>
         </div>
-        <app-invitations />
+        <app-dialog
+          wide
+          [open]="inviting()"
+          (closed)="inviting.set(false)"
+          title="Invitar por correo"
+        >
+          <app-invitations [embedded]="true" />
+        </app-dialog>
       }
     </section>
   `,
@@ -798,6 +812,7 @@ export function toUserTab(value: string | null): UserTab {
   ],
 })
 export class UsersPageComponent {
+  readonly inviting = signal(false);
   private selectionRequest?: Subscription;
   private rolesRequest?: Subscription;
   private usersRequest?: Subscription;

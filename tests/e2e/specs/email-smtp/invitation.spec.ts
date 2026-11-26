@@ -19,7 +19,9 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   page.setDefaultTimeout(15_000);
   await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
   const startedAt = Date.now();
-  const card = page.locator('app-invitations');
+  // Inviting opens a dialog over the user list.
+  await page.getByRole('button', { name: 'Invitar por correo', exact: true }).click();
+  const card = page.getByRole('dialog', { name: 'Invitar por correo' }).locator('app-invitations');
   await card.getByLabel('Correo').fill(email);
   await card.getByRole('button', { name: 'Enviar invitación' }).click();
   await expect(card.getByRole('status')).toContainText(`Invitación enviada a ${email}`);

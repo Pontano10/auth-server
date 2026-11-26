@@ -154,9 +154,26 @@ describe('Pestañas del formulario de cliente', () => {
     TestBed.overrideComponent(AppDetailClientsComponent, { set: { template: '', imports: [] } });
     const component = TestBed.createComponent(AppDetailClientsComponent).componentInstance;
     expect(component.formTab()).toBe('general');
-    expect(component.formTabs.map((t) => t.id)).toEqual(['general', 'auth', 'security', 'perms']);
+    expect(component.formTabs.map((t) => t.id)).toEqual([
+      'general',
+      'auth',
+      'tokens',
+      'perms',
+      'security',
+      'access',
+    ]);
+    // A new client has no stored settings yet: the tabs that save on their own stay hidden.
+    expect(component.visibleFormTabs().map((t) => t.id)).toEqual([
+      'general',
+      'auth',
+      'tokens',
+      'perms',
+    ]);
+    component.formTab.set('tokens');
+    expect(component.formTab()).toBe('tokens');
+    expect(component.isFormTab()).toBe(true);
     component.formTab.set('security');
-    expect(component.formTab()).toBe('security');
+    expect(component.isFormTab()).toBe(false);
     for (const o of [...component.scopeOptions, ...component.grantOptions])
       expect(o.help.length).toBeGreaterThan(20);
   });
@@ -206,7 +223,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
       'General',
       'Autenticación',
-      'Seguridad',
+      'Tokens',
       'Permisos',
     ]);
     tabs[2].click();

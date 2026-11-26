@@ -76,3 +76,26 @@ Cada paso termina con CI en verde, despliegue en auth.construk.es y revisión de
 ## 7. Modo y temas (16/11/2026)
 
 El color del portal sale solo de las variables de `apps/portal-admin/src/styles.css`. `ThemeService` (`core/theme.service.ts`) escribe `data-mode` (`light`/`dark`; «Auto» sigue al sistema) y `data-theme` (`construk`, `mar`, `granado`, `grafito`) en `<html>`, y `public/theme-init.js` hace lo mismo antes del primer pintado: es un fichero y no un script en línea porque la CSP solo admite `'self'`. La elección se guarda en `localStorage` (`portal.mode`, `portal.theme`), no en la cuenta. Para añadir un tema: su bloque claro y oscuro en `styles.css`, su entrada en `THEMES` y su muestra en `theme-picker.component.ts`. Las pantallas alojadas (login, MFA, invitación…) siguen el modo del sistema y no usan estos temas.
+
+## 8. Vistas separadas y herencia visible (26/11/2026)
+
+Pidió Cons un portal menos «de juguete»: formularios que no se apilen junto a las listas y una relación clara entre los niveles de configuración. Decisión de Cons: **cada entidad tiene su propia página con dirección, y las altas rápidas van en diálogos**.
+
+**Navegación**
+
+- Lateral agrupado en Gestión (Apps, Usuarios, Grupos), Configuración (Seguridad, Cómo se aplica, Proveedores), Actividad y Cuenta.
+- **Aplicaciones:** la lista ya no se sustituye por un formulario. «Nueva aplicación» y «Exportar o importar» abren un diálogo; al crear se entra en la ficha. Nombre, descripción, formato del token y borrado (con confirmación escribiendo el código) pasan a la pestaña **Ajustes** de la ficha (`?tab=settings`). Los enlaces antiguos `?edit=new` y `?edit=<código>` siguen funcionando.
+- **Ficha de aplicación:** pestañas como enlaces (`?tab=`) con subrayado; la pestaña Seguridad tiene navegación lateral por apartados (`?section=session|limits|asvs|registration|webhook`): Sesión, Bloqueos y MFA, Nivel ASVS, Registro abierto y Avisos.
+- **Cliente:** página propia (`/app/apps/<código>?client=<id>`) con sus apartados General, Autenticación, Tokens, Permisos, Seguridad y Grupos y consentimiento (`&section=`), y un enlace para volver a los clientes de la aplicación.
+- **Grupos:** lista con «Nuevo grupo» en diálogo y ficha propia en `/app/groups/<id>` (miembros, roles heredados, atributos y aplicación propietaria).
+- **Usuarios:** «Invitar por correo» en un diálogo en vez de un panel bajo la lista.
+- Diálogos con `<dialog>` nativo (`app-dialog`): foco atrapado, Esc, cierre al pulsar fuera y sin desplazar la página de fondo.
+
+**Herencia visible**
+
+- Junto a cada valor efectivo, una etiqueta dice de dónde sale: **Definido aquí**, **Heredado de Global/Aplicación/Cliente** o **Limitado por el tope global** (`app-scope-source`).
+- En la parte alta de Seguridad (global, aplicación y cliente) y en los atributos de grupo, una franja muestra la cadena de niveles con el actual resaltado y la regla en una frase (`app-scope-ladder`).
+- Los límites de la aplicación y del cliente se editan en una tabla «Ajuste · nivel superior · este nivel · se aplica». En la aplicación se elige entre «Usar los valores globales» y «Personalizar para esta aplicación» (la sustitución de la aplicación es completa, como en el servidor).
+- Nueva página **Cómo se aplica** (`/app/configuration`, superadmin): los cinco niveles, una matriz de quién decide cada ajuste y un simulador que, eligiendo aplicación, cliente, grupo y persona, muestra el valor que se aplica, el de cada nivel y el que gana. Solo lee: el servidor sigue siendo la autoridad y los cálculos del portal (`pages/configuration/effective-config.ts`) se limitan a poner al lado lo que define cada nivel.
+
+La precedencia es la de siempre: límites, MFA y sesión **cliente > aplicación > global** con topes globales ([LIMITES_POR_AMBITO.md](LIMITES_POR_AMBITO.md)); atributos **usuario > grupo activo > cliente > valor por defecto de la aplicación** ([ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md)); grupos complementarios salvo scope `group:<slug>` ([GRUPOS.md](GRUPOS.md)). El MFA lo puede pedir además la propia persona, y basta con que lo pida un nivel.

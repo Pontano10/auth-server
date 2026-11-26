@@ -7,6 +7,7 @@ import {
   SessionSecurityScope,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { ScopeLevel, ScopeSourceComponent } from './scope-source.component';
 
 /** Same bounds as the server (SessionSecurityService). */
 const MIN_SECONDS = 60;
@@ -42,7 +43,7 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
 @Component({
   standalone: true,
   selector: 'app-session-security-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, ScopeSourceComponent],
   template: `
     <section class="stack session-security">
       <div class="card-surface section-box">
@@ -112,11 +113,21 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
                 [(ngModel)]="maxHours"
                 name="sessionMaxHours"
               />
-              <small class="muted"
-                >Configurado: {{ hours(v.effectiveMaxSeconds) }} (de {{ label(v.maxSource) }}).
-                Entre 1 h y 30 días.</small
-              >
-              <small class="muted">Máximo aplicable: {{ hours(v.enforcedMaxSeconds) }}.</small>
+              <span class="source-line">
+                Se aplica <strong>{{ hours(appliedMax(v)) }}</strong>
+                <app-scope-source
+                  [here]="level()"
+                  [source]="v.maxSource"
+                  [capped]="v.enforcedMaxSeconds < v.effectiveMaxSeconds"
+                />
+              </span>
+              <small class="muted">Entre 1 h y 30 días.</small>
+              @if (v.enforcedMaxSeconds < v.effectiveMaxSeconds) {
+                <small class="muted"
+                  >El servidor no admite más de {{ hours(v.enforcedMaxSeconds) }}: se aplica ese
+                  máximo.</small
+                >
+              }
               @if (maxError()) {
                 <small class="field-error" role="alert">{{ maxError() }}</small>
               }
@@ -132,10 +143,11 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
                 [(ngModel)]="idleMinutes"
                 name="sessionIdleMinutes"
               />
-              <small class="muted"
-                >Efectivo guardado: {{ minutes(v.effectiveIdleSeconds) }} (de
-                {{ label(v.idleSource) }}). Entre 1 min y 30 días.</small
-              >
+              <span class="source-line">
+                Se aplica <strong>{{ minutes(v.effectiveIdleSeconds) }}</strong>
+                <app-scope-source [here]="level()" [source]="v.idleSource" />
+              </span>
+              <small class="muted">Entre 1 min y 30 días.</small>
               @if (idleError()) {
                 <small class="field-error" role="alert">{{ idleError() }}</small>
               }
@@ -171,6 +183,14 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
   `,
   styles: [
     `
+      .source-line {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        font-weight: 400;
+        font-size: 0.88rem;
+      }
       .meter {
         display: flex;
         gap: 4px;
@@ -249,6 +269,15 @@ export class SessionSecurityPanelComponent implements OnChanges {
   readonly rank = computed(() => Number(this.view()?.level.slice(1) ?? 0));
 
   readonly maxHoursLimit = MAX_SECONDS / 3600;
+
+  /** Level of this panel, for the «heredado / definido aquí» chip. */
+  level(): ScopeLevel {
+    return this.scope === 'client' ? 'CLIENT' : this.scope === 'app' ? 'APP' : 'GLOBAL';
+  }
+
+  appliedMax(v: SessionSecurityResponse): number {
+    return Math.min(v.effectiveMaxSeconds, v.enforcedMaxSeconds);
+  }
   readonly idleMinutesLimit = MAX_SECONDS / 60;
 
   private readonly maxDraft = signal<number | null>(null);

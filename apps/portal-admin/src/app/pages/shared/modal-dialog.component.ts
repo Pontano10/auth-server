@@ -55,20 +55,23 @@ import {
         padding: 40px 16px;
         z-index: 50;
         overflow: auto;
+        overscroll-behavior: contain;
       }
       .modal-backdrop:not([open]) {
         display: none;
       }
       .modal-backdrop::backdrop {
-        background: rgba(0, 0, 0, 0.6);
+        background: rgba(8, 14, 12, 0.45);
+        overflow: hidden;
+        overscroll-behavior: contain;
       }
       .modal {
         width: min(560px, 100%);
-        border-radius: var(--radius);
+        border-radius: 14px;
         border: 1px solid var(--border);
         background: var(--surface);
-        box-shadow: var(--shadow);
-        padding: 18px;
+        box-shadow: var(--shadow-lg);
+        padding: 20px 22px 22px;
       }
       .modal-head {
         display: flex;
@@ -79,6 +82,7 @@ import {
       }
       .modal-head h3 {
         margin: 0;
+        font-size: 1.2rem;
       }
     `,
   ],

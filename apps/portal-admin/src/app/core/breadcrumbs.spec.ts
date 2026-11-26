@@ -14,14 +14,26 @@ describe('Migas de pan', () => {
     expect(breadcrumbsFor('/app/apps/X?tab=nope').at(-1)).toEqual({ label: 'Clientes' });
   });
 
-  it('muestra migas al crear o editar una aplicación', () => {
-    expect(breadcrumbsFor('/app/apps?edit=new')).toEqual([
+  it('muestra el cliente como página propia dentro de su aplicación', () => {
+    expect(breadcrumbsFor('/app/apps/BILLING?client=web')).toEqual([
       { label: 'Aplicaciones', link: '/app/apps' },
-      { label: 'Nueva aplicación' },
+      { label: 'BILLING', link: '/app/apps/BILLING' },
+      { label: 'Clientes', link: '/app/apps/BILLING' },
+      { label: 'web' },
     ]);
-    expect(breadcrumbsFor('/app/apps?edit=BILLING')).toEqual([
-      { label: 'Aplicaciones', link: '/app/apps' },
-      { label: 'BILLING' },
+    expect(breadcrumbsFor('/app/apps/BILLING?client=new').at(-1)).toEqual({
+      label: 'Nuevo cliente',
+    });
+  });
+
+  it('nombra las páginas nuevas: ajustes de la app, grupo y configuración efectiva', () => {
+    expect(breadcrumbsFor('/app/apps/X?tab=settings').at(-1)).toEqual({ label: 'Ajustes' });
+    expect(breadcrumbsFor('/app/groups/7')).toEqual([
+      { label: 'Grupos', link: '/app/groups' },
+      { label: 'Grupo' },
+    ]);
+    expect(breadcrumbsFor('/app/configuration')).toEqual([
+      { label: 'Cómo se aplica la configuración' },
     ]);
   });
 

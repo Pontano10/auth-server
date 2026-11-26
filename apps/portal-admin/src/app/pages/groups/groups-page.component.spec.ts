@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PermissionsService } from '../../core/permissions.service';
 import { AdminApiService, GroupDetail } from '../../services/admin-api.service';
@@ -37,6 +38,7 @@ describe('Grupos', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AdminApiService, useValue: api },
         { provide: PermissionsService, useValue: { isSuperadmin: () => true } },
       ],

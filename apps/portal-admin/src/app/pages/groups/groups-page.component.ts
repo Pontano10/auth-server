@@ -10,6 +10,10 @@ import {
 } from '../../services/admin-api.service';
 import { PermissionsService } from '../../core/permissions.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DialogComponent } from '../shared/dialog.component';
+import { ScopeLadderComponent } from '../shared/scope-ladder.component';
+import { ScopeSourceComponent } from '../shared/scope-source.component';
 
 /**
  * Groups of users (companies, teams). Members inherit the roles given to the group, and the
@@ -19,245 +23,442 @@ import { humanizeError } from '../../utils/humanize-error';
 @Component({
   standalone: true,
   selector: 'app-groups-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, DialogComponent, ScopeLadderComponent, ScopeSourceComponent],
   template: `
     <section class="page">
-      <header class="page-head">
-        <p class="eyebrow">Identidad</p>
-        <h1>Grupos</h1>
-        <p>
-          Un grupo agrupa usuarios (una empresa, un equipo). Sus miembros heredan los roles del
-          grupo, y los atributos del grupo viajan en el token para que cada aplicación sepa, por
-          ejemplo, a qué esquema de base de datos conectarse.
-        </p>
-      </header>
-
-      @if (error()) {
-        <p class="alert" role="alert">{{ error() }}</p>
-      }
-
-      <div class="card-surface panel">
-        <h2>Grupos</h2>
-        @if (superadmin()) {
-          <form class="row-space" (ngSubmit)="create()">
-            <input
-              class="input"
-              name="slug"
-              aria-label="Código del grupo"
-              placeholder="código (no cambia nunca)"
-              maxlength="40"
-              [(ngModel)]="newSlug"
-            />
-            <input
-              class="input"
-              name="name"
-              aria-label="Nombre del grupo"
-              placeholder="Nombre"
-              maxlength="80"
-              [(ngModel)]="newName"
-            />
-            <button class="btn" type="submit" [disabled]="busy() || !newSlug || !newName">
-              Crear grupo
-            </button>
-          </form>
-        }
-        @if (!list().length && !busy()) {
-          <p class="muted">No hay grupos todavía.</p>
-        }
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Código</th>
-                <th scope="col">Nombre</th>
-                <th scope="col">Miembros</th>
-                <th scope="col">Estado</th>
-                <th scope="col"><span class="sr-only">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (g of list(); track g.id) {
-                <tr>
-                  <td>
-                    <code>{{ g.slug }}</code>
-                  </td>
-                  <td>{{ g.name }}</td>
-                  <td>{{ g.members }}</td>
-                  <td>{{ g.enabled ? 'Activo' : 'Desactivado' }}</td>
-                  <td class="end">
-                    <button class="btn secondary sm" type="button" (click)="open(g.id)">
-                      Abrir
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       @if (detail(); as d) {
-        <div class="card-surface panel">
-          <div class="row-space">
-            <h2>
-              {{ d.name }} <span class="muted">· {{ d.slug }}</span>
-            </h2>
-            @if (superadmin()) {
-              <span>
-                <button class="btn secondary sm" type="button" (click)="toggle(d)">
-                  {{ d.enabled ? 'Desactivar' : 'Activar' }}
-                </button>
-                <button class="btn secondary sm" type="button" (click)="remove(d)">Eliminar</button>
-              </span>
-            }
-          </div>
-          @if (!d.enabled) {
-            <p class="muted">
-              Grupo desactivado: sus miembros no heredan roles ni el grupo aparece en los tokens.
+        <a class="eyebrow-link" routerLink="/app/groups" (click)="close()">← Grupos</a>
+        <header class="page-header">
+          <div>
+            <h1>
+              {{ d.name }} <span class="code-tag">{{ d.slug }}</span>
+              <span class="badge" [class.ok]="d.enabled">{{
+                d.enabled ? 'Activo' : 'Desactivado'
+              }}</span>
+            </h1>
+            <p class="lead">
+              {{ d.members.length }} {{ d.members.length === 1 ? 'miembro' : 'miembros' }} ·
+              {{ d.roles.length }} {{ d.roles.length === 1 ? 'rol heredado' : 'roles heredados' }}
             </p>
-          }
-
-          <h3>Aplicación propietaria</h3>
-          <p class="muted small" data-testid="group-owner">
-            {{
-              d.ownerApp
-                ? 'La aplicación ' +
-                  d.ownerApp +
-                  ' puede gestionar este grupo con su cliente de máquina (miembros, sus roles y sus atributos).'
-                : 'Ninguna: solo lo gestionan personas administradoras.'
-            }}
-          </p>
+          </div>
           @if (superadmin()) {
-            <form class="row-space" (ngSubmit)="setOwner(d)">
-              <input
-                class="input"
-                name="owner"
-                aria-label="Aplicación propietaria (código)"
-                placeholder="código de aplicación (vacío = ninguna)"
-                [(ngModel)]="ownerApp"
-              />
-              <button class="btn secondary" type="submit" [disabled]="busy()">
-                Guardar propietaria
+            <div class="actions">
+              <button class="btn secondary" type="button" (click)="toggle(d)" [disabled]="busy()">
+                {{ d.enabled ? 'Desactivar' : 'Activar' }}
               </button>
-            </form>
-          }
-
-          <h3>Miembros</h3>
-          <form class="row-space" (ngSubmit)="addMember(d)">
-            <input
-              class="input"
-              name="member"
-              aria-label="Usuario a añadir"
-              placeholder="nombre de usuario"
-              [(ngModel)]="memberName"
-            />
-            <button class="btn secondary" type="submit" [disabled]="busy() || !memberName">
-              Añadir
-            </button>
-          </form>
-          @for (m of d.members; track m.userId) {
-            <div class="row-space">
-              <span>
-                {{ m.username }} <span class="muted">{{ m.email }}</span>
-                @if (m.groupAdmin) {
-                  <strong> · admin del grupo</strong>
-                }
-              </span>
-              <span>
-                @if (superadmin()) {
-                  <button
-                    class="btn secondary sm"
-                    type="button"
-                    (click)="setAdmin(d, m.userId, !m.groupAdmin)"
-                  >
-                    {{ m.groupAdmin ? 'Quitar admin' : 'Hacer admin' }}
-                  </button>
-                }
-                <button class="btn secondary sm" type="button" (click)="removeMember(d, m.userId)">
-                  Quitar
-                </button>
-              </span>
-            </div>
-          }
-
-          <h3>Roles heredados</h3>
-          <p class="muted">
-            Todos los miembros reciben estos roles de aplicación. Los roles GLOBAL no se pueden dar
-            a un grupo.
-          </p>
-          <form class="row-space" (ngSubmit)="addRole(d)">
-            <input
-              class="input"
-              name="roleApp"
-              aria-label="Código de la aplicación"
-              placeholder="aplicación"
-              [(ngModel)]="roleApp"
-            />
-            <input
-              class="input"
-              name="roleName"
-              aria-label="Nombre del rol"
-              placeholder="rol"
-              [(ngModel)]="roleName"
-            />
-            <button
-              class="btn secondary"
-              type="submit"
-              [disabled]="busy() || !roleApp || !roleName"
-            >
-              Añadir rol
-            </button>
-          </form>
-          @for (r of d.roles; track r.appCode + r.name) {
-            <div class="row-space">
-              <span>{{ r.appCode }} · {{ r.name }}</span>
-              <button
-                class="btn secondary sm"
-                type="button"
-                (click)="removeRole(d, r.appCode, r.name)"
-              >
-                Quitar
+              <button class="btn danger" type="button" (click)="remove(d)" [disabled]="busy()">
+                Eliminar
               </button>
             </div>
           }
-
-          <h3>Atributos del grupo</h3>
-          <p class="muted">
-            Viajan en el token, en el claim <code>urn:construk:auth:groups:v1</code>, solo hacia
-            clientes con el permiso <code>attributes</code>. No pongas contraseñas ni cadenas de
-            conexión: solo identificadores.
+        </header>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        @if (!d.enabled) {
+          <p class="notice">
+            Grupo desactivado: sus miembros no heredan roles ni el grupo aparece en los tokens.
           </p>
-          @if (!d.attributes.length) {
-            <p class="muted">Ninguna de tus aplicaciones define atributos personalizados.</p>
-          }
-          @for (a of d.attributes; track a.defId) {
-            <div class="row-space">
+        }
+
+        <div class="detail-grid">
+          <div class="card-surface">
+            <h2>Miembros</h2>
+            <p class="muted">Reciben los roles y atributos de este grupo.</p>
+            <form class="inline-form" (ngSubmit)="addMember(d)">
               <label class="field">
-                <span>
-                  {{ a.label }} <span class="muted">· {{ a.appCode }} · {{ a.key }}</span>
-                </span>
+                <span class="sr-only">Usuario a añadir</span>
                 <input
                   class="input"
-                  maxlength="256"
-                  [attr.aria-label]="a.label"
-                  [ngModel]="a.value ?? ''"
-                  (ngModelChange)="draft(a, $event)"
+                  name="member"
+                  aria-label="Usuario a añadir"
+                  placeholder="Nombre de usuario"
+                  [(ngModel)]="memberName"
+                />
+              </label>
+              <button class="btn secondary" type="submit" [disabled]="busy() || !memberName">
+                Añadir
+              </button>
+            </form>
+            @if (!d.members.length) {
+              <p class="muted empty">Todavía no hay miembros.</p>
+            }
+            <ul class="item-list">
+              @for (m of d.members; track m.userId) {
+                <li>
+                  <span class="who">
+                    <strong>{{ m.username }}</strong>
+                    <span class="muted small">{{ m.email }}</span>
+                    @if (m.groupAdmin) {
+                      <span class="badge ok">Admin del grupo</span>
+                    }
+                  </span>
+                  <span class="row gap">
+                    @if (superadmin()) {
+                      <button
+                        class="btn secondary sm"
+                        type="button"
+                        (click)="setAdmin(d, m.userId, !m.groupAdmin)"
+                      >
+                        {{ m.groupAdmin ? 'Quitar admin' : 'Hacer admin' }}
+                      </button>
+                    }
+                    <button
+                      class="btn secondary sm"
+                      type="button"
+                      (click)="removeMember(d, m.userId)"
+                    >
+                      Quitar
+                    </button>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="card-surface">
+            <h2>Roles heredados</h2>
+            <p class="muted">
+              Todos los miembros los reciben, sumados a los suyos. Los roles GLOBAL no se pueden dar
+              a un grupo.
+            </p>
+            <form class="inline-form" (ngSubmit)="addRole(d)">
+              <label class="field">
+                <span class="sr-only">Código de la aplicación</span>
+                <input
+                  class="input"
+                  name="roleApp"
+                  aria-label="Código de la aplicación"
+                  placeholder="Aplicación (código)"
+                  [(ngModel)]="roleApp"
+                />
+              </label>
+              <label class="field">
+                <span class="sr-only">Nombre del rol</span>
+                <input
+                  class="input"
+                  name="roleName"
+                  aria-label="Nombre del rol"
+                  placeholder="Rol"
+                  [(ngModel)]="roleName"
                 />
               </label>
               <button
                 class="btn secondary"
-                type="button"
-                (click)="saveAttribute(d, a)"
-                [disabled]="busy() || !dirty(a)"
+                type="submit"
+                [disabled]="busy() || !roleApp || !roleName"
               >
-                Guardar
+                Añadir rol
               </button>
+            </form>
+            @if (!d.roles.length) {
+              <p class="muted empty">Sin roles: los miembros solo tienen los suyos.</p>
+            }
+            <ul class="item-list">
+              @for (r of d.roles; track r.appCode + r.name) {
+                <li>
+                  <span>{{ r.appCode }} · {{ r.name }}</span>
+                  <button
+                    class="btn secondary sm"
+                    type="button"
+                    (click)="removeRole(d, r.appCode, r.name)"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="card-surface span-two">
+            <h2>Atributos del grupo</h2>
+            <app-scope-ladder
+              here="GROUP"
+              [levels]="['APP', 'CLIENT', 'GROUP', 'USER']"
+              [names]="{ GROUP: d.slug }"
+            />
+            <p class="muted">
+              Viajan en el token, en el claim <code>urn:construk:auth:groups:v1</code>, solo hacia
+              clientes con el permiso <code>attributes</code>. No pongas contraseñas ni cadenas de
+              conexión: solo identificadores. Vacío = se usa el del cliente o el valor por defecto
+              de la aplicación.
+            </p>
+            @if (!d.attributes.length) {
+              <p class="muted empty">
+                Ninguna de tus aplicaciones define atributos personalizados.
+              </p>
+            } @else {
+              <table class="data-table attr-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Atributo</th>
+                    <th scope="col">Valor en este grupo</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of d.attributes; track a.defId) {
+                    <tr>
+                      <th scope="row">
+                        {{ a.label }}
+                        <span class="muted small">{{ a.appCode }} · {{ a.key }}</span>
+                      </th>
+                      <td>
+                        <input
+                          class="input"
+                          maxlength="256"
+                          [attr.aria-label]="a.label"
+                          placeholder="Heredado"
+                          [ngModel]="a.value ?? ''"
+                          (ngModelChange)="draft(a, $event)"
+                        />
+                      </td>
+                      <td class="end">
+                        @if (a.value) {
+                          <app-scope-source here="GROUP" source="GROUP" />
+                        } @else {
+                          <span class="scope-chip">Hereda del cliente o de la app</span>
+                        }
+                        <button
+                          class="btn secondary sm"
+                          type="button"
+                          (click)="saveAttribute(d, a)"
+                          [disabled]="busy() || !dirty(a)"
+                        >
+                          Guardar
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+
+          <div class="card-surface span-two">
+            <h2>Aplicación propietaria</h2>
+            <p class="muted small" data-testid="group-owner">
+              {{
+                d.ownerApp
+                  ? 'La aplicación ' +
+                    d.ownerApp +
+                    ' puede gestionar este grupo con su cliente de máquina (miembros, sus roles y sus atributos).'
+                  : 'Ninguna: solo lo gestionan personas administradoras.'
+              }}
+            </p>
+            @if (superadmin()) {
+              <form class="inline-form" (ngSubmit)="setOwner(d)">
+                <label class="field">
+                  <span class="sr-only">Aplicación propietaria (código)</span>
+                  <input
+                    class="input"
+                    name="owner"
+                    aria-label="Aplicación propietaria (código)"
+                    placeholder="Código de aplicación (vacío = ninguna)"
+                    [(ngModel)]="ownerApp"
+                  />
+                </label>
+                <button class="btn secondary" type="submit" [disabled]="busy()">
+                  Guardar propietaria
+                </button>
+              </form>
+            }
+          </div>
+        </div>
+      } @else {
+        <header class="page-header">
+          <div>
+            <h1>Grupos</h1>
+            <p class="lead">
+              Un grupo reúne personas (una empresa, un equipo). Sus miembros suman los roles del
+              grupo, y sus atributos viajan en el token para que cada aplicación sepa, por ejemplo,
+              a qué esquema de base de datos conectarse.
+            </p>
+          </div>
+          @if (superadmin()) {
+            <div class="actions">
+              <button class="btn primary" type="button" (click)="creating.set(true)">
+                Nuevo grupo
+              </button>
+            </div>
+          }
+        </header>
+
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+
+        <div class="card-surface list-card">
+          @if (!list().length && !busy()) {
+            <p class="muted empty">No hay grupos todavía.</p>
+          } @else {
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Grupo</th>
+                    <th scope="col">Miembros</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col"><span class="sr-only">Abrir</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of list(); track g.id) {
+                    <tr class="click-row" (click)="open(g.id)">
+                      <td>
+                        <a
+                          class="entity"
+                          [routerLink]="['/app/groups', g.id]"
+                          (click)="$event.preventDefault(); $event.stopPropagation(); open(g.id)"
+                          >{{ g.name }}</a
+                        >
+                        <span class="code-tag">{{ g.slug }}</span>
+                      </td>
+                      <td>{{ g.members }}</td>
+                      <td>
+                        <span class="badge" [class.ok]="g.enabled">{{
+                          g.enabled ? 'Activo' : 'Desactivado'
+                        }}</span>
+                      </td>
+                      <td class="end chevron" aria-hidden="true">›</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
         </div>
       }
+
+      @if (superadmin()) {
+        <app-dialog
+          [open]="creating()"
+          (closed)="creating.set(false)"
+          title="Nuevo grupo"
+          description="Después podrás añadir miembros, roles y atributos."
+        >
+          <form (ngSubmit)="create()">
+            <label class="field">
+              <span>Nombre del grupo</span>
+              <input
+                class="input"
+                name="name"
+                maxlength="80"
+                placeholder="Ej: Acme S.L."
+                [(ngModel)]="newName"
+              />
+            </label>
+            <label class="field">
+              <span>Código del grupo</span>
+              <input
+                class="input mono"
+                name="slug"
+                maxlength="40"
+                placeholder="acme"
+                aria-describedby="group-slug-help"
+                [(ngModel)]="newSlug"
+              />
+              <small id="group-slug-help" class="muted small"
+                >No cambia nunca. Es el que usan las aplicaciones en el scope
+                <code>group:&lt;código&gt;</code>.</small
+              >
+            </label>
+            <div class="modal-actions">
+              <button class="btn secondary" type="button" (click)="creating.set(false)">
+                Cancelar
+              </button>
+              <button class="btn primary" type="submit" [disabled]="busy() || !newSlug || !newName">
+                Crear grupo
+              </button>
+            </div>
+          </form>
+        </app-dialog>
+      }
     </section>
   `,
+  styles: [
+    `
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 16px;
+      }
+      .detail-grid .span-two {
+        grid-column: 1 / -1;
+      }
+      .list-card {
+        padding: 8px 16px;
+      }
+      .item-list {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+      }
+      .item-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--border);
+      }
+      .who {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .empty {
+        padding: 16px 0 4px;
+      }
+      .end {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .end app-scope-source {
+        margin-right: 8px;
+      }
+      .attr-table th[scope='row'] {
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+      }
+      .attr-table th[scope='row'] .muted {
+        display: block;
+        font-weight: 400;
+      }
+      .attr-table td,
+      .attr-table th {
+        vertical-align: middle;
+      }
+      .click-row {
+        cursor: pointer;
+      }
+      .click-row:hover {
+        background: var(--accent-soft);
+      }
+      .chevron {
+        color: var(--muted);
+        font-size: 1.3rem;
+      }
+      .code-tag {
+        margin-left: 8px;
+      }
+      .notice {
+        border: 1px solid var(--warn);
+        background: var(--warn-soft);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        margin: 0 0 16px;
+      }
+      @media (max-width: 760px) {
+        .detail-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    `,
+  ],
 })
 export class GroupsPageComponent implements OnInit {
   private readonly api = inject(AdminApiService);
@@ -269,6 +470,9 @@ export class GroupsPageComponent implements OnInit {
   readonly detail = signal<GroupDetail | null>(null);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly creating = signal(false);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   newSlug = '';
   newName = '';
@@ -280,13 +484,30 @@ export class GroupsPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+    // /app/groups/:id opens that group as its own page.
+    this.route?.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = Number(params.get('id'));
+      if (id) this.load(id);
+      else this.detail.set(null);
+    });
   }
 
   reload(): void {
     this.run(this.api.groups(), (rows) => this.list.set(rows));
   }
 
+  /** Goes to the group's own page. */
   open(id: number): void {
+    this.load(id);
+    this.router.navigate(['/app/groups', id]).catch(() => undefined);
+  }
+
+  close(): void {
+    this.detail.set(null);
+  }
+
+  private load(id: number): void {
+    if (this.detail()?.id === id) return;
     this.edits.clear();
     this.run(this.api.group(id), (d) => {
       this.detail.set(d);
@@ -305,8 +526,9 @@ export class GroupsPageComponent implements OnInit {
       (d) => {
         this.newSlug = '';
         this.newName = '';
-        this.detail.set(d);
+        this.creating.set(false);
         this.reload();
+        this.open(d.id);
       },
     );
   }
@@ -321,6 +543,7 @@ export class GroupsPageComponent implements OnInit {
     this.run(this.api.deleteGroup(d.id), () => {
       this.detail.set(null);
       this.reload();
+      this.router.navigate(['/app/groups']).catch(() => undefined);
     });
   }
 

@@ -9,8 +9,11 @@ const TAB_LABELS: Record<string, string> = {
   clients: 'Clientes',
   roles: 'Roles',
   audiences: 'Audiencias',
+  attributes: 'Atributos',
+  branding: 'Marca',
   security: 'Seguridad',
   users: 'Usuarios',
+  settings: 'Ajustes',
 };
 
 const PAGE_LABELS: Record<string, string> = {
@@ -23,6 +26,8 @@ const PAGE_LABELS: Record<string, string> = {
   access: 'Accesos y bloqueos',
   overview: 'Panel',
   notifications: 'Notificaciones',
+  configuration: 'Cómo se aplica la configuración',
+  'identity-providers': 'Proveedores',
 };
 
 /** Builds the trail for a portal URL such as /app/apps/BILLING?tab=roles. */
@@ -37,6 +42,15 @@ export function breadcrumbsFor(url: string): Crumb[] {
   const sectionLink = `/app/${section}`;
   if (section === 'apps' && segments[2]) {
     const tab = query.get('tab') ?? 'clients';
+    const client = query.get('client');
+    if (client) {
+      return [
+        { label, link: sectionLink },
+        { label: segments[2], link: `${sectionLink}/${segments[2]}` },
+        { label: TAB_LABELS['clients'], link: `${sectionLink}/${segments[2]}` },
+        { label: client === 'new' ? 'Nuevo cliente' : client },
+      ];
+    }
     const audience = query.get('audience');
     if (tab === 'audiences' && audience) {
       return [
@@ -52,9 +66,8 @@ export function breadcrumbsFor(url: string): Crumb[] {
       { label: TAB_LABELS[tab] ?? TAB_LABELS['clients'] },
     ];
   }
-  const edit = query.get('edit');
-  if (section === 'apps' && edit) {
-    return [{ label, link: sectionLink }, { label: edit === 'new' ? 'Nueva aplicación' : edit }];
+  if (section === 'groups' && segments[2]) {
+    return [{ label, link: sectionLink }, { label: query.get('name') ?? 'Grupo' }];
   }
   const user = query.get('user');
   if (section === 'users' && user) {

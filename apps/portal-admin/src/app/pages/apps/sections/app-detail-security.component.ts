@@ -24,6 +24,15 @@ import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { AppSelfRegistrationPanelComponent } from '../../shared/app-self-registration-panel.component';
 import { AppWebhookPanelComponent } from '../../shared/app-webhook-panel.component';
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
+import { ScopeSourceComponent } from '../../shared/scope-source.component';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+
+type Section = 'session' | 'limits' | 'asvs' | 'registration' | 'webhook';
+const SECTIONS: readonly Section[] = ['session', 'limits', 'asvs', 'registration', 'webhook'];
+type NumericKey =
+  'maxPwdAttempts' | 'lockPwdMinutes' | 'maxMfaAttempts' | 'lockMfaMinutes' | 'pwdMaxAgeDays';
 
 @Component({
   standalone: true,
@@ -31,154 +40,307 @@ import { SessionSecurityPanelComponent } from '../../shared/session-security-pan
   imports: [
     AsvsPanelComponent,
     FormsModule,
+    RouterLink,
+    ScopeSourceComponent,
     SessionSecurityPanelComponent,
     AppWebhookPanelComponent,
     AppSelfRegistrationPanelComponent,
   ],
   template: `
-    <section class="stack">
-      <app-session-security-panel scope="app" [key]="appCode" />
-      @if (isSuperadmin()) {
-        <app-asvs-panel scope="app" [key]="appCode" />
-      }
-      <app-app-self-registration-panel [appCode]="appCode" />
-      <app-app-webhook-panel [appCode]="appCode" />
-      <div class="card-surface section-box">
-        <div class="row space">
-          <h3>Seguridad</h3>
-          <div class="row gap">
-            <button
-              class="btn secondary"
-              type="button"
-              (click)="loadSecurityPolicy()"
-              [disabled]="busy()"
-            >
-              Recargar
-            </button>
-            <button
-              class="btn primary"
-              type="button"
-              (click)="saveSecurityPolicy()"
-              [disabled]="busy()"
-            >
-              Guardar
-            </button>
-            @if (securityPolicy()?.hasOverride) {
-              <button
-                class="btn danger"
-                type="button"
-                (click)="deleteSecurityOverride()"
-                [disabled]="busy()"
-              >
-                Eliminar override
-              </button>
-            }
-          </div>
-        </div>
-
-        @if (errorSecurityPolicy()) {
-          <p class="muted">{{ errorSecurityPolicy() }}</p>
+    <div class="settings-layout">
+      <nav class="settings-nav" aria-label="Secciones de seguridad">
+        @for (item of sections(); track item.id) {
+          <a
+            [routerLink]="[]"
+            [queryParams]="{ section: item.id === 'session' ? null : item.id }"
+            queryParamsHandling="merge"
+            [attr.aria-current]="section() === item.id ? 'page' : null"
+            >{{ item.label }}</a
+          >
         }
-
-        <div class="grid-two">
-          <label class="field">
-            <span>Intentos de contraseña</span>
-            <input
-              class="input"
-              type="number"
-              min="1"
-              [(ngModel)]="securityModel.maxPwdAttempts"
-              name="secMaxPwdAttempts"
-            />
-          </label>
-          <label class="field">
-            <span>Intentos de MFA</span>
-            <input
-              class="input"
-              type="number"
-              min="1"
-              [(ngModel)]="securityModel.maxMfaAttempts"
-              name="secMaxMfaAttempts"
-            />
-          </label>
-          <label class="field">
-            <span>Exigir MFA en esta aplicación</span>
-            <input type="checkbox" [(ngModel)]="securityModel.requireMfa" name="secRequireMfa" />
-            <small class="muted">
-              @if (securityPolicy()?.guardrails?.requireMfa) {
-                El nivel global ya lo exige en todas las aplicaciones.
-              } @else {
-                Un cliente puede sobrescribirlo.
-              }
-            </small>
-          </label>
-          <label class="field">
-            <span>Caducidad (días)</span>
-            <input
-              class="input"
-              type="number"
-              min="0"
-              [(ngModel)]="securityModel.pwdMaxAgeDays"
-              name="secPwdMaxAgeDays"
-            />
-          </label>
-          <label class="field">
-            <span>Bloqueo por contraseña (min)</span>
-            <input
-              class="input"
-              type="number"
-              min="0"
-              [(ngModel)]="securityModel.lockPwdMinutes"
-              name="secLockPwdMinutes"
-            />
-          </label>
-          <label class="field">
-            <span>Bloqueo por MFA (min)</span>
-            <input
-              class="input"
-              type="number"
-              min="0"
-              [(ngModel)]="securityModel.lockMfaMinutes"
-              name="secLockMfaMinutes"
-            />
-          </label>
-          <label class="field" style="grid-column: 1 / -1">
-            <span>Email de contacto</span>
-            <input
-              class="input"
-              [(ngModel)]="securityModel.contactEmail"
-              name="secContactEmail"
-              placeholder="Opcional"
-            />
-          </label>
-        </div>
-
-        <div class="row gap" style="margin-top: 12px; flex-wrap: wrap">
-          @if (securityPolicy()?.effective; as eff) {
-            <span class="role-chip" [title]="levelHint(eff)"
-              >Nivel de acceso: L{{ levelOf(eff) }}</span
-            >
+      </nav>
+      <div class="stack">
+        @switch (section()) {
+          @case ('session') {
+            <app-session-security-panel scope="app" [key]="appCode" />
           }
-          <span class="role-chip">Override: {{ securityPolicy()?.hasOverride ? 'Sí' : 'No' }}</span>
-          <span class="role-chip"
-            >Topes globales: intentos {{ securityPolicy()?.guardrails?.attemptsMin }}–{{
-              securityPolicy()?.guardrails?.attemptsMax
-            }}, bloqueo {{ securityPolicy()?.guardrails?.lockMinutesMin }}–{{
-              securityPolicy()?.guardrails?.lockMinutesMax
-            }}
-            min</span
-          >
-          <span class="role-chip"
-            >Efectiva: {{ securityPolicy()?.effective?.pwdMaxAgeDays ?? '-' }} días</span
-          >
-          <span class="role-chip"
-            >Default global: {{ securityPolicy()?.globalDefaults?.pwdMaxAgeDays ?? '-' }} días</span
-          >
-        </div>
+          @case ('limits') {
+            <div class="card-surface section-box">
+              <div class="row space">
+                <div>
+                  <h3>Bloqueos, caducidad y MFA</h3>
+                  <p class="muted">
+                    La aplicación usa los valores globales o los suyos propios. Cada cliente puede
+                    cambiar después cualquiera de ellos. Los topes globales siempre limitan.
+                  </p>
+                </div>
+                @if (securityPolicy()?.effective; as eff) {
+                  <span class="level-chip" [title]="levelHint(eff)"
+                    >Nivel de acceso: L{{ levelOf(eff) }}</span
+                  >
+                }
+              </div>
+
+              @if (errorSecurityPolicy()) {
+                <p class="alert" role="alert">{{ errorSecurityPolicy() }}</p>
+              }
+
+              @if (securityPolicy(); as view) {
+                <fieldset class="mode" [disabled]="busy()">
+                  <legend class="sr-only">Origen de los valores</legend>
+                  <label class="mode-option" [class.on]="!customize">
+                    <input type="radio" name="secMode" [value]="false" [(ngModel)]="customize" />
+                    <span>
+                      <strong>Usar los valores globales</strong>
+                      <span class="muted small"
+                        >Si cambian en Seguridad global, esta app los sigue.</span
+                      >
+                    </span>
+                  </label>
+                  <label class="mode-option" [class.on]="customize">
+                    <input type="radio" name="secMode" [value]="true" [(ngModel)]="customize" />
+                    <span>
+                      <strong>Personalizar para esta aplicación</strong>
+                      <span class="muted small">Sus valores sustituyen a los globales.</span>
+                    </span>
+                  </label>
+                </fieldset>
+
+                <table class="data-table settings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ajuste</th>
+                      <th scope="col">Global</th>
+                      <th scope="col">Esta aplicación</th>
+                      <th scope="col">Se aplica</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of numericFields; track f.key) {
+                      <tr>
+                        <th scope="row">
+                          <label [for]="'sec-' + f.key">{{ f.label }}</label>
+                          <span class="muted small hint">{{ f.help }}</span>
+                        </th>
+                        <td class="muted">{{ formatField(f.key, view.globalDefaults[f.key]) }}</td>
+                        <td>
+                          <input
+                            class="input num"
+                            type="number"
+                            [id]="'sec-' + f.key"
+                            [min]="f.min"
+                            [name]="f.name"
+                            [disabled]="!customize || busy()"
+                            [ngModel]="
+                              customize ? securityModel[f.key] : view.globalDefaults[f.key]
+                            "
+                            (ngModelChange)="securityModel[f.key] = $event"
+                          />
+                          <span class="unit">{{ f.unit }}</span>
+                        </td>
+                        <td>
+                          <strong>{{ formatField(f.key, view.effective[f.key]) }}</strong>
+                          <app-scope-source
+                            here="APP"
+                            [source]="view.hasOverride ? 'APP' : 'GLOBAL'"
+                            [capped]="
+                              view.hasOverride &&
+                              view.appOverride?.[f.key] !== view.effective[f.key]
+                            "
+                          />
+                        </td>
+                      </tr>
+                    }
+                    <tr>
+                      <th scope="row">
+                        <label for="sec-require-mfa">Exigir MFA</label>
+                        <span class="muted small hint">Un cliente puede sobrescribirlo.</span>
+                      </th>
+                      <td class="muted">
+                        {{
+                          view.guardrails.requireMfa
+                            ? 'Obligatorio en todo'
+                            : view.globalDefaults.requireMfa
+                              ? 'Sí'
+                              : 'No'
+                        }}
+                      </td>
+                      <td>
+                        <label class="toggle" title="Exigir MFA en esta aplicación">
+                          <input
+                            id="sec-require-mfa"
+                            type="checkbox"
+                            name="secRequireMfa"
+                            [disabled]="!customize || busy()"
+                            [ngModel]="
+                              customize ? securityModel.requireMfa : view.globalDefaults.requireMfa
+                            "
+                            (ngModelChange)="securityModel.requireMfa = $event"
+                          />
+                          <span class="toggle-slider"></span>
+                        </label>
+                      </td>
+                      <td>
+                        <strong>{{
+                          view.effective.requireMfa || view.guardrails.requireMfa ? 'Sí' : 'No'
+                        }}</strong>
+                        <app-scope-source
+                          here="APP"
+                          [source]="view.hasOverride ? 'APP' : 'GLOBAL'"
+                          [capped]="
+                            view.guardrails.requireMfa &&
+                            view.hasOverride &&
+                            !view.appOverride?.requireMfa
+                          "
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <label class="field contact">
+                  <span>Correo de contacto para bloqueos</span>
+                  <input
+                    class="input"
+                    [(ngModel)]="securityModel.contactEmail"
+                    name="secContactEmail"
+                    placeholder="Opcional"
+                    [disabled]="!customize || busy()"
+                  />
+                </label>
+
+                <p class="muted small guard">
+                  Topes globales: intentos entre {{ view.guardrails.attemptsMin }} y
+                  {{ view.guardrails.attemptsMax }}; bloqueo entre
+                  {{ view.guardrails.lockMinutesMin }} y {{ view.guardrails.lockMinutesMax }} min{{
+                    view.guardrails.maxAgeDaysCap
+                      ? '; caducidad de hasta ' + view.guardrails.maxAgeDaysCap + ' días'
+                      : ''
+                  }}.
+                </p>
+
+                <div class="row gap">
+                  @if (customize) {
+                    <button
+                      class="btn primary"
+                      type="button"
+                      (click)="saveSecurityPolicy()"
+                      [disabled]="busy()"
+                    >
+                      Guardar
+                    </button>
+                  } @else if (view.hasOverride) {
+                    <button
+                      class="btn primary"
+                      type="button"
+                      (click)="deleteSecurityOverride()"
+                      [disabled]="busy()"
+                    >
+                      Volver a los valores globales
+                    </button>
+                  }
+                  <button
+                    class="btn secondary"
+                    type="button"
+                    (click)="loadSecurityPolicy()"
+                    [disabled]="busy()"
+                  >
+                    Descartar cambios
+                  </button>
+                </div>
+              } @else if (busy()) {
+                <p class="muted" role="status">Cargando…</p>
+              }
+            </div>
+          }
+          @case ('asvs') {
+            <app-asvs-panel scope="app" [key]="appCode" />
+          }
+          @case ('registration') {
+            <app-app-self-registration-panel [appCode]="appCode" />
+          }
+          @case ('webhook') {
+            <app-app-webhook-panel [appCode]="appCode" />
+          }
+        }
       </div>
-    </section>
+    </div>
   `,
-  styleUrls: ['../app-detail-shared.css'],
+  styles: [
+    `
+      .mode {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 10px;
+        border: 0;
+        padding: 0;
+        margin: 12px 0 16px;
+      }
+      .mode-option {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        cursor: pointer;
+      }
+      .mode-option.on {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .mode-option > span {
+        display: grid;
+        gap: 2px;
+      }
+      .mode-option input {
+        margin-top: 3px;
+        accent-color: var(--accent);
+      }
+      .settings-table th[scope='row'] {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 0.9rem;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .settings-table td,
+      .settings-table th {
+        vertical-align: middle;
+      }
+      .hint {
+        display: block;
+        font-weight: 400;
+      }
+      .num {
+        width: 96px;
+      }
+      .unit {
+        margin-left: 6px;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      td strong {
+        margin-right: 8px;
+      }
+      .contact {
+        margin-top: 16px;
+        max-width: 420px;
+      }
+      .guard {
+        margin: 4px 0 14px;
+      }
+      .level-chip {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+        font-size: 0.8rem;
+        white-space: nowrap;
+      }
+    `,
+  ],
 })
 export class AppDetailSecurityComponent implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
@@ -186,6 +348,83 @@ export class AppDetailSecurityComponent implements OnChanges {
   private readonly perms = inject(PermissionsService);
 
   @Input({ required: true }) appCode = '';
+  private readonly route = inject(ActivatedRoute);
+  readonly section = toSignal(
+    this.route.queryParamMap.pipe(
+      map((q) => {
+        const value = q.get('section') as Section;
+        return SECTIONS.includes(value) ? value : 'session';
+      }),
+    ),
+    { initialValue: 'session' as Section },
+  );
+  readonly sections = computed(() =>
+    [
+      { id: 'session' as Section, label: 'Sesión' },
+      { id: 'limits' as Section, label: 'Bloqueos y MFA' },
+      { id: 'asvs' as Section, label: 'Nivel ASVS' },
+      { id: 'registration' as Section, label: 'Registro abierto' },
+      { id: 'webhook' as Section, label: 'Avisos (webhook)' },
+    ].filter((s) => s.id !== 'asvs' || this.perms.isSuperadmin()),
+  );
+  /** «Personalizar para esta aplicación» selected (an app override exists or is being made). */
+  customize = false;
+  readonly numericFields: {
+    key: NumericKey;
+    name: string;
+    label: string;
+    help: string;
+    unit: string;
+    min: number;
+  }[] = [
+    {
+      key: 'maxPwdAttempts',
+      name: 'secMaxPwdAttempts',
+      label: 'Intentos de contraseña',
+      help: 'Fallos seguidos antes de bloquear.',
+      unit: '',
+      min: 1,
+    },
+    {
+      key: 'lockPwdMinutes',
+      name: 'secLockPwdMinutes',
+      label: 'Bloqueo por contraseña',
+      help: 'Cuánto dura el bloqueo.',
+      unit: 'min',
+      min: 0,
+    },
+    {
+      key: 'maxMfaAttempts',
+      name: 'secMaxMfaAttempts',
+      label: 'Intentos de MFA',
+      help: 'Fallos del segundo factor.',
+      unit: '',
+      min: 1,
+    },
+    {
+      key: 'lockMfaMinutes',
+      name: 'secLockMfaMinutes',
+      label: 'Bloqueo por MFA',
+      help: 'Cuánto dura el bloqueo.',
+      unit: 'min',
+      min: 0,
+    },
+    {
+      key: 'pwdMaxAgeDays',
+      name: 'secPwdMaxAgeDays',
+      label: 'Caducidad de la contraseña',
+      help: '0 = no caduca.',
+      unit: 'días',
+      min: 0,
+    },
+  ];
+
+  formatField(key: NumericKey, value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    if (key === 'pwdMaxAgeDays') return value === 0 ? 'No caduca' : `${value} días`;
+    if (key === 'lockPwdMinutes' || key === 'lockMfaMinutes') return `${value} min`;
+    return `${value}`;
+  }
 
   readonly busy = signal(false);
   readonly securityPolicy = signal<AppSecurityPolicyViewResponse | null>(null);
@@ -227,7 +466,8 @@ export class AppDetailSecurityComponent implements OnChanges {
       .subscribe({
         next: (res) => {
           this.securityPolicy.set(res);
-          const base = res.appOverride ?? res.effective;
+          this.customize = res.hasOverride;
+          const base = res.appOverride ?? res.globalDefaults;
           this.securityModel = {
             ...base,
             contactEmail: base.contactEmail ?? '',
@@ -262,7 +502,8 @@ export class AppDetailSecurityComponent implements OnChanges {
       .subscribe({
         next: (res) => {
           this.securityPolicy.set(res);
-          const base = res.appOverride ?? res.effective;
+          this.customize = res.hasOverride;
+          const base = res.appOverride ?? res.globalDefaults;
           this.securityModel = {
             ...base,
             contactEmail: base.contactEmail ?? '',

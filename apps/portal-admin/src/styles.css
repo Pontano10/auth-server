@@ -498,7 +498,9 @@ select option {
   transform: translateX(16px);
 }
 
-button:not(.btn) {
+/* :where() keeps these defaults at zero specificity, so any component class (tabs, chips,
+   icon buttons) wins without !important. */
+:where(button:not(.btn)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -514,13 +516,11 @@ button:not(.btn) {
     border-color 120ms ease;
 }
 
-button:not(.btn):hover {
+:where(button:not(.btn)):hover {
   background: var(--surface-2);
 }
 
-select:not(.select),
-input:not(.input),
-textarea:not(.textarea) {
+:where(select:not(.select), input:not(.input), textarea:not(.textarea)) {
   background-color: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -682,31 +682,50 @@ a.entity:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Section tabs: the same look in Users, Apps, Security and My profile. */
+/* Section tabs: the same look in Users, Apps, Groups, Security and My profile. One row that
+   scrolls sideways when it does not fit (never wraps). The selected one is underlined with a
+   border on a pseudo-element, so it does not change size and survives forced-colours mode. */
 .subtabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 4px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 .subtab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: none;
   border: 0;
-  border-bottom: 3px solid transparent;
-  padding: 10px 16px;
+  border-radius: 0;
+  padding: 10px 14px;
   color: var(--muted);
-  font: inherit;
+  font: 500 14px var(--sans);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
 }
 .subtab:hover {
   color: var(--text);
+  background: none;
 }
-.subtab.active {
+.subtab.active,
+.subtab[aria-current='page'],
+.subtab[aria-selected='true'] {
   color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
+}
+.subtab.active::after,
+.subtab[aria-current='page']::after,
+.subtab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px -1px;
+  border-block-end: 3px solid var(--accent);
+  border-radius: 2px;
 }
 
 /* Visually hidden, still read by screen readers. */
@@ -725,4 +744,225 @@ a.entity:hover {
 /* Error message of a panel: danger colour, not the grey of helper text. */
 .alert {
   color: var(--danger);
+}
+
+/* ---------- Layout utilities shared by every page (before, each page redefined them). ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.stack.tight {
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.row.gap {
+  gap: 10px;
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+.row.space {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.small,
+.muted.small {
+  font-size: 0.84rem;
+}
+.field-error {
+  color: var(--danger);
+}
+.grid-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 16px;
+}
+.grid-two > * {
+  min-width: 0;
+}
+.span-two {
+  grid-column: 1 / -1;
+}
+.card-surface h2,
+.card-surface h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.card-surface > .muted:first-of-type {
+  margin-bottom: 12px;
+}
+
+/* Page header: what the page is, one line on what it is for, and its main actions. */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.page-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.page-header .lead {
+  margin: 6px 0 0;
+  color: var(--muted);
+  max-width: 70ch;
+}
+.page-header .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eyebrow-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+  margin-bottom: 8px;
+}
+.eyebrow-link:hover {
+  color: var(--accent);
+}
+.code-tag {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+/* An input and its button on one line (add member, add role, search). */
+.inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.inline-form > .field,
+.inline-form > label {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+/* Settings page with a short list of sections on the left and one section at a time. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.settings-nav {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav a,
+.settings-nav button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  color: var(--muted);
+  font: 500 14px var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.settings-nav a:hover,
+.settings-nav button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.settings-nav [aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+@media (max-width: 860px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .settings-nav a,
+  .settings-nav button {
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+/* Where a value comes from: inherited from a level above, or set at this level. */
+.scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.scope-chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.scope-chip.own {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+.scope-chip.capped {
+  background: var(--warn-soft);
+  border-color: transparent;
+  color: var(--warn);
+}
+
+/* Native modal dialog (see shared/modal-dialog.component.ts). */
+dialog.modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+dialog.modal.wide {
+  width: min(820px, calc(100vw - 32px));
+}
+dialog.modal:modal {
+  overscroll-behavior: contain;
+}
+dialog.modal::backdrop {
+  background: rgba(8, 14, 12, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }

@@ -20,6 +20,7 @@ import {
 import { AsvsPanelComponent } from '../shared/asvs-panel.component';
 import { EmailLoginScopesComponent } from './email-login-scopes.component';
 import { SessionSecurityPanelComponent } from '../shared/session-security-panel.component';
+import { ScopeLadderComponent } from '../shared/scope-ladder.component';
 
 @Component({
   standalone: true,
@@ -30,6 +31,7 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
     SessionSecurityPanelComponent,
     AsvsPanelComponent,
     EmailLoginScopesComponent,
+    ScopeLadderComponent,
   ],
   template: `
     <section class="wrapper">
@@ -37,7 +39,10 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
         <div>
           <p class="eyebrow">Seguridad</p>
           <h1>Política global</h1>
-          <p class="muted">Ajustes por defecto del sistema y reglas de fortaleza de contraseña.</p>
+          <p class="muted">
+            Valores por defecto de todo el sistema y topes que ninguna aplicación ni cliente puede
+            rebasar. La contraseña es única por persona, así que sus reglas solo se fijan aquí.
+          </p>
         </div>
         <div class="row gap">
           <button class="btn secondary" type="button" (click)="load()" [disabled]="busy()">
@@ -55,6 +60,8 @@ import { SessionSecurityPanelComponent } from '../shared/session-security-panel.
           }
         </div>
       </header>
+
+      <app-scope-ladder here="GLOBAL" />
 
       <nav class="subtabs" aria-label="Secciones de seguridad">
         @for (t of tabs; track t.id) {

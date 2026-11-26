@@ -27,6 +27,10 @@ Además hay un tope por cuenta frente a intentos repartidos entre muchos orígen
 
 Una ventana de cero minutos desactiva ambos límites y siguen vigentes las cuotas generales de la ruta. Los bloqueos de contraseña ya activos conservan su fecha de expiración. Los fallos de MFA tras autenticación primaria mantienen sus contadores por aplicación y globales.
 
+## Cómo se ve en el portal
+
+Cada pantalla de seguridad (global, aplicación y cliente) muestra arriba la cadena de niveles y, junto a cada valor, si está **definido aquí**, **heredado** de un nivel superior o **limitado por el tope global**. La página *Configuración › Cómo se aplica* (`/app/configuration`) calcula para una aplicación, cliente, grupo y persona concretos qué valor se aplica y qué nivel gana. Detalle en [PORTAL_REDISENO.md §8](PORTAL_REDISENO.md#8-vistas-separadas-y-herencia-visible-26112026).
+
 ## Topes globales (guardarraíles)
 
 El nivel global define, en Seguridad › Acceso:

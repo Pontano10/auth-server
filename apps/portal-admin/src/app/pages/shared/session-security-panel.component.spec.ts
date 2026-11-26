@@ -42,9 +42,12 @@ describe('SessionSecurityPanelComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(get).toHaveBeenCalledWith('client', 'web');
     expect(text).toContain('Nivel L2');
-    expect(text).toContain('Configurado: 24 h (de la aplicación)');
-    expect(text).toContain('Máximo aplicable: 1 h');
-    expect(text).toContain('Efectivo guardado: 10 min (de este cliente)');
+    // Effective value, where it comes from, and the server ceiling that clips it.
+    expect(text).toContain('Se aplica 1 h');
+    expect(text).toContain('Limitado por el tope global');
+    expect(text).toContain('El servidor no admite más de 1 h');
+    expect(text).toContain('Se aplica 10 min');
+    expect(text).toContain('Definido aquí');
     expect(text).toContain('por debajo de L3');
     expect(text).toContain('Para subir a L3');
     expect(text).toContain('Reduce la duración máxima');

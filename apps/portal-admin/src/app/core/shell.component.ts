@@ -33,7 +33,7 @@ import { ThemeService } from './theme.service';
             <strong>Portal Admin</strong>
           </div>
         </div>
-        <nav>
+        <nav aria-label="Menú principal">
           @if (showUsers()) {
             <a routerLink="/app/overview" routerLinkActive="active"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -42,6 +42,7 @@ import { ThemeService } from './theme.service';
             >
           }
           @if (showApps()) {
+            <p class="nav-section">Gestión</p>
             <a routerLink="/app/apps" routerLinkActive="active"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg
@@ -66,7 +67,26 @@ import { ThemeService } from './theme.service';
               >Grupos</a
             >
           }
+          @if (showSecurity()) {
+            <p class="nav-section">Configuración</p>
+            <a routerLink="/app/security" routerLinkActive="active"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l8 3v6c0 4.5-3.2 8-8 9c-4.8-1-8-4.5-8-9V6zM9 12l2 2l4-4" /></svg
+              >Seguridad</a
+            >
+            <a routerLink="/app/configuration" routerLinkActive="active"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l9 5l-9 5l-9-5zM3 13l9 5l9-5M3 17.5l9 5l9-5" /></svg
+              >Cómo se aplica</a
+            >
+            <a routerLink="/app/identity-providers" routerLinkActive="active"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16v10H4zM8 21h8M12 17v4M8 11h8M8 14h5" /></svg
+              >Proveedores</a
+            >
+          }
           @if (showUsers()) {
+            <p class="nav-section">Actividad</p>
             <a routerLink="/app/access" routerLinkActive="active"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M15 7a4 4 0 1 1-3.9 5H8v3H5v3H2v-3l7.1-7.1A4 4 0 0 1 15 7M16 9h.01" /></svg
@@ -83,18 +103,7 @@ import { ThemeService } from './theme.service';
               >Notificaciones</a
             >
           }
-          @if (showSecurity()) {
-            <a routerLink="/app/security" routerLinkActive="active"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3l8 3v6c0 4.5-3.2 8-8 9c-4.8-1-8-4.5-8-9V6zM9 12l2 2l4-4" /></svg
-              >Seguridad</a
-            >
-            <a routerLink="/app/identity-providers" routerLinkActive="active"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 7h16v10H4zM8 21h8M12 17v4M8 11h8M8 14h5" /></svg
-              >Proveedores</a
-            >
-          }
+          <p class="nav-section">Cuenta</p>
           <a routerLink="/app/self" routerLinkActive="active"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -210,13 +219,22 @@ import { ThemeService } from './theme.service';
       aside nav::-webkit-scrollbar-thumb:hover {
         background: rgba(255, 255, 255, 0.4);
       }
+      .nav-section {
+        margin: 12px 12px 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        opacity: 0.8;
+      }
       aside nav a {
         display: flex;
         align-items: center;
         gap: 12px;
         color: var(--muted);
         text-decoration: none;
-        padding: 9px 12px;
+        padding: 7px 12px;
         border-radius: var(--radius);
         font-weight: 500;
         transition:

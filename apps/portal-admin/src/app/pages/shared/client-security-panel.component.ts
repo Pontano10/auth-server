@@ -8,6 +8,7 @@ import {
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { accessLevel } from './access-level';
+import { ScopeSourceComponent } from './scope-source.component';
 
 type Field =
   'maxPwdAttempts' | 'maxMfaAttempts' | 'lockPwdMinutes' | 'lockMfaMinutes' | 'pwdMaxAgeDays';
@@ -22,78 +23,149 @@ const num = (v: number | string | null | undefined): number | null =>
 @Component({
   standalone: true,
   selector: 'app-client-security-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, ScopeSourceComponent],
   template: `
     <section class="stack client-security">
       <div class="card-surface section-box">
-        <h3>Límites de acceso del cliente</h3>
-        <p class="muted small">
-          Precedencia: cliente, aplicación y global. Déjalos vacíos para heredar. Los topes globales
-          se aplican siempre.
-        </p>
-        @if (error()) {
-          <p class="muted">{{ error() }}</p>
-        }
-        @if (view(); as v) {
-          <div class="grid-two">
-            @for (f of fields; track f.key) {
-              <label class="field">
-                <span>{{ f.label }} (aplicación: {{ v.appEffective[f.key] }})</span>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  placeholder="Heredar"
-                  [(ngModel)]="model[f.key]"
-                  [name]="'cl_' + f.key"
-                />
-              </label>
-            }
-            <label class="field">
-              <span
-                >MFA obligatorio (aplicación: {{ v.appEffective.requireMfa ? 'sí' : 'no' }})</span
-              >
-              <select
-                class="input"
-                [ngModel]="mfaValue()"
-                (ngModelChange)="setMfa($event)"
-                name="cl_requireMfa"
-              >
-                <option value="">Heredar</option>
-                <option value="yes">Exigir</option>
-                <option value="no">No exigir</option>
-              </select>
-            </label>
+        <div class="row space">
+          <div>
+            <h3>Bloqueos, caducidad y MFA del cliente</h3>
+            <p class="muted">
+              Deja un campo vacío para usar el valor de la aplicación. Los topes globales se aplican
+              siempre.
+            </p>
           </div>
-          <div class="row gap" style="margin-top: 12px; flex-wrap: wrap">
-            <span class="role-chip" [title]="levelHint(v.effective)"
+          @if (view(); as v) {
+            <span class="level-chip" [title]="levelHint(v.effective)"
               >Nivel de acceso: L{{ levelOf(v.effective) }}</span
             >
-            <span class="role-chip">Propios: {{ v.hasOverride ? 'sí' : 'no' }}</span>
-            <span class="role-chip"
-              >Efectivos: {{ v.effective.maxPwdAttempts }} intentos, bloqueo
-              {{ v.effective.lockPwdMinutes }} min, caduca
-              {{ v.effective.pwdMaxAgeDays || 'nunca' }}, MFA
-              {{ v.effective.requireMfa ? 'sí' : 'no' }}</span
-            >
-          </div>
-          <div class="row gap" style="margin-top: 12px">
+          }
+        </div>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        @if (view(); as v) {
+          <table class="data-table settings-table">
+            <thead>
+              <tr>
+                <th scope="col">Ajuste</th>
+                <th scope="col">Aplicación</th>
+                <th scope="col">Este cliente</th>
+                <th scope="col">Se aplica</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of fields; track f.key) {
+                <tr>
+                  <th scope="row">
+                    <label [for]="'cl-' + f.key">{{ f.label }}</label>
+                  </th>
+                  <td class="muted">{{ format(f.key, v.appEffective[f.key]) }}</td>
+                  <td>
+                    <input
+                      class="input num"
+                      type="number"
+                      min="0"
+                      placeholder="Heredar"
+                      [id]="'cl-' + f.key"
+                      [(ngModel)]="model[f.key]"
+                      [name]="'cl_' + f.key"
+                    />
+                  </td>
+                  <td>
+                    <strong>{{ format(f.key, v.effective[f.key]) }}</strong>
+                    <app-scope-source
+                      here="CLIENT"
+                      [source]="isOwn(v, f.key) ? 'CLIENT' : 'APP'"
+                      [capped]="isOwn(v, f.key) && v.override?.[f.key] !== v.effective[f.key]"
+                    />
+                  </td>
+                </tr>
+              }
+              <tr>
+                <th scope="row"><label for="cl-require-mfa">MFA obligatorio</label></th>
+                <td class="muted">{{ v.appEffective.requireMfa ? 'Sí' : 'No' }}</td>
+                <td>
+                  <select
+                    id="cl-require-mfa"
+                    class="select num-select"
+                    [ngModel]="mfaValue()"
+                    (ngModelChange)="setMfa($event)"
+                    name="cl_requireMfa"
+                  >
+                    <option value="">Heredar</option>
+                    <option value="yes">Exigir</option>
+                    <option value="no">No exigir</option>
+                  </select>
+                </td>
+                <td>
+                  <strong>{{ v.effective.requireMfa ? 'Sí' : 'No' }}</strong>
+                  <app-scope-source
+                    here="CLIENT"
+                    [source]="
+                      v.override?.requireMfa !== null && v.override?.requireMfa !== undefined
+                        ? 'CLIENT'
+                        : 'APP'
+                    "
+                    [capped]="v.override?.requireMfa === false && !!v.effective.requireMfa"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="row gap actions">
             <button class="btn primary" type="button" [disabled]="busy()" (click)="save()">
               Guardar
             </button>
             <button
-              class="btn"
+              class="btn secondary"
               type="button"
               [disabled]="busy() || !v.hasOverride"
               (click)="reset()"
             >
-              Volver a heredar
+              Volver a heredar todo
             </button>
           </div>
         }
       </div>
     </section>
   `,
+  styles: [
+    `
+      .settings-table th[scope='row'] {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 0.9rem;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .settings-table td,
+      .settings-table th {
+        vertical-align: middle;
+      }
+      .num {
+        width: 110px;
+      }
+      .num-select {
+        width: 140px;
+      }
+      td strong {
+        margin-right: 8px;
+      }
+      .actions {
+        margin-top: 14px;
+      }
+      .level-chip {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+        font-size: 0.8rem;
+        white-space: nowrap;
+      }
+    `,
+  ],
 })
 export class ClientSecurityPanelComponent implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
@@ -113,6 +185,18 @@ export class ClientSecurityPanelComponent implements OnChanges {
     { key: 'lockMfaMinutes', label: 'Bloqueo por MFA (min)' },
     { key: 'pwdMaxAgeDays', label: 'Caducidad (días)' },
   ];
+
+  isOwn(v: ClientSecurityPolicyViewResponse, key: Field): boolean {
+    const own = v.override?.[key];
+    return own !== null && own !== undefined;
+  }
+
+  format(key: Field, value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    if (key === 'pwdMaxAgeDays') return value === 0 ? 'No caduca' : `${value} días`;
+    if (key === 'lockPwdMinutes' || key === 'lockMfaMinutes') return `${value} min`;
+    return `${value}`;
+  }
 
   ngOnChanges(): void {
     if (this.clientId) this.load();
