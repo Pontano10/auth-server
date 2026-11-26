@@ -24,15 +24,28 @@ def main():
                 writer.writerow([f"SEC-{group['family']}-{index:02}", group["family"],
                                  ";".join(group["chapters"]), case, group["owner"], "PLANIFICADO", ""])
     count = 0
+    # Rows already reviewed by hand (docs/security/INVENTARIO_DE_REGISTROS.md, P1.4) are kept.
+    reviewed = {}
+    existing = args.output / "asvs-controls.csv"
+    if existing.exists():
+        with existing.open(encoding="utf-8-sig", newline="") as old:
+            for row in csv.DictReader(old):
+                if row["estado"] not in ("PENDIENTE_VERIFICACION_COMPLETA", "PENDIENTE_REVISION"):
+                    reviewed[row["control_id"]] = row
     with (args.output / "asvs-controls.csv").open("w", encoding="utf-8-sig", newline="") as out:
-        writer = csv.writer(out)
-        writer.writerow(["control_id", "nivel", "capitulo", "familias_candidatas", "aplicabilidad", "estado", "responsable", "evidencia", "justificacion"])
+        writer = csv.writer(out, lineterminator="\n")
+        header = ["control_id", "nivel", "capitulo", "familias_candidatas", "aplicabilidad", "estado", "responsable", "evidencia", "justificacion"]
+        writer.writerow(header)
         for chapter in standard["Requirements"]:
             code = chapter["Shortcode"]
             related = [group["family"] for group in groups if code in group["chapters"]]
             for section in chapter["Items"]:
                 for control in section["Items"]:
                     count += 1
+                    control_id = "v5.0.0-" + control["Shortcode"].removeprefix("V")
+                    if control_id in reviewed:
+                        writer.writerow([reviewed[control_id][h] for h in header])
+                        continue
                     no_webrtc = code == "V17"
                     writer.writerow(["v5.0.0-" + control["Shortcode"].removeprefix("V"), control["L"], code,
                                      ";".join(related), "NO_APLICA_PROPUESTO" if no_webrtc else "POR_DETERMINAR",

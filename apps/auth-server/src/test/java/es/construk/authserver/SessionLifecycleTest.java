@@ -123,6 +123,7 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
     mvc.perform(get(path).with(owner(f, f.user().getUserId(), "user")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(2));
+    double refusals = refusals403();
     mvc.perform(
             post(path + "/" + sessionId + "/revoke")
                 .with(owner(other, other.user().getUserId(), "admin")))
@@ -131,6 +132,8 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
             post(path + "/" + stored(otherIssued).getFamilyId() + "/revoke")
                 .with(owner(other, other.user().getUserId(), "user")))
         .andExpect(status().isForbidden());
+    // ASVS V16.3.2: the cross-application refusals are logged and counted.
+    assertEquals(refusals + 2, refusals403());
     assertTrue(tokenIntrospection.introspect((String) next.get("access_token"), null).active());
     mvc.perform(
             post(path + "/" + sessionId + "/revoke")
@@ -291,5 +294,14 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
       Thread.currentThread().interrupt();
       throw new AssertionError(ex);
     }
+  }
+
+  private static double refusals403() {
+    var c =
+        io.micrometer.core.instrument.Metrics.globalRegistry
+            .find("auth.security.refusals")
+            .tag("status", "403")
+            .counter();
+    return c == null ? 0 : c.count();
   }
 }

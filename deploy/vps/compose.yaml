@@ -12,6 +12,12 @@ services:
       args:
         REGISTRO: ${REGISTRO:-docker.io/library}
     restart: unless-stopped
+    # Log del servicio con tope (ASVS V16.1.1, docs/security/INVENTARIO_DE_REGISTROS.md): 5 × 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
     mem_limit: 2g
     memswap_limit: 2g
     cpus: 2.0

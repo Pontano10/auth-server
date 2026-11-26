@@ -17,3 +17,4 @@ Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importa
 - Alta con entrada automática — sin prueba del camino de error (fallo de BD tras crear la cuenta ⇒ «creada» sin continuación); el código lo cubre con un `try`, falta un doble que falle en `loadUserByUsername`.
 - `deploy/dev` — el `compose` completo no tiene job de CI; la siembra se comprobó en local con Node 24 (contraseña y secreto aleatorios).
 - Login alojado — sin e2e de la marca en inglés tras la recarga por idioma por defecto (ahora se evita pintar dos veces) ni del enlace «Continuar a tu aplicación» tras el alta.
+- P1.4 V16 registro de rechazos — sin prueba de navegador ni de CI que lea el log real del contenedor; `security_refusal` está cubierto con pruebas unitarias del filtro y una de integración (acceso cruzado contado en `SessionLifecycleTest`). La rotación del log del VPS se verá al desplegar.

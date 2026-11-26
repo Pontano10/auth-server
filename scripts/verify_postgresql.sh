@@ -32,6 +32,22 @@ docker exec "$container" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q \
 docker cp apps/auth-server/db/schema.sql "$container:/tmp/schema.sql"
 docker exec -e "PGPASSWORD=$password" "$container" \
   psql -h localhost -U authserver -d auth -v ON_ERROR_STOP=1 -q -f /tmp/schema.sql
+# ASVS V16.4.2: la cuenta del servicio solo puede añadir filas de auditoría; la purga de retención
+# es el único borrado admitido (docs/security/INVENTARIO_DE_REGISTROS.md).
+audit_sql() {
+  docker exec -e "PGPASSWORD=$password" "$container" \
+    psql -h localhost -U authserver -d auth -v ON_ERROR_STOP=1 -Atq -c "$1"
+}
+audit_sql "INSERT INTO audit_log (id, action, actor, created_at, target_type) VALUES ('v16-check', 'CHECK', 'SYSTEM', now(), 'CHECK')"
+if audit_sql "UPDATE audit_log SET actor = 'x' WHERE id = 'v16-check'" >/dev/null 2>&1; then
+  echo 'audit_log admitted an UPDATE' >&2; exit 1
+fi
+if audit_sql "DELETE FROM audit_log WHERE id = 'v16-check'" >/dev/null 2>&1; then
+  echo 'audit_log admitted a DELETE outside retention' >&2; exit 1
+fi
+audit_sql "BEGIN; SET LOCAL auth.audit_purge = 'on'; DELETE FROM audit_log WHERE id = 'v16-check'; COMMIT;"
+[[ "$(audit_sql "SELECT count(*) FROM audit_log WHERE id = 'v16-check'")" == 0 ]] \
+  || { echo 'The retention purge could not delete audit rows' >&2; exit 1; }
 port="$(docker port "$container" 5432/tcp | grep -m1 -oE ':[0-9]+$' | tr -d :)"
 [[ "$port" =~ ^[0-9]+$ ]] || { echo 'Unexpected database port binding' >&2; exit 1; }
 # Preserve the coverage and reports from clean verify; this is an additional database run.

@@ -272,11 +272,13 @@
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/audit/audit-range.spec.ts",
         "apps/portal-admin/src/app/pages/audit/audit-page.component.spec.ts",
-        "apps/portal-admin/src/app/core/role-guards.spec.ts"
+        "apps/portal-admin/src/app/core/role-guards.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/web/SecurityRefusalLogFilterTest.java"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
-        "docs/security/SECURITY_PROGRAM.md"
+        "docs/security/SECURITY_PROGRAM.md",
+        "docs/security/INVENTARIO_DE_REGISTROS.md"
       ]
     },
     {

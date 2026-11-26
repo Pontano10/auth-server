@@ -54,6 +54,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 - **PostgreSQL y estado compartido** para los componentes distribuidos que necesitan coordinar sesiones, límites y tareas persistentes.
 - **Métricas, alertas, auditoría append-only, rotación de claves y retención** según [Operación](OPERATIONS.md).
+- **Registro de rechazos (403/429)** en el log y en la métrica `auth.security.refusals`, sin datos personales; qué se registra y dónde, en el [inventario de registros](security/INVENTARIO_DE_REGISTROS.md).
 - **Auditoría hacia un colector externo (SIEM) por HTTP**, opcional: entrega al menos una vez con cursor, reintentos y métricas. Véase [Auditoría externa](AUDITORIA_EXTERNA.md).
 - **Copias cifradas y restauración verificada en staging.** El ensayo previo midió restauración aislada, pero el tiempo extremo a extremo hasta healthy sigue pendiente.
 - **Despliegue del servidor y del portal** mediante el flujo automatizado del monorepo, con configuración de staging bajo deploy/.
