@@ -13,8 +13,9 @@ services:
     working_dir: /repo
     command: ["sh", "-c", "node deploy/dev/semilla.mjs /seed ${DEV_CONFIG:-config/apps/marketplace.json}"]
     environment:
-      DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:-Dev-Local-2026!}
-      DEV_CLIENT_SECRET: ${DEV_CLIENT_SECRET:-dev-client-secret-0123456789-local}
+      DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:-}
+      DEV_CLIENT_SECRET: ${DEV_CLIENT_SECRET:-}
+      DEV_FIXED_CREDENTIALS: ${DEV_FIXED_CREDENTIALS:-}
     volumes:
       - ../..:/repo:ro
       - seed:/seed

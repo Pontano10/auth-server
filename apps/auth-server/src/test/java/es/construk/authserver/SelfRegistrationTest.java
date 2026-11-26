@@ -335,6 +335,27 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void aRetryNeverRevivesARevokedRequestNorResetsItsAttempts() {
+    enable();
+    String email = "revoked-" + UUID.randomUUID() + "@example.test";
+    when(mail.send(any())).thenReturn(EmailResult.failure("timeout after DATA"));
+    String id = registration.request(appCode, email, null, ip()).requestId();
+    dispatcher.dispatch();
+    int mailed = sent().size();
+    jdbc.update("update oidc_registration_request set attempts = 3, revoked_at = ? where id = ?",
+        java.sql.Timestamp.from(Instant.now()), id);
+    jdbc.update(
+        "update identity_outbox set available_at = ?, lease_until = null",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(1)));
+    dispatcher.dispatch();
+    assertEquals(mailed, sent().size(), "no new link for a revoked request");
+    assertEquals(3, jdbc.queryForObject(
+        "select attempts from oidc_registration_request where id = ?", Integer.class, id));
+    assertNotNull(jdbc.queryForObject(
+        "select revoked_at from oidc_registration_request where id = ?", java.sql.Timestamp.class, id));
+  }
+
+  @Test
   void refusedUsernamesSpendTheAttemptsOfTheLink() {
     enable();
     String email = "names-" + UUID.randomUUID() + "@example.test";
@@ -656,6 +677,14 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
             "select count(*) from audit_log where action = 'SELF_REGISTRATION_SIGNED_IN' and target_id = ?",
             Integer.class,
             userId));
+    // Same bookkeeping as a password sign-in: the access is in the history, and a fresh CSRF token.
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from oidc_auth_login_event where user_id = ? and success = true",
+            Integer.class,
+            userId));
+    assertNotNull(done.getResponse().getCookie("XSRF-TOKEN"), "token CSRF nuevo tras autenticarse");
     // The binding is single use: nothing else in this session can reuse it.
     assertTrue(
         ((java.util.Map<?, ?>) session.getAttribute("selfreg.pending")).isEmpty(), "vínculo consumido");

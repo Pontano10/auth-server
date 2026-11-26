@@ -335,6 +335,29 @@ producción.
   conformidad e interoperabilidad OIDC (cambió `acr`/`acr_values`) y k6. Se ejecutan en la CI del PR;
   la conformidad se lanza a mano porque su filtro de rutas no la dispara.
 
+## Hito de estabilización del 26-11-2026 (evidencia **local**)
+
+Rama `claude/project-thread-xsnjcf` sobre `main` en `a51d885` (cambios desde el hito del 17-11:
+#205–#212), revisada por los revisores de seguridad, técnico, contratos y UX. Nivel de evidencia:
+**local**, en el contenedor de la sesión con imágenes Docker (Temurin JDK 25) y Node 22. No acredita
+CI, staging ni producción.
+
+- Servidor: `mvn -Psecurity-audit clean verify spotbugs:spotbugs` → 1343 pruebas, 0 fallos,
+  6 omitidas; cobertura de líneas 95,55 % y de ramas 90,05 % (umbrales cumplidos); SpotBugs 509
+  observaciones, las mismas que `main`.
+- Portal: formato, tipos, lint, 227 pruebas, build de producción, contratos (148 endpoints),
+  catálogo y `npm audit` en verde.
+- Hallazgo grave corregido: `acr_values=urn:construk:acr:mfa` podía cambiar una llave de acceso
+  fijada por el cliente o la persona por TOTP (`SEC-MFA-13`). Medios corregidos: el inicio de sesión
+  tras el alta no registraba el acceso ni renovaba el token CSRF (`SEC-SESSION-11`); una carrera de
+  correo se contestaba como «nombre en uso»; un fallo tras crear la cuenta daba 500; el secreto del
+  enlace de alta salía del pepper (ahora aleatorio por solicitud); un reintento del outbox reabría
+  solicitudes revocadas (`SEC-AUTHN-14`); `deploy/dev` sembraba credenciales conocidas. Detalle en
+  DA-18.
+- No ejecutado en local: e2e de navegador (requiere Node 24 y el servidor), PostgreSQL real,
+  conformidad e interoperabilidad OIDC (cambió la elección de método con `acr_values`) y k6. Van a la
+  CI del PR; la conformidad se lanza a mano.
+
 ## Excepciones temporales de avisos de dependencias
 
 `config/security/advisory-exceptions.json` es la única lista de excepciones. La leen `npm audit` del

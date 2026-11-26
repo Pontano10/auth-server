@@ -43,9 +43,9 @@ public final class SharedStateKeyHasher {
   public record AdvisoryLockKey(int first, int second) {}
 
   /**
-   * Secret of an open-registration link (P2.18): keyed by the server-minted request id, so every
-   * delivery attempt of one request mails the same link. The id itself only ever travels inside
-   * that link.
+   * Legacy secret of an open-registration link (P2.18), keyed by the request id. Only for intents
+   * queued before the random secret travelled sealed in the outbox payload (hito 26-11-2026):
+   * new requests never use it, so the pepper alone cannot mint their links.
    */
   public String registrationLinkSecret(String requestId) {
     byte[] digest = HexFormat.of().parseHex(hash("auth-self-registration-link/v1", requestId));

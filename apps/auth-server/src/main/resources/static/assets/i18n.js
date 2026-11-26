@@ -141,6 +141,7 @@
         'Demasiados intentos. Vuelve a intentarlo en unos minutos.': 'Too many attempts. Try again in a few minutes.',
         'Cuenta creada. Vuelve a tu aplicación e inicia sesión con tu usuario y contraseña.': 'Account created. Go back to your application and sign in with your username and password.',
         'Cuenta creada. Te llevamos de vuelta a tu aplicación…': 'Account created. Taking you back to your application…',
+        'Continuar a tu aplicación': 'Continue to your application',
         'El enlace no es válido, ya se usó o ha caducado. Pide uno nuevo desde el inicio de sesión.': 'The link is not valid, was already used or has expired. Ask for a new one from the sign-in page.',
         'No se pudo enviar el formulario. Inténtalo de nuevo.': 'The form could not be sent. Try again.',
         'No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.': 'The server cannot be reached. Check the network and try again.',
@@ -279,13 +280,15 @@
     // The application's default language (from its branding, or none); a person's own choice wins.
     // A different language than the one already shown is applied by reloading once.
     window.i18nDefault = function (value) {
-        if (chosen) return;
+        if (chosen) return false;
         var wanted = value === 'es' || value === 'en' ? value : browserLang();
         try {
             if (value === 'es' || value === 'en') sessionStorage.setItem('lang.app', value);
             else sessionStorage.removeItem('lang.app');
-        } catch (e) { return; }
-        if (wanted !== lang) location.reload();
+        } catch (e) { return false; }
+        if (wanted === lang) return false;
+        location.reload();
+        return true; // The caller stops: the page comes back in the application's language.
     };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

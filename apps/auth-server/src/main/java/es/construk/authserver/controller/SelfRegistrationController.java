@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -36,12 +37,15 @@ import org.springframework.web.bind.annotation.*;
  * original {@code /authorize} resumes, so MFA, consent and every other gate still apply. Any other
  * browser, or an expired transaction, gets the previous answer: go back and sign in.
  */
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 public class SelfRegistrationController {
   private final SelfRegistrationService registration;
   private final ClientRepository clients;
   private final UserDetailsService userDetails;
+  private final es.construk.authserver.security.AccountSecurityService accSec;
+  private final org.springframework.core.env.Environment environment;
 
   /** Session attribute: request id → login transaction id, for requests made from this browser. */
   static final String PENDING = "selfreg.pending";
@@ -102,8 +106,11 @@ public class SelfRegistrationController {
     try {
       result = registration.register(credential, username, newPwd, confirmPwd);
     } catch (DataIntegrityViolationException raced) {
-      // Another confirmation took the same username first; the link was not spent.
-      return json(HttpStatus.UNPROCESSABLE_ENTITY, Map.of("outcome", "username"));
+      // Another confirmation took the same username (or e-mail) first; the link was not spent.
+      // The e-mail case reads as a spent link: the address already has an account.
+      return json(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          Map.of("outcome", emailTaken(raced) ? "credential" : "username"));
     }
     return switch (result.outcome()) {
       case CREATED -> created(result, req, res);
@@ -132,8 +139,28 @@ public class SelfRegistrationController {
     return value instanceof Map<?, ?> map ? (Map<String, String>) map : Map.of();
   }
 
-  /** Signs the new account in only in the browser that asked for the link, then resumes its login. */
+  static boolean emailTaken(DataIntegrityViolationException e) {
+    String text = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(java.util.Locale.ROOT);
+    return text.contains("email");
+  }
+
+  /**
+   * The account already exists when this runs: if signing it in fails (database trouble), the
+   * answer is the plain «created» without continuation, never an error for a successful sign-up.
+   */
   private ResponseEntity<Map<String, Object>> created(
+      SelfRegistrationService.Confirmed result, HttpServletRequest req, HttpServletResponse res) {
+    try {
+      return signIn(result, req, res);
+    } catch (RuntimeException e) {
+      log.warn("Sign-in after sign-up skipped ({})", e.getClass().getSimpleName());
+      SecurityContextHolder.clearContext();
+      return json(HttpStatus.OK, Map.of("outcome", "created"));
+    }
+  }
+
+  /** Signs the new account in only in the browser that asked for the link, then resumes its login. */
+  private ResponseEntity<Map<String, Object>> signIn(
       SelfRegistrationService.Confirmed result, HttpServletRequest req, HttpServletResponse res) {
     var session = req.getSession(false);
     if (session == null) return json(HttpStatus.OK, Map.of("outcome", "created"));
@@ -147,7 +174,12 @@ public class SelfRegistrationController {
       if (client == null || !Objects.equals(client.getApp().getId(), result.appId()))
         return json(HttpStatus.OK, Map.of("outcome", "created"));
       var user = (SecurityUser) userDetails.loadUserByUsername(usernameOf(result));
+      // Same bookkeeping as a password sign-in (AuthHandlers): access record and user event.
+      accSec.onPwdSuccess(user.getUserId(), flow.getClientId(), AuthHandlers.ip(req), AuthHandlers.ua(req));
       req.changeSessionId();
+      // A new CSRF token after authenticating, as Spring's form login does.
+      var csrf = es.construk.authserver.config.SecurityConfig.webCsrfRepository(environment);
+      csrf.saveToken(csrf.generateToken(req), req, res);
       var context = SecurityContextHolder.createEmptyContext();
       context.setAuthentication(
           UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));

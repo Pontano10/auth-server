@@ -25,6 +25,8 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
         { credentials: 'same-origin', cache: 'no-store' }))
         .then(response => response.ok ? response.json() : Promise.reject())
         .then(brand => {
+            // The application's default language first: if it reloads the page, nothing is painted twice.
+            if (typeof window.i18nDefault === 'function' && window.i18nDefault(brand.lang) === true) return;
             // Title and message in the language shown, when the application wrote them for it.
             const own = brand.texts && typeof brand.texts === 'object'
                 && Object.prototype.hasOwnProperty.call(brand.texts, window.i18nLang) ? brand.texts[window.i18nLang] : null;
@@ -33,8 +35,8 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
             const message = pick('message');
             if (typeof title === 'string' && title.length <= 80) {
                 document.querySelectorAll('.brand-name').forEach(element => { element.textContent = title; });
+                if (title.trim() && document.title.indexOf(title) < 0) document.title = document.title + ' · ' + title;
             }
-            if (typeof window.i18nDefault === 'function') window.i18nDefault(brand.lang);
             if (typeof brand.color === 'string' && /^#[0-9a-f]{6}$/i.test(brand.color)) {
                 const root = document.documentElement;
                 const luminance = colour => {

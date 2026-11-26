@@ -41,4 +41,30 @@ class MfaPolicyStrongFactorTest {
     given(false);
     assertEquals(MfaMethod.EMAIL_CODE, service.methodFor("u", "c", true, true));
   }
+
+  @Test
+  void theStrongClassNeverSwapsAPasskeyTheClientFixedForTotp() {
+    given(true);
+    clients.getReferenceById("c").setMfaMethod("WEBAUTHN");
+    assertEquals(MfaMethod.WEBAUTHN, service.methodFor("u", "c", false, true));
+  }
+
+  @Test
+  void theStrongClassNeverSwapsAPasskeyTheUserFixedForTotp() {
+    given(true);
+    var user = users.getReferenceById("u");
+    user.setRequireMfa(true);
+    user.setMfaMethod("WEBAUTHN");
+    assertEquals(MfaMethod.WEBAUTHN, service.methodFor("u", "c", false, true));
+  }
+
+  @Test
+  void theStrongClassUsesTotpWhenMfaIsRequiredWithNoMethodConfigured() {
+    given(true);
+    var client = clients.getReferenceById("c");
+    client.setMfaMethod(null);
+    var user = users.getReferenceById("u");
+    user.setRequireMfa(true);
+    assertEquals(MfaMethod.TOTP, service.methodFor("u", "c", false, true));
+  }
 }

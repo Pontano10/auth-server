@@ -84,8 +84,18 @@ public class SelfRegistrationService implements OutboxHandler {
     }
   }
 
+  /**
+   * {@code linkSecret}: random, chosen when the request is made and sealed in the outbox payload,
+   * so every delivery attempt mails the same link. Null only in intents queued by an older
+   * version, which fall back to the derived secret.
+   */
   private record Intent(
-      String appCode, String email, String termsVersion, Instant termsAcceptedAt, Instant requestedAt) {
+      String appCode,
+      String email,
+      String termsVersion,
+      Instant termsAcceptedAt,
+      Instant requestedAt,
+      String linkSecret) {
     @Override
     public String toString() {
       return "SelfRegistrationIntent[redacted]";
@@ -151,7 +161,8 @@ public class SelfRegistrationService implements OutboxHandler {
                     address,
                     config.getTermsVersion(),
                     config.getTermsVersion() == null ? null : now,
-                    now)),
+                    now,
+                    newLinkSecret())),
             context(key)),
         true);
     audit.record("SELF_REGISTRATION_REQUESTED", "APP", appCode, appCode, null);
@@ -201,12 +212,21 @@ public class SelfRegistrationService implements OutboxHandler {
     }
     // Same secret on every retry of this request: a link mailed by an attempt that later failed
     // (SMTP timeout after acceptance) keeps working.
-    String secret = hasher.registrationLinkSecret(id);
+    String secret =
+        intent.linkSecret() != null ? intent.linkSecret() : hasher.registrationLinkSecret(id);
     Instant now = Instant.now();
+    // A retry never revives its request: if the first attempt already stored it, the row keeps
+    // its attempts, expiry and revocation (by a newer request, 5 bad secrets or a hard failure).
+    var stored = tx.execute(s -> requests.findById(id).map(r -> r.pending(now)));
+    if (stored != null && stored.isPresent()) {
+      if (!stored.get()) return OutboxStore.Result.suppressed("REGISTRATION_REQUEST_CLOSED");
+      var message = RegistrationMail.confirm(app, issuer + "/register.html#" + id + "." + secret, expiryOf(id));
+      return mailer.send(id, intent.email(), message.subject(), message.html(), message.text());
+    }
     tx.executeWithoutResult(
         s -> {
           for (var old : requests.findPending(app.getId(), emailHash, now)) old.setRevokedAt(now);
-          var row = requests.findById(id).orElseGet(RegistrationRequest::new);
+          var row = new RegistrationRequest();
           row.setId(id);
           row.setAppId(app.getId());
           row.setEmailHash(emailHash);
@@ -225,6 +245,18 @@ public class SelfRegistrationService implements OutboxHandler {
     if (!result.success() && !result.retryable())
       tx.executeWithoutResult(s -> requests.findById(id).ifPresent(r -> r.setRevokedAt(Instant.now())));
     return result;
+  }
+
+  private static final java.security.SecureRandom LINK_RANDOM = new java.security.SecureRandom();
+
+  private static String newLinkSecret() {
+    byte[] bytes = new byte[32];
+    LINK_RANDOM.nextBytes(bytes);
+    return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+  }
+
+  private Instant expiryOf(String id) {
+    return tx.execute(s -> requests.findById(id).map(RegistrationRequest::getExpiresAt).orElse(Instant.now().plus(TTL)));
   }
 
   /** Charges the per-address budget of confirmations; the controller maps it to 429. */

@@ -223,6 +223,25 @@ public class SecurityConfig {
     return http.build();
   }
 
+  /**
+   * CSRF cookie of the hosted pages. Also used to renew the token when a sign-in happens outside
+   * the form login (P2.19, the account signed in right after confirming the sign-up link).
+   */
+  public static CookieCsrfTokenRepository webCsrfRepository(
+      org.springframework.core.env.Environment environment) {
+    CookieCsrfTokenRepository repo = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    repo.setCookieName("XSRF-TOKEN");
+    repo.setCookiePath(environment.getProperty("server.servlet.context-path", "/"));
+    repo.setCookieCustomizer(
+        c -> {
+          c.sameSite("Lax"); // Lax suele ser suficiente en mismo sitio
+          c.secure(
+              environment.getProperty("server.servlet.session.cookie.secure", Boolean.class, true));
+          c.httpOnly(false);
+        });
+    return repo;
+  }
+
   // === Cadena 4: web (login por formulario + /authorize) ===
   @Bean
   @Order(4)
@@ -238,16 +257,7 @@ public class SecurityConfig {
         new LoginUrlAuthenticationEntryPoint("/login.html");
 
     // --- REPO COOKIE + ATRIBUTO + SAMESITE/PATH ---
-    CookieCsrfTokenRepository repo = CookieCsrfTokenRepository.withHttpOnlyFalse();
-    repo.setCookieName("XSRF-TOKEN");
-    repo.setCookiePath(environment.getProperty("server.servlet.context-path", "/"));
-    repo.setCookieCustomizer(
-        c -> {
-          c.sameSite("Lax"); // Lax suele ser suficiente en mismo sitio
-          c.secure(
-              environment.getProperty("server.servlet.session.cookie.secure", Boolean.class, true));
-          c.httpOnly(false);
-        });
+    CookieCsrfTokenRepository repo = webCsrfRepository(environment);
 
     var requestHandler = new CsrfTokenRequestAttributeHandler();
     requestHandler.setCsrfRequestAttributeName(CsrfToken.class.getName()); // fuerza el atributo

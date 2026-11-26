@@ -32,14 +32,12 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
             </p>
           </div>
           <div class="row gap">
-            <span class="level-badge" role="status" [attr.aria-label]="statusLabel()">{{
-              badge()
-            }}</span>
+            <span class="level-badge" aria-hidden="true">{{ badge() }}</span>
+            <span class="sr-only" role="status">{{ statusLabel() }}</span>
             <button
               #recalc
               class="btn secondary"
               type="button"
-              aria-label="Recalcular nivel ASVS"
               (click)="load(recalc)"
               [disabled]="loading()"
             >

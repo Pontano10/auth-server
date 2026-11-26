@@ -55,10 +55,21 @@ function argon2id(value) {
   return `$argon2id$v=19$m=65536,t=3,p=1$${b64(salt)}$${b64(hash)}`;
 }
 
-const password = process.env.DEV_USERS_PASSWORD ?? DEFAULT_PASSWORD;
+// Por defecto, contraseña y secreto aleatorios (solo quedan en usuarios.txt): una semilla cargada
+// por error fuera de desarrollo no deja un superadministrador con una contraseña publicada. Los
+// valores fijos de la documentación solo con DEV_FIXED_CREDENTIALS=1, o si Node no trae Argon2id.
+// El compose pasa las variables vacías cuando no se fijan: vacío cuenta como no fijado.
+const env = (name) => (process.env[name] ? process.env[name] : undefined);
+const canHash = typeof crypto.argon2Sync === 'function';
+const fixed = env('DEV_FIXED_CREDENTIALS') === '1' || !canHash;
+if (!canHash && !env('DEV_FIXED_CREDENTIALS'))
+  console.warn('Aviso: Node sin Argon2id; se usan la contraseña y el secreto fijos de desarrollo.');
+const randomValue = (prefix) => `${prefix}-${randomBytes(18).toString('base64url')}`;
+const password = env('DEV_USERS_PASSWORD') ?? (fixed ? DEFAULT_PASSWORD : randomValue('Dev'));
 const passwordHash = password === DEFAULT_PASSWORD ? DEFAULT_PASSWORD_HASH : argon2id(password);
-const secret = process.env.DEV_CLIENT_SECRET ?? DEFAULT_SECRET;
+const secret = env('DEV_CLIENT_SECRET') ?? (fixed ? DEFAULT_SECRET : randomValue('dev-secret'));
 const secretHash = secret === DEFAULT_SECRET ? DEFAULT_SECRET_HASH : argon2id(secret);
+const given = (name) => env(name) !== undefined;
 const pg = (process.env.DEV_DB_ENGINE ?? 'postgresql') === 'postgresql';
 
 // Mismo sobre que SecretEnvelope de auth-server: AES-256-GCM, nonce de 12 bytes, contexto como AAD.
@@ -246,12 +257,12 @@ writeFileSync(join(out, 'secrets', 'AUTH_AUDIT_PEPPER'), randomBytes(32).toStrin
 writeFileSync(
   join(out, 'usuarios.txt'),
   [
-    `# Entorno de desarrollo. Contraseña de los usuarios: ${password === DEFAULT_PASSWORD ? DEFAULT_PASSWORD : '(DEV_USERS_PASSWORD)'}`,
-    `# Secreto de los clientes confidenciales: ${secret === DEFAULT_SECRET ? DEFAULT_SECRET : '(DEV_CLIENT_SECRET)'}`,
+    `# Entorno de desarrollo. Contraseña de los usuarios: ${given('DEV_USERS_PASSWORD') ? '(DEV_USERS_PASSWORD)' : password}`,
+    `# Secreto de los clientes confidenciales: ${given('DEV_CLIENT_SECRET') ? '(DEV_CLIENT_SECRET)' : secret}`,
     ...created,
     '',
   ].join('\n'),
-  { mode: 0o644 },
+  { mode: 0o600 },
 );
 writeFileSync(join(out, '.hecho'), new Date().toISOString());
 console.log(`Semilla de desarrollo escrita en ${out}: ${created.length} usuarios y clientes.`);

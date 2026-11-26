@@ -72,11 +72,10 @@ describe('Panel de nivel ASVS', () => {
 
   it('el ámbito global calcula el nivel con los ajustes globales y anuncia el resultado', () => {
     const f = setup('global');
-    const status = f.nativeElement.querySelector('[role="status"]');
+    const status = f.nativeElement.querySelector('.level-badge');
+    const live = f.nativeElement.querySelector('[role="status"]');
     expect(status.textContent.trim()).toBe('L2 estimado');
-    expect(status.getAttribute('aria-label')).toBe(
-      'Nivel ASVS estimado según los ajustes: nivel 2',
-    );
+    expect(live.textContent.trim()).toBe('Nivel ASVS estimado según los ajustes: nivel 2');
     expect(f.nativeElement.textContent).toContain('nivel máximo alcanzable hoy');
     expect(api.getClient).not.toHaveBeenCalled();
   });
@@ -86,7 +85,7 @@ describe('Panel de nivel ASVS', () => {
       of(client('web', { tokenEndpointAuthMethod: 'private_key_jwt' })),
     );
     const f = setup('client', 'web');
-    expect(f.nativeElement.querySelector('[role="status"]').textContent.trim()).toBe('L2 estimado');
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L2 estimado');
     expect(f.nativeElement.textContent).toContain('nivel máximo alcanzable hoy');
     expect(f.nativeElement.textContent).toContain('Además, para el Nivel');
     expect(f.nativeElement.textContent).toContain('No disponible');
@@ -98,14 +97,14 @@ describe('Panel de nivel ASVS', () => {
       id === 'old' ? slow : of(client('new', { requirePkce: false })),
     );
     const f = setup('client', 'old');
-    expect(f.nativeElement.querySelector('[role="status"]').textContent.trim()).toBe('Calculando…');
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('Calculando…');
     f.componentRef.setInput('key', 'new');
     f.detectChanges();
-    expect(f.nativeElement.querySelector('[role="status"]').textContent.trim()).toBe('L1 estimado');
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L1 estimado');
     slow.next(client('old', { tokenEndpointAuthMethod: 'private_key_jwt' }));
     slow.complete();
     f.detectChanges();
-    expect(f.nativeElement.querySelector('[role="status"]').textContent.trim()).toBe('L1 estimado');
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L1 estimado');
   });
 
   it('si falla la carga dice qué hacer', () => {

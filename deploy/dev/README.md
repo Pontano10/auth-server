@@ -23,9 +23,15 @@ significado que la importación del portal ([TRANSFERENCIA_CONFIGURACION.md](../
 - una clave de firma RS256 cifrada y los secretos del servidor (`AUTH_KEY_ENCRYPTION_KEY`,
   `AUTH_AUDIT_PEPPER`), leídos por *configtree*.
 
-Contraseña de los usuarios: `Dev-Local-2026!`. Secreto de los clientes confidenciales:
-`dev-client-secret-0123456789-local`. Se cambian con `DEV_USERS_PASSWORD` y `DEV_CLIENT_SECRET`
-(el servicio `seed` usa Node 24, que calcula Argon2id). El resumen queda en `usuarios.txt` del volumen.
+La contraseña de los usuarios y el secreto de los clientes confidenciales son **aleatorios** en cada
+siembra y solo quedan en `usuarios.txt` del volumen (permisos `0600`): así, una semilla cargada por
+error fuera de desarrollo no deja un superadministrador con una contraseña publicada. Se fijan con
+`DEV_USERS_PASSWORD` y `DEV_CLIENT_SECRET`, o se usan los valores fijos de siempre (`Dev-Local-2026!` y
+`dev-client-secret-0123456789-local`) con `DEV_FIXED_CREDENTIALS=1`. El servicio `seed` usa Node 24, que
+calcula Argon2id; con un Node sin Argon2id se usan los valores fijos y se avisa.
+
+`initdb` solo se ejecuta al crear la base: tras actualizar a una versión con migraciones nuevas, borra
+el volumen (`docker compose down -v`) y vuelve a levantar.
 
 Lo que la siembra no traduce se rechaza con un mensaje: políticas de endpoints y atributos (usa la
 importación del portal). El webhook de eventos se omite con un aviso: su secreto no viaja y se activa

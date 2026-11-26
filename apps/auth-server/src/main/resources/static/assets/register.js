@@ -114,6 +114,7 @@
       password.type = confirmation.type = e.target.checked ? "text" : "password";
     });
     let busy = false;
+    let navigating = false;
     confirmForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (busy) return;
@@ -150,7 +151,17 @@
           const next = typeof result.continue === "string" ? new URL(result.continue, location.origin) : null;
           if (next && next.origin === location.origin && next.pathname === base.pathname + "authorize") {
             announce("Cuenta creada. Te llevamos de vuelta a tu aplicación…", "success");
-            location.assign(next.href);
+            // A visible way on if the redirect is slow, and a moment for screen readers to read it.
+            navigating = true;
+            submit.disabled = true;
+            setTimeout(() => {
+              const link = document.createElement("a");
+              link.href = next.href;
+              link.textContent = t("Continuar a tu aplicación");
+              message.append(" ", link);
+              message.focus();
+            }, 60);
+            setTimeout(() => location.assign(next.href), 1200);
             return;
           }
           announce("Cuenta creada. Vuelve a tu aplicación e inicia sesión con tu usuario y contraseña.", "success");
@@ -174,8 +185,8 @@
       } catch (_) {
         announce("No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.", "error");
       } finally {
-        busy = false;
-        submit.disabled = false;
+        busy = navigating;
+        submit.disabled = navigating;
       }
     });
     return;

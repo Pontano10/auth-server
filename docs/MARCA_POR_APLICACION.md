@@ -45,7 +45,7 @@ El título y el mensaje comunes valen para cualquier idioma. Si la aplicación n
 - La página elige el texto del idioma en que se muestra (el que decide el apartado «Idiomas») y, si no hay, el común. Se aplica igual con `textContent`.
 - `GET /login/branding` y `GET …/branding` devuelven `texts` solo con los idiomas que tienen algo. Un `PUT` sin `texts` los deja como están (compatible con quien no los conoce); con `texts: {}` se borran. El portal siempre los envía.
 - Correos: en los bilingües (invitación y registro abierto) la parte española usa el título en español y la inglesa el título en inglés; el correo del código (solo en español) usa el título en español. Si no hay título del idioma, el común.
-- Columnas `branding_title_es`, `branding_title_en`, `branding_message_es` y `branding_message_en` (migración aditiva `2026-11-26_branding_texts.sql`). Desactivarlo es dejarlas vacías: el comportamiento es el de antes.
+- Columnas `branding_title_es`, `branding_title_en`, `branding_message_es` y `branding_message_en` (migración aditiva `2026-11-26_branding_texts.sql`). Tras un rollback (`volver`), la versión anterior no ve ni toca estas columnas: si se cambia la marca con ella, los textos por idioma guardados vuelven a mandar al reactivar la versión nueva; revísalos entonces. Desactivarlo es dejarlas vacías: el comportamiento es el de antes.
 
 ## Exportar e importar
 

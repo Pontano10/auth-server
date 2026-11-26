@@ -360,9 +360,11 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/ConfigTransferApiTest.java",
         "apps/portal-admin/src/app/pages/apps/config-transfer.component.spec.ts"
       ],
       "documents": [
+        "docs/TRANSFERENCIA_CONFIGURACION.md",
         "docs/HOJA_DE_RUTA.md"
       ]
     },

@@ -2,15 +2,18 @@
 
 Pruebas que se dejaron para el siguiente hito `/estabilizar` (CLAUDE.md §7). Una línea por entrada: área — qué falta — por qué se aplazó. Se vacía en cada hito; lo crítico no se aplaza.
 
+Hito del 26-11-2026: cerradas las migraciones `2026-11-17/18/19` y `2026-11-26` en PostgreSQL real (job `postgresql` de la CI de #204 y #211) y la e2e del step-up para clientes (job `browser-mail`, CI de #206 en adelante); añadidas pruebas de regresión de los hallazgos del hito (rebaja de passkey por `acr_values`, carrera por correo en el alta, reintento que reabría una solicitud revocada, registro del acceso y CSRF nuevo tras el alta).
+
 Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importar, el recorrido HTTP del step-up por riesgo sin MFA de política (`StepUpAcrTest.aRiskSignalAsksForTheMailedCodeAndTheFlowEndsWithACode`) y `OperationsEndpointsTest` ejecutada sola. Lo que sigue necesita navegador, PostgreSQL real o k6, y se valida en la CI del PR o en staging; nada es crítico.
 
 - Portal — login e2e inestable bajo carga de CI — se relanza una vez y se documenta; pendiente buscar la causa.
 - P2.13 (registro abierto) — sin e2e de navegador del recorrido completo (solicitud → correo → confirmación) ni prueba automática de accesibilidad de `register.html`; sin carga k6 de `/register/request`. La CI (`browser`) ejecuta las e2e existentes; el recorrido nuevo necesita una spec.
 - P2.14 (pantalla del portal) — sin e2e de navegador de Aplicación → Seguridad → webhook; cubierto con pruebas de componente y de servicio.
-- Migraciones `2026-11-17/18/19` — no ejecutadas aún en PostgreSQL real; las ejecutará el job `postgresql` de la CI del PR.
 - Webhook — sin prueba de HTTPS real al receptor (`postJson` con cliente simulado) ni de rotaciones concurrentes (el bloqueo de fila de la aplicación se añadió en el hito; sin prueba de concurrencia).
 - Tanda 2 — falta medir con k6 el coste de `isBlocked` en `/authorize` (una consulta por petición).
-- Step-up para clientes — `tests/e2e/specs/email-smtp/step-up.spec.ts` escrita y no ejecutada en local; la ejecuta la CI.
 - e2e `browser-fixture/consumer-revocation.spec.cjs` («opaque: revocación selectiva con refresh») — falló una vez en la CI del PR #207 (cambio sin código de servidor) con `503` en la introspección en línea en lugar de `200`; pasó al relanzarla. Sospecha: `ClientSecretVerificationGate` responde `503` cuando coinciden más de 4 verificaciones Argon2. Pendiente reproducir y decidir si la prueba debe reintentar tras `Retry-After` o si el umbral es bajo.
 - P2.2 textos de marca por idioma — sin spec e2e del login en inglés con texto propio; `branding.js` se comprobó en local con Playwright (página mínima, respuesta de `/login/branding` simulada: `es` muestra el mensaje común y `en` el suyo). La migración `2026-11-26_branding_texts.sql` la ejecuta el job `postgresql` de la CI.
 - P1.4 nivel ASVS por ámbito — sin e2e de navegador del panel en Aplicación y Cliente; cubierto con pruebas unitarias de `asvs-controls.ts` (reglas y resolución de ámbito) y de componente de `asvs-panel` (carga, respuesta atrasada, error). Pendiente de la revisión de seguridad: nivel de la aplicación como mínimo de sus clientes y recorte con topes en el global (DA-17, 7b/7c).
+- Alta con entrada automática — sin prueba del camino de error (fallo de BD tras crear la cuenta ⇒ «creada» sin continuación); el código lo cubre con un `try`, falta un doble que falle en `loadUserByUsername`.
+- `deploy/dev` — el `compose` completo no tiene job de CI; la siembra se comprobó en local con Node 24 (contraseña y secreto aleatorios).
+- Login alojado — sin e2e de la marca en inglés tras la recarga por idioma por defecto (ahora se evita pintar dos veces) ni del enlace «Continuar a tu aplicación» tras el alta.
