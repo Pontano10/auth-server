@@ -53,6 +53,14 @@ Qué hace `desplegar-auth.sh`: toma un cerrojo (no hay dos despliegues a la vez)
 
 Ficheros en `~/auth-server-datos` (fuera de Git): `.env` (plantilla `deploy/vps/.env.ejemplo`), `auth-server-local.yml`, `postgres-ca.crt`, `copias/` y, opcional, `compose.local.yaml`: un fichero Compose con ajustes propios de este servidor que `desplegar-auth.sh` aplica encima de `deploy/vps/compose.yaml` en cada despliegue (y en `volver`), y que `respaldar.sh` incluye en el manifiesto. Hoy añade `http://localhost:4200` a `OIDC_ALLOWED_ORIGINS` para desarrollar en local aplicaciones que usan este auth-server; al ser un entorno de pruebas se acepta, pero no debe copiarse a una instalación de producción. En `~/infra-db`: `.env` (plantilla `deploy/vps/db/.env.ejemplo`), `crear-bases.sh`, `tls/` y `copias/`.
 
+### Registro del despliegue del 27-11-2026
+
+Por orden de Cons, desplegado el registro con nombre de acceso y nombre personal separados: [PR #225](https://github.com/construk/auth-server/pull/225), commit `24ab62c` (antes `b8694ff`), mediante `deploy/vps/desplegar-auth.sh`. La [CI del PR](https://github.com/construk/auth-server/actions/runs/46065288740) y la construcción de imágenes terminaron en verde: 1 466 pruebas del servidor, sin fallos ni errores (6 omitidas por la suite), puerta de cobertura, análisis estático, seguridad, SDK, consumidores, portal, PostgreSQL y los cuatro grupos de navegador. Revisión de seguridad, contratos, técnica y UX sin hallazgos graves o medios pendientes.
+
+El script creó `~/auth-server-datos/copias/auth-20261127T215822Z.dump`, aplicó `2026-12-03_nombres_de_registro.sql` y recreó únicamente auth-server. Contenedor `healthy`, portal `24ab62c` con `main-WQNJKS3P.js`; discovery, login, invitación y portal comprobados con HTTP 200 en el dominio público. El login muestra «Nombre de usuario» y la invitación «Nombre y apellidos (opcional)». Sin prueba manual con sesión real ni certificación de conformidad OIDC.
+
+Vuelta atrás: `deploy/vps/desplegar-auth.sh volver`, que conserva la imagen y el portal anteriores; la migración solo añade dos columnas opcionales y es compatible con la versión previa. Para retirar también las columnas, restaurar la copia previa según el procedimiento de recuperación.
+
 ### Migración desde el proyecto único antiguo
 
 Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia las bases y crea los ficheros, sin parar nada) y después `migrar` (para el proyecto antiguo, arranca `infra-db` sobre el mismo volumen y `auth-server`, y retira los contenedores antiguos sin borrar el volumen). Si se corta a mitad se puede volver a ejecutar `migrar`: es reanudable. Gestión se arranca después con su compose nuevo. Vuelta atrás: `docker compose -p consbonela-gestion -f compose.antiguo.yaml up -d` en Gestión (mismo volumen) tras parar los proyectos nuevos; las copias `*-previa-*.dump` están en `~/infra-db/copias`.
