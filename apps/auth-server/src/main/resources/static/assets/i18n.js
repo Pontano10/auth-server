@@ -8,6 +8,11 @@
     var EN = {
         // Common
         'Cancelar': 'Cancel', 'Continuar': 'Continue', 'Confirmar': 'Confirm', 'Código': 'Code',
+        'Nombre de usuario': 'Username', 'Nombre de usuario o correo': 'Username or email',
+        'Nombre y apellidos (opcional)': 'Full name (optional)',
+        'Nombre visible en tu perfil, independiente del nombre de usuario.': 'The name shown on your profile, separate from your username.',
+        'Para iniciar sesión. Entre 3 y 64 caracteres: letras sin tildes, números, punto, guion y guion bajo.': 'For signing in. Between 3 and 64 characters: unaccented letters, numbers, dots, hyphens and underscores.',
+        'El nombre y apellidos no puede superar los 100 caracteres ni contener caracteres de control.': 'The full name must be at most 100 characters and contain no control characters.',
         'Usuario': 'Username', 'Contraseña': 'Password', 'Rechazar': 'Decline', 'Aceptar': 'Accept',
         '(obligatorio)': '(required)', 'Privacidad': 'Privacy', 'Nombre': 'Name',
         // Login

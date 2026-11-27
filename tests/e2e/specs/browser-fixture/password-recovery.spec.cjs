@@ -69,7 +69,7 @@ test("recuperar contraseña cierra las credenciales anteriores y continúa el lo
       fullPage: true,
     });
   }
-  await page.getByLabel("Usuario", { exact: true }).fill("recovery");
+  await page.getByLabel("Nombre de usuario", { exact: true }).fill("recovery");
   await page
     .getByRole("button", { name: "Solicitar recuperación", exact: true })
     .click();
@@ -137,7 +137,7 @@ test("recuperar contraseña no omite ni sustituye el factor MFA existente", asyn
   page,
 }) => {
   await page.goto(issuer + "/recover.html");
-  await page.getByLabel("Usuario", { exact: true }).fill("recovery-mfa");
+  await page.getByLabel("Nombre de usuario", { exact: true }).fill("recovery-mfa");
   await page
     .getByRole("button", { name: "Solicitar recuperación", exact: true })
     .click();

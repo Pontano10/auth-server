@@ -21,7 +21,11 @@ Cada aplicación puede definir hasta 20 atributos propios para sus usuarios (dep
 
 ## Invitación por registro
 
-Un administrador invita a una dirección de correo; la persona elige su usuario y su contraseña.
+Un administrador invita a una dirección de correo; la persona confirma o elige su nombre de usuario y su contraseña.
+
+- **Nombre de usuario y nombre completo**: la invitación admite `username` y `displayName` opcionales e independientes. El usuario de acceso tiene 3–64 caracteres (letras ASCII, números, punto, guion y guion bajo); el nombre completo del perfil, hasta 100 y sin caracteres de control. La invitación no reserva el usuario: se valida su disponibilidad al enviarla y de nuevo al aceptarla. El nombre confirmado se guarda en el perfil y se publica como `name` con el scope `profile`. Las invitaciones anteriores siguen funcionando.
+- **Formulario**: `POST /invitation/options` recibe `credential` en el cuerpo, con CSRF, y devuelve los valores propuestos solo si el enlace es válido y pendiente, sin consumirlo ni poner el secreto en la URL. `POST /invitation/accept` admite también `displayName`; si se omite conserva el de la invitación y, si se envía vacío, no guarda un nombre de perfil. Una vez aceptada se eliminan las propuestas de la invitación; el nombre completo queda en el perfil.
+- **Actualización**: aplicar `apps/auth-server/db/2026-12-03_nombres_de_registro.sql` antes del servidor nuevo y antes de actualizar residencia-gestion (V22).
 
 - **Quién invita** (portal: Usuarios → «Invitar por correo»): un superadmin, sin rol o con un rol de cualquier aplicación; un administrador de aplicación, solo con un rol de una aplicación que administra. **Los roles globales (`admin`, `superadmin`) nunca se dan por invitación**: siguen siendo un paso aparte de un superadmin.
 - **Enlace**: de un solo uso y caduca a los 7 días. El secreto viaja en el fragmento de la URL (`invitation.html#…`), así que no llega a ningún registro del servidor ni a la cabecera `Referer`; la página lo quita de la barra de direcciones. En la base de datos solo se guarda su hash SHA-256.
@@ -30,3 +34,7 @@ Un administrador invita a una dirección de correo; la persona elige su usuario 
 - **Reenviar**: una invitación nueva al mismo correo anula la anterior. Cada administrador puede tener hasta 50 pendientes. Si el correo no sale, la invitación se anula y el portal avisa. No se puede invitar a un correo que ya tiene cuenta.
 - **Anular**: el que invitó o un superadmin, desde la lista de pendientes.
 - **Datos**: la invitación guarda el correo hasta un día después de caducar y entonces se borra. Quedan registradas `INVITE_USER`, `REVOKE_INVITATION` e `INVITATION_ACCEPTED`.
+
+## Reglas comunes del nombre de acceso
+
+Las altas por administración, aprovisionamiento, autorregistro e invitación aplican `UsernamePolicy`: 3–64 caracteres, `[A-Za-z0-9._-]`. El nombre completo se guarda por separado en el perfil. Los identificadores antiguos siguen sirviendo para iniciar sesión; se valida la regla nueva cuando se cambia el usuario, sin exigir renombrar una cuenta al editar otros datos. El alta administrativa no permite fijar el UUID ni elegir WebAuthn antes de enrolar una passkey. El correo administrativo se valida como correo y las contraseñas temporales siguen la política global (máximo de petición: 128).

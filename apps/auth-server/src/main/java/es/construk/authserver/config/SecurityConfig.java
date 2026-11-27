@@ -338,6 +338,7 @@ public class SecurityConfig {
                         "/recover.html",
                         "/invitation.html",
                         "/invitation/accept",
+                        "/invitation/options",
                         "/register.html",
                         "/register/**",
                         "/password/recovery/request",

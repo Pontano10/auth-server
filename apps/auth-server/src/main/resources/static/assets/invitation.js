@@ -4,6 +4,7 @@
   const message = document.getElementById("invitationMessage");
   const form = document.getElementById("acceptInvitation");
   const username = document.getElementById("invitationUsername");
+  const displayName = document.getElementById("invitationDisplayName");
   const password = document.getElementById("invitationPassword");
   const confirmation = document.getElementById("invitationConfirmation");
   const policyList = document.getElementById("invitationPolicy");
@@ -74,6 +75,21 @@
   // Remove the secret from the address bar once it is in the page.
   history.replaceState(null, "", location.pathname);
 
+  // Defaults require the link proof in a POST body; never put it in a query string.
+  let defaultsLoaded = false;
+  const defaults = new URLSearchParams({ credential });
+  if (form.elements._csrf.value) defaults.set("_csrf", form.elements._csrf.value);
+  fetch(new URL("invitation/options", base), {
+    method: "POST", body: defaults, credentials: "same-origin", cache: "no-store",
+  })
+    .then((response) => (response.ok ? response.json() : Promise.reject()))
+    .then((details) => {
+      defaultsLoaded = true;
+      if (!username.value && typeof details.username === "string") username.value = details.username;
+      if (!displayName.value && typeof details.displayName === "string") displayName.value = details.displayName;
+    })
+    .catch(() => { /* The accept endpoint still validates the link and uses its saved personal name. */ });
+
   // Password requirements, ticked off while typing. The server checks again on submit.
   let rules = [];
   function renderPolicy(policy) {
@@ -137,6 +153,7 @@
   });
   confirmation.addEventListener("input", () => fieldError(confirmation, ""));
   username.addEventListener("input", () => fieldError(username, ""));
+  displayName.addEventListener("input", () => fieldError(displayName, ""));
   document.getElementById("invitationReveal").addEventListener("change", (event) => {
     password.type = confirmation.type = event.target.checked ? "text" : "password";
   });
@@ -146,6 +163,7 @@
     event.preventDefault();
     if (busy) return;
     fieldError(username, "");
+    fieldError(displayName, "");
     fieldError(password, "");
     fieldError(confirmation, "");
     if (!checkPolicy()) {
@@ -164,10 +182,13 @@
     announce("Creando la cuenta…");
     csrf();
     try {
+      const body = new URLSearchParams(new FormData(form));
+      // An unavailable defaults endpoint must not clear a name the person never saw.
+      if (!defaultsLoaded && !displayName.value) body.delete("displayName");
       const response = await fetch(form.action, {
         method: "POST",
         headers: { Accept: "application/json" },
-        body: new URLSearchParams(new FormData(form)),
+        body,
         credentials: "same-origin",
         cache: "no-store",
       });
@@ -181,6 +202,9 @@
         fieldError(username, errors.username);
         username.focus();
         username.select();
+      } else if (result && result.outcome === "profile") {
+        fieldError(displayName, "El nombre y apellidos no puede superar los 100 caracteres ni contener caracteres de control.");
+        displayName.focus();
       } else if (result && result.outcome === "password") {
         announce("Revisa la contraseña.", "error");
         fieldError(password, errors.password);

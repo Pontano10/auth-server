@@ -79,7 +79,7 @@ public class AdminUsersService {
 
   @Transactional
   public UserProfileResponse createUser(AdminUserCreateRequest req) {
-    String username = trimRequired(req.username(), "username requerido");
+    String username = es.construk.authserver.security.UsernamePolicy.require(req.username());
     if (userRepository.findByUsername(username).isPresent()) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "El username ya existe");
     }
@@ -123,9 +123,10 @@ public class AdminUsersService {
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
-    if (req.username() != null) {
-      String username = trimRequired(req.username(), "username invalido");
+    if (req.username() != null && !req.username().equals(user.getUsername())) {
+      String username = es.construk.authserver.security.UsernamePolicy.require(req.username());
       if (!username.equals(user.getUsername())) {
+        es.construk.authserver.security.UsernamePolicy.require(username);
         Optional<User> existing = userRepository.findByUsername(username);
         if (existing.isPresent() && !existing.get().getUserId().equals(user.getUserId())) {
           throw new ResponseStatusException(HttpStatus.CONFLICT, "El username ya existe");

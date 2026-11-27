@@ -21,6 +21,12 @@ public class Invitation {
   @Column(length = 254, nullable = false)
   private String email;
 
+  @Column(name = "username", length = 64)
+  private String username;
+
+  @Column(name = "display_name", length = 100)
+  private String displayName;
+
   @Column(name = "app_code", length = 64)
   private String appCode;
 

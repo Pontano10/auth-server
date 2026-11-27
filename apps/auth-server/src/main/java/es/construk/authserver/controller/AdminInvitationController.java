@@ -13,7 +13,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyAuthority('ROLE_GLOBAL_superadmin','ROLE_GLOBAL_admin')")
 public class AdminInvitationController {
-  public record InvitationRequest(String email, String appCode, String roleName) {}
+  public record InvitationRequest(String email, String appCode, String roleName, String username, String displayName) {}
 
   private final InvitationService invitations;
 
@@ -24,7 +24,7 @@ public class AdminInvitationController {
 
   @PostMapping
   public InvitationService.Summary invite(@RequestBody InvitationRequest request) {
-    return invitations.invite(request.email(), request.appCode(), request.roleName());
+    return invitations.invite(request.email(), request.appCode(), request.roleName(), request.username(), request.displayName());
   }
 
   @DeleteMapping("/{id}")

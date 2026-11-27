@@ -125,6 +125,55 @@ class InvitationTest {
     return link.substring(0, link.indexOf('"'));
   }
 
+  @Autowired UserProfileRepository profiles;
+
+  @Test
+  void anInvitationKeepsTheLoginNameSeparateFromThePersonalName() throws Exception {
+    var app = newAppWithRole("staff");
+    String email = "profile-" + UUID.randomUUID() + "@example.test";
+    String username = "staff." + UUID.randomUUID().toString().substring(0, 8);
+    service.inviteAsClient("residence-test", email, app.getCode(), "staff", username, "Persona Apellidos");
+    Mockito.verify(mailer, Mockito.atLeastOnce()).send(any(), any(), any(), html.capture(), any());
+    String body = html.getValue();
+    String link = body.substring(body.indexOf("invitation.html#") + "invitation.html#".length());
+    String credential = link.substring(0, link.indexOf('"'));
+
+    mvc.perform(post("/invitation/options").with(csrf())
+            .param("credential", credential).contentType("application/x-www-form-urlencoded"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value(username))
+        .andExpect(jsonPath("$.displayName").value("Persona Apellidos"));
+    mvc.perform(post("/invitation/options").with(csrf())
+            .param("credential", credential.substring(0, 37) + "A".repeat(43))
+            .contentType("application/x-www-form-urlencoded"))
+        .andExpect(status().isUnprocessableEntity());
+    assertEquals(InvitationService.Outcome.PROFILE,
+        service.accept(credential, username, "Correct-Horse-Battery-9!", "Correct-Horse-Battery-9!", "x".repeat(101)));
+    assertEquals(InvitationService.Outcome.CREATED,
+        service.accept(credential, username, "Correct-Horse-Battery-9!", "Correct-Horse-Battery-9!"));
+    var user = users.findByUsername(username).orElseThrow();
+    var profile = profiles.findById(user.getUserId()).orElseThrow();
+    assertEquals("Persona Apellidos", profile.getDisplayName());
+    assertEquals("Persona Apellidos", es.construk.authserver.service.IdentityClaims.forUser(
+        user, java.util.List.of("profile"), user.getUserId(), profile).get("name"));
+    assertEquals(username, user.getUsername());
+    assertEquals(400, statusOf(() -> service.details(credential)));
+  }
+
+  @Test
+  void thePersonCanClearTheSuggestedOptionalPersonalName() {
+    actAs("superadmin", newUser());
+    var app = newAppWithRole("staff");
+    String credential = invite("clear-" + UUID.randomUUID() + "@example.test", app.getCode(), "staff");
+    var pending = invitations.findById(credential.substring(0, 36)).orElseThrow();
+    pending.setDisplayName("Nombre Sugerido");
+    invitations.saveAndFlush(pending);
+    String username = "clear." + UUID.randomUUID().toString().substring(0, 8);
+    assertEquals(InvitationService.Outcome.CREATED,
+        service.accept(credential, username, "Correct-Horse-Battery-9!", "Correct-Horse-Battery-9!", ""));
+    assertTrue(profiles.findById(users.findByUsername(username).orElseThrow().getUserId()).isEmpty());
+  }
+
   @Test
   void anInvitationCreatesAVerifiedAccountWithTheRoleAndWorksOnlyOnce() throws Exception {
     actAs("superadmin", newUser());

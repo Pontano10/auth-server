@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class MachineAdminController {
   public record ValueRequest(String value) {}
 
-  public record InvitationRequest(String email, String role) {}
+  public record InvitationRequest(String email, String role, String username, String displayName) {}
 
   public record GroupRequest(String slug, String name, Boolean enabled) {}
 
@@ -103,7 +103,7 @@ public class MachineAdminController {
         appCode,
         () ->
             ResponseEntity.status(HttpStatus.CREATED)
-                .body(admin.invite(auth.getName(), appCode, request.email(), request.role())));
+                .body(admin.invite(auth.getName(), appCode, request.email(), request.role(), request.username(), request.displayName())));
   }
 
   /** Invitaciones pendientes de esta aplicación (las de sus administradores y las de máquina). */

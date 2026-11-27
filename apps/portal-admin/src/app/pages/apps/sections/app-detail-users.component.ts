@@ -366,8 +366,23 @@ import {
               <div class="pane" [hidden]="userTab() !== 'perfil'">
                 <div class="grid-two">
                   <label class="field">
-                    <span>Usuario</span>
-                    <input class="input" name="username" [(ngModel)]="userModel.username" />
+                    <span>Nombre de usuario</span>
+                    <input
+                      class="input"
+                      name="username"
+                      [(ngModel)]="userModel.username"
+                      autocomplete="username"
+                      required
+                      maxlength="255"
+                      [pattern]="
+                        userModel.username === selectedUser()?.username ? '.*' : usernamePattern
+                      "
+                      aria-describedby="appUsernameHelp"
+                    />
+                    <span class="muted" id="appUsernameHelp"
+                      >Para iniciar sesión. Entre 3 y 64 caracteres: letras sin tildes, números,
+                      punto, guion y guion bajo.</span
+                    >
                   </label>
                   <label class="field">
                     <span>Email</span>
@@ -416,7 +431,9 @@ import {
                     >
                       <option value="">Ninguno</option>
                       <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                      <option value="WEBAUTHN">Passkey (WebAuthn)</option>
+                      @if (userModel.sub && userModel.mfaMethod === 'WEBAUTHN') {
+                        <option value="WEBAUTHN">Passkey (WebAuthn)</option>
+                      }
                       <option value="EMAIL_CODE">Código por email</option>
                     </select>
                   </label>
@@ -573,6 +590,8 @@ export class AppDetailUsersComponent implements OnChanges {
       replaceUrl,
     });
   }
+
+  readonly usernamePattern = '[A-Za-z0-9._\\-]{3,64}';
 
   adminSearch = '';
   filter = '';
@@ -807,9 +826,16 @@ export class AppDetailUsersComponent implements OnChanges {
     this.errorUsers.set(null);
     const payload: ProvisionUserRequest = {
       ...this.userModel,
+      username:
+        this.userModel.username === this.selectedUser()?.username
+          ? this.userModel.username
+          : this.userModel.username.trim(),
       roles: this.userRoles,
       requireMfa: this.userModel.sub ? undefined : this.userModel.requireMfa,
-      mfaMethod: this.userModel.sub ? undefined : this.userModel.mfaMethod,
+      mfaMethod:
+        this.userModel.sub || !this.userModel.requireMfa
+          ? undefined
+          : this.userModel.mfaMethod || undefined,
     };
     this.api
       .provisionUser(this.appCode, payload)

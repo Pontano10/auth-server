@@ -204,7 +204,7 @@ export type ProvisionUserDetailsResponse = {
 
 export type ProvisionUserRequest = {
   sub?: string;
-  username?: string;
+  username: string;
   email?: string;
   requireMfa?: boolean;
   mfaMethod?: string;
@@ -248,7 +248,6 @@ export type AdminUserDetailsResponse = {
 };
 
 export type AdminUserCreateRequest = {
-  userId?: string;
   username: string;
   email?: string;
   requireMfa?: boolean;

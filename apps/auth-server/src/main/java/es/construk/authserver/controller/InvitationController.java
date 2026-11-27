@@ -19,6 +19,16 @@ import jakarta.servlet.http.HttpServletRequest;
 public class InvitationController {
   private final InvitationService invitations;
 
+  @PostMapping(path = "/invitation/options", consumes = "application/x-www-form-urlencoded")
+  public ResponseEntity<?> options(@RequestParam String credential, HttpServletRequest req) {
+    if (req.getQueryString() != null) return ResponseEntity.unprocessableEntity().build();
+    try {
+      return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(invitations.details(credential));
+    } catch (org.springframework.web.server.ResponseStatusException invalid) {
+      return ResponseEntity.unprocessableEntity().cacheControl(CacheControl.noStore()).build();
+    }
+  }
+
   /**
    * The page sends the form with fetch and asks for JSON, so a rejected username or password is
    * corrected in place: the secret of the link lives only in that page and a redirect would lose
@@ -30,15 +40,17 @@ public class InvitationController {
       @RequestParam String username,
       @RequestParam String newPwd,
       @RequestParam String confirmPwd,
+      @RequestParam(required = false) String displayName,
       HttpServletRequest req) {
     boolean json = MediaType.APPLICATION_JSON_VALUE.equals(req.getHeader("Accept"));
     String outcome =
         req.getQueryString() != null
             ? "credential"
-            : switch (invitations.accept(credential, username, newPwd, confirmPwd)) {
+            : switch (invitations.accept(credential, username, newPwd, confirmPwd, displayName)) {
               case CREATED -> "created";
               case USERNAME -> "username";
               case PASSWORD -> "password";
+              case PROFILE -> "profile";
               case INVALID -> "credential";
             };
     if (!json)

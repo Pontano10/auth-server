@@ -159,7 +159,7 @@ test('la recuperación cambia la contraseña y entrega la notificación de segur
   const recoveryPage = `${ISSUER}/recover.html`;
   const startedAt = Date.now();
   await page.goto(recoveryPage);
-  await page.getByLabel('Usuario', { exact: true }).fill('mail-recovery-e2e');
+  await page.getByLabel('Nombre de usuario', { exact: true }).fill('mail-recovery-e2e');
   await page.getByRole('button', { name: 'Solicitar recuperación', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Si la cuenta permite recuperación');
   const recoveryEmail = await receiveEmail(
@@ -216,7 +216,7 @@ test('el outbox reintenta el envío tras una caída breve del SMTP', async ({ pa
   });
   try {
     await page.goto(`${ISSUER}/recover.html`);
-    await page.getByLabel('Usuario', { exact: true }).fill('mail-outbox-e2e');
+    await page.getByLabel('Nombre de usuario', { exact: true }).fill('mail-outbox-e2e');
     await page.getByRole('button', { name: 'Solicitar recuperación', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Si la cuenta permite recuperación');
     await expect
