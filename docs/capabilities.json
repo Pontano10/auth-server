@@ -2334,6 +2334,15 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/invitation/options",
+      "controller": "InvitationController",
+      "capability": "hosted-invitation-acceptance",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/jwks",
       "controller": "JwksController",

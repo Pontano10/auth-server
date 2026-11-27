@@ -65,7 +65,7 @@ DELETE /provision/apps/MI_APP/users/{userId}/roles/{rol}    users.roles
 GET    /provision/apps/MI_APP/users/{userId}/attributes     users.attributes o users.read
 PUT    /provision/apps/MI_APP/users/{userId}/attributes/{clave}   users.attributes   {"value":"…"}
 POST   /provision/apps/MI_APP/users/{userId}/password-recovery    users.recovery     → 202
-POST   /provision/apps/MI_APP/invitations                   users.invite  {"email","role"}  → 201
+POST   /provision/apps/MI_APP/invitations                   users.invite  {"email","role","username"?,"displayName"?}  → 201
 GET    /provision/apps/MI_APP/invitations                   users.invite  → pendientes de la aplicación
 DELETE /provision/apps/MI_APP/invitations/{id}              users.invite  → 204 (anula una pendiente)
 GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → cabecera X-Total-Count
@@ -81,6 +81,7 @@ GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → 
   grupos propiedad de la aplicación y cierra sus sesiones en ella. La cuenta global sigue activa.
 - La lista sin parámetros devuelve todo, como antes. Con `q` (usuario o correo), `limit` (1–500,
   100 por defecto) u `offset`, devuelve una página y el total en `X-Total-Count`.
+- `username` y `displayName` son propuestas opcionales e independientes de nombre de acceso y nombre completo. Se muestran al abrir la invitación; el nombre completo confirmado se guarda en el perfil. Un usuario propuesto ocupado da `409 {"error":"username_in_use"}`. El contrato anterior, solo con correo y rol, sigue funcionando.
 - La invitación queda a nombre del cliente (`client:<id>`), con las reglas de siempre: un solo uso,
   7 días, correo no usado y 50 pendientes como máximo por invitador.
 - **Anular una invitación** (p. ej. un correo mal escrito, Residencia AR-6): la máquina ve y anula

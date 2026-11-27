@@ -121,6 +121,27 @@ describe('Vista de usuarios', () => {
     fixture.destroy();
   });
 
+  it('el alta describe el usuario de acceso y solo ofrece los campos admitidos', async () => {
+    const fixture = create();
+    fixture.componentInstance.startCreate();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Nombre de usuario');
+    expect(el.textContent).toContain('Para iniciar sesión');
+    expect(el.querySelector('input[name=createUserId]')).toBeNull();
+    expect(el.querySelector('select[name=createMfaMethod] option[value=WEBAUTHN]')).toBeNull();
+    const input = el.querySelector<HTMLInputElement>('input[name=createUsername]')!;
+    expect(input.maxLength).toBe(64);
+    expect(input.pattern).toBe(fixture.componentInstance.usernamePattern);
+    input.value = 'Nombre Apellidos';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+    fixture.destroy();
+  });
+
   it('ayudas de presentación', () => {
     const c = create().componentInstance;
     expect(toUserTab('seguridad')).toBe('seguridad');

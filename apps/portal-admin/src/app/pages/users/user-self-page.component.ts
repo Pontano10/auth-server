@@ -127,7 +127,7 @@ type SelfTab =
           <div class="card">
             <h3>Tu cuenta</h3>
             <dl class="facts">
-              <dt>Usuario</dt>
+              <dt>Nombre de usuario</dt>
               <dd>{{ p.username }}</dd>
               <dt>Correo</dt>
               <dd>{{ p.email || 'Sin correo' }}</dd>

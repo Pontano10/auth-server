@@ -176,6 +176,33 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void legacyIdentifiersAndMixedCaseEmailsCanKeepTheirExistingRoles() throws Exception {
+    Side a = side(ALL);
+    User user = member(a);
+    String legacyName = "Persona Apellidos " + UUID.randomUUID();
+    String legacyMail = "Persona." + UUID.randomUUID() + "@Ejemplo.test";
+    user.setUsername(legacyName);
+    user.setEmail(legacyMail);
+    user = users.saveAndFlush(user);
+    String base = "/" + a.app().getCode();
+    String write = token(a, "users.write");
+    String body = "{\"sub\":\"" + user.getUserId() + "\",\"username\":\"" + legacyName
+        + "\",\"email\":\"" + legacyMail + "\",\"roles\":[\"member\"]}";
+    mvc.perform(call(HttpMethod.POST, base + "/users", write, body))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.username").value(legacyName));
+    assertEquals(legacyMail, users.findById(user.getUserId()).orElseThrow().getEmail());
+    mvc.perform(call(HttpMethod.POST, base + "/users", write,
+            body.replace(legacyName, "Otro Apellido")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(call(HttpMethod.POST, base + "/users", write,
+            "{\"username\":\"Nombre Nuevo\",\"roles\":[\"member\"]}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(call(HttpMethod.POST, base + "/invitations", token(a, "users.invite"),
+            "{\"email\":\"" + legacyMail + "\",\"role\":\"member\",\"username\":\"" + legacyName + "\"}"))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("email_in_use"));
+  }
+
+  @Test
   void rolesAttributesRecoveryAndRemovalStayInsideTheApp() throws Exception {
     Side a = side(ALL);
     User user = member(a);
@@ -302,6 +329,16 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.appCode").value(a.app().getCode()));
     var stored = invitations.findAll().stream().filter(i -> i.getEmail().equals(email)).findFirst().orElseThrow();
     assertEquals("client:" + a.client().getClientId(), stored.getInvitedBy());
+    String username = "residence." + UUID.randomUUID().toString().substring(0, 8);
+    String profileEmail = "profile-" + email;
+    mvc.perform(call(HttpMethod.POST, "/" + a.app().getCode() + "/invitations", token(a, "users.invite"),
+            "{\"email\":\"" + profileEmail + "\",\"role\":\"member\",\"username\":\"" + username
+                + "\",\"displayName\":\"Persona Apellidos\"}"))
+        .andExpect(status().isCreated());
+    var named = invitations.findAll().stream().filter(i -> i.getEmail().equals(profileEmail)).findFirst().orElseThrow();
+    assertEquals(username, named.getUsername());
+    assertEquals("Persona Apellidos", named.getDisplayName());
+
     // Only roles of its own app.
     mvc.perform(call(HttpMethod.POST, "/" + a.app().getCode() + "/invitations", token(a, "users.invite"),
             "{\"email\":\"o-" + email + "\",\"role\":\"ghost\"}"))

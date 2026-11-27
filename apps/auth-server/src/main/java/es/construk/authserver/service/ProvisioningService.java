@@ -192,7 +192,7 @@ public class ProvisioningService {
     User u = new User();
     // user_id es generado por Hibernate (UUID). No usar "sub" en altas nuevas:
     // con id no nulo, Spring Data ejecuta merge y puede fallar con StaleObjectStateException.
-    u.setUsername(req.username());
+    u.setUsername(es.construk.authserver.security.UsernamePolicy.require(req.username()));
     u.setEmail(req.email());
     u.setEnabled(true);
     u.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
@@ -223,8 +223,12 @@ public class ProvisioningService {
   }
 
   private void applyUserChanges(User user, ProvisionUserRequest req) {
-    user.setUsername(req.username());
-    if (req.email() != null && !java.util.Objects.equals(req.email().trim(), user.getEmail())) {
+    String username = req.username();
+    if (!username.equals(user.getUsername()))
+      username = es.construk.authserver.security.UsernamePolicy.require(username);
+    user.setUsername(username);
+    if (req.email() != null && (user.getEmail() == null
+        || !req.email().trim().equalsIgnoreCase(user.getEmail()))) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
           "Cambiar el correo requiere autenticación reciente mediante la API de identidad");

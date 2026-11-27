@@ -82,6 +82,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
               "/password/change",
               "/password/recovery/confirm",
               "/invitation/accept",
+              "/invitation/options",
               "/register/confirm" ->
               30;
           case "/device/lookup", "/login/email/request", "/register/request" -> 10;

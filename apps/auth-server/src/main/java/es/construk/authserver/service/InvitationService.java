@@ -46,13 +46,13 @@ public class InvitationService {
   public static final Duration TTL = Duration.ofDays(7);
   public static final int MAX_PENDING_PER_INVITER = 50;
   private static final SecureRandom RANDOM = new SecureRandom();
-  private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9._-]{3,64}$");
   private static final Pattern CREDENTIAL =
       Pattern.compile("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{43}$");
 
   public record Summary(
       String id, String email, String appCode, String roleName, Instant createdAt, Instant expiresAt) {}
 
+  private final PersonalDataService personalData;
   private final InvitationRepository invitations;
   private final UserRepository users;
   private final RoleRepository roles;
@@ -73,6 +73,11 @@ public class InvitationService {
   /** Creates the invitation and sends the message; if the message fails the invitation is revoked. */
   @Transactional(propagation = Propagation.NEVER)
   public Summary invite(String email, String appCode, String roleName) {
+    return invite(email, appCode, roleName, null, null);
+  }
+
+  @Transactional(propagation = Propagation.NEVER)
+  public Summary invite(String email, String appCode, String roleName, String username, String displayName) {
     var auth = SecurityContextHolder.getContext().getAuthentication();
     String inviter = access.currentUserId(auth);
     if (inviter == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "No autenticado");
@@ -98,8 +103,10 @@ public class InvitationService {
             if (!exists) throw bad("role");
           }
           Instant now = Instant.now();
-          if (users.findByEmail(address).isPresent())
+          if (users.findFirstByEmailIgnoreCase(address).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+          String loginName = optionalUsername(username);
+          String fullName = personalName(displayName);
           if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
           // A new invitation to the same address replaces the previous one (resend).
@@ -108,6 +115,8 @@ public class InvitationService {
           invitation.setId(UUID.randomUUID().toString());
           invitation.setSecretHash(hash(secret));
           invitation.setEmail(address);
+          invitation.setUsername(loginName);
+          invitation.setDisplayName(fullName);
           invitation.setAppCode(app);
           invitation.setRoleName(role);
           invitation.setInvitedBy(inviter);
@@ -138,6 +147,12 @@ public class InvitationService {
    */
   @Transactional(propagation = Propagation.NEVER)
   public Summary inviteAsClient(String clientId, String email, String appCode, String roleName) {
+    return inviteAsClient(clientId, email, appCode, roleName, null, null);
+  }
+
+  @Transactional(propagation = Propagation.NEVER)
+  public Summary inviteAsClient(String clientId, String email, String appCode, String roleName,
+      String username, String displayName) {
     String inviter = machineInviter(clientId);
     String address = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
     if (address.length() > 254 || !IdentityMailService.mailbox(address)) throw bad("email");
@@ -151,8 +166,10 @@ public class InvitationService {
               boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
               if (!exists) throw bad("role");
               Instant now = Instant.now();
-              if (users.findByEmail(address).isPresent())
+              if (users.findFirstByEmailIgnoreCase(address).isPresent())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+              String loginName = optionalUsername(username);
+              String fullName = personalName(displayName);
               if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
               // A machine client only replaces its own application's pending invitation, never
@@ -163,6 +180,8 @@ public class InvitationService {
               invitation.setId(UUID.randomUUID().toString());
               invitation.setSecretHash(hash(secret));
               invitation.setEmail(address);
+              invitation.setUsername(loginName);
+              invitation.setDisplayName(fullName);
               invitation.setAppCode(app);
               invitation.setRoleName(role);
               invitation.setInvitedBy(inviter);
@@ -242,12 +261,48 @@ public class InvitationService {
     CREATED,
     INVALID,
     USERNAME,
-    PASSWORD
+    PASSWORD,
+    PROFILE
   }
 
   /** Public: the link credential is the only proof. Wrong or used credentials all look the same. */
   @Transactional
   public Outcome accept(String credential, String username, String password, String confirmation) {
+    return accept(credential, username, password, confirmation, null);
+  }
+
+  public record Details(String username, String displayName) {}
+
+  /** Proof stays in a POST body; reading these defaults never consumes the invitation. */
+  @Transactional(readOnly = true)
+  public Details details(String credential) {
+    if (credential == null || !CREDENTIAL.matcher(credential).matches()) throw bad("credential");
+    var invitation = invitations.findById(credential.substring(0, 36)).orElse(null);
+    if (invitation == null || !invitation.pending(Instant.now()) || !MessageDigest.isEqual(
+        invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
+        hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) throw bad("credential");
+    return new Details(invitation.getUsername(), invitation.getDisplayName());
+  }
+
+  private String optionalUsername(String value) {
+    String name = blankToNull(value);
+    if (name == null) return null;
+    name = es.construk.authserver.security.UsernamePolicy.require(name);
+    if (users.findByUsername(name).isPresent())
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "username_in_use");
+    return name;
+  }
+
+  private static String personalName(String value) {
+    String name = blankToNull(value);
+    if (name != null && (name.length() > 100 || name.chars().anyMatch(Character::isISOControl)))
+      throw bad("display_name");
+    return name;
+  }
+
+  @Transactional
+  public Outcome accept(String credential, String username, String password, String confirmation,
+      String displayName) {
     if (credential == null || !CREDENTIAL.matcher(credential).matches()) return Outcome.INVALID;
     String id = credential.substring(0, 36);
     var invitation = invitations.findByIdForUpdate(id).orElse(null);
@@ -258,15 +313,21 @@ public class InvitationService {
             invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
             hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) return Outcome.INVALID;
     String name = username == null ? "" : username.strip();
-    if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent())
+    if (!es.construk.authserver.security.UsernamePolicy.valid(name) || users.findByUsername(name).isPresent())
       return Outcome.USERNAME;
-    if (users.findByEmail(invitation.getEmail()).isPresent()) return Outcome.INVALID;
+    if (users.findFirstByEmailIgnoreCase(invitation.getEmail()).isPresent()) return Outcome.INVALID;
     if (password == null || password.length() > 256 || !password.equals(confirmation))
       return Outcome.PASSWORD;
     try {
       strength.validateOrThrow(password);
     } catch (ResponseStatusException e) {
       return Outcome.PASSWORD;
+    }
+    String fullName;
+    try {
+      fullName = personalName(displayName == null ? invitation.getDisplayName() : displayName);
+    } catch (ResponseStatusException invalid) {
+      return Outcome.PROFILE;
     }
     var user = new User();
     user.setUsername(name);
@@ -279,6 +340,8 @@ public class InvitationService {
     user.setPasswordChangedAt(now);
     var saved = users.save(user);
     history.record(saved.getUserId(), hash);
+    if (fullName != null) personalData.update(saved.getUserId(),
+        new es.construk.authserver.data.request.PersonalDataRequest(fullName, null, null, null, null));
     if (invitation.getAppCode() != null) {
       var role =
           roles.findByAppCode(invitation.getAppCode()).stream()
@@ -293,6 +356,8 @@ public class InvitationService {
             userRoles.save(link);
           });
     }
+    invitation.setUsername(null);
+    invitation.setDisplayName(null);
     invitation.setAcceptedAt(now);
     invitation.setAcceptedUserId(saved.getUserId());
     audit.record("INVITATION_ACCEPTED", "USER", saved.getUserId(), invitation.getAppCode(), null);

@@ -50,7 +50,6 @@ public class SelfRegistrationService implements OutboxHandler {
   public static final int APP_PER_HOUR = 300;
   public static final int CONFIRM_IP_PER_HOUR = 20;
   public static final int MAX_BAD_SECRETS = 5;
-  private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9._-]{3,64}$");
   private static final Pattern CREDENTIAL =
       Pattern.compile("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{43}$");
 
@@ -295,7 +294,7 @@ public class SelfRegistrationService implements OutboxHandler {
       return Confirmed.of(Outcome.INVALID);
     }
     String name = username == null ? "" : username.strip();
-    if (!USERNAME.matcher(name).matches() || users.findByUsername(name).isPresent()) {
+    if (!es.construk.authserver.security.UsernamePolicy.valid(name) || users.findByUsername(name).isPresent()) {
       // Each refused username spends one attempt of the link: no unbounded probing of names.
       request.setAttempts(request.getAttempts() + 1);
       if (request.getAttempts() >= MAX_BAD_SECRETS) request.setRevokedAt(now);

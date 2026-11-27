@@ -41,7 +41,7 @@ async function askForLink(page: Page, email: string): Promise<string> {
 }
 
 async function choose(page: Page, username: string): Promise<void> {
-  await page.getByLabel('Usuario', { exact: true }).fill(username);
+  await page.getByLabel('Nombre de usuario', { exact: true }).fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByLabel('Repetir contraseña').fill(password);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();

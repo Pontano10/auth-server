@@ -38,7 +38,7 @@
         <input type="hidden" name="credential" />
         <input type="hidden" name="_csrf" />
         <div class="field">
-          <label class="label" for="invitationUsername">Usuario</label>
+          <label class="label" for="invitationUsername">Nombre de usuario</label>
           <div class="control">
             <input
               id="invitationUsername"
@@ -54,8 +54,17 @@
               spellcheck="false"
             />
           </div>
-          <p class="helper" id="invitationUsernameHelp">Letras, números, punto, guion y guion bajo.</p>
+          <p class="helper" id="invitationUsernameHelp">Para iniciar sesión. Entre 3 y 64 caracteres: letras sin tildes, números, punto, guion y guion bajo.</p>
           <p class="field-error" id="invitationUsernameError" hidden></p>
+        </div>
+        <div class="field">
+          <label class="label" for="invitationDisplayName">Nombre y apellidos (opcional)</label>
+          <div class="control">
+            <input id="invitationDisplayName" type="text" name="displayName" autocomplete="name"
+              maxlength="100" aria-describedby="invitationDisplayNameHelp invitationDisplayNameError" />
+          </div>
+          <p class="helper" id="invitationDisplayNameHelp">Nombre visible en tu perfil, independiente del nombre de usuario.</p>
+          <p class="field-error" id="invitationDisplayNameError" hidden></p>
         </div>
         <div class="field">
           <label class="label" for="invitationPassword">Contraseña</label>

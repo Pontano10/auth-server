@@ -470,6 +470,8 @@ CREATE TABLE IF NOT EXISTS oidc_invitation (
   id varchar(36) NOT NULL,
   secret_hash varchar(64) NOT NULL,
   email varchar(254) NOT NULL,
+  username varchar(64),
+  display_name varchar(100),
   app_code varchar(64),
   role_name varchar(64),
   invited_by varchar(64) NOT NULL,

@@ -87,19 +87,31 @@ export function toUserTab(value: string | null): UserTab {
           <fieldset class="form-fields" [disabled]="busy()">
             <div class="grid-two">
               <label class="field">
-                <span>Username</span>
+                <span>Nombre de usuario</span>
                 <input
                   class="input"
                   name="createUsername"
+                  autocomplete="username"
+                  minlength="3"
+                  maxlength="64"
+                  [pattern]="usernamePattern"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-describedby="createUsernameHelp"
                   [(ngModel)]="createModel.username"
                   required
                 />
+                <span class="muted" id="createUsernameHelp"
+                  >Para iniciar sesión. Entre 3 y 64 caracteres: letras sin tildes, números, punto,
+                  guion y guion bajo.</span
+                >
               </label>
               <label class="field">
                 <span>Correo</span>
                 <input
                   class="input"
                   name="createEmail"
+                  maxlength="254"
                   [(ngModel)]="createModel.email"
                   type="email"
                   autocomplete="email"
@@ -110,15 +122,11 @@ export function toUserTab(value: string | null): UserTab {
                 <input
                   class="input"
                   name="createTempPassword"
+                  maxlength="128"
                   type="password"
                   autocomplete="new-password"
                   [(ngModel)]="createModel.tempPassword"
-                  minlength="8"
                 />
-              </label>
-              <label class="field">
-                <span>Identificador (opcional)</span>
-                <input class="input" name="createUserId" [(ngModel)]="createModel.userId" />
               </label>
             </div>
             <div class="toggle-row">
@@ -144,7 +152,6 @@ export function toUserTab(value: string | null): UserTab {
                 >
                   <option value="">Ninguno</option>
                   <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                  <option value="WEBAUTHN">Passkey (WebAuthn)</option>
                   <option value="EMAIL_CODE">Código por email</option>
                 </select>
               </label>
@@ -226,11 +233,15 @@ export function toUserTab(value: string | null): UserTab {
                 <fieldset class="form-fields" [disabled]="busy()">
                   <div class="grid-two">
                     <label class="field">
-                      <span>Username</span>
+                      <span>Nombre de usuario</span>
                       <input
                         class="input"
                         name="editUsername"
                         [(ngModel)]="editModel.username"
+                        maxlength="255"
+                        [pattern]="
+                          editModel.username === d.profile.username ? '.*' : usernamePattern
+                        "
                         required
                       />
                     </label>
@@ -239,6 +250,7 @@ export function toUserTab(value: string | null): UserTab {
                       <input
                         class="input"
                         name="editEmail"
+                        maxlength="254"
                         [(ngModel)]="editModel.email"
                         type="email"
                         autocomplete="email"
@@ -484,7 +496,7 @@ export function toUserTab(value: string | null): UserTab {
             class="input search"
             [(ngModel)]="filter"
             name="filter"
-            placeholder="Buscar por username o correo"
+            placeholder="Buscar por nombre de usuario o correo"
             (keyup.enter)="applyFilter()"
             aria-label="Buscar usuarios"
           />
@@ -847,11 +859,12 @@ export class UsersPageComponent {
     return `Mostrando ${from}–${Math.min(this.total(), from + this.users().length - 1)} de ${this.total()}`;
   });
 
+  readonly usernamePattern = '[A-Za-z0-9._\\-]{3,64}';
+
   filter = '';
   pageSize = 20;
 
   createModel: AdminUserCreateRequest = {
-    userId: '',
     username: '',
     email: '',
     requireMfa: false,
@@ -1017,7 +1030,6 @@ export class UsersPageComponent {
     this.clearSelection();
     this.editingCreate.set(true);
     this.createModel = {
-      userId: '',
       username: '',
       email: '',
       requireMfa: false,
@@ -1043,7 +1055,6 @@ export class UsersPageComponent {
     this.error.set(null);
     this.api
       .createUser({
-        userId: this.createModel.userId?.trim() || undefined,
         username,
         email: this.createModel.email?.trim() || undefined,
         requireMfa: this.createModel.requireMfa ?? false,

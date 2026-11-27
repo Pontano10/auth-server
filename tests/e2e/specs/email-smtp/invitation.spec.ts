@@ -43,15 +43,15 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   await expect(guest.locator('#invitationPolicy li').first()).toBeVisible();
 
   // A password that breaks the policy is stopped in the page and nothing is lost.
-  await guest.getByLabel('Usuario', { exact: true }).fill(username);
+  await guest.getByLabel('Nombre de usuario', { exact: true }).fill(username);
   await guest.getByLabel('Contraseña', { exact: true }).fill('corta');
   await guest.getByLabel('Repetir contraseña').fill('corta');
   await guest.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(guest.locator('#invitationPasswordError')).toBeVisible();
-  await expect(guest.getByLabel('Usuario', { exact: true })).toHaveValue(username);
+  await expect(guest.getByLabel('Nombre de usuario', { exact: true })).toHaveValue(username);
 
   // A username the server refuses comes back as a field error, with the form still usable.
-  await guest.getByLabel('Usuario', { exact: true }).fill('superadmin-e2e');
+  await guest.getByLabel('Nombre de usuario', { exact: true }).fill('superadmin-e2e');
   await guest.getByLabel('Contraseña', { exact: true }).fill(password);
   await guest.getByLabel('Repetir contraseña').fill(password);
   await guest.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -59,7 +59,7 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   await expect(guest.locator('#acceptInvitation')).toBeVisible();
 
   // Same page, same link: correcting the field creates the account.
-  await guest.getByLabel('Usuario', { exact: true }).fill(username);
+  await guest.getByLabel('Nombre de usuario', { exact: true }).fill(username);
   await guest.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(guest.locator('#invitationMessage')).toContainText('Cuenta creada');
   expect(rejected).toEqual([]);
@@ -69,7 +69,7 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   const again = await context.newPage();
   again.setDefaultTimeout(15_000);
   await again.goto(link);
-  await again.getByLabel('Usuario', { exact: true }).fill(`${username}-2`);
+  await again.getByLabel('Nombre de usuario', { exact: true }).fill(`${username}-2`);
   await again.getByLabel('Contraseña', { exact: true }).fill(password);
   await again.getByLabel('Repetir contraseña').fill(password);
   await again.getByRole('button', { name: 'Crear cuenta' }).click();
