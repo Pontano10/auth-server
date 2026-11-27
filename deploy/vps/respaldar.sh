@@ -5,16 +5,27 @@
 #   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth`, `consgest` y `residencia` en ~/infra-db/copias
 #   deploy/vps/respaldar.sh manifiesto  imprime, uno por línea, los ficheros que la copia externa debe subir
 #   deploy/vps/respaldar.sh estado      sale con error si el último volcado correcto tiene más de 26 h
+#   deploy/vps/respaldar.sh verificar-ficheros <carpeta> [inventario]
+#                                       comprueba con SHA-256 una copia restaurada de los ficheros de Residencia
 #
 # `db` conserva RETENCION volcados por base (14 por defecto) y escribe copias/ULTIMA_OK solo si todos
 # los volcados se verificaron con pg_restore --list. El manifiesto incluye lo que no está en Git:
 # datos de la base, secretos (.env), certificados y configuración local de cada proyecto.
+#
+# Ficheros de Residencia (escaneados del expediente: datos personales y de salud). Si existe
+# ~/residencia-gestion/despliegue/ficheros, `db` escribe en copias/ su inventario SHA-256
+# (ficheros-residencia.sha256) y un resumen con cuántos ficheros hay y cuánto ocupan
+# (ficheros-residencia.resumen), y el manifiesto lista la carpeta entera más esos dos ficheros: la
+# copia externa (Restic, cifrada e incremental) la sube con la misma retención que el resto. Como
+# esos ficheros solo se añaden, cada noche solo viaja lo nuevo. Si la carpeta existe pero no se puede
+# leer entera, `db` falla en rojo (después de dejar bien los volcados).
 set -euo pipefail
 
 db_home="${DB_HOME:-$HOME/infra-db}"
 auth_home="${AUTH_HOME:-$HOME/auth-server-datos}"
 gestion="${GESTION_DIR:-$HOME/consbonela-gestion}"
 residencia="${RESIDENCIA_DIR:-$HOME/residencia-gestion}"
+ficheros="${RESIDENCIA_FICHEROS_DIR:-$residencia/despliegue/ficheros}"
 bd="${DB_CONTAINER:-infra-db-postgres-1}"
 retencion="${RETENCION:-14}"
 maximo_horas="${MAXIMO_HORAS:-26}"
@@ -43,6 +54,40 @@ volcar() {
   date -u +%Y-%m-%dT%H:%M:%SZ >"$db_home/copias/ULTIMA_OK"
   # ConsGest (UID 10002) solo necesita leer esta fecha; los volcados siguen privados.
   chmod 0644 "$db_home/copias/ULTIMA_OK"
+  inventariar
+}
+
+# Inventario de los ficheros de Residencia: rutas relativas a la carpeta y su SHA-256, ordenadas.
+inventariar() {
+  [ -d "$ficheros" ] || return 0
+  local inventario="$db_home/copias/ficheros-residencia.sha256"
+  local resumen="$db_home/copias/ficheros-residencia.resumen"
+  if ! (cd "$ficheros" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --) \
+      >"$inventario.parcial"; then
+    rm -f "$inventario.parcial"
+    echo "No se pudieron leer todos los ficheros de $ficheros: no están en la copia." >&2
+    exit 1
+  fi
+  mv "$inventario.parcial" "$inventario"
+  local cuantos bytes
+  cuantos="$(wc -l <"$inventario" | tr -d ' ')"
+  bytes="$(cd "$ficheros" && find . -type f -printf '%s\n' | awk '{s += $1} END {print s + 0}')"
+  printf 'fecha=%s\nficheros=%s\nbytes=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$cuantos" "$bytes" >"$resumen"
+  echo "Ficheros de Residencia inventariados: $cuantos ($bytes bytes)."
+}
+
+# Compara una copia restaurada de la carpeta con el inventario (por defecto, el de copias/).
+verificar_ficheros() {
+  local carpeta="${1:-}" inventario="${2:-$db_home/copias/ficheros-residencia.sha256}"
+  [ -n "$carpeta" ] && [ -d "$carpeta" ] || { echo "Uso: $0 verificar-ficheros <carpeta-restaurada> [inventario]" >&2; exit 2; }
+  [ -f "$inventario" ] || { echo "No hay inventario en $inventario." >&2; exit 1; }
+  inventario="$(cd "$(dirname "$inventario")" && pwd)/$(basename "$inventario")"
+  (cd "$carpeta" && sha256sum --quiet --strict -c "$inventario") || { echo "La copia restaurada NO coincide con el inventario." >&2; exit 1; }
+  local esperados reales
+  esperados="$(wc -l <"$inventario" | tr -d ' ')"
+  reales="$(cd "$carpeta" && find . -type f | wc -l | tr -d ' ')"
+  [ "$esperados" = "$reales" ] || echo "Aviso: la carpeta tiene $reales ficheros y el inventario $esperados (los nuevos aún no estaban inventariados)." >&2
+  echo "Copia restaurada correcta: $esperados ficheros con el mismo SHA-256."
 }
 
 # Con pipefail, una base sin volcados todavía (p. ej. recién añadida) no debe abortar el manifiesto.
@@ -66,6 +111,13 @@ manifiesto() {
   for f in .env compose.yaml; do
     [ -e "$residencia/despliegue/$f" ] && echo "$residencia/despliegue/$f"
   done
+  # Residencia: escaneados del expediente (la carpeta entera) y su inventario.
+  if [ -d "$ficheros" ]; then
+    echo "$ficheros"
+    for f in ficheros-residencia.sha256 ficheros-residencia.resumen; do
+      [ -e "$db_home/copias/$f" ] && echo "$db_home/copias/$f"
+    done
+  fi
   return 0
 }
 
@@ -80,5 +132,6 @@ case "${1:-}" in
   db) volcar ;;
   manifiesto) manifiesto ;;
   estado) estado ;;
-  *) echo "Uso: $0 db|manifiesto|estado" >&2; exit 2 ;;
+  verificar-ficheros) shift; verificar_ficheros "$@" ;;
+  *) echo "Uso: $0 db|manifiesto|estado|verificar-ficheros" >&2; exit 2 ;;
 esac

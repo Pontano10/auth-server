@@ -213,6 +213,31 @@ public class InvitationService {
     audit.record("REVOKE_INVITATION", "INVITATION", id, invitation.getAppCode(), null);
   }
 
+  /** Pendientes de una aplicación, para su cliente de máquina (AR-6). */
+  @Transactional(readOnly = true)
+  public List<Summary> pendingForApp(String appCode) {
+    return invitations.findPendingForApp(appCode, Instant.now()).stream()
+        .map(InvitationService::summary)
+        .toList();
+  }
+
+  /**
+   * Un cliente de máquina anula una invitación pendiente de su aplicación, la enviase quien la
+   * enviase (como al reinvitar el mismo correo). Si no es de la aplicación o ya no está pendiente,
+   * {@code 404}, sin decir si existe en otra.
+   */
+  @Transactional
+  public void revokeAsClient(String appCode, String id) {
+    var invitation =
+        invitations
+            .findByIdForUpdate(id)
+            .filter(i -> i.pending(Instant.now()))
+            .filter(i -> appCode.equals(i.getAppCode()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "invitation_not_found"));
+    invitation.setRevokedAt(Instant.now());
+    audit.record("REVOKE_INVITATION", "INVITATION", id, appCode, null);
+  }
+
   public enum Outcome {
     CREATED,
     INVALID,
