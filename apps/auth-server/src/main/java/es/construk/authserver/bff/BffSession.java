@@ -18,7 +18,17 @@ public record BffSession(
     String csrfToken,
     Instant createdAt,
     Instant lastSeenAt,
-    Instant expiresAt) {
+    Instant expiresAt,
+    Long idleTimeoutSeconds) {
+
+  /** Payloads created before session profiles use the environment's idle timeout. */
+  public BffSession(
+      String sub, String sid, String preferredUsername, String name, List<String> amr,
+      Instant authTime, Tokens tokens, String csrfToken, Instant createdAt,
+      Instant lastSeenAt, Instant expiresAt) {
+    this(sub, sid, preferredUsername, name, amr, authTime, tokens, csrfToken, createdAt,
+        lastSeenAt, expiresAt, null);
+  }
 
   public BffSession {
     amr = amr == null ? List.of() : List.copyOf(amr);
@@ -36,12 +46,17 @@ public record BffSession(
   BffSession touch(Instant now) {
     return new BffSession(
         sub, sid, preferredUsername, name, amr, authTime, tokens, csrfToken, createdAt, now,
-        expiresAt);
+        expiresAt, idleTimeoutSeconds);
   }
 
   BffSession withTokens(Tokens newTokens) {
     return new BffSession(
         sub, sid, preferredUsername, name, amr, authTime, newTokens, csrfToken, createdAt,
-        lastSeenAt, expiresAt);
+        lastSeenAt, expiresAt, idleTimeoutSeconds);
+  }
+
+  Instant idleExpiresAt(java.time.Duration fallback) {
+    return lastSeenAt.plus(idleTimeoutSeconds == null
+        ? fallback : java.time.Duration.ofSeconds(idleTimeoutSeconds));
   }
 }

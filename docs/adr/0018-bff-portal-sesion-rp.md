@@ -74,8 +74,11 @@ La sesión BFF es independiente de la sesión SSO del OP (`JSESSIONID` del OP y 
 - Guarda en servidor: access token, refresh token, ID token (para `id_token_hint`), `sub`, `sid`
   (binding OP/cliente, ADR 0010), `auth_time`, `amr`, caducidades y token CSRF. El navegador solo
   recibe un identificador aleatorio de 256 bits; en el almacén se indexa por su hash.
-- Vida: inactividad 30 minutos, absoluta 8 horas, y nunca más que el refresh o la concesión. Si
-  el refresh falla con `invalid_grant`, la sesión se destruye.
+- Vida: desde el 27-11-2026 (DA-28), la sesión de la aplicación del perfil del cliente, recibida
+  por HTTP en `/token` (`refresh_expires_in`, `refresh_idle_timeout`; extensiones privadas).
+  Sin esos campos, inactividad 30 minutos y absoluta 8 horas por entorno, como antes.
+  La rotación no alarga el máximo. Si el refresh falla con `invalid_grant`, la sesión se destruye.
+  Detalle y compatibilidad en [Seguridad de sesión](../SESSION_SECURITY.md#bff-del-portal-y-transferencia).
 - BFF-02 empezó con un almacén en memoria detrás de `BffSessionStore`; CLU-01 añade el almacén JDBC
   compartido y cifrado. Un reinicio obliga a volver a entrar si se usa el perfil local; con el perfil
   desplegable las sesiones sobreviven al reinicio dentro de sus límites de expiración.

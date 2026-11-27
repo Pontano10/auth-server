@@ -1180,10 +1180,12 @@ CREATE TABLE IF NOT EXISTS auth_bff_session (
   created_at TIMESTAMPTZ NOT NULL,
   last_seen_at TIMESTAMPTZ NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL,
+  idle_expires_at TIMESTAMPTZ,
   sid_hash VARCHAR(64),
   sub_hash VARCHAR(64)
 );
 CREATE INDEX IF NOT EXISTS ix_auth_bff_session_expiry ON auth_bff_session (expires_at, last_seen_at);
+CREATE INDEX IF NOT EXISTS ix_auth_bff_session_idle_expiry ON auth_bff_session (idle_expires_at);
 CREATE INDEX IF NOT EXISTS ix_auth_bff_session_sid ON auth_bff_session (sid_hash);
 CREATE INDEX IF NOT EXISTS ix_auth_bff_session_sub ON auth_bff_session (sub_hash);
 

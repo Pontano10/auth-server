@@ -492,9 +492,10 @@ public class TokenService {
     t.setAudience(audience);
     t.setTokenType(tokenType(jkt));
     t.setDpopJkt(jkt);
+    var refreshLifetimes = wantsOffline ? tokenPolicy.lifetimes(client) : null;
     if (wantsOffline) {
       t.setRefreshToken(TokenDigests.digest(refreshToken));
-      Instant rtExp = now.plusSeconds(tokenPolicy.lifetimes(client).refreshMaxSeconds());
+      Instant rtExp = now.plusSeconds(refreshLifetimes.refreshMaxSeconds());
       t.setRefreshExpiresAt(rtExp);
     }
     t.setFamily(grants.create(ac, now, atExp, t.getRefreshExpiresAt(), audience));
@@ -509,6 +510,7 @@ public class TokenService {
     body.put("id_token", idToken);
     if (wantsOffline) {
       body.put("refresh_token", refreshToken);
+      refreshSessionLimits(body, client, now, t.getRefreshExpiresAt(), refreshLifetimes.refreshIdleSeconds());
     }
     return body;
   }
@@ -743,7 +745,16 @@ public class TokenService {
     body.put("scope", effectiveScope);
     body.put("id_token", neo.getIdToken());
     body.put("refresh_token", newRefresh);
+    refreshSessionLimits(body, client, now, neo.getRefreshExpiresAt(), refreshIdle);
     return body;
+  }
+
+  /** Private, additive metadata for RPs that use session profiles (RFC 6749 section 5.1). */
+  private void refreshSessionLimits(
+      Map<String, Object> body, Client client, Instant now, Instant expiresAt, long idleSeconds) {
+    if (!client.isTokenLifetimesInherited()) return;
+    body.put("refresh_expires_in", Math.max(1, java.time.Duration.between(now, expiresAt).getSeconds()));
+    body.put("refresh_idle_timeout", idleSeconds);
   }
 
   private String accessToken(

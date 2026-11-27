@@ -143,21 +143,50 @@ public class SessionSecurityService {
   @Transactional
   public SessionSecurityResponse updateClient(
       String clientId, SessionSecurityUpdateRequest request) {
+    return importClientSettings(clientId, request, true);
+  }
+
+  /** Import keeps the legacy token mode when explicitly supplied by a configuration document. */
+  @Transactional
+  public SessionSecurityResponse importClientSettings(
+      String clientId, SessionSecurityUpdateRequest request, boolean inherited) {
     Client client = requireClient(clientId);
     String appCode = appOf(client);
     SessionSecurityUpdateRequest values = expand(request);
     save("client:" + clientId, values);
-    client.setTokenLifetimesInherited(true);
+    client.setTokenLifetimesInherited(inherited);
     SessionSecurityResponse view = view("client:" + clientId, appCode, client);
     requireCoherent(view);
     // The previous version reads these columns: keep them equal to what is issued now.
-    client.setAccessTokenTtl(view.effectiveAccessSeconds());
-    client.setIdTokenTtl(view.effectiveAccessSeconds());
-    client.setRefreshTokenTtl(view.effectiveAppMaxSeconds());
+    if (inherited) {
+      client.setAccessTokenTtl(view.effectiveAccessSeconds());
+      client.setIdTokenTtl(view.effectiveAccessSeconds());
+      client.setRefreshTokenTtl(view.effectiveAppMaxSeconds());
+    }
     clients.save(client);
     audit.record(
         "UPDATE_SESSION_SECURITY", "CLIENT", clientId, appCode, describe(values, request.profile()));
     return view;
+  }
+
+  /** Own values preserve inheritance; a missing global row exports the configured defaults. */
+  @Transactional(readOnly = true)
+  public SessionSecurityUpdateRequest exportSettings(String scopeId) {
+    SessionSecurityEntity row = settings.findById(scopeId).orElse(null);
+    if (row == null)
+      return GLOBAL.equals(scopeId)
+          ? new SessionSecurityUpdateRequest(DEFAULT_MAX_SECONDS, DEFAULT_IDLE_SECONDS, 0, 0,
+              DEFAULT_ACCESS_SECONDS, null)
+          : new SessionSecurityUpdateRequest(null, null, null, null, null, null);
+    return new SessionSecurityUpdateRequest(row.getSessionMaxSeconds(), row.getSessionIdleSeconds(),
+        row.getAppMaxSeconds(), row.getAppIdleSeconds(), row.getAccessSeconds(), null);
+  }
+
+  /** Canonical own values, also for imports that name a profile instead of five durations. */
+  public SessionSecurityUpdateRequest normalizeSettings(SessionSecurityUpdateRequest request) {
+    var values = expand(request);
+    return new SessionSecurityUpdateRequest(values.maxSeconds(), values.idleSeconds(),
+        values.appMaxSeconds(), values.appIdleSeconds(), values.accessSeconds(), null);
   }
 
   private void audit(String appCode, SessionSecurityUpdateRequest request, String profile) {

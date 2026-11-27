@@ -32,7 +32,7 @@ Entrada de Residencia Gestión, contrastada el 27-11-2026 ([registro y evidencia
 
 ## Decisiones de producto del 4 de noviembre de 2026
 
-- **Sesiones:** duración e inactividad configurables con precedencia cliente > aplicación > global; la implementación y sus pruebas están documentadas en [Seguridad de sesión](SESSION_SECURITY.md).
+- **Sesiones:** duración e inactividad configurables con precedencia cliente > aplicación > global; la implementación y sus pruebas están documentadas en [Seguridad de sesión](SESSION_SECURITY.md). Los perfiles también viajan en exportar/importar y el BFF recibe por HTTP los tiempos de su cliente (DA-28, 27-11-2026); cerrados esos remates de DA-27.
 - **Seguridad:** los perfiles de seguridad deben ser configurables. Queda aclarar cómo se selecciona y evalúa el objetivo ASVS para cada perfil; la configuración por sí sola no acredita conformidad.
 - **Capacidades P2/P3:** se desean todas, configurables y activables según las necesidades de cada instalación, aplicación y cliente cuando ese ámbito sea aplicable. Definir herencia, límites y valores seguros por capacidad.
 - **Publicación:** la primera release se aplaza hasta que el propietario considere el proyecto suficientemente estable y avanzado.

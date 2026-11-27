@@ -79,6 +79,23 @@ class SessionSecurityServiceTest {
   }
 
   @Test
+  void exportedSettingsKeepOwnNullsAndTheZeroForFollowingSingleSignOn() {
+    assertEquals(new SessionSecurityUpdateRequest(86400, 1800, 0, 0, 300, null),
+        service.exportSettings("global"));
+    var own = new SessionSecurityEntity("client:web");
+    own.setAppMaxSeconds(0);
+    own.setAppIdleSeconds(600);
+    rows.put(own.getScopeId(), own);
+    assertEquals(new SessionSecurityUpdateRequest(null, null, 0, 600, null, null),
+        service.exportSettings("client:web"));
+    assertEquals(new SessionSecurityUpdateRequest(null, null, null, null, null, null),
+        service.exportSettings("app:APP"));
+    assertEquals(new SessionSecurityUpdateRequest(43200, 900, 0, 0, 300, null),
+        service.normalizeSettings(new SessionSecurityUpdateRequest(null, null, null, null, null,
+            "HIGH_SECURITY")));
+  }
+
+  @Test
   void clientWinsThenApplicationThenGlobalAndEachValueIsResolvedAlone() {
     service.updateGlobal(new SessionSecurityUpdateRequest(86_400, 1_800));
     service.updateApp("APP", new SessionSecurityUpdateRequest(43_200, null));

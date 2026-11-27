@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS auth_bff_session (
   created_at TIMESTAMP WITH TIME ZONE NOT NULL,
   last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL,
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  idle_expires_at TIMESTAMP WITH TIME ZONE,
   sid_hash VARCHAR(64),
   sub_hash VARCHAR(64)
 );

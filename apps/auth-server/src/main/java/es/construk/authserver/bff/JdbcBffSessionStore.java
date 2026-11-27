@@ -57,15 +57,16 @@ public class JdbcBffSessionStore implements BffSessionStore {
     String hash = TokenDigests.digest(rawId);
     jdbc.update(
         "INSERT INTO auth_bff_session "
-            + "(session_hash, payload, payload_version, created_at, last_seen_at, expires_at, sid_hash, sub_hash) "
-            + "VALUES (?, ?, 1, ?, ?, ?, ?, ?)",
+            + "(session_hash, payload, payload_version, created_at, last_seen_at, expires_at, sid_hash, sub_hash, idle_expires_at) "
+            + "VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
         hash,
         encode(session, hash),
         Timestamp.from(session.createdAt()),
         Timestamp.from(session.lastSeenAt()),
         Timestamp.from(session.expiresAt()),
         keyHasher.bffSessionId(session.sid()),
-        keyHasher.bffSubject(session.sub()));
+        keyHasher.bffSubject(session.sub()),
+        Timestamp.from(session.idleExpiresAt(idleTimeout)));
     return rawId;
   }
 
@@ -84,8 +85,8 @@ public class JdbcBffSessionStore implements BffSessionStore {
     }
     BffSession touched = session.touch(now);
     jdbc.update(
-        "UPDATE auth_bff_session SET payload = ?, last_seen_at = ? WHERE session_hash = ?",
-        encode(touched, hash), Timestamp.from(now), hash);
+        "UPDATE auth_bff_session SET payload = ?, last_seen_at = ?, idle_expires_at = ? WHERE session_hash = ?",
+        encode(touched, hash), Timestamp.from(now), Timestamp.from(touched.idleExpiresAt(idleTimeout)), hash);
     return Optional.of(touched);
   }
 
@@ -107,11 +108,12 @@ public class JdbcBffSessionStore implements BffSessionStore {
     BffSession touched = session.touch(now);
     int changed =
         jdbc.update(
-            "UPDATE auth_bff_session SET session_hash = ?, payload = ?, last_seen_at = ? "
+            "UPDATE auth_bff_session SET session_hash = ?, payload = ?, last_seen_at = ?, idle_expires_at = ? "
                 + "WHERE session_hash = ?",
             newHash,
             encode(touched, newHash),
             Timestamp.from(now),
+            Timestamp.from(touched.idleExpiresAt(idleTimeout)),
             oldHash);
     return changed == 1 ? Optional.of(newRawId) : Optional.empty();
   }
@@ -130,10 +132,11 @@ public class JdbcBffSessionStore implements BffSessionStore {
     }
     BffSession changed = java.util.Objects.requireNonNull(change.apply(session));
     jdbc.update(
-        "UPDATE auth_bff_session SET payload = ?, sid_hash = ?, sub_hash = ? WHERE session_hash = ?",
+        "UPDATE auth_bff_session SET payload = ?, sid_hash = ?, sub_hash = ?, idle_expires_at = ? WHERE session_hash = ?",
         encode(changed, hash),
         keyHasher.bffSessionId(changed.sid()),
         keyHasher.bffSubject(changed.sub()),
+        Timestamp.from(changed.idleExpiresAt(idleTimeout)),
         hash);
     return Optional.of(changed);
   }
@@ -169,7 +172,9 @@ public class JdbcBffSessionStore implements BffSessionStore {
     Timestamp now = Timestamp.from(databaseNow());
     Timestamp idleCutoff = Timestamp.from(now.toInstant().minus(idleTimeout));
     jdbc.update(
-        "DELETE FROM auth_bff_session WHERE expires_at <= ? OR last_seen_at <= ?",
+        "DELETE FROM auth_bff_session WHERE expires_at <= ? OR idle_expires_at <= ? "
+            + "OR (idle_expires_at IS NULL AND last_seen_at <= ?)",
+        now,
         now,
         idleCutoff);
   }
@@ -210,7 +215,7 @@ public class JdbcBffSessionStore implements BffSessionStore {
   }
 
   private boolean live(BffSession session, Instant now) {
-    return now.isBefore(session.expiresAt()) && now.isBefore(session.lastSeenAt().plus(idleTimeout));
+    return now.isBefore(session.expiresAt()) && now.isBefore(session.idleExpiresAt(idleTimeout));
   }
 
   private static boolean wellFormed(String rawId) {

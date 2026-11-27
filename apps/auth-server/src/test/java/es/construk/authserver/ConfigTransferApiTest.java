@@ -307,6 +307,123 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void sessionProfilesTravelWithOwnValuesAndPreviewDoesNotPersistThem() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(doc.get("sessionSecurity"), "a single-app export never overwrites global settings");
+    var app = m(l(doc.get("apps")).getFirst());
+    app.put("sessionSecurity", Map.of("profile", "HIGH_SECURITY"));
+    var client = m(l(app.get("clients")).getFirst());
+    String id = (String) client.get("clientId");
+    client.put("sessionSecurity", Map.of("appMaxSeconds", 7200, "appIdleSeconds", 600));
+    client.put("tokenLifetimesInherited", true);
+    var original = clients.findById(id).orElseThrow();
+    boolean originallyInherited = original.isTokenLifetimesInherited();
+    var preview = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, preview.get("ok"), preview.toString());
+    assertEquals(originallyInherited, clients.findById(id).orElseThrow().isTokenLifetimesInherited());
+    var before = tree(call("GET", "/admin/superadmin/session-security/clients/" + id, null));
+    assertNull(before.get("ownAppMaxSeconds"));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("ok"));
+    var view = tree(call("GET", "/admin/superadmin/session-security/clients/" + id, null));
+    assertEquals(7200, view.get("effectiveAppMaxSeconds"));
+    assertEquals(600, view.get("effectiveAppIdleSeconds"));
+    assertEquals(43200, view.get("effectiveMaxSeconds"));
+    var exported = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var copied = m(l(m(l(exported.get("apps")).getFirst()).get("clients")).getFirst());
+    assertEquals(true, copied.get("tokenLifetimesInherited"));
+    assertNull(m(copied.get("sessionSecurity")).get("maxSeconds"), "keep SSO inherited");
+    assertEquals(7200, m(copied.get("sessionSecurity")).get("appMaxSeconds"));
+    var again = tree(importCall(Map.of("documento", exported), true));
+    for (Object action : l(again.get("acciones")))
+      assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+    var full = tree(call("GET", "/admin/superadmin/config/export", null));
+    assertNotNull(full.get("sessionSecurity"), "only a full export includes global settings");
+  }
+
+  @Test
+  void importingLegacyClientSessionSettingsKeepsAllThreeTokenDurations() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var app = m(l(doc.get("apps")).getFirst());
+    var client = m(l(app.get("clients")).getFirst());
+    String id = (String) client.get("clientId");
+    client.put("tokenLifetimesInherited", false);
+    client.put("accessTokenTtl", 600);
+    client.put("idTokenTtl", 900);
+    client.put("refreshTokenTtl", 86400);
+    client.put("sessionSecurity", Map.of("maxSeconds", 43200, "idleSeconds", 900));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("ok"));
+    var legacy = clients.findById(id).orElseThrow();
+    assertFalse(legacy.isTokenLifetimesInherited());
+    assertEquals(600, legacy.getAccessTokenTtl());
+    assertEquals(900, legacy.getIdTokenTtl());
+    assertEquals(86400, legacy.getRefreshTokenTtl());
+    var copied = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var again = tree(importCall(Map.of("documento", copied), true));
+    for (Object action : l(again.get("acciones")))
+      assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+  }
+
+  @Test
+  void aProfiledClientCanBeCopiedToANewApplicationWithoutFreezingItsLegacyTtls() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var app = m(l(doc.get("apps")).getFirst());
+    var client = m(l(app.get("clients")).getFirst());
+    String newCode = code + "PROFILE", newId = newCode + "-web";
+    app.put("code", newCode);
+    app.put("audiences", List.of());
+    app.put("clients", List.of(client));
+    app.put("sessionSecurity", Map.of("profile", "HIGH_SECURITY"));
+    client.put("clientId", newId);
+    client.put("audiences", List.of());
+    client.put("tokenLifetimesInherited", true);
+    client.put("accessTokenTtl", 86400);
+    client.put("sessionSecurity", Map.of("appMaxSeconds", 7200, "appIdleSeconds", 600));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), false)).get("ok"));
+    assertTrue(apps.findByCode(newCode).isEmpty());
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("ok"));
+    assertTrue(clients.findById(newId).orElseThrow().isTokenLifetimesInherited());
+    var view = tree(call("GET", "/admin/superadmin/session-security/clients/" + newId, null));
+    assertEquals(300, view.get("effectiveAccessSeconds"));
+    assertEquals(7200, view.get("effectiveAppMaxSeconds"));
+    assertEquals(43200, view.get("effectiveMaxSeconds"));
+    var again = tree(importCall(Map.of("documento", doc), true));
+    for (Object action : l(again.get("acciones")))
+      assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+    var source = tree(call("GET", "/admin/superadmin/session-security/apps/" + code, null));
+    assertNull(source.get("ownMaxSeconds"));
+  }
+
+  @Test
+  void invalidSessionSettingsRollBackTheEntireImportAndAnEmptyObjectRestoresInheritance() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var app = m(l(doc.get("apps")).getFirst());
+    app.put("name", "Must roll back");
+    app.put("sessionSecurity", Map.of("maxSeconds", 100, "idleSeconds", 200));
+    assertEquals(false, tree(importCall(Map.of("documento", doc), false)).get("ok"));
+    assertEquals(400, importStatus(Map.of("documento", doc), true));
+    assertEquals("Config app", apps.findByCode(code).orElseThrow().getName());
+    app.put("sessionSecurity", Map.of("profile", "HIGH_SECURITY"));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("ok"));
+    app.put("sessionSecurity", Map.of());
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("ok"));
+    var view = tree(call("GET", "/admin/superadmin/session-security/apps/" + code, null));
+    assertNull(view.get("ownMaxSeconds"));
+    assertEquals("GLOBAL", view.get("maxSource"));
+  }
+
+  @Test
+  void sessionImportRejectsClientIdsOwnedByAnotherApplication() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var app = m(l(doc.get("apps")).getFirst());
+    app.put("code", code + "COPY");
+    var client = m(l(app.get("clients")).getFirst());
+    client.put("sessionSecurity", Map.of("profile", "REMEMBER_ME"));
+    assertEquals(false, tree(importCall(Map.of("documento", doc), false)).get("ok"));
+    assertEquals(409, importStatus(Map.of("documento", doc), true));
+    assertTrue(apps.findByCode(code + "COPY").isEmpty());
+  }
+
+  @Test
   void dryRunChangesNothingAndApplyCreatesACopyOfTheApp() throws Exception {
     var doc = (tools.jackson.databind.node.ObjectNode) json.readTree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
     String copy = code + "X";

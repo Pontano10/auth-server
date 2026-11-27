@@ -73,6 +73,7 @@ public class ConfigTransferService {
   private final AdminAppWebhookService webhooks;
   private final AuditLogService audit;
   private final PlatformTransactionManager transactions;
+  private final SessionSecurityService sessionSecurity;
 
   /** Configuration of one app, or of all of them when {@code appCode} is null. */
   @Transactional(readOnly = true)
@@ -104,7 +105,8 @@ public class ConfigTransferService {
         result,
         groupConfigs,
         emailLoginConfigs,
-        emailMfaConfigs);
+        emailMfaConfigs,
+        appCode == null ? sessionSecurity.exportSettings("global") : null);
   }
 
   /**
@@ -175,7 +177,8 @@ public class ConfigTransferService {
         exportBranding(code),
         exportAttributes(code, clientConfigs),
         exportSelfRegistration(code),
-        exportWebhook(code));
+        exportWebhook(code),
+        sessionSecurity.exportSettings("app:" + code));
   }
 
   /** Switch and destination of the user-event webhook; never the secret. Null if never configured. */
@@ -290,13 +293,21 @@ public class ConfigTransferService {
             // Off is the default: exported only when the client requires DPoP.
             apps.isDpopRequired(c.clientId()) ? Boolean.TRUE : null,
             // Off is the default: exported only when the client requires PAR.
-            apps.isParRequired(c.clientId()) ? Boolean.TRUE : null));
+            apps.isParRequired(c.clientId()) ? Boolean.TRUE : null,
+            sessionSecurity.exportSettings("client:" + c.clientId()),
+            clientRepository.findById(c.clientId()).orElseThrow().isTokenLifetimesInherited()));
   }
 
   // === Import ===
 
   private void run(ConfigDocument document, Map<String, String> secrets, List<Action> actions) {
     validate(document);
+    if (document.sessionSecurity() != null) {
+      boolean same = sessionSecurity.normalizeSettings(document.sessionSecurity())
+          .equals(sessionSecurity.exportSettings("global"));
+      if (!same) sessionSecurity.updateGlobal(document.sessionSecurity());
+      actions.add(new Action("SESION", "global", same ? SAME : UPDATE));
+    }
     for (AppConfig doc : document.apps()) importApp(doc, secrets, actions);
     // Groups last: their roles and attributes belong to apps created above.
     for (ConfigDocument.GroupConfig group : nullToEmpty(document.groups())) {
@@ -369,6 +380,12 @@ public class ConfigTransferService {
     importBranding(doc, code, actions);
     importRoles(doc, code, exists, actions);
     Map<String, Long> audienceIds = importAudiences(doc, code, exists, actions);
+    if (doc.sessionSecurity() != null) {
+      boolean same = sessionSecurity.normalizeSettings(doc.sessionSecurity())
+          .equals(sessionSecurity.exportSettings("app:" + code));
+      if (!same) sessionSecurity.updateApp(code, doc.sessionSecurity());
+      actions.add(new Action("SESION", "app:" + code, same ? SAME : UPDATE));
+    }
     for (ClientConfig client : nullToEmpty(doc.clients()))
       importClient(client, code, audienceIds, secrets, actions);
     // Attributes after clients: client values need their client to exist.
@@ -663,6 +680,18 @@ public class ConfigTransferService {
       actions.add(new Action("CLIENTE_PAR", clientId, UPDATE));
     }
 
+    if (doc.sessionSecurity() != null || doc.tokenLifetimesInherited() != null) {
+      Client client = clientRepository.findById(clientId).orElseThrow();
+      var own = sessionSecurity.exportSettings("client:" + clientId);
+      var wanted = doc.sessionSecurity() == null
+          ? own : sessionSecurity.normalizeSettings(doc.sessionSecurity());
+      boolean inherited = doc.tokenLifetimesInherited() == null
+          ? client.isTokenLifetimesInherited() : doc.tokenLifetimesInherited();
+      boolean same = own.equals(wanted) && client.isTokenLifetimesInherited() == inherited;
+      if (!same) sessionSecurity.importClientSettings(clientId, wanted, inherited);
+      actions.add(new Action("SESION", "client:" + clientId, same ? SAME : UPDATE));
+    }
+
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
     Set<String> now = new HashSet<>();
@@ -686,9 +715,9 @@ public class ConfigTransferService {
         blankToNull(secret),
         c.requirePkce(),
         c.confidential(),
-        c.accessTokenTtl(),
-        c.idTokenTtl(),
-        c.refreshTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.accessTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.idTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.refreshTokenTtl(),
         c.requireMfa(),
         c.mfaMethod(),
         c.redirectUris(),
@@ -712,9 +741,9 @@ public class ConfigTransferService {
         null,
         c.requirePkce(),
         c.confidential(),
-        c.accessTokenTtl(),
-        c.idTokenTtl(),
-        c.refreshTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.accessTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.idTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? null : c.refreshTokenTtl(),
         c.requireMfa(),
         c.mfaMethod(),
         c.redirectUris(),
@@ -766,7 +795,9 @@ public class ConfigTransferService {
         c.firstParty(),
         blankToNull(c.groupMode()) == null ? null : c.groupMode().trim().toUpperCase(Locale.ROOT),
         c.dpopBoundAccessTokens(),
-        c.requirePushedAuthorizationRequests());
+        c.requirePushedAuthorizationRequests(),
+        c.sessionSecurity(),
+        c.tokenLifetimesInherited());
   }
 
   private static ClientConfig withoutAudiences(ClientConfig c) {
@@ -774,9 +805,9 @@ public class ConfigTransferService {
         c.clientId(),
         c.confidential(),
         c.requirePkce(),
-        c.accessTokenTtl(),
-        c.idTokenTtl(),
-        c.refreshTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? 1L : c.accessTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? 1L : c.idTokenTtl(),
+        Boolean.TRUE.equals(c.tokenLifetimesInherited()) ? 1L : c.refreshTokenTtl(),
         c.requireMfa(),
         c.mfaMethod(),
         c.redirectUris(),

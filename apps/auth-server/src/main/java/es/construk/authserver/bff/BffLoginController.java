@@ -185,7 +185,9 @@ public class BffLoginController {
                   InMemoryBffSessionStore.newId(),
                   now,
                   now,
-                  now.plusSeconds(properties.getAbsoluteTimeoutSeconds())));
+                  now.plusSeconds(tokens.refreshExpiresIn() == null
+                      ? properties.getAbsoluteTimeoutSeconds() : tokens.refreshExpiresIn()),
+                  tokens.refreshIdleTimeout()));
       BffCookies.writeSession(response, rawId);
       return redirect(properties.getOrigin() + tx.returnTo());
     } catch (BffOidcClient.OidcException | java.text.ParseException ex) {
