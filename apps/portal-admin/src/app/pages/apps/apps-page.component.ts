@@ -4,7 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { AdminApiService, AppCreateRequest, AppResponse } from '../../services/admin-api.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PermissionsService } from '../../core/permissions.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { ConfigTransferComponent } from './config-transfer.component';
@@ -13,7 +13,7 @@ import { DialogComponent } from '../shared/dialog.component';
 @Component({
   standalone: true,
   selector: 'app-apps-page',
-  imports: [FormsModule, ConfigTransferComponent, DialogComponent],
+  imports: [FormsModule, RouterLink, ConfigTransferComponent, DialogComponent],
   template: `
     <section class="wrapper">
       <header class="page-header">
@@ -88,15 +88,14 @@ import { DialogComponent } from '../shared/dialog.component';
             </thead>
             <tbody>
               @for (app of filtered(); track app.code) {
-                <tr
-                  class="app-row"
-                  tabindex="0"
-                  (click)="goToApp(app.code)"
-                  (keydown.enter)="goToApp(app.code)"
-                  (keydown.space)="$event.preventDefault(); goToApp(app.code)"
-                >
+                <tr class="app-row" (click)="goToApp(app.code)">
                   <td>
-                    <strong>{{ app.name }}</strong>
+                    <a
+                      class="app-link"
+                      [routerLink]="['/app/apps', app.code]"
+                      (click)="$event.stopPropagation()"
+                      ><strong>{{ app.name }}</strong></a
+                    >
                     <span class="code-tag">{{ app.code }}</span>
                   </td>
                   <td class="muted">{{ app.description || '—' }}</td>
@@ -110,7 +109,11 @@ import { DialogComponent } from '../shared/dialog.component';
                   <td class="chevron" aria-hidden="true">›</td>
                 </tr>
               } @empty {
-                @if (!busy()) {
+                @if (busy()) {
+                  <tr>
+                    <td colspan="4" class="muted empty" role="status">Cargando aplicaciones…</td>
+                  </tr>
+                } @else {
                   <tr>
                     <td colspan="4" class="muted empty">No hay aplicaciones que coincidan.</td>
                   </tr>
@@ -234,7 +237,7 @@ import { DialogComponent } from '../shared/dialog.component';
         transition: background-color 120ms ease;
       }
       .app-row:hover,
-      .app-row:focus-visible {
+      .app-row:focus-within {
         background: var(--accent-soft);
       }
       .app-row td {
@@ -243,6 +246,13 @@ import { DialogComponent } from '../shared/dialog.component';
       }
       .app-row strong {
         margin-right: 8px;
+      }
+      .app-link {
+        color: inherit;
+        text-decoration: none;
+      }
+      .app-link:hover {
+        text-decoration: underline;
       }
       .chevron {
         text-align: right;

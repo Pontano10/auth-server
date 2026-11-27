@@ -77,6 +77,28 @@ describe('Pestañas de la seguridad global', () => {
     fixture.destroy();
   });
 
+  it('pide confirmación antes de dejar de aceptar el correo como segundo factor', () => {
+    const { component, fixture } = setup();
+    const m = { emailMfaEnabled: true };
+    const box = { checked: false } as HTMLInputElement;
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => false),
+    );
+    component.setEmailMfa(m, false, box);
+    expect(m.emailMfaEnabled).toBe(true);
+    expect(box.checked).toBe(true);
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    component.setEmailMfa(m, false, box);
+    expect(m.emailMfaEnabled).toBe(false);
+    component.setEmailMfa(m, true, box);
+    expect(m.emailMfaEnabled).toBe(true);
+    fixture.destroy();
+  });
+
   it('informa cuántas claves se recifraron y recuerda conservar la KEK anterior', () => {
     const { component, fixture, api } = setup('keys');
     component.busy.set(false);

@@ -75,4 +75,19 @@ describe('Código por correo por ámbito', () => {
     expect(api.clearEmailMfaScope).toHaveBeenCalledWith('client', 'erp');
     expect(api.clearEmailLoginScope).not.toHaveBeenCalled();
   });
+
+  it('sin excepciones lo dice y en el segundo factor habla de aceptado o no aceptado', () => {
+    api.emailMfaScopes.mockReturnValue(of([]));
+    const empty = TestBed.createComponent(EmailLoginScopesComponent);
+    empty.componentInstance.kind = 'mfa';
+    empty.detectChanges();
+    expect(empty.nativeElement.querySelector('[data-testid="no-exceptions"]')).not.toBeNull();
+    expect(empty.nativeElement.textContent).toContain('No aceptado');
+    api.emailMfaScopes.mockReturnValue(of([{ scope: 'client', code: 'web', enabled: false }]));
+    const one = TestBed.createComponent(EmailLoginScopesComponent);
+    one.componentInstance.kind = 'mfa';
+    one.detectChanges();
+    expect(one.nativeElement.textContent).toContain('no aceptado');
+    expect(one.nativeElement.querySelector('[data-testid="no-exceptions"]')).toBeNull();
+  });
 });

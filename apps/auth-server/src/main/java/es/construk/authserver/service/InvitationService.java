@@ -155,7 +155,10 @@ public class InvitationService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
               if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too_many_invitations");
-              for (var old : invitations.findPendingForEmail(address, now)) old.setRevokedAt(now);
+              // A machine client only replaces its own application's pending invitation, never
+              // one another application (or its administrators) sent to the same address.
+              for (var old : invitations.findPendingForEmail(address, now))
+                if (app.equals(old.getAppCode())) old.setRevokedAt(now);
               var invitation = new Invitation();
               invitation.setId(UUID.randomUUID().toString());
               invitation.setSecretHash(hash(secret));

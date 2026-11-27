@@ -52,7 +52,7 @@ const noFactor = mfaParameters.has("nofactor");
 const blocked = mfaParameters.has("locked") || noFactor;
 if (noFactor) {
   showError(
-    "Esta aplicación no acepta el código por correo como segundo paso. Configura una app autenticadora o una llave de acceso en tu cuenta y vuelve a entrar.",
+    "Esta aplicación no acepta el código por correo como segundo paso y tu cuenta aún no tiene app autenticadora ni llave de acceso. Pide al administrador de la aplicación que te dé un código de recuperación o que te permita entrar con el correo una vez; después configura una app autenticadora o una llave de acceso desde tu cuenta.",
   );
 } else if (mfaParameters.has("locked")) {
   const contact = mfaParameters.get("locked");

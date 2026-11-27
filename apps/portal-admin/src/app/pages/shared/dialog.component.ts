@@ -13,8 +13,9 @@ let nextId = 0;
 /**
  * Native modal `<dialog>` for short forms (create an app, a group, an invitation...), so they no
  * longer push the page down or sit beside other panels. The browser makes the page inert, keeps
- * focus inside, closes on Esc and returns focus to the button that opened it. Click outside also
- * closes it (`closedby="any"`, with a fallback where the attribute is not supported).
+ * focus inside, closes on Esc and returns focus to the button that opened it. A click outside does
+ * not close it (`closedby="closerequest"`), so a half-filled form is not lost by accident; focus
+ * starts on the first field rather than on the close button.
  *
  * Usage: `<app-dialog [open]="creating()" (closed)="creating.set(false)" title="...">`.
  */
@@ -26,11 +27,9 @@ let nextId = 0;
       #dialog
       class="modal"
       [class.wide]="wide()"
-      closedby="any"
+      closedby="closerequest"
       [attr.aria-labelledby]="headingId"
       (close)="onClose()"
-      (pointerdown)="pressedOutside = outside($event)"
-      (pointerup)="maybeLightDismiss($event)"
     >
       <div class="modal-head">
         <div>
@@ -107,34 +106,22 @@ export class DialogComponent {
   readonly closed = output<void>();
   readonly headingId = `modal-title-${++nextId}`;
   private readonly dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  protected pressedOutside = false;
 
   constructor() {
     effect(() => {
       const dialog = this.dialogRef().nativeElement;
-      if (this.open() && !dialog.open) dialog.showModal();
-      else if (!this.open() && dialog.open) dialog.close();
+      if (this.open() && !dialog.open) {
+        dialog.showModal();
+        dialog
+          .querySelector<HTMLElement>(
+            '.modal-body :is(input, select, textarea):not([disabled]):not([type=hidden])',
+          )
+          ?.focus();
+      } else if (!this.open() && dialog.open) dialog.close();
     });
   }
 
   protected onClose(): void {
     this.closed.emit();
-  }
-
-  /** Light-dismiss fallback where `closedby` is not supported (Safari). */
-  protected outside(event: PointerEvent): boolean {
-    const rect = this.dialogRef().nativeElement.getBoundingClientRect();
-    return (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    );
-  }
-
-  protected maybeLightDismiss(event: PointerEvent): void {
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-    if (this.pressedOutside && this.outside(event)) this.dialogRef().nativeElement.close();
-    this.pressedOutside = false;
   }
 }

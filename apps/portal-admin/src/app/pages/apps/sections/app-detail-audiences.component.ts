@@ -63,7 +63,7 @@ import {
             </div>
           </div>
           @if (errorAudiences()) {
-            <p class="muted" role="alert">{{ errorAudiences() }}</p>
+            <p class="alert" role="alert">{{ errorAudiences() }}</p>
           }
           <div class="table-scroll">
             <table class="data-table">
@@ -207,7 +207,7 @@ import {
             </div>
           </div>
           @if (errorEndpointPolicies()) {
-            <p class="muted" role="alert">{{ errorEndpointPolicies() }}</p>
+            <p class="alert" role="alert">{{ errorEndpointPolicies() }}</p>
           }
           <div class="table-scroll">
             <table class="data-table">
@@ -306,7 +306,7 @@ import {
                 />
               </label>
               @if (errorAudiences()) {
-                <p class="muted" role="alert">{{ errorAudiences() }}</p>
+                <p class="alert" role="alert">{{ errorAudiences() }}</p>
               }
               <div class="row gap">
                 <button class="btn primary" type="submit" [disabled]="audForm.invalid || busy()">
@@ -395,7 +395,7 @@ import {
                 </div>
               </div>
               @if (errorEndpointPolicies()) {
-                <p class="muted" role="alert">{{ errorEndpointPolicies() }}</p>
+                <p class="alert" role="alert">{{ errorEndpointPolicies() }}</p>
               }
               <div class="row gap">
                 <button class="btn primary" type="submit" [disabled]="policyForm.invalid || busy()">

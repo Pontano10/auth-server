@@ -50,7 +50,7 @@ class DeviceAuthorizationControllerTest {
 
   @Test
   void tokenEndpointPollsWithTheDeviceCode() throws Exception {
-    when(devices.poll(any(), eq("dc"), eq("c1"), any(), any(), any())).thenReturn(Map.of("access_token", "t"));
+    when(devices.poll(any(), eq("dc"), eq("c1"), any(), any(), any(), any())).thenReturn(Map.of("access_token", "t"));
     mvc.perform(post("/token").param("grant_type", DeviceGrantService.GRANT).param("device_code", "dc").param("client_id", "c1")
             .contentType("application/x-www-form-urlencoded"))
         .andExpect(status().isOk())

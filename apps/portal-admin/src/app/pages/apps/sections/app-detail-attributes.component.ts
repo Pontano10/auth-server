@@ -46,7 +46,7 @@ const TYPE_LABEL: Record<AttributeType, string> = {
           <strong>valor por defecto</strong> de la aplicación. Un nivel vacío hereda del siguiente.
         </p>
         @if (error()) {
-          <p role="alert" class="muted">{{ error() }}</p>
+          <p class="alert" role="alert">{{ error() }}</p>
         }
         <ul class="role-list">
           @for (def of definitions(); track def.id) {

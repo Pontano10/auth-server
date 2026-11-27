@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Verificar con passkey</title>
     <link rel="icon" href="construk.svg" />
     <link rel="stylesheet" href="assets/auth.css" />
@@ -35,7 +36,7 @@
             id="backupCode"
             type="password"
             maxlength="100"
-            autocomplete="off"
+            autocomplete="one-time-code"
             required
           /><button type="submit">Iniciar recuperación</button>
         </form>

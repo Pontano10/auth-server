@@ -78,7 +78,7 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
       </nav>
 
       @if (error()) {
-        <p class="muted">{{ error() }}</p>
+        <p class="alert" role="alert">{{ error() }}</p>
       }
 
       @if (tab() === 'access' && model(); as m) {
@@ -245,14 +245,19 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
         </div>
         <div class="card-surface section-box">
           <h3>El código por correo como segundo paso</h3>
-          <label class="field">
+          <label class="row gap small toggle-label">
             <span>Aceptar el código por correo como segundo factor</span>
-            <input
-              type="checkbox"
-              [(ngModel)]="m.emailMfaEnabled"
-              name="emailMfa"
-              aria-describedby="email-mfa-help"
-            />
+            <span class="toggle">
+              <input
+                type="checkbox"
+                [ngModel]="m.emailMfaEnabled"
+                (ngModelChange)="setEmailMfa(m, $event, emailMfaBox)"
+                #emailMfaBox
+                name="emailMfa"
+                aria-describedby="email-mfa-help"
+              />
+              <span class="toggle-slider"></span>
+            </span>
           </label>
           <small class="muted" id="email-mfa-help"
             >Para el nivel 3 de ASVS el correo no puede ser un factor. Sin él, quien deba usar MFA
@@ -949,6 +954,19 @@ export class GlobalSecurityPageComponent {
           this.busy.set(false);
         },
       });
+  }
+
+  /** Turning the mailed code off as a second factor can lock people out: ask first. */
+  setEmailMfa(m: { emailMfaEnabled?: boolean }, on: boolean, box: HTMLInputElement): void {
+    const ask =
+      '¿Dejar de aceptar el código por correo como segundo factor? Quien deba usar MFA y no ' +
+      'tenga app autenticadora ni llave de acceso no podrá entrar hasta configurar una. El ' +
+      'cambio se aplica al guardar.';
+    if (!on && !confirm(ask)) {
+      box.checked = true;
+      return;
+    }
+    m.emailMfaEnabled = on;
   }
 
   save(): void {

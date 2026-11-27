@@ -142,7 +142,7 @@ class DeviceGrantServiceTest {
 
     String callback = service.callbackUri();
     String verifier = row.getCodeVerifier();
-    when(tokens.exchangeCodeForTokens(any(), eq(code), eq(callback), any(), any(), any(), any(), eq(verifier), any()))
+    when(tokens.exchangeCodeForTokens(any(), eq(code), eq(callback), any(), any(), any(), any(), eq(verifier), any(), any()))
         .thenReturn(Map.of("access_token", "t"));
     row.setLastPollAt(Instant.now().minusSeconds(60));
     assertEquals("tokens", poll(deviceCode));
@@ -158,10 +158,28 @@ class DeviceGrantServiceTest {
     var row = only();
     service.authorizeUrl(row.getId(), "s");
     service.approved(row.getId(), "c".repeat(64));
-    when(tokens.exchangeCodeForTokens(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+    when(tokens.exchangeCodeForTokens(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
         .thenThrow(new OAuthJsonException("invalid_grant"));
     assertEquals("expired_token", poll(deviceCode));
     assertEquals(DeviceGrant.CONSUMED, row.getStatus());
+  }
+
+  @Test
+  void aClientThatRequiresDpopKeepsItsAuthorizationUntilItSendsAProof() {
+    client.setDpopBoundAccessTokens(true);
+    String deviceCode = (String) start().get("device_code");
+    var row = only();
+    service.authorizeUrl(row.getId(), "s");
+    service.approved(row.getId(), "c".repeat(64));
+    assertEquals("invalid_dpop_proof", poll(deviceCode));
+    assertEquals(DeviceGrant.APPROVED, row.getStatus(), "not consumed without a proof");
+    var proofs = new es.construk.authserver.service.DpopProofService.Proofs(java.util.List.of("p"));
+    when(tokens.exchangeCodeForTokens(any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(proofs)))
+        .thenThrow(new OAuthJsonException("invalid_dpop_proof"));
+    row.setLastPollAt(Instant.now().minusSeconds(60));
+    var ex = assertThrows(OAuthJsonException.class,
+        () -> service.poll(null, deviceCode, "c1", null, null, null, proofs));
+    assertEquals("invalid_dpop_proof", ex.getCode(), "a bad proof is not reported as expired_token");
   }
 
   @Test

@@ -265,10 +265,26 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
     mvc.perform(call(HttpMethod.POST, "/" + a.app().getCode() + "/groups", write, "{\"slug\":\"" + slug + "\",\"name\":\"x\"}"))
         .andExpect(status().isConflict());
 
-    // If an administrator gives the group a role of another app, the machine can no longer add members.
+    // In a group that does not yet give a role of app A, a person an administrator put there but
+    // unknown to app A is not listed to it, and blocks giving the group a role of app A.
+    String bare = "x" + slug;
+    mvc.perform(call(HttpMethod.POST, "/" + a.app().getCode() + "/groups", write,
+            "{\"slug\":\"" + bare + "\",\"name\":\"Sin rol\"}"))
+        .andExpect(status().isCreated());
+    var bareGroup = groupRepo.findBySlug(bare).orElseThrow();
+    jdbc.update("insert into oidc_group_member (group_id, user_id) values (?, ?)", bareGroup.getId(), stranger.getUserId());
+    mvc.perform(call(HttpMethod.GET, "/" + a.app().getCode() + "/groups/" + bare + "/members", read, null))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(call(HttpMethod.PUT, "/" + a.app().getCode() + "/groups/" + bare + "/roles/member", write, null))
+        .andExpect(status().isForbidden());
+
     var g = groupRepo.findBySlug(slug).orElseThrow();
+    // If an administrator gives the group a role of another app, the machine can no longer add or remove members.
     jdbc.update("insert into oidc_group_role (group_id, role_id) values (?, ?)", g.getId(), b.role().getId());
     mvc.perform(call(HttpMethod.PUT, "/" + a.app().getCode() + "/groups/" + slug + "/members/" + member(a).getUserId(), members, null))
+        .andExpect(status().isForbidden());
+    mvc.perform(call(HttpMethod.DELETE, "/" + a.app().getCode() + "/groups/" + slug + "/members/" + person.getUserId(), members, null))
         .andExpect(status().isForbidden());
 
     mvc.perform(call(HttpMethod.PATCH, "/" + a.app().getCode() + "/groups/" + slug, write, "{\"enabled\":false}"))

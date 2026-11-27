@@ -12,6 +12,8 @@ public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
 
   boolean existsBySlug(String slug);
 
+  long countByOwnerAppId(Long ownerAppId);
+
   List<UserGroup> findAllByOrderBySlug();
 
   /** Enabled groups the user belongs to. */

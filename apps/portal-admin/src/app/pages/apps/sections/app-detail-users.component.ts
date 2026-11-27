@@ -56,7 +56,7 @@ import {
             podrán gestionarla.
           </p>
           @if (errorAppAdmins()) {
-            <p class="muted">{{ errorAppAdmins() }}</p>
+            <p class="alert" role="alert">{{ errorAppAdmins() }}</p>
           }
 
           @if (appAdminUsers().length) {

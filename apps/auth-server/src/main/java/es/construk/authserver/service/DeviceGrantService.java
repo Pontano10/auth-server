@@ -167,6 +167,21 @@ public class DeviceGrantService {
       String clientSecret,
       String assertionType,
       String assertion) {
+    return poll(
+        authorizationHeader, deviceCode, clientId, clientSecret, assertionType, assertion,
+        DpopProofService.Proofs.none());
+  }
+
+  /** Same as above with the DPoP proofs of the request (a client that requires DPoP). */
+  @Transactional(noRollbackFor = OAuthJsonException.class)
+  public Map<String, Object> poll(
+      String authorizationHeader,
+      String deviceCode,
+      String clientId,
+      String clientSecret,
+      String assertionType,
+      String assertion,
+      DpopProofService.Proofs proofs) {
     Client client =
         clientAuthentication.authenticate(
             authorizationHeader, clientId, clientSecret, assertionType, assertion);
@@ -199,16 +214,23 @@ public class DeviceGrantService {
       grants.save(row);
       throw new OAuthJsonException("authorization_pending");
     }
+    // A client that requires DPoP and sent no single proof keeps its authorization for the next
+    // poll instead of losing it to a misleading expired_token.
+    if (client.isDpopBoundAccessTokens() && (proofs == null || proofs.values().size() != 1)) {
+      grants.save(row);
+      throw DpopProofService.invalidProof();
+    }
     String code = row.getAuthCode(), verifier = row.getCodeVerifier();
     finish(row);
     try {
       var body =
           tokens.exchangeCodeForTokens(
               authorizationHeader, code, callbackUri(), clientId, clientSecret,
-              assertionType, assertion, verifier, null);
+              assertionType, assertion, verifier, null, proofs);
       audit.record("DEVICE_REDEEMED", "CLIENT", client.getClientId(), null, null);
       return body;
     } catch (OAuthJsonException ex) {
+      if ("invalid_dpop_proof".equals(ex.getCode())) throw ex;
       // The short-lived authorization code lapsed before the device came back for it.
       throw new OAuthJsonException("expired_token");
     }

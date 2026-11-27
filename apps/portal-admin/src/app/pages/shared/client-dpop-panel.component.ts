@@ -38,7 +38,7 @@ import { humanizeError } from '../../utils/humanize-error';
               [disabled]="busy()"
               (click)="set(!s.dpopBoundAccessTokens)"
             >
-              {{ s.dpopBoundAccessTokens ? 'Volver a tokens al portador' : 'Exigir DPoP' }}
+              {{ s.dpopBoundAccessTokens ? 'Dejar de exigir DPoP' : 'Exigir DPoP' }}
             </button>
           </div>
         }
@@ -63,6 +63,10 @@ export class ClientDpopPanelComponent implements OnChanges {
   }
 
   set(required: boolean): void {
+    const ask =
+      `¿Exigir DPoP a ${this.clientId}? Si la aplicación o sus APIs no lo admiten, dejarán de ` +
+      'obtener o usar tokens. Se deshace con «Dejar de exigir DPoP».';
+    if (required && !window.confirm(ask)) return;
     this.run(this.api.setClientDpop(this.clientId, required));
   }
 

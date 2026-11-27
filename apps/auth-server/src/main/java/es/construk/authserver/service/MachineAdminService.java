@@ -42,6 +42,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class MachineAdminService {
   private static final Pattern SLUG = Pattern.compile("^[a-z][a-z0-9_-]{1,39}$");
+  /** Groups one application may own through the machine API, so one client cannot use up the global cap. */
+  static final int MAX_GROUPS_PER_APP = 200;
 
   public record GroupView(
       String slug, String name, boolean enabled, boolean owned, Map<String, Object> attributes) {}
@@ -201,18 +203,30 @@ public class MachineAdminService {
 
   @Transactional(readOnly = true)
   public GroupView group(String appCode, String slug) {
-    return listGroups(appCode).stream()
-        .filter(g -> g.slug().equals(slug))
-        .findFirst()
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "group_not_found"));
+    Long appId = app(appCode).getId();
+    var g =
+        groups
+            .findBySlug(slug == null ? "" : slug)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "group_not_found"));
+    boolean owned = appId.equals(g.getOwnerAppId());
+    var values = groupValues.findForGroupAndApp(g.getId(), appCode);
+    boolean related =
+        owned
+            || !values.isEmpty()
+            || g.getRoles().stream().anyMatch(r -> appCode.equals(r.getApp().getCode()));
+    if (!related) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "group_not_found");
+    return view(g, owned, values);
   }
 
   @Transactional(readOnly = true)
   public List<GroupMember> members(String appCode, String slug) {
     var g = owned(appCode, slug);
     var out = new ArrayList<GroupMember>();
-    for (String id : g.getMembers())
-      users.findById(id).ifPresent(u -> out.add(new GroupMember(u.getUserId(), u.getUsername(), u.getEmail())));
+    // Only people linked to the application: a person added to the group by a human
+    // administrator but unknown to this application is not disclosed to it.
+    for (User u : users.findAllById(g.getMembers()))
+      if (links.isLinked(u.getUserId(), appCode))
+        out.add(new GroupMember(u.getUserId(), u.getUsername(), u.getEmail()));
     out.sort(Comparator.comparing(GroupMember::username, String.CASE_INSENSITIVE_ORDER));
     return out;
   }
@@ -225,12 +239,14 @@ public class MachineAdminService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_slug");
     if (groups.existsBySlug(cleanSlug))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "group_exists");
-    if (groups.count() >= GroupService.MAX_GROUPS)
+    Long ownerId = app(appCode).getId();
+    if (groups.count() >= GroupService.MAX_GROUPS
+        || groups.countByOwnerAppId(ownerId) >= MAX_GROUPS_PER_APP)
       throw new ResponseStatusException(HttpStatus.CONFLICT, "too_many_groups");
     var g = new UserGroup();
     g.setSlug(cleanSlug);
     g.setName(name(name));
-    g.setOwnerAppId(app(appCode).getId());
+    g.setOwnerAppId(ownerId);
     g = groups.save(g);
     audit.record("CREATE_GROUP", "GROUP", cleanSlug, appCode, "owner=" + appCode);
     return view(g, true, List.of());
@@ -279,6 +295,10 @@ public class MachineAdminService {
         roles
             .findByAppCodeAndName(appCode, roleName)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "role_not_found"));
+    // A role would link to this application people a human administrator put in the group but
+    // who are unknown to it: the machine client must not widen its own reach that way.
+    if (g.getMembers().stream().anyMatch(id -> !links.isLinked(id, appCode)))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "group_has_unlinked_members");
     if (g.getRoles().add(role)) {
       groups.save(g);
       audit.record("ADD_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
@@ -316,6 +336,9 @@ public class MachineAdminService {
   @Transactional
   public void removeMember(String appCode, String slug, String userId) {
     var g = owned(appCode, slug);
+    // Same rule as addMember: removing someone would also take away another application's roles.
+    if (g.getRoles().stream().anyMatch(r -> !appCode.equals(r.getApp().getCode())))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "group_grants_foreign_roles");
     if (g.getMembers().remove(userId)) {
       g.getAdmins().remove(userId);
       groups.save(g);

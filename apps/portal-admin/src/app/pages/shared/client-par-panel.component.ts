@@ -63,6 +63,10 @@ export class ClientParPanelComponent implements OnChanges {
   }
 
   set(required: boolean): void {
+    const ask =
+      `¿Exigir PAR a ${this.clientId}? Si la aplicación no envía sus peticiones por PAR, sus ` +
+      'inicios de sesión fallarán. Se deshace con «Admitir también sin PAR».';
+    if (required && !window.confirm(ask)) return;
     this.run(this.api.setClientPar(this.clientId, required));
   }
 

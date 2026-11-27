@@ -146,10 +146,13 @@ class ImageSafetyTest {
     assertArrayEquals(concat(head, kept, rest), clean);
     assertUnsafe("jpeg", concat(head, new byte[] {(byte) 0xFF, (byte) 0xE0, 0, 1}, rest));
 
-    // VP8 and VP8L after VP8X do not resize; odd chunk lengths are padded.
+    // VP8 and VP8L after VP8X are checked as well; odd chunk lengths are padded.
     byte[] vp8x = new byte[10];
     byte[] lossless = Arrays.copyOfRange(TestImages.webp(), 12, TestImages.webp().length);
-    byte[] vp8 = {0, 0, 0, (byte) 0x9d, 0x01, 0x2a, (byte) 0xFF, 0x3F, (byte) 0xFF, 0x3F};
+    byte[] hugeFrame = {0, 0, 0, (byte) 0x9d, 0x01, 0x2a, (byte) 0xFF, 0x3F, (byte) 0xFF, 0x3F};
+    assertUnsafe("webp", riff(concat("WEBP".getBytes(StandardCharsets.US_ASCII),
+        chunkLe("VP8X", vp8x), chunkLe("VP8 ", hugeFrame))));
+    byte[] vp8 = {0, 0, 0, (byte) 0x9d, 0x01, 0x2a, 0x10, 0x00, 0x10, 0x00};
     byte[] body = concat("WEBP".getBytes(StandardCharsets.US_ASCII), chunkLe("VP8X", vp8x),
         chunkLe("VP8 ", vp8), lossless, chunkLe("ALPH", new byte[3]));
     byte[] webp = ImageSafety.sanitize("webp", riff(body));
@@ -157,6 +160,25 @@ class ImageSafetyTest {
     byte[] tooLong = riff(concat("WEBP".getBytes(StandardCharsets.US_ASCII), chunkLe("VP8X", vp8x)));
     ByteBuffer.wrap(tooLong, 16, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(Integer.MAX_VALUE);
     assertUnsafe("webp", tooLong);
+  }
+
+  @Test
+  void jpegDropsMetadataBetweenScansAndDataAfterTheEnd() {
+    byte[] jpeg = TestImages.jpeg(3, 2);
+    assertEquals(0xD9, jpeg[jpeg.length - 1] & 0xFF, "test image ends with EOI");
+    byte[] body = Arrays.copyOf(jpeg, jpeg.length - 2);
+    byte[] eoi = {(byte) 0xFF, (byte) 0xD9};
+    // A second "scan" with a table and a comment between scans, then data appended after EOI.
+    byte[] table = segment(0xC4, new byte[8]);
+    byte[] scan = concat(segment(0xDA, new byte[4]), new byte[] {1, (byte) 0xFF, 0x00, (byte) 0xFF, (byte) 0xD3, 2});
+    byte[] tagged = concat(body, segment(0xFE, GPS), table, segment(0xE1, GPS), scan, eoi, GPS);
+    byte[] clean = ImageSafety.sanitize("jpeg", tagged);
+    assertFalse(contains(clean, GPS));
+    assertArrayEquals(concat(body, table, scan, eoi), clean);
+    // Without an end marker the data is kept as it came; a broken segment is refused.
+    assertArrayEquals(body, ImageSafety.sanitize("jpeg", body));
+    assertUnsafe("jpeg", concat(body, new byte[] {(byte) 0xFF, (byte) 0xE1, 0, 1}));
+    assertUnsafe("jpeg", concat(body, new byte[] {(byte) 0xFF, (byte) 0xE1, 0}));
   }
 
   static byte[] segment(int marker, byte[] payload) {

@@ -105,6 +105,7 @@ class AsvsL3HardeningTest extends SecurityFlowTestSupport {
     assertEquals("script-src", CspReportController.directive("script-src 'self'"));
     assertEquals("other", CspReportController.directive(null));
     assertEquals("other", CspReportController.directive("<script>"));
+    assertEquals("other", CspReportController.directive("made-up-directive-42"));
     assertEquals("https://evil.test", CspReportController.origin("https://EVIL.test/a.js?t=1"));
     assertEquals("inline", CspReportController.origin("inline"));
     assertEquals("data", CspReportController.origin("data:text/html,hi"));

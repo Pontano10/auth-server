@@ -134,6 +134,23 @@ class SecurityRefusalLogFilterTest {
         RequestAttributeSecurityContextRepository.DEFAULT_REQUEST_ATTR_NAME,
         new SecurityContextImpl(new JwtAuthenticationToken(jwt, AuthorityUtils.NO_AUTHORITIES)));
     assertEquals("token", SecurityRefusalLogFilter.actor(oddSubject));
+
+    // Opaque tokens of the admin and machine chains name the client or the subject.
+    var machine = request("/auth-server/provision/apps/A/users");
+    var principal =
+        new org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal(
+            "shop-backoffice", java.util.Map.of("client_id", "shop-backoffice"),
+            AuthorityUtils.NO_AUTHORITIES);
+    var token =
+        new org.springframework.security.oauth2.core.OAuth2AccessToken(
+            org.springframework.security.oauth2.core.OAuth2AccessToken.TokenType.BEARER, "t",
+            Instant.now(), Instant.now().plusSeconds(60));
+    machine.setAttribute(
+        RequestAttributeSecurityContextRepository.DEFAULT_REQUEST_ATTR_NAME,
+        new SecurityContextImpl(
+            new org.springframework.security.oauth2.server.resource.authentication
+                .BearerTokenAuthentication(principal, token, AuthorityUtils.NO_AUTHORITIES)));
+    assertEquals("token:shop-backoffice", SecurityRefusalLogFilter.actor(machine));
   }
 
   @Test

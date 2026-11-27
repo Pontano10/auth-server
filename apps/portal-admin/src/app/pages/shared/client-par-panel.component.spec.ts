@@ -8,9 +8,13 @@ describe('Inicio de sesión solo con PAR', () => {
   const state = (on: boolean) => of({ requirePushedAuthorizationRequests: on });
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     TestBed.configureTestingModule({ providers: [{ provide: AdminApiService, useValue: api }] });
   });
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+  });
 
   function setup() {
     const fixture = TestBed.createComponent(ClientParPanelComponent);
@@ -48,5 +52,14 @@ describe('Inicio de sesión solo con PAR', () => {
     expect(f.nativeElement.querySelector('[role=alert]')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('desactivado');
     expect(f.componentInstance.busy()).toBe(false);
+  });
+
+  it('pide confirmación antes de exigir PAR y no cambia nada si se cancela', () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+    api.getClientPar.mockReturnValue(state(false));
+    const f = setup();
+    f.nativeElement.querySelector('button').click();
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('shop-web'));
+    expect(api.setClientPar).not.toHaveBeenCalled();
   });
 });

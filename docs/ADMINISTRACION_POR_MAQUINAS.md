@@ -105,7 +105,11 @@ DELETE /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
   cree al arrancar un pool por grupo ([Multigrupo](MULTIGRUPO.md)).
 - Solo se modifican los grupos propios; uno ajeno da el mismo `404` que uno inexistente.
 - Solo se añaden personas ya vinculadas a la aplicación. Si un administrador dio al grupo roles
-  de otra aplicación, la máquina ya no puede añadir miembros (`403 group_grants_foreign_roles`).
+  de otra aplicación, la máquina ya no puede añadir ni quitar miembros (`403 group_grants_foreign_roles`).
+- La lista de miembros solo muestra personas vinculadas a la aplicación. Si un administrador metió en
+  el grupo a alguien que la aplicación no conoce, la máquina no puede darle al grupo roles de la
+  aplicación (`403 group_has_unlinked_members`): así no amplía su propio alcance.
+- Cada aplicación puede ser propietaria de 200 grupos como mucho (`409 too_many_groups`).
 - No se borran grupos por máquina: se desactivan (`"enabled": false`).
 - **En los atributos van referencias, no secretos** (nada de cadenas de conexión ni contraseñas).
 
@@ -126,6 +130,8 @@ DELETE /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
   `ADD/REMOVE_USER_ROLE`, `SET/CLEAR_USER_ATTRIBUTE` (sin el valor), `MACHINE_PASSWORD_RECOVERY`,
   `INVITE_USER` y las de grupos (`CREATE_GROUP`, `ADD_GROUP_MEMBER`…).
 - Las escrituras llevan `Content-Type: application/json` aunque no tengan cuerpo (`415` si falta).
+- **Sin DPoP por ahora:** esta API solo acepta tokens al portador. Un cliente de máquina que la use
+  no debe tener «Exigir DPoP» encendido (P2.24).
 - Si la aplicación tiene [webhook de eventos](EVENTOS_DE_USUARIO.md), el bloqueo y el
   desbloqueo emiten `user.blocked` / `user.unblocked`.
 

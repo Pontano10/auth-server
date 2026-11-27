@@ -362,6 +362,29 @@ CI, staging ni producción.
   conformidad e interoperabilidad OIDC (cambió la elección de método con `acr_values`) y k6. Van a la
   CI del PR; la conformidad se lanza a mano.
 
+## Hito de estabilización del 27-11-2026 (evidencia **local** y **CI**)
+
+Rama `claude/project-thread-nldg83` sobre `main` en `33a73f5` (cambios #214–#220: multigrupo, API de
+máquina, rediseño del portal, DPoP, correo como segundo paso, PAR, CSP, COOP/CORP e imágenes),
+revisada por los revisores de seguridad, técnico, contratos y UX, y con `modern-web-guidance`
+(`legacy-scan`: 0 hallazgos en las páginas alojadas; 1 en el portal descartado porque el proyecto
+compila a ES2022).
+
+- **Local** (sesión en la nube, JDK 21 con la edición temporal de `BffHttp`, sin Docker): pruebas
+  afectadas del servidor en verde (device grant, API de máquina, invitaciones, imágenes, CSP,
+  registro de rechazos); portal con formato, tipos, lint, 265 pruebas, build, contratos (158
+  endpoints) y catálogo.
+- **CI:** la suite completa con cobertura, PostgreSQL, e2e de navegador e imagen se ejecutan en el
+  PR del hito; la conformidad OIDC se lanzó a mano sobre la rama. El resultado queda en el PR.
+- Hallazgo **medio** de seguridad corregido: el device grant emitía tokens al portador a un cliente
+  que exige DPoP (V10.4.14). Medios de la API de máquina corregidos: miembros desconocidos para la
+  aplicación visibles, roles que ampliaban el alcance de la máquina, quitar miembros con roles
+  ajenos, sin tope de grupos por aplicación, invitar revocaba invitaciones de otra aplicación.
+  Otros: `/csp-report` sin límite y con etiquetas de métrica libres, JPEG con metadatos entre
+  escaneos. Detalle en DA-24; lo menor en P2.24.
+- Pendiente de Cons: respuestas distintas de la API de máquina al dar de alta un correo que ya
+  existe (enumeración entre aplicaciones, DA-24 punto 7).
+
 ## Excepciones temporales de avisos de dependencias
 
 `config/security/advisory-exceptions.json` es la única lista de excepciones. La leen `npm audit` del

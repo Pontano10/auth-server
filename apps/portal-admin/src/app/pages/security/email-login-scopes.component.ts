@@ -36,12 +36,16 @@ import { humanizeError } from '../../utils/humanize-error';
       <div class="row-space">
         <span>
           {{ r.scope === 'app' ? 'Aplicación' : 'Cliente' }} <code>{{ r.code }}</code> ·
-          {{ r.enabled ? 'permitido' : 'apagado' }}
+          {{ r.enabled ? onText() : offText() }}
         </span>
         <button class="btn secondary sm" type="button" (click)="clear(r)" [disabled]="busy()">
           Quitar excepción
         </button>
       </div>
+    } @empty {
+      <p class="muted" data-testid="no-exceptions">
+        Sin excepciones: todas las aplicaciones y clientes usan el valor global.
+      </p>
     }
     <div class="row-space">
       <select
@@ -60,8 +64,8 @@ import { humanizeError } from '../../utils/humanize-error';
         (input)="code = text($event)"
       />
       <select class="input" aria-label="Valor" (change)="enabled = pick($event) === 'on'">
-        <option value="off">Apagado</option>
-        <option value="on">Permitido</option>
+        <option value="off">{{ kind === 'mfa' ? 'No aceptado' : 'Apagado' }}</option>
+        <option value="on">{{ kind === 'mfa' ? 'Aceptado' : 'Permitido' }}</option>
       </select>
       <button class="btn secondary" type="button" (click)="add()" [disabled]="busy()">
         Añadir excepción
@@ -79,6 +83,14 @@ export class EmailLoginScopesComponent implements OnInit {
 
   /** login: e-mail sign-in switches; mfa: the mailed code as second factor. */
   @Input() kind: 'login' | 'mfa' = 'login';
+
+  onText(): string {
+    return this.kind === 'mfa' ? 'aceptado' : 'permitido';
+  }
+
+  offText(): string {
+    return this.kind === 'mfa' ? 'no aceptado' : 'apagado';
+  }
 
   scope: 'app' | 'client' = 'app';
   code = '';

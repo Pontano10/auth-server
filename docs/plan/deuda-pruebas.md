@@ -2,6 +2,8 @@
 
 Pruebas que se dejaron para el siguiente hito `/estabilizar` (CLAUDE.md §7). Una línea por entrada: área — qué falta — por qué se aplazó. Se vacía en cada hito; lo crítico no se aplaza.
 
+Hito del 27-11-2026: añadidas pruebas de regresión de los hallazgos (device grant con DPoP, miembros no vinculados y roles ajenos en la API de máquina, metadatos JPEG entre escaneos, directivas CSP desconocidas, actor de token opaco en el registro de rechazos, confirmaciones del portal). Nuevas abajo: DPoP y PAR sin e2e de navegador.
+
 Hito del 26-11-2026: cerradas las migraciones `2026-11-17/18/19` y `2026-11-26` en PostgreSQL real (job `postgresql` de la CI de #204 y #211) y la e2e del step-up para clientes (job `browser-mail`, CI de #206 en adelante); añadidas pruebas de regresión de los hallazgos del hito (rebaja de passkey por `acr_values`, carrera por correo en el alta, reintento que reabría una solicitud revocada, registro del acceso y CSRF nuevo tras el alta).
 
 Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importar, el recorrido HTTP del step-up por riesgo sin MFA de política (`StepUpAcrTest.aRiskSignalAsksForTheMailedCodeAndTheFlowEndsWithACode`) y `OperationsEndpointsTest` ejecutada sola. Lo que sigue necesita navegador, PostgreSQL real o k6, y se valida en la CI del PR o en staging; nada es crítico.
@@ -18,3 +20,5 @@ Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importa
 - `deploy/dev` — el `compose` completo no tiene job de CI; la siembra se comprobó en local con Node 24 (contraseña y secreto aleatorios).
 - Login alojado — sin e2e de la marca en inglés tras la recarga por idioma por defecto (ahora se evita pintar dos veces) ni del enlace «Continuar a tu aplicación» tras el alta.
 - P1.4 V16 registro de rechazos — sin prueba de navegador ni de CI que lea el log real del contenedor; `security_refusal` está cubierto con pruebas unitarias del filtro y una de integración (acceso cruzado contado en `SessionLifecycleTest`). La rotación del log del VPS se verá al desplegar.
+- ASVS L3 (#219, #220) — sin e2e de navegador de DPoP (cliente real firmando pruebas) ni de PAR obligatorio con el login alojado; cubierto con pruebas de integración MockMvc. Sin e2e de la confirmación del portal al exigirlos.
+- COOP `same-origin` — sin prueba con Gestión (ventanas emergentes); comprobar antes de desplegar.

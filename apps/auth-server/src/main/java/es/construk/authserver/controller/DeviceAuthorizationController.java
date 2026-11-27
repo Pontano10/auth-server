@@ -73,7 +73,8 @@ public class DeviceAuthorizationController {
             OAuthParameters.single(p, "client_id"),
             OAuthParameters.single(p, "client_secret"),
             OAuthParameters.single(p, "client_assertion_type"),
-            OAuthParameters.single(p, "client_assertion"));
+            OAuthParameters.single(p, "client_assertion"),
+            es.construk.authserver.service.DpopProofService.Proofs.of(request));
     AuthMetrics.tokenIssued("device_code");
     return ResponseEntity.ok(body);
   }

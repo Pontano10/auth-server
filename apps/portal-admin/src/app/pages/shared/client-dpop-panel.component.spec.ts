@@ -8,9 +8,13 @@ describe('Tokens ligados a la clave del cliente (DPoP)', () => {
   const state = (on: boolean) => of({ clientId: 'shop-web', dpopBoundAccessTokens: on });
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     TestBed.configureTestingModule({ providers: [{ provide: AdminApiService, useValue: api }] });
   });
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+  });
 
   function setup() {
     const fixture = TestBed.createComponent(ClientDpopPanelComponent);
@@ -19,7 +23,7 @@ describe('Tokens ligados a la clave del cliente (DPoP)', () => {
     return fixture;
   }
 
-  it('muestra el estado, lo exige y vuelve a tokens al portador', () => {
+  it('muestra el estado, lo exige y deja de exigirlo', () => {
     api.getClientDpop.mockReturnValue(state(false));
     api.setClientDpop.mockReturnValueOnce(state(true)).mockReturnValueOnce(state(false));
     const f = setup();
@@ -31,7 +35,7 @@ describe('Tokens ligados a la clave del cliente (DPoP)', () => {
     f.detectChanges();
     expect(api.setClientDpop).toHaveBeenCalledWith('shop-web', true);
     expect(el.querySelector('[data-testid="dpop-state"]')?.textContent).toContain('obligatorio');
-    expect(el.querySelector('button')!.textContent).toContain('Volver a tokens al portador');
+    expect(el.querySelector('button')!.textContent).toContain('Dejar de exigir DPoP');
 
     el.querySelector('button')!.click();
     f.detectChanges();

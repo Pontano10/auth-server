@@ -115,12 +115,47 @@ public final class ImageSafety {
               || (marker >= 0xE1 && marker <= 0xEF && marker != 0xE2 && marker != 0xEE);
       if (!metadata) out.write(d, pos, 2 + length);
       pos += 2 + length;
-      if (marker == 0xDA) { // start of scan: the rest is image data
+      if (marker == 0xDA) { // start of scan: entropy-coded data follows
         if (!sized) throw new UnsafeImageException("structure");
-        out.write(d, pos, d.length - pos);
+        scans(d, pos, out);
         return out.toByteArray();
       }
     }
+  }
+
+  /**
+   * After the first scan: copies entropy-coded data, keeps the tables and further scans of a
+   * progressive picture, drops APPn and comments between scans and anything after the end marker
+   * (data appended to the file). Without an end marker the rest is kept as it came.
+   */
+  private static void scans(byte[] d, int pos, ByteArrayOutputStream out) {
+    int i = pos;
+    while (i + 1 < d.length) {
+      if ((d[i] & 0xFF) != 0xFF) {
+        i++;
+        continue;
+      }
+      int marker = d[i + 1] & 0xFF;
+      if (marker == 0x00 || marker == 0xFF || (marker >= 0xD0 && marker <= 0xD7)) {
+        i += marker == 0xFF ? 1 : 2; // stuffed byte, fill byte or restart marker: still data
+        continue;
+      }
+      out.write(d, pos, i - pos);
+      if (marker == 0xD9) {
+        out.write(d, i, 2);
+        return;
+      }
+      if (i + 4 > d.length) throw new UnsafeImageException("structure");
+      int length = ((d[i + 2] & 0xFF) << 8) | (d[i + 3] & 0xFF);
+      if (length < 2 || i + 2 + length > d.length) throw new UnsafeImageException("structure");
+      boolean metadata =
+          marker == 0xFE
+              || (marker >= 0xE1 && marker <= 0xEF && marker != 0xE2 && marker != 0xEE);
+      if (!metadata) out.write(d, i, 2 + length);
+      i += 2 + length;
+      pos = i;
+    }
+    out.write(d, pos, d.length - pos);
   }
 
   private static byte[] webp(byte[] d) {
@@ -142,18 +177,15 @@ public final class ImageSafety {
           sized = true;
           extendedAt = body.size();
         }
+        // The bitstream sizes are checked too: a small canvas must not hide a huge frame.
         case "VP8 " -> {
-          if (!sized) {
-            checkSize(u16le(d, pos + 14) & 0x3FFF, u16le(d, pos + 16) & 0x3FFF);
-            sized = true;
-          }
+          checkSize(u16le(d, pos + 14) & 0x3FFF, u16le(d, pos + 16) & 0x3FFF);
+          sized = true;
         }
         case "VP8L" -> {
-          if (!sized) {
-            long bits = u32le(d, pos + 9);
-            checkSize((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1);
-            sized = true;
-          }
+          long bits = u32le(d, pos + 9);
+          checkSize((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1);
+          sized = true;
         }
         default -> {}
       }

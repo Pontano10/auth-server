@@ -115,6 +115,15 @@ public class SecurityRefusalLogFilter extends OncePerRequestFilter {
       String sub = jwt.getToken().getSubject();
       return sub != null && SUBJECT.matcher(sub).matches() ? "token:" + sub : "token";
     }
+    // Opaque tokens (admin, machine and /userinfo chains): the subject or, for a machine token,
+    // the client id.
+    if (auth
+        instanceof
+        org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthentication
+            bearer) {
+      String sub = bearer.getName();
+      return sub != null && SUBJECT.matcher(sub).matches() ? "token:" + sub : "token";
+    }
     return "session";
   }
 

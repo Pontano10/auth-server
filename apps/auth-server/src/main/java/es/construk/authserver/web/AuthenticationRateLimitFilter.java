@@ -84,7 +84,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
               "/register/confirm" ->
               30;
           case "/device/lookup", "/login/email/request", "/register/request" -> 10;
-          case "/login/federated/backchannel-logout" -> 60;
+          case "/login/federated/backchannel-logout", "/csp-report" -> 60;
           case "/device_authorization" -> 30;
           case "/par" -> 60;
           case "/token", "/revoke" -> 120;

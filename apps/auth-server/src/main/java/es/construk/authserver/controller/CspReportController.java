@@ -24,6 +24,14 @@ import tools.jackson.databind.ObjectMapper;
  */
 @RestController
 public class CspReportController {
+  /** Metric tag values: a closed list, so made-up directives cannot create endless series. */
+  static final java.util.Set<String> KNOWN_DIRECTIVES =
+      java.util.Set.of(
+          "default-src", "script-src", "script-src-elem", "script-src-attr", "style-src",
+          "style-src-elem", "style-src-attr", "img-src", "font-src", "connect-src", "media-src",
+          "object-src", "frame-src", "child-src", "worker-src", "manifest-src", "form-action",
+          "frame-ancestors", "base-uri", "require-trusted-types-for", "trusted-types");
+
   public static final String REPORT_PATH = "/csp-report";
   static final int MAX_BODY_BYTES = 16 * 1024;
   static final int MAX_LINES_PER_MINUTE = 30;
@@ -82,11 +90,11 @@ public class CspReportController {
     return null;
   }
 
-  /** First token of the directive, lower case and short; anything else becomes "other". */
+  /** First token of the directive if it is a known CSP directive; anything else is "other". */
   public static String directive(String value) {
     if (value == null) return "other";
     String first = value.trim().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
-    return DIRECTIVE.matcher(first).matches() ? first : "other";
+    return KNOWN_DIRECTIVES.contains(first) ? first : "other";
   }
 
   /** Only the scheme and host of the blocked resource, or the CSP keyword (inline, eval…). */

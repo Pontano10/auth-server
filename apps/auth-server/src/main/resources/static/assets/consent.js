@@ -54,7 +54,7 @@ document.querySelectorAll('form').forEach(form => {
                     frag.appendChild(sec);
                 });
 
-                scopesDiv.innerHTML = '';
+                scopesDiv.replaceChildren();
                 if (!data.scopes || data.scopes.length === 0) {
                     const empty = document.createElement('div');
                     empty.className = 'alert';
@@ -75,7 +75,7 @@ document.querySelectorAll('form').forEach(form => {
                         + (requested.essential ? ' (imprescindible)' : '');
                     claimFrag.appendChild(item);
                 });
-                requestedClaimsDiv.innerHTML = '';
+                requestedClaimsDiv.replaceChildren();
                 if (!data.requestedClaims || data.requestedClaims.length === 0) {
                     const empty = document.createElement('div');
                     empty.className = 'alert';
