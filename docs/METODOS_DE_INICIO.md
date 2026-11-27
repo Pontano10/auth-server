@@ -40,3 +40,7 @@ Sin configuración, el comportamiento es el de siempre: contraseña y llave de a
 - El código por correo sigue guardándose donde siempre (`oidc_global_security_policy.email_login_enabled` y `oidc_email_login_override`), y los proveedores activados en una aplicación siguen en `oidc_idp_app`. El resto vive en `oidc_login_method_policy` (migración `2026-12-01_metodos_de_inicio.sql`). Volver a la versión anterior (`volver`) deja todo como estaba.
 - Novedad: una aplicación o un cliente pueden **activar** el código por correo aunque el valor global esté apagado (antes solo podían apagarlo). Ver `docs/plan/decisiones-por-defecto.md`.
 - Los endpoints antiguos de excepciones de correo siguen funcionando.
+
+## Integración con ASVS y transferencia
+
+Los métodos de inicio por ámbito están integrados en #224. Quedan adaptar su lectura en el cálculo ASVS (P1.4-A) y transferir la selección completa y el método predeterminado al exportar/importar (P2.26). Exportar el interruptor anterior `emailLogin` no reproduce toda esta configuración. El rechazo del MFA externo se mantiene aunque se ofrezca un proveedor como método de inicio; son decisiones distintas.

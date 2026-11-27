@@ -88,7 +88,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [security/ACCEPTANCE_DOSSIER_2026-10-22.md](security/ACCEPTANCE_DOSSIER_2026-10-22.md) | Dossier fechado de aceptación y riesgos residuales |
 | [SECURITY.md](../SECURITY.md) | Cómo comunicar una vulnerabilidad |
 
-La versión y el estado de la matriz ASVS están documentados en el programa de seguridad. El nivel objetivo aparece como L2 en la hoja anterior y L3 en el programa; Cons debe confirmar el nivel y completar la clasificación/evidencia según la hoja vigente.
+La versión y el estado de la matriz ASVS están documentados en el programa de seguridad. No hay un nivel objetivo que Cons deba declarar: el portal estima desde los ajustes y la conformidad necesita evidencia control por control. La adaptación del cálculo a MFA, métodos de inicio y sesiones actuales sigue pendiente en P1.4-A de la hoja vigente; P2.5 recoge la vista de la matriz completa.
 
 ## Decisiones de arquitectura
 

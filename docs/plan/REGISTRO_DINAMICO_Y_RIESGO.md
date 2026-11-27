@@ -1,6 +1,6 @@
 # Diseño: registro dinámico de clientes (P2.8) y riesgo avanzado (P2.11)
 
-Estado: propuesta; sin código. Ambos puntos de la hoja de ruta dependen de una necesidad real todavía no demostrada, así que se deja el diseño listo y se decide con Cons.
+Estado reconciliado el 27-11-2026: P2.8 sigue siendo propuesta pendiente de consumidor y alcance. P2.11 ya tiene señales de intentos y automatización para step-up; quedan medición y evidencia. La decisión firme es sin GeoIP y sin bloqueo por riesgo; no se reabre por esta propuesta.
 
 ## P2.8 Registro dinámico (RFC 7591)
 
@@ -12,9 +12,9 @@ Estado: propuesta; sin código. Ambos puntos de la hoja de ruta dependen de una 
 
 ## P2.11 Riesgo avanzado
 
-- **Señales candidatas:** país o ASN de la IP (base GeoIP local, sin llamadas externas), IP nueva para la cuenta, ráfagas de intentos, user-agent claramente automatizado y velocidad imposible entre accesos.
+- **Alcance vigente:** ráfagas de intentos y User-Agent automatizado, con el contexto de navegador/IP ya observado que describe [TOTP.md](../TOTP.md#acceso-inusual-segundo-factor-por-riesgo). No se añaden GeoIP, país, ASN ni velocidad geográfica; una ampliación futura necesitará necesidad demostrada y nueva decisión de Cons.
 - **Respuesta:** nunca bloqueo automático; solo step-up (MFA o reautenticación) y aviso a la persona usuaria, reutilizando el aviso de nuevo acceso y el step-up actuales.
-- **Privacidad y retención:** se usa el dato que ya se guarda en `auth_login_event` (IP con la retención vigente de 180 días); no se añaden perfiles nuevos. La explicación al usuario dice qué señal disparó el paso extra.
+- **Privacidad y retención:** reutilizar los registros y la retención vigentes de [PRIVACIDAD.md](../PRIVACIDAD.md), sin inventar perfiles geográficos ni nuevos plazos. La explicación debe identificar la señal que motivó el paso extra.
 - **Recuperación:** quien falle el step-up conserva la recuperación normal por correo; las cuentas privilegiadas nunca se bloquean por riesgo.
 - **Medición:** contadores de aciertos y falsos positivos en métricas antes de endurecer umbrales.
 
@@ -22,4 +22,4 @@ Estado: propuesta; sin código. Ambos puntos de la hoja de ruta dependen de una 
 
 1. ¿Hay ya clientes automatizados de confianza que justifiquen P2.8? Propuesta: esperar a tenerlos.
 2. ¿Se descarta RFC 7592? Propuesta: sí.
-3. ¿Se incorpora una base GeoIP local para P2.11? Propuesta: esperar a que un consumidor real (ConsGest) muestre riesgo residual.
+GeoIP está fuera del alcance vigente por decisión de Cons; no es una confirmación pendiente para continuar P2.11.

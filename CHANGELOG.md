@@ -7,6 +7,8 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Documentación y planificación reconciliadas tras MFA y perfiles (DA-29): SAML fuera del alcance inicial por decisión de seguridad, MFA externo nunca aceptado, pendientes concretos de MFA/ASVS/transferencia y orden de continuación; recuentos ASVS contrastados con el CSV y distinción entre rama, main, despliegue y aceptación. Sin cambios de runtime.
+
 - Perfiles de sesión: el BFF del portal recibe por HTTP la duración máxima y la inactividad de su cliente; la rotación no alarga el máximo y las sesiones antiguas conservan los tiempos de entorno. Exportar/importar conserva los cinco valores propios por ámbito, la herencia y los TTL de los clientes antiguos, con vista previa transaccional y auditoría. Migración aditiva `2026-12-04_inactividad_bff_por_sesion.sql`; DA-28.
 
 - Registro: nombre de acceso (3–64 caracteres) y nombre completo del perfil separados; las invitaciones aceptan propuestas independientes y conservan el contrato anterior. Las cuentas heredadas mantienen su nombre al editar otros datos. Corregidas las opciones de identificador manual y WebAuthn en altas del portal. Migración aditiva `2026-12-03_nombres_de_registro.sql`; actualizar auth-server antes de residencia (V22).
