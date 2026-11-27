@@ -103,7 +103,7 @@ public class InvitationService {
             if (!exists) throw bad("role");
           }
           Instant now = Instant.now();
-          if (users.findByEmail(address).isPresent())
+          if (users.findFirstByEmailIgnoreCase(address).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
           String loginName = optionalUsername(username);
           String fullName = personalName(displayName);
@@ -166,7 +166,7 @@ public class InvitationService {
               boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
               if (!exists) throw bad("role");
               Instant now = Instant.now();
-              if (users.findByEmail(address).isPresent())
+              if (users.findFirstByEmailIgnoreCase(address).isPresent())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
               String loginName = optionalUsername(username);
               String fullName = personalName(displayName);
@@ -315,7 +315,7 @@ public class InvitationService {
     String name = username == null ? "" : username.strip();
     if (!es.construk.authserver.security.UsernamePolicy.valid(name) || users.findByUsername(name).isPresent())
       return Outcome.USERNAME;
-    if (users.findByEmail(invitation.getEmail()).isPresent()) return Outcome.INVALID;
+    if (users.findFirstByEmailIgnoreCase(invitation.getEmail()).isPresent()) return Outcome.INVALID;
     if (password == null || password.length() > 256 || !password.equals(confirmation))
       return Outcome.PASSWORD;
     try {

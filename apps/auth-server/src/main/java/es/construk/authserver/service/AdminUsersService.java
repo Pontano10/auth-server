@@ -249,17 +249,6 @@ public class AdminUsersService {
     return list == null ? List.of() : list;
   }
 
-  private static String trimRequired(String value, String message) {
-    if (value == null) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
-    String t = value.trim();
-    if (t.isBlank()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
-    return t;
-  }
-
   private static String trimToNull(String value) {
     if (value == null) return null;
     String t = value.trim();
