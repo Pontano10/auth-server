@@ -80,6 +80,8 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | --- | --- |
 | [security/SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md) | Programa de seguridad, controles ASVS 5.0.0, escenarios y evidencias |
 | [security/INVENTARIO_DE_REGISTROS.md](security/INVENTARIO_DE_REGISTROS.md) | Qué se registra, dónde, formato, acceso y retención; controles ASVS V16 |
+| [security/REVISION_ASVS_L3.md](security/REVISION_ASVS_L3.md) | Revisión de los 92 controles ASVS nivel 3, requisitos del navegador y lo que decide Cons |
+| [security/INVENTARIO_CRIPTOGRAFICO.md](security/INVENTARIO_CRIPTOGRAFICO.md) | Algoritmos, claves y plan de migración post-cuántica |
 | [security/ACCEPTANCE_DOSSIER_2026-10-22.md](security/ACCEPTANCE_DOSSIER_2026-10-22.md) | Dossier fechado de aceptación y riesgos residuales |
 | [SECURITY.md](../SECURITY.md) | Cómo comunicar una vulnerabilidad |
 

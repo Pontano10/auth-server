@@ -10,7 +10,7 @@ v5.0.0-1.2.6,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-1.2.7,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.2.8,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.2.9,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.10,3,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.2.10,3,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep text/csv y exportaciones (sin resultados),"No se exporta CSV ni hojas de cálculo; si se añade una exportación, aplicar RFC 4180 y escapar =+-@ tab y nulo"
 v5.0.0-1.3.1,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.2,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.3,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -22,13 +22,13 @@ v5.0.0-1.3.8,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-1.3.9,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.10,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.11,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.12,3,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.3.12,3,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,27 Pattern.compile en el servidor; OAuthParameterFilter y límites de cuerpo,Las entradas tienen longitud acotada antes de las expresiones; falta una revisión automatizada de ReDoS
 v5.0.0-1.4.1,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.4.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.4.3,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.5.1,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.5.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.5.3,3,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.5.3,3,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,Jackson 3 como único parser JSON; java.net.URI en redirect_uri; UTF-8 en todo,Un solo parser por tipo y comparación exacta de redirect_uri; sin prueba de diferencias entre parsers
 v5.0.0-2.1.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-2.1.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-2.1.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -39,50 +39,50 @@ v5.0.0-2.3.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VE
 v5.0.0-2.3.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-2.3.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-2.3.4,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.3.5,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-2.3.5,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Cons,docs/FACTOR_RECOVERY.md (recuperación de superadmin con dos superadmins),Solo la recuperación de factores de un superadmin pide dos personas; el resto de acciones críticas usa step-up de una persona. Cons decide qué flujos piden doble aprobación
 v5.0.0-2.4.1,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.4.2,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.1.1,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-2.4.2,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Límites por IP y cliente; docs/TOTP.md (ráfagas y navegadores automatizados),Las ráfagas y los scripts provocan límite o step-up; no hay un tiempo mínimo humano por formulario
+v5.0.0-3.1.1,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Requisitos del navegador),"Documentado qué necesita el navegador (HTTPS, HSTS, CSP, cookies SameSite, WebAuthn opcional) y qué pasa si falta"
 v5.0.0-3.2.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.2.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.2.3,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.2.3,3,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,Portal Angular en TypeScript estricto; páginas alojadas con JS propio en static/assets,El portal no usa globales del documento; el JS de las páginas alojadas no tiene revisión específica de DOM clobbering
 v5.0.0-3.3.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.3.2,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.3.3,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.3.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.3.5,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.3.5,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Cookies de sesión y BFF con identificador aleatorio de 32 bytes,"Todas las cookies son identificadores cortos, muy por debajo de 4096 bytes"
 v5.0.0-3.4.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.4.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.4.3,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.4.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.4.5,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.4.6,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.7,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.8,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.4.7,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityHeadersFilter (report-uri); CspReportController; AsvsL3HardeningTest; apps/portal-admin/docker/nginx.conf,La CSP del servidor y del portal informa a /csp-report; se cuentan en auth.csp.violations
+v5.0.0-3.4.8,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityHeadersFilter; AsvsL3HardeningTest; nginx.conf,Cross-Origin-Opener-Policy same-origin por defecto (AUTH_CROSS_ORIGIN_OPENER_POLICY para popups)
 v5.0.0-3.5.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.5.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.5.3,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.5.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.5.5,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.6,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.7,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.8,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.6.1,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.5.6,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Spring MVC sin soporte JSONP; sin parámetro callback,No hay JSONP en ningún endpoint
+v5.0.0-3.5.7,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Scripts estáticos compilados; datos solo por API JSON con Cache-Control no-store,Ningún script lleva datos que requieran autorización
+v5.0.0-3.5.8,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"Cross-Origin-Resource-Policy same-site (SecurityHeadersFilter, nginx.conf); Sec-Fetch en BasicApiRequestFilter y BffCsrf; AsvsL3HardeningTest",CORP restrictivo y comprobación de Sec-Fetch en las API con cookie
+v5.0.0-3.6.1,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,CSP script-src self en servidor y portal; sin recursos externos en static/ ni index.html,Todo se sirve desde el propio origen; no hace falta SRI
 v5.0.0-3.7.1,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-3.7.2,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.7.3,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.7.4,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.7.5,3,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.7.3,3,V3,SESSION;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Validación exacta de redirect_uri registradas; proveedores federados configurados por un administrador,Solo se redirige a destinos registrados por un administrador (clientes y federación); no hay redirecciones abiertas
+v5.0.0-3.7.4,3,V3,SESSION;BROWSER,APLICA,BRECHA,Cons,HSTS por defecto de Spring Security en HTTPS (forward-headers-strategy native); deploy/staging/Caddyfile,La inclusión en la lista de precarga HSTS afecta a todo construk.es y es difícil de deshacer: decide Cons
+v5.0.0-3.7.5,3,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Requisitos del navegador); passkeys ocultas si no hay WebAuthn,Comportamiento documentado; no hay prueba automatizada con navegadores sin esas funciones
 v5.0.0-4.1.1,1,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.1.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.1.3,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.1.4,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.1.5,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-4.1.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,Spring MVC responde 405 a métodos no mapeados; TRACE desactivado en Tomcat,Comportamiento del framework; sin prueba que recorra todas las rutas
+v5.0.0-4.1.5,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,"private_key_jwt, pruebas DPoP, logout tokens firmados, firma HMAC de webhooks (docs/EVENTOS_DE_USUARIO.md)",Las operaciones entre sistemas van firmadas; las llamadas de administración por máquina usan solo el token
 v5.0.0-4.2.1,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.2.2,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.2.3,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.2.4,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.2.5,3,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-4.2.2,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,Tomcat y java.net.http calculan el framing; el proxy BFF no copia Content-Length,Sin prueba específica de request smuggling
+v5.0.0-4.2.3,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Cons,HTTP/2 termina en Cloudflare; Tomcat recibe HTTP/1.1 por el túnel,"Depende de la configuración de Cloudflare, que gestiona Cons"
+v5.0.0-4.2.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Cons,Cloudflare y Tomcat rechazan CR/LF en cabeceras,Depende de Cloudflare y del contenedor; sin prueba propia
+v5.0.0-4.2.5,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,"Destinos salientes validados al registrarlos (back-channel, webhooks, federación); BffHttp con límites",Las URL salientes se validan al configurarlas; no hay tope explícito de longitud de cabeceras
 v5.0.0-4.3.1,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.3.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.4.1,1,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -93,12 +93,12 @@ v5.0.0-5.1.1,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsab
 v5.0.0-5.2.1,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-5.2.2,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-5.2.3,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.4,3,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.5,3,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.6,3,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-5.2.4,3,V5,FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"PersonalDataService (una foto por usuario, 40 KB); AppBranding (un logo por app, 64 KB)",No hay otras subidas de ficheros
+v5.0.0-5.2.5,3,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin subida de ficheros comprimidos,"Solo se suben imágenes PNG, JPEG y WebP"
+v5.0.0-5.2.6,3,V5,FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,ImageSafety (máx. 4096 px por lado); ImageSafetyTest; PersonalDataTest; AppBrandingTest,Se leen las cabeceras sin decodificar y se rechaza la imagen gigante con 422
 v5.0.0-5.3.1,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-5.3.2,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.3.3,3,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-5.3.3,3,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin descompresión de ficheros; la importación de configuración es JSON,No se procesan rutas de ficheros del usuario
 v5.0.0-5.4.1,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-5.4.2,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-5.4.3,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -121,30 +121,30 @@ v5.0.0-6.3.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Respo
 v5.0.0-6.3.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.5,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.6,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.7,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.8,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.3.5,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Correo NEW_SIGN_IN (navegador y red nuevos); avisos de bloqueo; docs/TOTP.md,Se avisa del inicio desde un sitio nuevo y de los bloqueos; no se avisa de un acceso con contraseña correcta y segundo factor fallido
+v5.0.0-6.3.6,3,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,Interruptor del código por correo como segundo paso (PR #219); portal ASVS,Depende del ajuste: por defecto el correo sigue valiendo como segundo factor. Cons decide si cambia el valor por defecto
+v5.0.0-6.3.7,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"Avisos PASSWORD_CHANGED, EMAIL_CHANGED y FACTOR_CHANGED; PasswordRecoveryTest; FactorRecoveryTest; AdminUserServiceTest","Se avisa al cambiar contraseña, correo o factores"
+v5.0.0-6.3.8,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,DaoAuthenticationProvider (protección de tiempo para usuarios inexistentes); respuestas genéricas en recuperación y registro,Mensajes y códigos iguales; los tiempos de recuperación y registro no se han medido
 v5.0.0-6.4.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.5,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.6,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.4.5,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Caducidad de contraseña apagada por defecto (6.2.10); docs/LIMITES_POR_AMBITO.md,"Si un ámbito activa la caducidad, no se envía recordatorio previo por correo"
+v5.0.0-6.4.6,3,V6,AUTHN;MFA,APLICA,BRECHA,Cons,"AdminUserController POST /apps/{appCode}/users/{userId}/password (superadmin, step-up)",Un superadmin puede fijar la contraseña (temporal o no). Quitarlo cambia un contrato: decide Cons
 v5.0.0-6.5.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.5.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.5.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.5.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.5.5,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.6,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.7,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.8,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.5.6,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/WEBAUTHN.md; docs/TOTP.md; docs/FACTOR_RECOVERY.md; tarjetas de coordenadas revocables,Cada factor se puede retirar por la persona o por recuperación administrada
+v5.0.0-6.5.7,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/WEBAUTHN.md (passkeys),La biometría solo desbloquea el autenticador (algo que se tiene)
+v5.0.0-6.5.8,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,TotpService (Instant.now del servidor); Totp.match,"El TOTP se comprueba con la hora del servidor, nunca con la del cliente"
 v5.0.0-6.6.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.6.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.6.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.6.4,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.7.1,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.7.2,3,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.6.4,3,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin notificaciones push como factor,No se usa MFA por push
+v5.0.0-6.7.1,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"Claves públicas de passkeys y JWKS de clientes en BD, editables solo por administración auditada",Protegidas por permisos y auditoría; sin sellado contra modificación en la BD
+v5.0.0-6.7.2,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,PasskeyService (reto de 32 bytes con SecureRandom),"Reto de 256 bits, único por ceremonia"
 v5.0.0-6.8.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.8.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.8.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -165,22 +165,22 @@ v5.0.0-7.4.4,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-7.4.5,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-7.5.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-7.5.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.5.3,3,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-7.5.3,3,V7,MFA;SESSION,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Step-up en operaciones privilegiadas; docs/STEP_UP_PARA_CLIENTES.md; StepUpAcrTest,Las operaciones sensibles piden reautenticación
 v5.0.0-7.6.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-7.6.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-8.1.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-8.1.2,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.1.3,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.1.4,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.1.3,3,V8,AUTHZ,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/TOTP.md (Acceso inusual); docs/security/REVISION_ASVS_L3.md,"Atributos documentados: navegador e IP (como hash), ráfagas de fallos y User-Agent automatizado"
+v5.0.0-8.1.4,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,"docs/TOTP.md (umbrales IDENTITY_RISK_*, acción step-up)",Umbrales y acción documentados para el inicio de sesión; la autorización no usa contexto
 v5.0.0-8.2.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-8.2.2,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-8.2.3,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.2.4,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.2.4,3,V8,AUTHZ,APLICA,PARCIAL,Cons,Step-up por riesgo (P2.11),"Solo al iniciar sesión, no durante la sesión; sin GeoIP (decisión de Cons P2.11 opción C)"
 v5.0.0-8.3.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.3.2,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.3.3,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.3.2,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,Tokens de acceso de vida corta; introspección; back-channel logout al bloquear,Los cambios de permisos valen en el siguiente token; un token ya emitido vive hasta caducar
+v5.0.0-8.3.3,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,docs/TOKEN_EXCHANGE.md (RFC 8693 conserva el sujeto),El servidor permite propagar el sujeto; que cada servicio consumidor lo use es cosa suya
 v5.0.0-8.4.1,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.4.2,3,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.4.2,3,V8,AUTHZ,APLICA,PARCIAL,Cons,MFA y step-up de administradores; step-up por riesgo; límites de sesión del portal,Sin evaluación de postura del dispositivo; requiere decisión de Cons
 v5.0.0-9.1.1,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-9.1.2,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-9.1.3,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -192,12 +192,12 @@ v5.0.0-10.1.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-10.1.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.2.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.2.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.2.3,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.2.3,3,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BFF y federación piden scopes fijos mínimos,"El servidor, como cliente, pide solo lo necesario"
 v5.0.0-10.3.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.3.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.3.3,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.3.4,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.3.5,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.3.5,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,SDK DpopBearerTokenResolver; DPoP por cliente (PR #219),Disponible por cliente; el SDK Java 8 rechaza tokens ligados; depende de que cada consumidor lo active
 v5.0.0-10.4.1,1,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.4.2,1,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.4.3,1,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -209,11 +209,11 @@ v5.0.0-10.4.8,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-10.4.9,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.4.10,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.4.11,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.4.12,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.4.13,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.4.14,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.4.15,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.4.16,3,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.4.12,3,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,UnsupportedResponseModeException; docs/OIDC_CONFIGURATION.md,Solo se admite response_mode=query para todos los clientes
+v5.0.0-10.4.13,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,PAR por cliente (PUT /admin/clients/{id}/par) o global (AUTH_PAR_REQUIRED); AsvsL3HardeningTest; panel ASVS,"Disponible, apagado por defecto; se cumple cuando se activa en el cliente"
+v5.0.0-10.4.14,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,DPoP por cliente (PR #219); panel ASVS,"Disponible, apagado por defecto; se cumple cuando se activa en el cliente"
+v5.0.0-10.4.15,3,V10,MFA;OAUTH,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin soporte de authorization_details (RFC 9396),"No se admite authorization_details; si se añade, exigir PAR"
+v5.0.0-10.4.16,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,private_key_jwt por cliente; panel ASVS,Disponible; los clientes con secreto compartido no cumplen L3
 v5.0.0-10.5.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.5.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-10.5.3,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -226,84 +226,84 @@ v5.0.0-10.7.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-10.7.3,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.1.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.1.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.1.3,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.1.4,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.1.3,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,docs/security/INVENTARIO_CRIPTOGRAFICO.md (método de búsqueda),Descubrimiento por búsqueda en el código; sin herramienta automática (CBOM)
+v5.0.0-11.1.4,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/INVENTARIO_CRIPTOGRAFICO.md,Inventario con plan de migración a criptografía post-cuántica
 v5.0.0-11.2.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.2.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.2.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.2.4,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.2.5,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.2.4,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,MessageDigest.isEqual en 13 comparaciones de secretos; JCA y Nimbus para firmas,Comparaciones propias en tiempo constante; el resto depende de las bibliotecas
+v5.0.0-11.2.5,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"SecretEnvelope (AES-GCM, error genérico al descifrar)",Cifrado autenticado sin relleno; un fallo cierra sin dar detalle
 v5.0.0-11.3.1,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.3.2,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.3.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.3.4,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.3.5,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.3.4,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecretEnvelope (nonce aleatorio de 96 bits por cifrado),Nonce nuevo por mensaje con SecureRandom
+v5.0.0-11.3.5,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecretEnvelope (AES/GCM/NoPadding),Solo cifrado autenticado (AEAD); no hay combinaciones cifrado + MAC
 v5.0.0-11.4.1,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.4.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.4.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.4.4,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-11.5.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.5.2,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.5.2,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecureRandom del JDK en todos los valores secretos,"Generador no bloqueante del JDK, seguro con mucha carga"
 v5.0.0-11.6.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.6.2,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.7.1,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.7.2,3,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.6.2,3,V11,CRYPTO,APLICA,PARCIAL,Cons,TLS en Cloudflare; PostgreSQL con verify-full,El intercambio de claves lo negocian Cloudflare y el JDK; revisar la configuración TLS de Cloudflare
+v5.0.0-11.7.1,3,V11,CRYPTO,APLICA,BRECHA,Cons,VPS sin cifrado de memoria,Necesita un servidor con cifrado de memoria (AMD SEV o Intel TDX): decisión de infraestructura de Cons
+v5.0.0-11.7.2,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,docs/PRIVACIDAD.md; IP y navegador como HMAC; OTP cifrado; secretos con hash,Minimización aplicada; algunos datos siguen en claro en memoria durante la petición
 v5.0.0-12.1.1,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.1.2,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.1.3,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.1.4,3,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.1.5,3,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-12.1.4,3,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en el borde de Cloudflare,Cloudflare grapa OCSP por defecto; Cons debe comprobarlo en su panel
+v5.0.0-12.1.5,3,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en el borde de Cloudflare,ECH se activa en Cloudflare; Cons debe comprobarlo en su panel
 v5.0.0-12.2.1,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.2.2,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.3.1,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.3.2,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.3.3,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.3.4,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.3.5,3,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-12.3.5,3,V12,INFRA,APLICA,PARCIAL,Cons,PostgreSQL con TLS verify-full y contraseña; túnel de Cloudflare con token,Sin autenticación mutua con certificado entre servicios; requiere decisión de Cons
 v5.0.0-13.1.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.1.2,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.1.3,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.1.4,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.1.2,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,"docs/OPERATIONS.md (pool de BD, cerrojos, 503 con Retry-After)",Documentado para la BD y la verificación de secretos; faltan SMTP y HTTP saliente
+v5.0.0-13.1.3,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,docs/IDENTITY_NOTIFICATIONS.md (reintentos con backoff); docs/OPERATIONS.md,Reintentos y tiempos documentados para outbox y BD; falta una tabla única por sistema externo
+v5.0.0-13.1.4,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Cons,docs/OPERATIONS.md (OPS-03: rotación de claves de firma y cifrado),"Secretos y procedimientos documentados; falta el calendario de rotación, que fija Cons"
 v5.0.0-13.2.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.2.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.2.3,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.2.4,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.2.5,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.2.6,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.2.6,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,"application.yml (pool, timeouts); docs/OPERATIONS.md",La configuración sigue la guía; sin prueba que lo verifique
 v5.0.0-13.3.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.3.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.3.3,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.3.4,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.3.3,3,V13,FILES;INFRA;SUPPLY,APLICA,BRECHA,Cons,Claves en variables de entorno y en BD cifradas con AUTH_KEY_ENCRYPTION_KEY,Sin HSM ni vault: decisión y coste de Cons
+v5.0.0-13.3.4,3,V13,FILES;INFRA;SUPPLY,APLICA,BRECHA,Cons,docs/OPERATIONS.md (OPS-03),Los secretos no caducan solos; depende del calendario de 13.1.4
 v5.0.0-13.4.1,1,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.4.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.4.3,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.4.4,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.4.5,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.6,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.7,3,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.4.6,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,nginx server_tokens off; errores sin traza; actuator en puerto aparte solo con health y prometheus,No se expone la versión de los componentes
+v5.0.0-13.4.7,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,Imágenes con solo ficheros compilados; nginx.conf con try_files,No hay lista blanca de extensiones; el riesgo es bajo porque la imagen no lleva código fuente ni configuración
 v5.0.0-14.1.1,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.1.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.2.1,1,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.2.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.2.3,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.2.4,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.5,3,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.6,3,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.7,3,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.8,3,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-14.2.5,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Cons,Cache-Control no-store en el servidor; nginx.conf devuelve index.html en rutas del SPA,El portal devuelve index.html en rutas desconocidas; revisar que Cloudflare no cachee HTML
+v5.0.0-14.2.6,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Responsable seguridad,Correo enmascarado en logs; respuestas de API por campos,Las API devuelven solo lo necesario; los administradores ven el correo completo
+v5.0.0-14.2.7,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,RetentionService; docs/PRIVACIDAD.md,Borrado automático por clases de retención
+v5.0.0-14.2.8,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"ImageSafety (quita EXIF, XMP, IPTC, comentarios y textos); ImageSafetyTest",Las fotos y logos se guardan sin metadatos
 v5.0.0-14.3.1,1,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.3.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-14.3.3,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.1.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.1.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.1.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.1.4,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.1.5,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-15.1.4,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Componentes de riesgo),Bibliotecas de riesgo señaladas
+v5.0.0-15.1.5,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Funcionalidad peligrosa),Zonas peligrosas señaladas
 v5.0.0-15.2.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.2.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.2.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.2.4,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.2.5,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-15.2.4,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,pom.xml sin repositorios adicionales (solo Maven Central); package-lock.json con npm ci,Sin repositorios privados ni nombres internos que puedan suplantarse
+v5.0.0-15.2.5,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Contenedor propio; imágenes sin decodificar (ImageSafety); límites de cuerpo,Aislamiento por contenedor; sin sandbox específico para las zonas peligrosas
 v5.0.0-15.3.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.3.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.3.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -311,10 +311,10 @@ v5.0.0-15.3.4,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACIO
 v5.0.0-15.3.5,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.3.6,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-15.3.7,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.4.1,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.4.2,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.4.3,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.4.4,3,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-15.4.1,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Estado compartido en BD (P2.12); cachés con ConcurrentHashMap,Estado entre peticiones en BD; sin revisión formal de las cachés en memoria
+v5.0.0-15.4.2,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Consumo atómico de códigos y tokens con UPDATE condicional; restricciones de BD,Comprobar y actuar en una sola operación
+v5.0.0-15.4.3,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Cerrojos de sesión en BD con espera máxima (AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT),Los cerrojos caducan y devuelven 503; sin revisión formal de todos
+v5.0.0-15.4.4,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Semáforo de verificaciones Argon2 (503 al llenarse); pool de hilos de Tomcat,Concurrencia acotada en lo caro; sin prioridades
 v5.0.0-16.1.1,2,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/INVENTARIO_DE_REGISTROS.md; deploy/vps/compose.yaml (rotación del log),"Inventario por capa con formato, destino, acceso y retención; revisado 26-11-2026"
 v5.0.0-16.2.1,2,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"apps/auth-server/db/schema.sql (audit_log, oidc_auth_login_event); AuditLogService; RequestCorrelationFilter; SecurityRefusalLogFilterTest","Cuándo (timestamptz), quién (actor o sub), qué (acción, objetivo, aplicación) y requestId para enlazar log y auditoría"
 v5.0.0-16.2.2,2,V16,AUDIT;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,schema.sql (timestamptz); formato de fecha ISO con zona de Spring Boot; docs/security/INVENTARIO_DE_REGISTROS.md,Horas con zona en BD y log; falta verificar la sincronización NTP del host del VPS
@@ -331,16 +331,16 @@ v5.0.0-16.4.3,2,V16,AUDIT;RESILIENCE,APLICA,BRECHA,Responsable seguridad,docs/AU
 v5.0.0-16.5.1,2,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,OAuthExceptionHandler; Spring Boot server.error.include-stacktrace=never por defecto; SharedStateFailureFilterTest,Errores OAuth con código estándar; sin trazas ni detalles internos
 v5.0.0-16.5.2,2,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SharedStateFailureFilter (503); ClientSecretVerificationGate (concurrencia acotada); outbox con reintentos; AuditForwardService,Caídas de dependencias responden 503 controlado o se reintentan sin afectar al login
 v5.0.0-16.5.3,2,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityConfig (sin regla explícita se deniega); AccessPolicyCoverageTest; SharedStateFailureFilter (nunca cae a permisos locales),Fallos cerrados: un error de BD o una ruta sin regla no conceden acceso
-v5.0.0-16.5.4,3,V16,AUDIT;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Manejo de errores de Spring MVC y Tomcat,Hay manejador final por petición; no se ha verificado que cada tarea programada capture y registre sus excepciones
+v5.0.0-16.5.4,3,V16,AUDIT;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,OAuthExceptionHandler; BasicErrorController; manejador por defecto de @Scheduled que registra y continúa,Toda excepción no controlada se registra sin tumbar el proceso
 v5.0.0-17.1.1,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
-v5.0.0-17.1.2,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
+v5.0.0-17.1.2,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Inventario de despliegue (deploy/vps),No hay WebRTC en el código ni servidores TURN o de medios en el despliegue (revisado 27-11-2026)
 v5.0.0-17.2.1,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
 v5.0.0-17.2.2,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
 v5.0.0-17.2.3,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
 v5.0.0-17.2.4,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
-v5.0.0-17.2.5,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
-v5.0.0-17.2.6,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
-v5.0.0-17.2.7,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
-v5.0.0-17.2.8,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
+v5.0.0-17.2.5,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Inventario de despliegue (deploy/vps),No hay WebRTC en el código ni servidores TURN o de medios en el despliegue (revisado 27-11-2026)
+v5.0.0-17.2.6,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Inventario de despliegue (deploy/vps),No hay WebRTC en el código ni servidores TURN o de medios en el despliegue (revisado 27-11-2026)
+v5.0.0-17.2.7,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Inventario de despliegue (deploy/vps),No hay WebRTC en el código ni servidores TURN o de medios en el despliegue (revisado 27-11-2026)
+v5.0.0-17.2.8,3,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Inventario de despliegue (deploy/vps),No hay WebRTC en el código ni servidores TURN o de medios en el despliegue (revisado 27-11-2026)
 v5.0.0-17.3.1,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue
 v5.0.0-17.3.2,2,V17,,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,,No hay WebRTC en el alcance inspeccionado; confirmar inventario de despliegue

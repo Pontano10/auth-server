@@ -114,6 +114,26 @@ public class AdminClientController {
                         adminAppService.setDpopRequired(clientId, request.dpopBoundAccessTokens())));
     }
 
+    public record ParRequest(
+            @jakarta.validation.constraints.NotNull Boolean requirePushedAuthorizationRequests) {}
+
+    public record ParResponse(boolean requirePushedAuthorizationRequests) {}
+
+    /** PAR (RFC 9126, ASVS 10.4.13): only pushed authorization requests. App administrators. */
+    @GetMapping("/clients/{clientId}/par")
+    public ParResponse par(@PathVariable String clientId) {
+        return new ParResponse(adminAppService.isParRequired(clientId));
+    }
+
+    @PutMapping("/clients/{clientId}/par")
+    public ParResponse setPar(@PathVariable String clientId, @Valid @RequestBody ParRequest request) {
+        return stepUp.execute(
+                "CLIENT_PAR_SET",
+                () -> new ParResponse(
+                        adminAppService.setParRequired(
+                                clientId, request.requirePushedAuthorizationRequests())));
+    }
+
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {

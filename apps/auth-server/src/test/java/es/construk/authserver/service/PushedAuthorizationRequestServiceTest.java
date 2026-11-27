@@ -37,7 +37,8 @@ class PushedAuthorizationRequestServiceTest {
             mock(JdbcTemplate.class),
             mock(ClientAuthenticationService.class),
             authorization,
-            policy);
+            policy,
+            mock(es.construk.authserver.jpa.repository.ClientRepository.class));
     var request = authorizeRequest();
 
     var error =
@@ -59,7 +60,8 @@ class PushedAuthorizationRequestServiceTest {
             mock(JdbcTemplate.class),
             mock(ClientAuthenticationService.class),
             mock(AuthorizationService.class),
-            policy);
+            policy,
+            mock(es.construk.authserver.jpa.repository.ClientRepository.class));
     String claims = "{\"id_token\":{\"name\":null}}";
     var initial = authorizeRequest();
     initial.addParameter("claims", claims);
@@ -88,7 +90,8 @@ class PushedAuthorizationRequestServiceTest {
             mock(JdbcTemplate.class),
             mock(ClientAuthenticationService.class),
             mock(AuthorizationService.class),
-            new PushedAuthorizationProperties());
+            new PushedAuthorizationProperties(),
+            mock(es.construk.authserver.jpa.repository.ClientRepository.class));
     var request = authorizeRequest();
     request.addParameter("max_age", "not-a-number");
 
@@ -166,7 +169,8 @@ class PushedAuthorizationRequestServiceTest {
     when(authorization.validateAuthorizeParams(any(AuthorizeRequest.class))).thenReturn(null);
     var service =
         new PushedAuthorizationRequestService(
-            jdbc, clientAuthentication, authorization, new PushedAuthorizationProperties());
+            jdbc, clientAuthentication, authorization, new PushedAuthorizationProperties(),
+            mock(es.construk.authserver.jpa.repository.ClientRepository.class));
 
     var pushed = service.push(pushedRequest());
 
@@ -238,7 +242,8 @@ class PushedAuthorizationRequestServiceTest {
     when(clientAuthentication.authenticatePushedAuthorization(any(), any(), any(), any(), any()))
         .thenReturn(new Client("client"));
     return new PushedAuthorizationRequestService(
-        jdbc, clientAuthentication, authorization, new PushedAuthorizationProperties());
+        jdbc, clientAuthentication, authorization, new PushedAuthorizationProperties(),
+            mock(es.construk.authserver.jpa.repository.ClientRepository.class));
   }
 
   private MockHttpServletRequest pushedRequest() {

@@ -221,6 +221,43 @@ public class AdminAppService {
   }
 
   @Transactional(readOnly = true)
+  public boolean isParRequired(String clientId) {
+    Client client =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    return client.isRequirePushedAuthorizationRequests();
+  }
+
+  /**
+   * RFC 9126 {@code require_pushed_authorization_requests} (ASVS 10.4.13). When on, the client
+   * must push its authorization request first; a plain {@code /authorize} gets {@code
+   * invalid_request}. Codes already issued are not affected.
+   */
+  @Transactional
+  public boolean setParRequired(String clientId, boolean required) {
+    Client client =
+        clientRepository
+            .findByClientIdForUpdate(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    if (client.isRequirePushedAuthorizationRequests() != required) {
+      client.setRequirePushedAuthorizationRequests(required);
+      clientRepository.save(client);
+      auditLogService.record(
+          "CLIENT_PAR_SET",
+          "CLIENT",
+          clientId,
+          client.getApp() != null ? client.getApp().getCode() : null,
+          "requirePushedAuthorizationRequests=" + required);
+    }
+    return client.isRequirePushedAuthorizationRequests();
+  }
+
+  @Transactional(readOnly = true)
   public boolean isDpopRequired(String clientId) {
     Client client =
         clientRepository

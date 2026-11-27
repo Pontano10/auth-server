@@ -101,6 +101,13 @@ public class Client {
   @Column(name = "dpop_bound_access_tokens", nullable = false)
   private boolean dpopBoundAccessTokens = false;
 
+  /**
+   * RFC 9126 {@code require_pushed_authorization_requests} (ASVS 10.4.13): the client may only
+   * start {@code /authorize} with a {@code request_uri} obtained from PAR.
+   */
+  @Column(name = "require_pushed_authorization_requests", nullable = false)
+  private boolean requirePushedAuthorizationRequests = false;
+
   /** Multigrupo (P2.22): how the client works with the person's groups. ALL keeps the old way. */
   @Enumerated(EnumType.STRING)
   @Column(name = "group_mode", length = 16, nullable = false)

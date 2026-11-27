@@ -59,6 +59,7 @@ public class PushedAuthorizationRequestService {
   private final ClientAuthenticationService clientAuthentication;
   private final AuthorizationService authorization;
   private final PushedAuthorizationProperties properties;
+  private final es.construk.authserver.jpa.repository.ClientRepository clients;
 
   public record PushedRequest(String requestUri, int expiresIn) {}
 
@@ -137,7 +138,7 @@ public class PushedAuthorizationRequestService {
             && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken))
           throw new OAuthJsonException("invalid_request");
       }
-      if (properties.isRequirePushedAuthorizationRequests()) {
+      if (properties.isRequirePushedAuthorizationRequests() || clientRequiresPar(ordinary)) {
         authorization.validateAuthorizeParams(ordinary);
         throw new OAuthRedirectException(
             "invalid_request", ordinary.getRedirectUri(), ordinary.getState());
@@ -276,4 +277,14 @@ public class PushedAuthorizationRequestService {
 
   private record StoredRequest(
       String clientId, String parameters, Instant expiresAt, Instant consumedAt) {}
+
+  /** Per-client RFC 9126 {@code require_pushed_authorization_requests} (ASVS 10.4.13). */
+  private boolean clientRequiresPar(AuthorizeRequest request) {
+    String clientId = request.getClientId();
+    return clientId != null
+        && clients
+            .findById(clientId)
+            .map(es.construk.authserver.jpa.entity.Client::isRequirePushedAuthorizationRequests)
+            .orElse(false);
+  }
 }

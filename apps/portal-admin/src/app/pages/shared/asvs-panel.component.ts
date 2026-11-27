@@ -268,6 +268,7 @@ export class AsvsPanelComponent implements OnChanges {
     const effective = this.api.getClientSecurityPolicy(key).pipe(map((v) => v.effective));
     const client = this.api.getClient(key);
     const dpop = this.api.getClientDpop(key);
+    const par = this.api.getClientPar(key);
     return forkJoin({
       global,
       session,
@@ -276,6 +277,7 @@ export class AsvsPanelComponent implements OnChanges {
       effective,
       client,
       dpop,
+      par,
     }).pipe(map((s) => asvsInput('client', s)));
   }
 }

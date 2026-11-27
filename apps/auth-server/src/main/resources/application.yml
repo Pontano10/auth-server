@@ -48,6 +48,10 @@ auth:
     verified-secret-cache:
       ttl: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL:5m}
       max-entries: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES:1000}
+  security:
+    # ASVS 3.4.8: same-origin (por defecto) o same-origin-allow-popups; unsafe-none solo si un
+    # cliente abre el login en una ventana emergente y necesita window.opener al volver.
+    cross-origin-opener-policy: ${AUTH_CROSS_ORIGIN_OPENER_POLICY:same-origin}
   par:
     request-uri-lifetime-seconds: ${AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS:90}
     max-request-bytes: ${AUTH_PAR_MAX_REQUEST_BYTES:16384}

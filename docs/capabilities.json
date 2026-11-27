@@ -66,7 +66,8 @@
         "apps/portal-admin/src/app/services/admin-api.service.spec.ts",
         "apps/portal-admin/src/app/pages/apps/apps-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/apps/sections/app-detail-settings.component.spec.ts",
-        "apps/portal-admin/src/app/pages/shared/client-dpop-panel.component.spec.ts"
+        "apps/portal-admin/src/app/pages/shared/client-dpop-panel.component.spec.ts",
+        "apps/portal-admin/src/app/pages/shared/client-par-panel.component.spec.ts"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
@@ -611,6 +612,7 @@
       "id": "hosted-login-and-mfa",
       "title": "Login, MFA por correo y autenticación passkey",
       "controllers": [
+        "CspReportController",
         "MfaController"
       ],
       "portalCoverage": "hosted-flow",
@@ -623,7 +625,9 @@
         "apps/auth-server/src/test/java/es/construk/authserver/EmailVerificationTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/StepUpAcrTest.java",
         "tests/e2e/specs/platform/oidc.spec.ts",
-        "tests/e2e/specs/email-smtp/step-up.spec.ts"
+        "tests/e2e/specs/email-smtp/step-up.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/AsvsL3HardeningTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/security/ImageSafetyTest.java"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
@@ -1241,6 +1245,24 @@
       "path": "/admin/clients/{clientId}/dpop",
       "controller": "AdminClientController",
       "capability": "application-management"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/clients/{clientId}/par",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/clients/{clientId}/par",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "POST",
+      "path": "/csp-report",
+      "controller": "CspReportController",
+      "capability": "hosted-login-and-mfa"
     },
     {
       "method": "GET",

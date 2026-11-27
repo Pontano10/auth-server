@@ -248,6 +248,34 @@ class AdminApiIntegrationTest {
   }
 
   @Test
+  void parIsOffByDefaultAndSwitchedPerClientWithStepUpAndAudit() throws Exception {
+    String path = "/admin/clients/" + identityClientId + "/par";
+    assertEquals(
+        "{\"requirePushedAuthorizationRequests\":false}", call("GET", path, null), "off by default");
+    org.mockito.Mockito.clearInvocations(stepUp);
+    assertEquals(
+        "{\"requirePushedAuthorizationRequests\":true}",
+        call("PUT", path, Map.of("requirePushedAuthorizationRequests", true)));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("CLIENT_PAR_SET"), org.mockito.ArgumentMatchers.any());
+    assertTrue(clients.findById(identityClientId).orElseThrow().isRequirePushedAuthorizationRequests());
+    call("PUT", path, Map.of("requirePushedAuthorizationRequests", true));
+    assertEquals(
+        1,
+        firstPartyAudit.findAll().stream()
+            .filter(a -> "CLIENT_PAR_SET".equals(a.getAction()) && identityClientId.equals(a.getTargetId()))
+            .count());
+    assertEquals(
+        "{\"requirePushedAuthorizationRequests\":false}",
+        call("PUT", path, Map.of("requirePushedAuthorizationRequests", false)));
+    mvc.perform(
+            put(path).with(identity(id, "superadmin")).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/admin/clients/no-such-client/par").with(identity(id, "superadmin")))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void onlyTheSuperadminSwitchesTheMailedCodeAsSecondFactor() throws Exception {
     String path = "/admin/superadmin/email-mfa/overrides";
     mvc.perform(get(path).with(identity(id, "admin"))).andExpect(status().isForbidden());

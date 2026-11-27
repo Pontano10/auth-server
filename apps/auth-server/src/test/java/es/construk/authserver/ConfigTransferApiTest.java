@@ -568,8 +568,10 @@ class ConfigTransferApiTest {
     Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
     Map<String, Object> client = m(l(m(l(doc.get("apps")).get(0)).get("clients")).get(0));
     assertNull(client.get("dpopBoundAccessTokens"), "DPoP off does not travel");
+    assertNull(client.get("requirePushedAuthorizationRequests"), "PAR off does not travel");
     String clientId = (String) client.get("clientId");
     client.put("dpopBoundAccessTokens", true);
+    client.put("requirePushedAuthorizationRequests", true);
     doc.put("emailMfa", List.of(Map.of("scope", "app", "code", code, "enabled", false)));
 
     var applied = json.readTree(importCall(Map.of("documento", doc), true));
@@ -577,6 +579,8 @@ class ConfigTransferApiTest {
     for (var action : applied.get("acciones"))
       done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
     assertTrue(done.contains("CLIENTE_DPOP:ACTUALIZAR"), done.toString());
+    assertTrue(done.contains("CLIENTE_PAR:ACTUALIZAR"), done.toString());
+    assertTrue(clients.findById(clientId).orElseThrow().isRequirePushedAuthorizationRequests());
     assertTrue(done.contains("CORREO_SEGUNDO_FACTOR:CREAR"), done.toString());
     assertTrue(clients.findById(clientId).orElseThrow().isDpopBoundAccessTokens());
     assertFalse(emailMfaOverrides.findById("app:" + code).orElseThrow().isEnabled());
@@ -591,6 +595,7 @@ class ConfigTransferApiTest {
             .findFirst()
             .orElseThrow();
     assertEquals(Boolean.TRUE, exported.get("dpopBoundAccessTokens"));
+    assertEquals(Boolean.TRUE, exported.get("requirePushedAuthorizationRequests"));
     // Absent: left as it is.
     exported.remove("dpopBoundAccessTokens");
     json.readTree(importCall(Map.of("documento", again), true));

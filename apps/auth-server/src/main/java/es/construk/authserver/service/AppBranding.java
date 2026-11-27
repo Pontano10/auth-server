@@ -1,6 +1,7 @@
 package es.construk.authserver.service;
 
 import es.construk.authserver.jpa.entity.App;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -108,7 +109,16 @@ public final class AppBranding {
     }
     if (bytes.length > MAX_LOGO_BYTES || !magicMatches(m.group(1), bytes))
       throw bad("logo");
-    return value.trim();
+    // ASVS 5.2.6 and 14.2.8: no oversized pictures, no metadata kept.
+    byte[] clean;
+    try {
+      clean = es.construk.authserver.security.ImageSafety.sanitize(m.group(1), bytes);
+    } catch (es.construk.authserver.security.ImageSafety.UnsafeImageException ex) {
+      throw bad("logo");
+    }
+    return Arrays.equals(clean, bytes)
+        ? value.trim()
+        : "data:image/" + m.group(1) + ";base64," + Base64.getEncoder().encodeToString(clean);
   }
 
   /** The declared type must match the bytes, so a script or SVG cannot pass as an image. */

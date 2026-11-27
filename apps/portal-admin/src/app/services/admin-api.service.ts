@@ -410,6 +410,10 @@ export interface ClientDpopResponse {
   dpopBoundAccessTokens: boolean;
 }
 
+export interface ClientParResponse {
+  requirePushedAuthorizationRequests: boolean;
+}
+
 export type ClientSecurityPolicyViewResponse = {
   appEffective: SecurityPolicyConfigResponse;
   override?: ClientSecurityPolicyOverride | null;
@@ -1343,6 +1347,19 @@ export class AdminApiService {
   setClientDpop(clientId: string, dpopBoundAccessTokens: boolean): Observable<ClientDpopResponse> {
     return this.http.put<ClientDpopResponse>(`/clients/${encodeURIComponent(clientId)}/dpop`, {
       dpopBoundAccessTokens,
+    });
+  }
+
+  getClientPar(clientId: string): Observable<ClientParResponse> {
+    return this.http.get<ClientParResponse>(`/clients/${encodeURIComponent(clientId)}/par`);
+  }
+
+  setClientPar(
+    clientId: string,
+    requirePushedAuthorizationRequests: boolean,
+  ): Observable<ClientParResponse> {
+    return this.http.put<ClientParResponse>(`/clients/${encodeURIComponent(clientId)}/par`, {
+      requirePushedAuthorizationRequests,
     });
   }
 

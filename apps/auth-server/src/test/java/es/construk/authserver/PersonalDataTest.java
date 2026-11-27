@@ -44,7 +44,7 @@ import org.springframework.web.server.ResponseStatusException;
     })
 @AutoConfigureMockMvc
 class PersonalDataTest {
-  static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+  static final byte[] PNG = es.construk.authserver.security.TestImages.png(2, 2);
 
   @MockitoBean EmailClient mail;
   @Autowired MockMvc mvc;
@@ -178,8 +178,8 @@ class PersonalDataTest {
     assertNotNull(users.findById(id).orElseThrow().getEmail());
   }
 
-  static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
-  static final byte[] WEBP = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P', 0, 0};
+  static final byte[] JPEG = es.construk.authserver.security.TestImages.tinyJpeg();
+  static final byte[] WEBP = es.construk.authserver.security.TestImages.webp();
 
   int statusOf(Runnable r) {
     return assertThrows(ResponseStatusException.class, r::run).getStatusCode().value();
@@ -216,6 +216,8 @@ class PersonalDataTest {
     assertEquals(415, statusOf(() -> personalData.setPhoto(id, new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13})));
     assertEquals(415, statusOf(() -> personalData.setPhoto(id, new byte[] {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 0})));
     assertEquals(413, statusOf(() -> personalData.setPhoto(id, new byte[PersonalDataService.MAX_PHOTO_BYTES + 1])));
+    // ASVS 5.2.6: a pixel flood is refused before it is stored.
+    assertEquals(422, statusOf(() -> personalData.setPhoto(id, es.construk.authserver.security.TestImages.png(5000, 1))));
     personalData.deletePhoto(id);
     personalData.deletePhoto(id);
     assertEquals(404, statusOf(() -> personalData.photo(id)));

@@ -18,11 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 class AppBrandingTest {
   private static String png() {
-    byte[] b = new byte[32];
-    b[0] = (byte) 0x89;
-    b[1] = 'P';
-    b[2] = 'N';
-    b[3] = 'G';
+    byte[] b = es.construk.authserver.security.TestImages.png(2, 2);
     return "data:image/png;base64," + Base64.getEncoder().encodeToString(b);
   }
 
@@ -63,16 +59,18 @@ class AppBrandingTest {
 
   @Test
   void acceptsJpegAndWebpByTheirSignature() {
-    byte[] jpg = new byte[16];
-    jpg[0] = (byte) 0xFF; jpg[1] = (byte) 0xD8; jpg[2] = (byte) 0xFF;
+    byte[] jpg = es.construk.authserver.security.TestImages.jpeg(2, 2);
     assertNotNull(AppBranding.validate(v(null, null, null, "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(jpg))).logo());
-    byte[] webp = new byte[16];
-    webp[0] = 'R'; webp[1] = 'I'; webp[2] = 'F'; webp[3] = 'F'; webp[8] = 'W'; webp[9] = 'E'; webp[10] = 'B'; webp[11] = 'P';
+    byte[] webp = es.construk.authserver.security.TestImages.webp();
     assertNotNull(AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(webp))).logo());
     assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(jpg))));
     byte[] riffOnly = new byte[16];
     riffOnly[0] = 'R'; riffOnly[1] = 'I'; riffOnly[2] = 'F'; riffOnly[3] = 'F';
     assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/webp;base64," + Base64.getEncoder().encodeToString(riffOnly))));
+    // Right signature, broken structure: refused (ASVS 5.2.6).
+    byte[] fakeJpeg = new byte[16];
+    fakeJpeg[0] = (byte) 0xFF; fakeJpeg[1] = (byte) 0xD8; fakeJpeg[2] = (byte) 0xFF;
+    assertThrows(ResponseStatusException.class, () -> AppBranding.validate(v(null, null, null, "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(fakeJpeg))));
   }
 
   @Test

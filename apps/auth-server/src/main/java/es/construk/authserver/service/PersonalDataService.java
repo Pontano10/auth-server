@@ -97,6 +97,12 @@ public class PersonalDataService {
       throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "photo_too_large");
     String type = detectType(data);
     if (type == null) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "photo_type");
+    // ASVS 5.2.6 and 14.2.8: no oversized pictures, no location or camera metadata.
+    try {
+      data = es.construk.authserver.security.ImageSafety.sanitize(type.substring(6), data);
+    } catch (es.construk.authserver.security.ImageSafety.UnsafeImageException ex) {
+      throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "photo_image");
+    }
     var photo = photos.findById(userId).orElseGet(() -> new UserPhoto(userId));
     photo.setContentType(type);
     photo.setData(data);

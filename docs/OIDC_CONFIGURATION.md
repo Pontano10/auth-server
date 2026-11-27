@@ -179,7 +179,27 @@ PAR es opcional por defecto y `require_pushed_authorization_requests` se anuncia
 | `AUTH_PAR_REQUEST_URI_LIFETIME_SECONDS` | `90` | `5`–`600` | Vida de la referencia PAR. |
 | `AUTH_PAR_MAX_REQUEST_BYTES` | `16384` | `1024`–`16384` | Tamaño máximo aceptado para el formulario PAR. |
 
+### PAR obligatorio por cliente (ASVS 10.4.13)
+
+Sin encender `AUTH_PAR_REQUIRED` para todos, se puede exigir PAR a un cliente concreto:
+
+- **Apagado por defecto.** Se activa en el portal (ficha del cliente › Seguridad › «Exigir PAR») o con `PUT /admin/clients/{clientId}/par` y `{"requirePushedAuthorizationRequests": true}` (`GET` para consultarlo). Pide la confirmación reforzada (step-up) y queda en la auditoría como `CLIENT_PAR_SET`.
+- **Con el ajuste encendido**, una petición a `/authorize` de ese cliente sin `request_uri` recibe el mismo error que con el ajuste global; los demás clientes no cambian.
+- **Antes de encenderlo**, la aplicación debe enviar la petición por `/par` (el SDK y Spring Security 7 lo admiten). Si no, sus inicios de sesión dejarán de funcionar.
+- Viaja en la exportación de configuración (`requirePushedAuthorizationRequests`, acción `CLIENTE_PAR`).
+- Migración aditiva `2026-11-29_par_por_cliente.sql` (`oidc_client.require_pushed_authorization_requests`, `false` por defecto); la versión anterior del servidor la ignora.
+
+Pruebas: `AsvsL3HardeningTest`, `AdminApiIntegrationTest`, `ConfigTransferApiTest` y `client-par-panel.component.spec.ts`.
+
 La metadata OIDC `request_uri_parameter_supported` continúa en `false`: no se aceptan Request URIs arbitrarios de JAR. Una referencia emitida por el endpoint PAR sí es válida para el endpoint de autorización conforme a [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html).
+
+## Cabeceras de aislamiento e informes de CSP
+
+Todas las respuestas del servidor y del portal llevan:
+
+- `Cross-Origin-Opener-Policy: same-origin` (ASVS 3.4.8): otra pestaña no puede manejar la ventana de login. Si un cliente abre el login en una ventana emergente y espera recibir el resultado con `window.opener`, poner `AUTH_CROSS_ORIGIN_OPENER_POLICY=same-origin-allow-popups` (o `unsafe-none` como último recurso). Gestión y el marketplace usan redirecciones y no lo necesitan.
+- `Cross-Origin-Resource-Policy: same-site` (ASVS 3.5.8): otro sitio no puede incrustar recursos autenticados; los subdominios de construk.es sí.
+- La CSP termina en `report-uri /csp-report` (ASVS 3.4.7). El navegador envía allí cada bloqueo; el servidor solo guarda la directiva y el origen bloqueado (sin ruta ni consulta), los cuenta en la métrica `auth.csp.violations{directive}` y escribe como mucho 30 líneas por minuto. Siempre responde `204`.
 
 ## Despliegue con varias instancias
 

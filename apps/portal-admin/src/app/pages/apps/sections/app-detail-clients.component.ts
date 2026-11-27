@@ -27,6 +27,7 @@ import {
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 import { ClientFirstPartyPanelComponent } from '../../shared/client-first-party-panel.component';
 import { ClientDpopPanelComponent } from '../../shared/client-dpop-panel.component';
+import { ClientParPanelComponent } from '../../shared/client-par-panel.component';
 import { ClientGroupModePanelComponent } from '../../shared/client-group-mode-panel.component';
 import { AsvsPanelComponent } from '../../shared/asvs-panel.component';
 import { ClientSecurityPanelComponent } from '../../shared/client-security-panel.component';
@@ -108,6 +109,7 @@ export const MACHINE_SCOPES = [
     ClientSecurityPanelComponent,
     ClientFirstPartyPanelComponent,
     ClientDpopPanelComponent,
+    ClientParPanelComponent,
     ClientGroupModePanelComponent,
     ScopeLadderComponent,
     ScopeSourceComponent,
@@ -216,6 +218,7 @@ export const MACHINE_SCOPES = [
               <app-session-security-panel scope="client" [key]="selected.clientId" />
               <app-client-security-panel [clientId]="selected.clientId" />
               <app-client-dpop-panel [clientId]="selected.clientId" />
+              <app-client-par-panel [clientId]="selected.clientId" />
               <app-asvs-panel scope="client" [key]="selected.clientId" />
             </div>
           }

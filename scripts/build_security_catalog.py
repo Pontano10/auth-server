@@ -30,7 +30,8 @@ def main():
     if existing.exists():
         with existing.open(encoding="utf-8-sig", newline="") as old:
             for row in csv.DictReader(old):
-                if row["estado"] not in ("PENDIENTE_VERIFICACION_COMPLETA", "PENDIENTE_REVISION"):
+                # Also keep reviewed "does not apply" proposals (PENDIENTE_REVISION) and the L3 review.
+                if row["aplicabilidad"] != "POR_DETERMINAR" or row["estado"] != "PENDIENTE_VERIFICACION_COMPLETA":
                     reviewed[row["control_id"]] = row
     with (args.output / "asvs-controls.csv").open("w", encoding="utf-8-sig", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")

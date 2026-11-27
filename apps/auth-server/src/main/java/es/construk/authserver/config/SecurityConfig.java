@@ -313,7 +313,8 @@ public class SecurityConfig {
                         "/introspect",
                         "/revoke",
                         "/device_authorization",
-                        "/login/federated/*/backchannel-logout"))
+                        "/login/federated/*/backchannel-logout",
+                        es.construk.authserver.controller.CspReportController.REPORT_PATH))
         .authorizeHttpRequests(
             auth ->
                 auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)
@@ -350,7 +351,8 @@ public class SecurityConfig {
                         "/par",
                         "/introspect",
                         "/revoke",
-                        "/construk.svg")
+                        "/construk.svg",
+                        es.construk.authserver.controller.CspReportController.REPORT_PATH)
                     .permitAll()
                     .requestMatchers("/logout")
                     .permitAll()

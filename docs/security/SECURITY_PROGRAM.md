@@ -12,8 +12,9 @@ entornos indicados; no certifican un despliegue ni una conformidad completa.
 - **ASVS:** la evaluación usa como referencia OWASP ASVS 5.0.0. Los perfiles de seguridad son
   configurables y el nivel (L1, L2 o L3) lo indica el portal a partir de los ajustes efectivos; no
   se declara a mano ni hay un nivel objetivo fijo. La matriz contiene 345
-  controles: 316 tienen aplicabilidad por determinar, 12 proponen no aplicabilidad para
-  revisión y los 17 de V16 (registro y errores) están clasificados con evidencia local desde el
+  controles: 230 (L1 y L2) tienen aplicabilidad por determinar; los 92 de nivel 3 están
+  revisados desde el 27-11-2026 ([revisión L3](REVISION_ASVS_L3.md): 32 cumplidos, 42 parciales,
+  5 brechas, 2 por comprobar y 11 que no aplican) y los 17 de V16 (registro y errores) están clasificados con evidencia local desde el
   26-11-2026: 10 implementados, 6 parciales y 1 brecha (reenvío a un sistema separado apagado);
   ver el [inventario de registros](INVENTARIO_DE_REGISTROS.md). Ninguno se marca como verificado
   completo; no se declara conformidad L2 ni L3.

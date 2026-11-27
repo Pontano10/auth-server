@@ -188,6 +188,7 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). En el VPS, comprobar primero el peer inmediato tal como lo ve Tomcat, ya que el puerto en loopback del host puede aparecer como la IP del bridge dentro del contenedor. Guardar la expresión en `~/auth-server-datos/.env` y comprobar la IP efectiva del cliente y que una cabecera enviada directamente por un origen no confiable se ignora. Sin la variable no se confía en ningún proxy (SEC-01).
 - La limitación compartida usa la IP de origen; `/login` y `/password/recovery/request` aplican además 10 solicitudes/minuto por cuenta y por IP. Los clientes confidenciales consumen su cuota propia solo después de autenticar; las tasas por endpoint y el presupuesto del BFF se describen en «Estado compartido».
 - Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el job `browser-cluster` (parte del check `browser`); que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La única caché local es la de secretos de cliente ya verificados (P2.20, ver «Capacidad por instancia»). No necesita prueba de caída: perderla solo obliga a repetir Argon2, y su clave incluye el hash guardado, así que una rotación la invalida en todas las instancias sin coordinarlas. Revisar este punto si se incorpora otra caché.
+- `AUTH_CROSS_ORIGIN_OPENER_POLICY` (por defecto `same-origin`; también `same-origin-allow-popups` o `unsafe-none`): solo cambiarlo si un cliente abre el login en una ventana emergente y usa `window.opener` ([OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md#cabeceras-de-aislamiento-e-informes-de-csp)). Un valor distinto impide arrancar.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.
 
 ### Capacidad por instancia (P2.20)
@@ -277,6 +278,9 @@ Métricas de seguridad (contadores, con etiquetas de un conjunto fijo):
 - `auth_tokens_issued_total{grant_type}`: tokens emitidos por `authorization_code` y `refresh_token`.
 - `auth_refresh_reuse_total`: reutilizaciones de refresh token; cada una revoca su familia.
 - `auth_rate_limited_total{endpoint}`: peticiones rechazadas con 429 por el limitador.
+- `auth_csp_violations_total{directive}`: bloqueos de CSP que informan los navegadores en `/csp-report`.
+  Un pico tras desplegar suele ser un recurso nuevo que la CSP no permite; uno sin despliegue puede ser
+  un intento de inyección. El log `csp_violation` (máx. 30 líneas por minuto) da la directiva y el origen.
 - `auth_outbox_handler_failures_total`: fallos de entrega del outbox. El log registra el id del evento,
   su tipo y la clase de la excepción, nunca el mensaje ni el contenido.
 

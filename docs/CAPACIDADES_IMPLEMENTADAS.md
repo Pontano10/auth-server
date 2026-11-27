@@ -13,6 +13,8 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Autenticación de clientes con private_key_jwt y PAR.** Se admiten solicitudes de autorización empujadas y autenticación de cliente mediante clave privada, según la configuración del cliente.
 - **Subjects pairwise y Resource Indicators.** El subject puede configurarse por cliente/sector; el token puede vincularse a una URI de recurso previamente asignada.
 - **Algoritmo de firma y claims permitidas por cliente.** No se usa un fallback silencioso a otro algoritmo cuando la configuración exige uno.
+- **PAR obligatorio por cliente (ASVS 10.4.13).** Además del ajuste global `AUTH_PAR_REQUIRED`, cada cliente puede exigir PAR; apagado por defecto. Véase [PAR obligatorio por cliente](OIDC_CONFIGURATION.md#par-obligatorio-por-cliente-asvs-10413).
+- **Cabeceras de aislamiento e informes de CSP.** COOP `same-origin`, CORP `same-site` y CSP con `report-uri /csp-report` en servidor y portal. Véase [Cabeceras de aislamiento](OIDC_CONFIGURATION.md#cabeceras-de-aislamiento-e-informes-de-csp).
 - **Tokens ligados con DPoP, RFC 9449.** Por cliente y apagado por defecto: el token lleva `cnf.jkt` y solo sirve con una prueba firmada por la clave del cliente (`/token`, `/userinfo`, introspección y SDK). Véase [Configuración OIDC](OIDC_CONFIGURATION.md#tokens-ligados-a-la-clave-del-cliente-dpop-rfc-9449).
 - **Token Exchange, RFC 8693.** Intercambio de un token por otro con el perfil soportado y restricciones de audiencia documentadas en [Token Exchange](TOKEN_EXCHANGE.md).
 - **Suite oficial de conformidad OpenID ejecutable en local.** La guía [OIDC Conformance](OIDC_CONFORMANCE.md) explica cómo ejecutarla. Sus resultados locales no equivalen a certificación oficial.

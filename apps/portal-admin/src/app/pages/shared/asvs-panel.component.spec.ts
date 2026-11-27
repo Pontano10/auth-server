@@ -48,6 +48,7 @@ describe('Panel de nivel ASVS', () => {
     emailLoginScopes: vi.fn(),
     emailMfaScopes: vi.fn(),
     getClientDpop: vi.fn(),
+    getClientPar: vi.fn(),
     getAppSecurityPolicy: vi.fn(),
     getClientSecurityPolicy: vi.fn(),
     getClient: vi.fn(),
@@ -61,6 +62,9 @@ describe('Panel de nivel ASVS', () => {
     api.emailLoginScopes.mockReturnValue(of([]));
     api.emailMfaScopes.mockReturnValue(of([]));
     api.getClientDpop.mockReturnValue(of({ clientId: 'web', dpopBoundAccessTokens: false }));
+    api.getClientPar.mockReturnValue(
+      of({ clientId: 'web', requirePushedAuthorizationRequests: false }),
+    );
     api.getClientSecurityPolicy.mockReturnValue(of({ effective }));
     TestBed.configureTestingModule({ providers: [{ provide: AdminApiService, useValue: api }] });
   });
@@ -93,6 +97,7 @@ describe('Panel de nivel ASVS', () => {
     expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L2 estimado');
     expect(f.nativeElement.textContent).toContain('Cliente · Exigir DPoP');
     expect(api.getClientDpop).toHaveBeenCalledWith('web');
+    expect(api.getClientPar).toHaveBeenCalledWith('web');
   });
 
   it('al cambiar de cliente no muestra el nivel del anterior ni una respuesta atrasada', () => {

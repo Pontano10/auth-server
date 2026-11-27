@@ -1389,3 +1389,5 @@ CREATE TABLE IF NOT EXISTS oidc_email_mfa_override (
   updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
   CONSTRAINT pk_oidc_email_mfa_override PRIMARY KEY (scope_key)
 );
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS require_pushed_authorization_requests boolean DEFAULT false NOT NULL;
+COMMENT ON COLUMN oidc_client.require_pushed_authorization_requests IS 'RFC 9126: el cliente solo inicia /authorize con un request_uri de PAR';

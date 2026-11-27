@@ -84,6 +84,7 @@ Además del nivel de acceso, el panel «Nivel ASVS según los ajustes» está en
 
 - La fortaleza de la contraseña siempre es la global. Los intentos, el bloqueo de MFA, la caducidad, el MFA obligatorio, la sesión y el inicio por correo se resuelven cliente > aplicación > global (y los topes globales).
 - En un cliente se añaden los controles de OAuth que aplican a sus concesiones: sin `implicit` ni `password` (V10.4.4), PKCE con `authorization_code` (V10.4.6), caducidad del refresh token (V10.4.8) y `private_key_jwt` (V10.4.16).
+- Autorización solo con PAR (V10.4.13, L3): solo en clientes con `authorization_code`; se cumple cuando el cliente exige PAR ([OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md#par-obligatorio-por-cliente-asvs-10413)).
 - Tokens con prueba de posesión (V10.4.14, L3): solo se evalúa en clientes y se cumple cuando el cliente exige DPoP ([OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md#tokens-ligados-a-la-clave-del-cliente-dpop-rfc-9449)). Global y aplicación ya pueden llegar a L3.
 - El correo no debe ser factor (V6.3.6, L3): falla si el inicio sin contraseña por correo está encendido o si el MFA es obligatorio, el ámbito acepta el correo como segundo paso (cliente > aplicación > global, [EMAIL_LOGIN.md](EMAIL_LOGIN.md#el-código-por-correo-como-segundo-paso)) y no hay un método fijado distinto del código por correo.
 - El panel de una aplicación muestra sus valores; cada cliente puede rebajarlos y se mide en su pestaña.

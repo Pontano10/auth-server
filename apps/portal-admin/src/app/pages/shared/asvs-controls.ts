@@ -38,6 +38,8 @@ export type AsvsInput = {
   emailMfa: boolean;
   /** Only for the client scope: access tokens bound to the client's key with DPoP (RFC 9449). */
   dpop?: boolean;
+  /** Only for the client scope: authorization requests only through PAR (RFC 9126). */
+  par?: boolean;
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
   /** Only for the client scope: OAuth settings of that client. */
@@ -261,6 +263,17 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     actual: (i) =>
       i.dpop ? 'Tokens ligados con DPoP' : 'Tokens al portador (sin prueba de posesión)',
   },
+  {
+    id: 'v5.0.0-10.4.13',
+    level: 3,
+    title: 'Autorización solo con PAR',
+    setting: 'Cliente · Exigir PAR',
+    target: 'Cada inicio de sesión empieza con una petición empujada (PAR)',
+    why: 'Los parámetros de la petición viajan por el canal trasero y no se pueden cambiar en el navegador.',
+    applies: (i) => isClient(i) && has(i, 'authorization_code'),
+    met: (i) => !!i.par,
+    actual: (i) => (i.par ? 'PAR obligatorio' : 'Se admite /authorize sin PAR'),
+  },
 ];
 
 export type AsvsResult = {
@@ -308,6 +321,8 @@ export type AsvsSources = {
   client?: ClientResponse | null;
   /** Client scope: DPoP requirement of the client. */
   dpop?: { dpopBoundAccessTokens: boolean } | null;
+  /** Client scope: PAR requirement of the client. */
+  par?: { requirePushedAuthorizationRequests: boolean } | null;
 };
 
 /**
@@ -348,5 +363,6 @@ export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
     sessionIdleSeconds: s.session.effectiveIdleSeconds,
     client: scope === 'client' ? (s.client ?? null) : null,
     dpop: scope === 'client' ? !!s.dpop?.dpopBoundAccessTokens : undefined,
+    par: scope === 'client' ? !!s.par?.requirePushedAuthorizationRequests : undefined,
   };
 }

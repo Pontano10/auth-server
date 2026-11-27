@@ -249,7 +249,8 @@ public record ConfigDocument(
       List<String> audiences,
       Boolean firstParty,
       String groupMode,
-      Boolean dpopBoundAccessTokens) {
+      Boolean dpopBoundAccessTokens,
+      Boolean requirePushedAuthorizationRequests) {
     public ClientConfig {
       redirectUris = RecordCopies.immutableList(redirectUris);
       postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
@@ -288,7 +289,7 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, null, null, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, null, null, null, null);
     }
 
     /** A client without the group mode (exports before P2.22 have none: leave as it is). */
@@ -321,7 +322,7 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, null, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, null, null, null);
     }
 
     /** A client without the DPoP setting (exports before ASVS L3 have none: leave as it is). */
@@ -355,7 +356,43 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, groupMode, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, groupMode, null, null);
+    }
+  
+    /** A client without the PAR setting (exports before the L3 review have none: leave as it is). */
+    public ClientConfig(
+        String clientId,
+        boolean confidential,
+        boolean requirePkce,
+        long accessTokenTtl,
+        long idTokenTtl,
+        long refreshTokenTtl,
+        boolean requireMfa,
+        String mfaMethod,
+        List<String> redirectUris,
+        List<String> postLogoutRedirectUris,
+        List<String> scopes,
+        List<String> grantTypes,
+        String accessTokenFormat,
+        String backchannelLogoutUri,
+        boolean backchannelLogoutSessionRequired,
+        String tokenEndpointAuthMethod,
+        String tokenEndpointAuthSigningAlg,
+        String clientJwks,
+        String subjectType,
+        String sectorIdentifierUri,
+        String idTokenSignedResponseAlg,
+        List<String> allowedClaims,
+        List<String> audiences,
+        Boolean firstParty,
+        String groupMode,
+        Boolean dpopBoundAccessTokens) {
+      this(clientId, confidential, requirePkce, accessTokenTtl, idTokenTtl, refreshTokenTtl, requireMfa,
+          mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
+          backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
+          tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, groupMode,
+          dpopBoundAccessTokens, null);
     }
   }
 }

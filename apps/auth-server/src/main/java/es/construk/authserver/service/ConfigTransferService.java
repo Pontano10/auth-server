@@ -288,7 +288,9 @@ public class ConfigTransferService {
             // ALL is the default: exported only when the client uses multigrupo (P2.22).
             groupModeForExport(c.clientId()),
             // Off is the default: exported only when the client requires DPoP.
-            apps.isDpopRequired(c.clientId()) ? Boolean.TRUE : null));
+            apps.isDpopRequired(c.clientId()) ? Boolean.TRUE : null,
+            // Off is the default: exported only when the client requires PAR.
+            apps.isParRequired(c.clientId()) ? Boolean.TRUE : null));
   }
 
   // === Import ===
@@ -654,6 +656,13 @@ public class ConfigTransferService {
       actions.add(new Action("CLIENTE_DPOP", clientId, UPDATE));
     }
 
+    // Absent means "leave as it is" (PAR, ASVS 10.4.13).
+    if (doc.requirePushedAuthorizationRequests() != null
+        && apps.isParRequired(clientId) != doc.requirePushedAuthorizationRequests()) {
+      apps.setParRequired(clientId, doc.requirePushedAuthorizationRequests());
+      actions.add(new Action("CLIENTE_PAR", clientId, UPDATE));
+    }
+
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
     Set<String> now = new HashSet<>();
@@ -756,7 +765,8 @@ public class ConfigTransferService {
         c.audiences() == null ? null : sorted(c.audiences()),
         c.firstParty(),
         blankToNull(c.groupMode()) == null ? null : c.groupMode().trim().toUpperCase(Locale.ROOT),
-        c.dpopBoundAccessTokens());
+        c.dpopBoundAccessTokens(),
+        c.requirePushedAuthorizationRequests());
   }
 
   private static ClientConfig withoutAudiences(ClientConfig c) {
