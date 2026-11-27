@@ -52,7 +52,7 @@ class AuthenticationFiltersTest {
     var filter = new LoginLockCheckFilter(
         mock(AccountSecurityService.class), policies, users, clients,
         new InMemoryRateLimitStore(() -> 0L),
-        new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"));
+        new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"), null);
     var chain = mock(FilterChain.class);
     for (int i = 0; i < 2; i++)
       filter.doFilterInternal(loginFlow(), new MockHttpServletResponse(), chain);
@@ -165,7 +165,7 @@ class AuthenticationFiltersTest {
         new LoginLockCheckFilter(
             security, policies, users, clients,
             new InMemoryRateLimitStore(() -> 0L),
-            new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"));
+            new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters"), null);
     var chain = mock(FilterChain.class);
 
     var withoutPassword = loginFlow();
@@ -209,7 +209,7 @@ class AuthenticationFiltersTest {
     var hasher = new SharedStateKeyHasher("test-only-pepper-with-more-than-32-characters");
     var filter =
         new LoginLockCheckFilter(
-            security, policies, mock(UserRepository.class), clients, store, hasher);
+            security, policies, mock(UserRepository.class), clients, store, hasher, null);
     var handlers = new AuthHandlers(security, store, hasher);
     var auth = new UsernamePasswordAuthenticationToken("user", null, List.of());
     var chain = mock(FilterChain.class);

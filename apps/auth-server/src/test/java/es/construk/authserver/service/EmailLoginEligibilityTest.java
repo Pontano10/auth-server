@@ -36,8 +36,7 @@ class EmailLoginEligibilityTest {
             policy,
             accounts,
             mock(AuditLogService.class),
-            overrides,
-            clients);
+            LoginMethodsTestSupport.over(global, overrides, null, clients));
     when(user.getUserId()).thenReturn("u1");
     when(user.isEnabled()).thenReturn(true);
     when(user.isEmailVerified()).thenReturn(true);
@@ -65,7 +64,7 @@ class EmailLoginEligibilityTest {
   private void clientOfApp(String clientId, String appCode) {
     var app = new es.construk.authserver.jpa.entity.App();
     app.setCode(appCode);
-    var client = new es.construk.authserver.jpa.entity.Client();
+    var client = new es.construk.authserver.jpa.entity.Client(clientId);
     client.setApp(app);
     when(clients.findById(clientId)).thenReturn(java.util.Optional.of(client));
   }
@@ -78,7 +77,7 @@ class EmailLoginEligibilityTest {
   }
 
   @Test
-  void perScopeSwitchesOnlyRestrictWhatTheGlobalSwitchAllows() {
+  void theClientValueWinsOverTheApplicationAndTheGlobalSwitch() {
     assertFalse(service.enabledFor("c1"));
     globalOn();
     assertFalse(service.enabledFor(null));
@@ -89,6 +88,11 @@ class EmailLoginEligibilityTest {
     assertFalse(service.enabledFor("c1"));
     when(overrides.findById("client:c1")).thenReturn(java.util.Optional.of(row("client:c1", true)));
     assertTrue(service.enabledFor("c1"));
+    // Sign-in methods view: a client may turn it on even with the global switch off.
+    global.findById((short) 1).orElseThrow().setEmailLoginEnabled(false);
+    assertTrue(service.enabledFor("c1"));
+    when(overrides.findById("client:c1")).thenReturn(java.util.Optional.empty());
+    assertFalse(service.enabledFor("c1"));
   }
 
   @Test

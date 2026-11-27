@@ -28,6 +28,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [OIDC_CONFORMANCE.md](OIDC_CONFORMANCE.md) | Preparar y ejecutar la suite oficial de OpenID en local |
 | [BACKCHANNEL_LOGOUT.md](BACKCHANNEL_LOGOUT.md) | Back-Channel Logout mediante outbox |
 | [CLIENT_CREDENTIALS.md](CLIENT_CREDENTIALS.md) | client_credentials para identidades de servicio |
+| [APPS_NATIVAS.md](APPS_NATIVAS.md) | Nota de diseño: app nativa (móvil) con access token junto a la sesión web del backend |
 | [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | API de máquina: el backend de una aplicación gestiona sus personas y grupos (bloqueo, sesiones, roles, atributos, invitaciones, grupos) |
 | [EVENTOS_DE_USUARIO.md](EVENTOS_DE_USUARIO.md) | Webhook firmado de eventos de ciclo de vida de usuario |
 | [TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md) | Intercambio de tokens, RFC 8693 |
@@ -42,6 +43,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [RECOVERY_UX.md](RECOVERY_UX.md) | Experiencia y aceptación de la recuperación |
 | [MFA.md](MFA.md) | Verificación en dos pasos: métodos y su nivel, política por ámbito y rol, varios factores |
 | [WEBAUTHN.md](WEBAUTHN.md) | Passkeys (WebAuthn) |
+| [METODOS_DE_INICIO.md](METODOS_DE_INICIO.md) | Qué formas de entrar ofrece el login por ámbito y cuál va primero |
 | [EMAIL_LOGIN.md](EMAIL_LOGIN.md) | Entrar con un código por correo |
 | [FEDERACION.md](FEDERACION.md) | Entrar con un proveedor OIDC externo |
 | [TOTP.md](TOTP.md) | App autenticadora (TOTP) y comprobación de contraseñas filtradas |

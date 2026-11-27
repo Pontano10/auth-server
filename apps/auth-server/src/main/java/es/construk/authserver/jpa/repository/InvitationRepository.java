@@ -28,4 +28,9 @@ public interface InvitationRepository extends JpaRepository<Invitation, String> 
       "select i from Invitation i where i.acceptedAt is null and i.revokedAt is null"
           + " and i.expiresAt > :now and lower(i.email) = lower(:email)")
   List<Invitation> findPendingForEmail(String email, Instant now);
+
+  @Query(
+      "select i from Invitation i where i.acceptedAt is null and i.revokedAt is null"
+          + " and i.expiresAt > :now and i.appCode = :appCode order by i.createdAt desc")
+  List<Invitation> findPendingForApp(String appCode, Instant now);
 }

@@ -1,4 +1,5 @@
 import { MfaPolicyPanelComponent } from '../../shared/mfa-policy-panel.component';
+import { LoginMethodsPanelComponent } from '../../shared/login-methods-panel.component';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,7 +42,7 @@ import { ScopeSourceComponent } from '../../shared/scope-source.component';
  * tipo de operación sobre personas o grupos de su propia aplicación.
  */
 type ClientTab = 'general' | 'auth' | 'tokens' | 'perms' | 'security' | 'access';
-type ClientSecuritySection = 'session' | 'limits' | 'mfa' | 'tokens' | 'asvs';
+type ClientSecuritySection = 'session' | 'login' | 'limits' | 'mfa' | 'tokens' | 'asvs';
 
 export const MACHINE_SCOPES = [
   {
@@ -116,6 +117,7 @@ export const MACHINE_SCOPES = [
     ScopeLadderComponent,
     ScopeSourceComponent,
     MfaPolicyPanelComponent,
+    LoginMethodsPanelComponent,
   ],
   template: `
     <section class="stack">
@@ -146,7 +148,6 @@ export const MACHINE_SCOPES = [
                 <th>Cliente</th>
                 <th>Tipo</th>
                 <th>Scopes</th>
-                <th>Tokens (acceso / refresco)</th>
               </tr>
             </thead>
             <tbody>
@@ -164,11 +165,10 @@ export const MACHINE_SCOPES = [
                   </td>
                   <td>{{ c.confidential ? 'Confidencial' : 'Público' }}</td>
                   <td class="muted">{{ c.scopes.join(', ') || 'N/A' }}</td>
-                  <td class="muted">{{ c.accessTokenTtl }} s / {{ c.refreshTokenTtl }} s</td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="4" class="muted">Esta aplicación aún no tiene clientes.</td>
+                  <td colspan="3" class="muted">Esta aplicación aún no tiene clientes.</td>
                 </tr>
               }
             </tbody>
@@ -236,6 +236,9 @@ export const MACHINE_SCOPES = [
                 }
                 @case ('limits') {
                   <app-client-security-panel [clientId]="selected.clientId" />
+                }
+                @case ('login') {
+                  <app-login-methods-panel scope="client" [code]="selected.clientId" />
                 }
                 @case ('mfa') {
                   <app-mfa-policy-panel scope="client" [code]="selected.clientId" />
@@ -601,66 +604,10 @@ export const MACHINE_SCOPES = [
                     </span>
                   </label>
                 }
-                <label class="field">
-                  <span class="label-with-help">
-                    <span>Duración access token (seg.)</span>
-                    <span
-                      class="help-icon"
-                      title="Tiempo de validez del access token. Pasado este tiempo, el cliente necesitará renovarlo (normalmente usando el refresh token). Valor en segundos."
-                      aria-label="Ayuda: duración del access token"
-                      >i</span
-                    >
-                  </span>
-                  <input
-                    class="input"
-                    type="number"
-                    [(ngModel)]="clientModel.accessTokenTtl"
-                    name="accessTtl"
-                    min="1"
-                    max="86400"
-                    required
-                  />
-                </label>
-                <label class="field">
-                  <span class="label-with-help">
-                    <span>Duración ID token (seg.)</span>
-                    <span
-                      class="help-icon"
-                      title="Tiempo de validez del ID token (token de identidad OIDC). Valor en segundos."
-                      aria-label="Ayuda: duración del ID token"
-                      >i</span
-                    >
-                  </span>
-                  <input
-                    class="input"
-                    type="number"
-                    [(ngModel)]="clientModel.idTokenTtl"
-                    name="idTtl"
-                    min="1"
-                    max="86400"
-                    required
-                  />
-                </label>
-                <label class="field">
-                  <span class="label-with-help">
-                    <span>Duración refresh token (seg.)</span>
-                    <span
-                      class="help-icon"
-                      title="Tiempo máximo de validez del refresh token. Sirve para emitir nuevos access tokens sin reautenticar mientras esté vigente y no se revoque. Valor en segundos."
-                      aria-label="Ayuda: duración del refresh token"
-                      >i</span
-                    >
-                  </span>
-                  <input
-                    class="input"
-                    type="number"
-                    [(ngModel)]="clientModel.refreshTokenTtl"
-                    name="refreshTtl"
-                    min="1"
-                    max="7776000"
-                    required
-                  />
-                </label>
+                <p class="muted small field-note">
+                  Cuánto duran la sesión y los tokens se ajusta en la pestaña Seguridad del cliente,
+                  apartado «Sesión» (con perfiles y herencia de la aplicación).
+                </p>
               </div>
             </div>
             <div class="pane" [hidden]="formTab() !== 'perms'">
@@ -765,6 +712,7 @@ export class AppDetailClientsComponent implements OnChanges {
   /** Seguridad is split so each subject has its own place: session, lockouts, MFA, tokens, ASVS. */
   readonly securitySections: { id: ClientSecuritySection; label: string }[] = [
     { id: 'session', label: 'Sesión' },
+    { id: 'login', label: 'Métodos de inicio' },
     { id: 'limits', label: 'Bloqueos y caducidad' },
     { id: 'mfa', label: 'MFA' },
     { id: 'tokens', label: 'Tokens avanzados' },
@@ -851,9 +799,6 @@ export class AppDetailClientsComponent implements OnChanges {
     subjectType: 'public',
     sectorIdentifierUri: '',
     confidential: false,
-    accessTokenTtl: 900,
-    idTokenTtl: 900,
-    refreshTokenTtl: 2592000,
     requireMfa: false,
     mfaMethod: '',
     redirectUris: [],
@@ -972,9 +917,6 @@ export class AppDetailClientsComponent implements OnChanges {
       subjectType: c.subjectType ?? 'public',
       sectorIdentifierUri: c.sectorIdentifierUri ?? '',
       confidential: c.confidential,
-      accessTokenTtl: c.accessTokenTtl,
-      idTokenTtl: c.idTokenTtl,
-      refreshTokenTtl: c.refreshTokenTtl,
       requireMfa: c.requireMfa,
       mfaMethod: this.normalizeMfaMethod(c.mfaMethod),
       redirectUris: [...c.redirectUris],
@@ -1005,9 +947,6 @@ export class AppDetailClientsComponent implements OnChanges {
       subjectType: 'public',
       sectorIdentifierUri: '',
       confidential: false,
-      accessTokenTtl: 900,
-      idTokenTtl: 900,
-      refreshTokenTtl: 2592000,
       requireMfa: false,
       mfaMethod: '',
       redirectUris: [],

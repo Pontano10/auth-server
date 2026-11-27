@@ -533,11 +533,13 @@ test.describe("Administración contra el servidor real", () => {
       .getByRole("button", { name: "Sesión y nivel", exact: true })
       .click();
     const policy = await (await response).json();
-    expect(policy.effectiveMaxSeconds).toBe(43200);
+    // Without a saved global value the server uses the «Equilibrado» profile (24 h).
+    const configured = policy.effectiveMaxSeconds;
+    expect([43200, 86400]).toContain(configured);
     const ceiling = Number(
       process.env.AUTH_MONO_E2E_OP_SESSION_MAX_LIFETIME_SECONDS ?? 2592000,
     );
-    const applicable = Math.min(43200, ceiling);
+    const applicable = Math.min(configured, ceiling);
     expect(policy.enforcedMaxSeconds).toBe(applicable);
     const panel = page.locator("app-session-security-panel");
     const maxLine = panel.locator(".source-line").first();
@@ -548,7 +550,7 @@ test.describe("Administración contra el servidor real", () => {
           ? `${applicable / 60} min`
           : `${applicable} s`;
     await expect(maxLine).toContainText(`Se aplica ${displayed}`);
-    if (ceiling < 43200) {
+    if (ceiling < configured) {
       await expect(maxLine).toContainText("Limitado por el tope global");
       await expect(panel).toContainText(`El servidor no admite más de ${displayed}`);
     } else {
@@ -565,7 +567,14 @@ test.describe("Administración contra el servidor real", () => {
     const appPanel = page.locator("app-session-security-panel");
     const sourceLine = (panel: typeof appPanel, index: number) =>
       panel.locator(".source-line").nth(index);
+    // Each value is under «Ajustar cada valor», closed unless the profile is «Personalizado».
+    const openValues = async (panel: typeof appPanel) => {
+      const details = panel.locator("details.values");
+      if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
+        await details.locator("summary").click();
+    };
     await expect(sourceLine(appPanel, 0)).toContainText("Heredado de Global");
+    await openValues(appPanel);
     await appPanel.locator("input[name=sessionMaxHours]").fill("6");
     await appPanel.locator("input[name=sessionIdleMinutes]").fill("5");
     await appPanel
@@ -584,6 +593,7 @@ test.describe("Administración contra el servidor real", () => {
     await expect(sourceLine(clientPanel, 0)).toContainText("Heredado de Aplicación");
     await expect(sourceLine(clientPanel, 1)).toContainText("Se aplica 5 min");
     await expect(sourceLine(clientPanel, 1)).toContainText("Heredado de Aplicación");
+    await openValues(clientPanel);
     await clientPanel.locator("input[name=sessionMaxHours]").fill("3");
     await clientPanel.locator("input[name=sessionIdleMinutes]").fill("2");
     await clientPanel
@@ -604,6 +614,7 @@ test.describe("Administración contra el servidor real", () => {
       .getByRole("link", { name: `← ${demoAppName} · Clientes` })
       .click();
     await appTab(page, "Seguridad");
+    await openValues(appPanel);
     await appPanel.locator("input[name=sessionMaxHours]").fill("");
     await appPanel.locator("input[name=sessionIdleMinutes]").fill("");
     await appPanel

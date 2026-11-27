@@ -920,7 +920,14 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
     passwordless(fresh, "options", own, "{}").andExpect(status().isNotFound());
     settings.setPasswordless(true);
     try {
+      // Without a sign-in in progress nothing is revealed; with one, the client's offer counts.
       mvc.perform(get("/auth-server/login/passkey/status").contextPath("/auth-server"))
+          .andExpect(jsonPath("$.enabled").value(false));
+      mvc.perform(
+              get("/auth-server/login/passkey/status")
+                  .contextPath("/auth-server")
+                  .session(fresh)
+                  .param("transaction_id", own))
           .andExpect(jsonPath("$.enabled").value(true));
     } finally {
       settings.setPasswordless(false);

@@ -64,6 +64,13 @@ public class Client {
   @Column(name = "refresh_token_ttl", nullable = false)
   private long refreshTokenTtl = 2592000;
 
+  /**
+   * true: las duraciones salen del perfil de sesión heredado; false: de las tres columnas
+   * anteriores («Personalizado», como los clientes anteriores a los perfiles).
+   */
+  @Column(name = "token_lifetimes_inherited", nullable = false)
+  private boolean tokenLifetimesInherited;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "app_id")
   private App app;

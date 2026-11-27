@@ -73,7 +73,7 @@
       button.disabled = false;
     }
   }
-  fetch(base + "/login/passkey/status", { credentials: "same-origin" })
+  fetch(base + "/login/passkey/status" + query, { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : { enabled: false }))
     .then((s) => {
       if (s.enabled) section.hidden = false;

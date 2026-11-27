@@ -36,21 +36,29 @@ public class PasskeyLoginController {
   private final PasskeyService passkeys;
   private final AccountSecurityService accounts;
   private final UserDetailsService userDetails;
+  private final es.construk.authserver.service.LoginMethodPolicyService loginMethods;
 
   public record Assertion(@NotBlank @Size(max = 65536) String credential) {}
 
   @GetMapping("/login/passkey/status")
   @ResponseBody
-  public Map<String, Boolean> status() {
-    return Map.of("enabled", passkeys.passwordless());
+  public Map<String, Boolean> status(HttpServletRequest req) {
+    var flow = PreAuthContext.get(req);
+    return Map.of("enabled", passkeys.passwordless() && flow != null && offered(flow.getClientId()));
+  }
+
+  /** The sign-in methods view of the client may turn the passkey off for its login page. */
+  private boolean offered(String clientId) {
+    return loginMethods.allowed(clientId, es.construk.authserver.service.LoginMethodPolicyService.PASSKEY);
   }
 
   @PostMapping("/login/passkey/options")
   @ResponseBody
   public ResponseEntity<?> options(HttpServletRequest req) {
     var session = req.getSession(false);
-    if (session == null || PreAuthContext.get(req) == null)
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    var flow = session == null ? null : PreAuthContext.get(req);
+    if (flow == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    if (!offered(flow.getClientId())) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     synchronized (session) {
       return ResponseEntity.ok(Map.of("publicKey", passkeys.beginLogin(session)));
     }
@@ -63,6 +71,7 @@ public class PasskeyLoginController {
     var session = req.getSession(false);
     var flow = session == null ? null : PreAuthContext.get(req);
     if (flow == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    if (!offered(flow.getClientId())) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     synchronized (session) {
       var result = passkeys.finishLogin(session, body.credential(), flow.getTransactionId());
       if (result == null || !accounts.isMfaAllowed(result.userId(), flow.getClientId()))

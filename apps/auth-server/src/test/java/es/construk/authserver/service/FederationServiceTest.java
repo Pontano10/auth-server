@@ -49,7 +49,7 @@ class FederationServiceTest {
       mock(org.springframework.security.crypto.password.PasswordEncoder.class);
   FederationService service =
       new FederationService(
-          providers, identities, clients, users, accounts, privileged, envelope, http, audit, encoder,
+          providers, identities, LoginMethodsTestSupport.over(null, null, providers, clients), users, accounts, privileged, envelope, http, audit, encoder,
           revocations, logoutEvents);
   IdentityProvider idp = new IdentityProvider();
   RSAKey rsa;
@@ -83,6 +83,7 @@ class FederationServiceTest {
         .thenAnswer(i -> ((URI) i.getArgument(0)).getPath().endsWith("/jwks") ? keySet : discovery);
     when(providers.findById("corp")).thenReturn(Optional.of(idp));
     when(providers.findByEnabledTrueOrderByName()).thenReturn(List.of(idp));
+    when(providers.findAll()).thenReturn(List.of(idp));
     var app = new App();
     app.setCode("APP");
     var client = new Client("c1");

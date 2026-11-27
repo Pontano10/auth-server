@@ -4,7 +4,7 @@ import { humanizeError, recoveryError } from '../../utils/humanize-error';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import {
@@ -18,23 +18,24 @@ import {
 } from '../../services/admin-api.service';
 
 import { AsvsPanelComponent } from '../shared/asvs-panel.component';
-import { EmailLoginScopesComponent } from './email-login-scopes.component';
 import { SessionSecurityPanelComponent } from '../shared/session-security-panel.component';
 import { ScopeLadderComponent } from '../shared/scope-ladder.component';
 import { MfaPolicyPanelComponent } from '../shared/mfa-policy-panel.component';
+import { LoginMethodsPanelComponent } from '../shared/login-methods-panel.component';
 import { MfaRolePolicyPanelComponent } from '../shared/mfa-role-policy-panel.component';
 
 @Component({
   standalone: true,
   selector: 'app-global-security-page',
   imports: [
+    RouterLink,
     CommonModule,
     FormsModule,
     SessionSecurityPanelComponent,
     AsvsPanelComponent,
-    EmailLoginScopesComponent,
     ScopeLadderComponent,
     MfaPolicyPanelComponent,
+    LoginMethodsPanelComponent,
     MfaRolePolicyPanelComponent,
   ],
   template: `
@@ -233,15 +234,10 @@ import { MfaRolePolicyPanelComponent } from '../shared/mfa-role-policy-panel.com
         </div>
         <div class="card-surface section-box">
           <h3>Entrar con un código por correo</h3>
-          <label class="field">
-            <span>Permitir entrar con un código enviado al correo verificado</span>
-            <input type="checkbox" [(ngModel)]="m.emailLoginEnabled" name="emailLogin" />
-          </label>
-          <small class="muted"
-            >Es un factor débil: no sustituye al MFA obligatorio ni vale para
-            administradores.</small
-          >
-          <app-email-login-scopes />
+          <p class="muted small">
+            Ahora se activa junto al resto de métodos, por nivel, en
+            <a [routerLink]="[]" [queryParams]="{ tab: 'login' }">Métodos de inicio</a>.
+          </p>
         </div>
         <div class="card-surface section-box">
           <h3>Contacto</h3>
@@ -255,6 +251,10 @@ import { MfaRolePolicyPanelComponent } from '../shared/mfa-role-policy-panel.com
             />
           </label>
         </div>
+      }
+
+      @if (tab() === 'login') {
+        <app-login-methods-panel scope="global" />
       }
 
       @if (tab() === 'mfa') {
@@ -863,6 +863,7 @@ export class GlobalSecurityPageComponent {
   private readonly router = inject(Router);
   readonly tabs = [
     { id: 'access', label: 'Bloqueos y caducidad' },
+    { id: 'login', label: 'Métodos de inicio' },
     { id: 'mfa', label: 'MFA' },
     { id: 'session', label: 'Sesión y nivel' },
     { id: 'asvs', label: 'ASVS' },
@@ -876,7 +877,7 @@ export class GlobalSecurityPageComponent {
     ),
     {
       initialValue: 'access' as
-        'access' | 'mfa' | 'session' | 'asvs' | 'password' | 'keys' | 'coord',
+        'access' | 'mfa' | 'login' | 'session' | 'asvs' | 'password' | 'keys' | 'coord',
     },
   );
 
@@ -909,7 +910,9 @@ export class GlobalSecurityPageComponent {
   }
 
   /** Each section has its own address so it can be shared and reached with "back". */
-  selectTab(tab: 'access' | 'mfa' | 'session' | 'asvs' | 'password' | 'keys' | 'coord'): void {
+  selectTab(
+    tab: 'access' | 'mfa' | 'login' | 'session' | 'asvs' | 'password' | 'keys' | 'coord',
+  ): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'access' ? null : tab },

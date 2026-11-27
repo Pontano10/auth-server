@@ -256,7 +256,11 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
     };
     await type('input[name=clientId]', 'cliente-nuevo');
     expect(save.disabled).toBe(false);
-    await type('input[name=accessTtl]', '');
+    // A confidential client needs a secret, typed in the «Autenticación» tab.
+    root.querySelectorAll<HTMLButtonElement>('button.type-card')[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(save.disabled).toBe(true);
     fixture.destroy();
   });

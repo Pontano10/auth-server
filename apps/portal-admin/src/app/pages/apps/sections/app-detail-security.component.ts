@@ -26,13 +26,15 @@ import { AppWebhookPanelComponent } from '../../shared/app-webhook-panel.compone
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 import { ScopeSourceComponent } from '../../shared/scope-source.component';
 import { MfaPolicyPanelComponent } from '../../shared/mfa-policy-panel.component';
+import { LoginMethodsPanelComponent } from '../../shared/login-methods-panel.component';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 
-type Section = 'session' | 'limits' | 'mfa' | 'asvs' | 'registration' | 'webhook';
+type Section = 'session' | 'login' | 'limits' | 'mfa' | 'asvs' | 'registration' | 'webhook';
 const SECTIONS: readonly Section[] = [
   'session',
+  'login',
   'limits',
   'mfa',
   'asvs',
@@ -54,6 +56,7 @@ type NumericKey =
     AppWebhookPanelComponent,
     AppSelfRegistrationPanelComponent,
     MfaPolicyPanelComponent,
+    LoginMethodsPanelComponent,
   ],
   template: `
     <div class="settings-layout">
@@ -72,6 +75,9 @@ type NumericKey =
         @switch (section()) {
           @case ('session') {
             <app-session-security-panel scope="app" [key]="appCode" />
+          }
+          @case ('login') {
+            <app-login-methods-panel scope="app" [code]="appCode" />
           }
           @case ('mfa') {
             <app-mfa-policy-panel scope="app" [code]="appCode" />
@@ -329,12 +335,13 @@ export class AppDetailSecurityComponent implements OnChanges {
   readonly sections = computed(() =>
     [
       { id: 'session' as Section, label: 'Sesión' },
+      { id: 'login' as Section, label: 'Métodos de inicio' },
       { id: 'limits' as Section, label: 'Bloqueos y caducidad' },
       { id: 'mfa' as Section, label: 'MFA' },
       { id: 'asvs' as Section, label: 'Nivel ASVS' },
       { id: 'registration' as Section, label: 'Registro abierto' },
       { id: 'webhook' as Section, label: 'Avisos (webhook)' },
-    ].filter((s) => s.id !== 'asvs' || this.perms.isSuperadmin()),
+    ].filter((s) => (s.id !== 'asvs' && s.id !== 'login') || this.perms.isSuperadmin()),
   );
   /** «Personalizar para esta aplicación» selected (an app override exists or is being made). */
   customize = false;

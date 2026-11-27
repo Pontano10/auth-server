@@ -2,8 +2,6 @@ package es.construk.authserver.service;
 
 import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.User;
-import es.construk.authserver.jpa.repository.ClientRepository;
-import es.construk.authserver.jpa.repository.EmailLoginOverrideRepository;
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import es.construk.authserver.security.AccountSecurityService;
@@ -45,28 +43,19 @@ public class EmailLoginService {
   private final MfaPolicyService mfaPolicy;
   private final AccountSecurityService accounts;
   private final AuditLogService audit;
-  private final EmailLoginOverrideRepository overrides;
-  private final ClientRepository clients;
+  private final LoginMethodPolicyService loginMethods;
 
   public boolean enabled() {
     return policy.findById((short) 1).map(p -> p.isEmailLoginEnabled()).orElse(false);
   }
 
   /**
-   * Whether this client's login page offers the code. The global switch is the master; below it the
-   * client value wins over the application value, and with none set the login stays on.
+   * Whether this client's login page offers the code: the sign-in methods view decides (client >
+   * application > global, the global value being the policy switch).
    */
   @Transactional(readOnly = true)
   public boolean enabledFor(String clientId) {
-    if (!enabled()) return false;
-    if (clientId == null) return false;
-    var client = clients.findById(clientId).orElse(null);
-    if (client == null) return false;
-    return overrides
-        .findById(AdminEmailLoginService.key("client", clientId))
-        .or(() -> overrides.findById(AdminEmailLoginService.key("app", client.getApp().getCode())))
-        .map(o -> o.isEnabled())
-        .orElse(true);
+    return loginMethods.allowed(clientId, LoginMethodPolicyService.EMAIL_CODE);
   }
 
   /** Sends a code when the identifier names an eligible account; says nothing either way. */

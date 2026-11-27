@@ -51,23 +51,31 @@ class SessionSecurityServiceTest {
     when(apps.findByCode("OTHER")).thenReturn(Optional.empty());
     var client = new Client("web");
     client.setApp(app);
+    client.setTokenLifetimesInherited(true);
     when(clients.findById("web")).thenReturn(Optional.of(client));
-    when(clients.findById("loose")).thenReturn(Optional.of(new Client("loose")));
+    var loose = new Client("loose");
+    loose.setTokenLifetimesInherited(true);
+    when(clients.findById("loose")).thenReturn(Optional.of(loose));
     when(clients.findById("missing")).thenReturn(Optional.empty());
     var properties = new es.construk.authserver.config.OidcProperties();
     service = new SessionSecurityService(settings, apps, clients, properties, audit);
   }
 
   @Test
-  void globalDefaultsAreTheServerDefaultsAndLevelIsL3() {
+  void globalDefaultsAreTheBalancedProfile() {
     var view = service.global();
-    assertEquals(43_200, view.effectiveMaxSeconds());
-    assertEquals(900, view.effectiveIdleSeconds());
+    assertEquals(86_400, view.effectiveMaxSeconds());
+    assertEquals(1_800, view.effectiveIdleSeconds());
     assertEquals("GLOBAL", view.maxSource());
-    assertEquals("L3", view.level());
-    assertNull(view.nextLevel());
-    assertTrue(view.improvements().isEmpty());
+    assertEquals("L2", view.level());
+    assertEquals("L3", view.nextLevel());
+    assertEquals(2, view.improvements().size());
     assertNull(view.ownMaxSeconds());
+    assertEquals("BALANCED", view.profile());
+    assertNull(view.ownProfile());
+    assertEquals(86_400, view.effectiveAppMaxSeconds());
+    assertEquals(1_800, view.effectiveAppIdleSeconds());
+    assertEquals(300, view.effectiveAccessSeconds());
   }
 
   @Test
@@ -149,7 +157,7 @@ class SessionSecurityServiceTest {
     assertTrue(service.exceeded("web", now.minusSeconds(3_000), now.minusSeconds(700), now));
     assertFalse(service.exceeded("web", null, null, now));
     assertFalse(service.exceeded("unknown", now.minusSeconds(3_700), now.minusSeconds(700), now));
-    assertTrue(service.exceeded("unknown", now.minusSeconds(50_000), now.minusSeconds(100), now));
+    assertTrue(service.exceeded("unknown", now.minusSeconds(90_000), now.minusSeconds(100), now));
   }
 
   @Test
@@ -172,9 +180,118 @@ class SessionSecurityServiceTest {
     service.updateGlobal(new SessionSecurityUpdateRequest(43_200, 900));
     service.updateApp("APP", new SessionSecurityUpdateRequest(3_600, null));
     service.updateClient("web", new SessionSecurityUpdateRequest(null, 600));
-    verify(audit).record("UPDATE_SESSION_SECURITY", "GLOBAL", "global", null, "max=43200;idle=900");
-    verify(audit).record("UPDATE_SESSION_SECURITY", "APP", "APP", "APP", "max=3600;idle=null");
-    verify(audit).record("UPDATE_SESSION_SECURITY", "CLIENT", "web", "APP", "max=null;idle=600");
+    service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, null, "mobile_app"));
+    String rest = ";appMax=null;appIdle=null;access=null";
+    verify(audit).record("UPDATE_SESSION_SECURITY", "GLOBAL", "global", null, "max=43200;idle=900" + rest);
+    verify(audit).record("UPDATE_SESSION_SECURITY", "APP", "APP", "APP", "max=3600;idle=null" + rest);
+    verify(audit).record("UPDATE_SESSION_SECURITY", "CLIENT", "web", "APP", "max=null;idle=600" + rest);
+    verify(audit)
+        .record(
+            "UPDATE_SESSION_SECURITY",
+            "APP",
+            "APP",
+            "APP",
+            "profile=MOBILE_APP;max=43200;idle=900;appMax=7776000;appIdle=2592000;access=300");
+  }
+
+  @Test
+  void aProfileFillsTheFiveValuesAndEachLevelCanStillChangeOne() {
+    var high = service.updateGlobal(new SessionSecurityUpdateRequest(null, null, null, null, null, "HIGH_SECURITY"));
+    assertEquals("HIGH_SECURITY", high.profile());
+    assertEquals("HIGH_SECURITY", high.ownProfile());
+    assertEquals("L3", high.level());
+    var mobile =
+        service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, null, "MOBILE_APP"));
+    assertEquals("MOBILE_APP", mobile.profile());
+    assertEquals(7_776_000, mobile.effectiveAppMaxSeconds());
+    assertEquals(2_592_000, mobile.effectiveAppIdleSeconds());
+    assertEquals("L1", mobile.level());
+    assertTrue(mobile.warnings().stream().anyMatch(w -> w.contains("dura más que el inicio único")));
+    assertTrue(mobile.improvements().stream().anyMatch(w -> w.contains("sesión de la aplicación")));
+    // A client changes only the access token: the rest is still the application's.
+    var client = service.updateClient("web", new SessionSecurityUpdateRequest(null, null, null, null, 600, null));
+    assertEquals("CUSTOM", client.profile());
+    assertEquals("CUSTOM", client.ownProfile());
+    assertEquals("CLIENT", client.accessSource());
+    assertEquals("APP", client.appMaxSource());
+    assertEquals(600, client.effectiveAccessSeconds());
+    var lifetimes = service.tokenLifetimes(clients.findById("web").orElseThrow());
+    assertEquals(new SessionSecurityService.TokenLifetimes(600, 600, 7_776_000, 2_592_000), lifetimes);
+    var web = clients.findById("web").orElseThrow();
+    assertEquals(600, web.getAccessTokenTtl());
+    assertEquals(7_776_000, web.getRefreshTokenTtl());
+    assertEquals("REMEMBER_ME",
+        service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, null, "remember_me")).ownProfile());
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, null, "NOPE")));
+  }
+
+  @Test
+  void theApplicationSessionFollowsSingleSignOnAndTheRulesAreChecked() {
+    var same = service.updateGlobal(new SessionSecurityUpdateRequest(3_600, 600, 0, 0, 300, "custom"));
+    assertEquals(3_600, same.effectiveAppMaxSeconds());
+    assertEquals(600, same.effectiveAppIdleSeconds());
+    assertEquals("CUSTOM", same.profile());
+    // access > application inactivity
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, 120, 300, null)));
+    // application inactivity > application lifetime
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, 3_600, 7_200, null, null)));
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, 7_776_001, null, null, null)));
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, 30, null)));
+    assertBad(() -> service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, null, null, 86_401, null)));
+    assertBad(() -> service.updateApp("APP", null));
+    // Inactivity of the app session never exceeds its lifetime at runtime.
+    var capped = service.updateApp("APP", new SessionSecurityUpdateRequest(null, null, 900, 0, null, null));
+    assertEquals(600, capped.effectiveAppIdleSeconds());
+    assertFalse(rows.get("app:APP").getAppMaxSeconds() == null);
+  }
+
+  @Test
+  void aClientFromBeforeTheProfilesKeepsItsLifetimesUntilSavedHere() {
+    var app = new App();
+    app.setCode("APP");
+    var old = new Client("old");
+    old.setApp(app);
+    old.setAccessTokenTtl(900);
+    old.setIdTokenTtl(600);
+    old.setRefreshTokenTtl(2_592_000);
+    when(clients.findById("old")).thenReturn(Optional.of(old));
+    assertEquals(
+        new SessionSecurityService.TokenLifetimes(900, 600, 2_592_000, 2_592_000),
+        service.tokenLifetimes(old));
+    var view = service.client("old");
+    assertTrue(view.legacyTokenLifetimes());
+    assertEquals("CUSTOM", view.profile());
+    assertEquals("CLIENT", view.accessSource());
+    assertEquals("L1", view.level());
+    assertTrue(view.warnings().stream().anyMatch(w -> w.contains("Personalizado")));
+    assertFalse(view.machine());
+    var saved = service.updateClient("old", new SessionSecurityUpdateRequest(null, null));
+    assertFalse(saved.legacyTokenLifetimes());
+    assertTrue(old.isTokenLifetimesInherited());
+    assertEquals("BALANCED", saved.profile());
+    assertEquals(300, old.getAccessTokenTtl());
+    assertEquals(300, old.getIdTokenTtl());
+    assertEquals(86_400, old.getRefreshTokenTtl());
+  }
+
+  @Test
+  void aMachineClientAndTheJwtCeilingAreReported() {
+    var properties = new es.construk.authserver.config.OidcProperties();
+    properties.setAccessTokenFormat(es.construk.authserver.data.internal.AccessTokenFormat.JWT);
+    var jwt = new SessionSecurityService(settings, apps, clients, properties, audit);
+    var machine = new Client("machine");
+    machine.setTokenLifetimesInherited(true);
+    var grant = new es.construk.authserver.jpa.entity.client.ClientGrantType();
+    grant.setGrantType("client_credentials");
+    machine.getAllowedGrantTypes().add(grant);
+    when(clients.findById("machine")).thenReturn(Optional.of(machine));
+    var view = jwt.updateClient("machine", new SessionSecurityUpdateRequest(null, null, null, null, 900, null));
+    assertTrue(view.machine());
+    assertEquals(900, view.effectiveAccessSeconds());
+    assertEquals(300, view.enforcedAccessSeconds());
+    assertTrue(view.warnings().stream().anyMatch(w -> w.contains("OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS")));
+    assertEquals(1, SessionSecurityLevels.appRank(7_776_000, 60));
+    assertEquals(0, SessionSecurityLevels.appRank(7_776_001, 60));
   }
 
   private static long below(es.construk.authserver.data.response.SessionSecurityResponse view) {

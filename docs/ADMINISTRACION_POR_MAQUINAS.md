@@ -66,6 +66,8 @@ GET    /provision/apps/MI_APP/users/{userId}/attributes     users.attributes o u
 PUT    /provision/apps/MI_APP/users/{userId}/attributes/{clave}   users.attributes   {"value":"…"}
 POST   /provision/apps/MI_APP/users/{userId}/password-recovery    users.recovery     → 202
 POST   /provision/apps/MI_APP/invitations                   users.invite  {"email","role"}  → 201
+GET    /provision/apps/MI_APP/invitations                   users.invite  → pendientes de la aplicación
+DELETE /provision/apps/MI_APP/invitations/{id}              users.invite  → 204 (anula una pendiente)
 GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → cabecera X-Total-Count
 ```
 
@@ -81,6 +83,11 @@ GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → 
   100 por defecto) u `offset`, devuelve una página y el total en `X-Total-Count`.
 - La invitación queda a nombre del cliente (`client:<id>`), con las reglas de siempre: un solo uso,
   7 días, correo no usado y 50 pendientes como máximo por invitador.
+- **Anular una invitación** (p. ej. un correo mal escrito, Residencia AR-6): la máquina ve y anula
+  las invitaciones **pendientes de su aplicación**, las enviase ella o un administrador (igual que al
+  reinvitar el mismo correo). El `id` es el que devolvió el `201`. Una de otra aplicación, ya
+  aceptada, caducada, anulada o inexistente da el mismo `404 invitation_not_found`. Se audita como
+  `REVOKE_INVITATION` con el cliente como actor; el enlace del correo deja de servir al momento.
 
 ## Grupos (P2.23)
 
@@ -112,6 +119,17 @@ DELETE /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
 - Cada aplicación puede ser propietaria de 200 grupos como mucho (`409 too_many_groups`).
 - No se borran grupos por máquina: se desactivan (`"enabled": false`).
 - **En los atributos van referencias, no secretos** (nada de cadenas de conexión ni contraseñas).
+
+## Errores
+
+Todas las respuestas de error de `/provision/**` que vienen de una regla de negocio llevan un
+código estable en el cuerpo, `{"error":"<código>"}` (además del estado HTTP y, en los `429`, de
+`Retry-After`). Por ejemplo, `409 {"error":"email_in_use"}` al invitar un correo que ya tiene cuenta,
+`429 {"error":"too_many_invitations"}`, `502 {"error":"mail_not_sent"}`, `404
+{"error":"invitation_not_found"}` o `403 {"error":"group_grants_foreign_roles"}`. Si la regla no
+tiene código propio, el cuerpo lleva el nombre del estado (`forbidden`, `not_found`…); nunca un
+texto libre ni detalles internos. Los `401` y `403` del control de acceso (token o scope) los
+responde la capa de seguridad, como antes.
 
 ## Garantías
 

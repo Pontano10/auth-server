@@ -151,6 +151,8 @@
                 if (contact) message += ' Contacta con ' + contact + '.';
             } else if (!transactionId || params.get('error') === 'session') {
                 message = 'La solicitud ha caducado o no es válida. Inicia el acceso desde tu aplicación.';
+            } else if (params.get('error') === 'method') {
+                message = 'Esta aplicación no permite entrar con contraseña. Usa uno de los otros métodos.';
             } else if (params.get('error') === 'federated') {
                 message = 'No se ha podido entrar con ese proveedor. Usa tu método habitual.';
             } else if (params.has('error')) {

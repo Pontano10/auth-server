@@ -24,12 +24,15 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
   private final ClientRepository clientRepository;
   private final RateLimitStore rateLimits;
   private final SharedStateKeyHasher keys;
+  private final es.construk.authserver.service.LoginMethodPolicyService loginMethods;
 
   @Autowired
   public LoginLockCheckFilter(
       AccountSecurityService accSec, SecurityPolicyService policySvc,
       UserRepository userRepository, ClientRepository clientRepository,
-      RateLimitStore rateLimits, SharedStateKeyHasher keys) {
+      RateLimitStore rateLimits, SharedStateKeyHasher keys,
+      es.construk.authserver.service.LoginMethodPolicyService loginMethods) {
+    this.loginMethods = loginMethods;
     this.accSec = accSec;
     this.policySvc = policySvc;
     this.userRepository = userRepository;
@@ -40,7 +43,7 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
 
   LoginLockCheckFilter(AccountSecurityService accSec, SecurityPolicyService policySvc,
       UserRepository userRepository, ClientRepository clientRepository) {
-    this(accSec, policySvc, userRepository, clientRepository, null, null);
+    this(accSec, policySvc, userRepository, clientRepository, null, null, null);
   }
 
   /**
@@ -87,6 +90,13 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
       if (!clientRepository.existsById(flow.getClientId())) {
         PreAuthContext.complete(req.getSession(false), flow);
         LoginResponses.failure(req, res, null, "session");
+        return;
+      }
+      // The sign-in methods view may leave a client without the password form.
+      if (loginMethods != null
+          && !loginMethods.allowed(
+              flow.getClientId(), es.construk.authserver.service.LoginMethodPolicyService.PASSWORD)) {
+        LoginResponses.failure(req, res, flow, "method");
         return;
       }
       String username = AuthHandlers.username(req);

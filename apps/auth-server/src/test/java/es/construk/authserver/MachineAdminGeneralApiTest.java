@@ -308,6 +308,57 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
         .andExpect(status().isBadRequest());
   }
 
+  /** Residencia AR-6: una máquina anula una invitación pendiente de su aplicación y solo de ella. */
+  @Test
+  void aMachineListsAndRevokesOnlyItsOwnAppsPendingInvitations() throws Exception {
+    Side a = side(ALL);
+    Side b = side(ALL);
+    String inviteA = token(a, "users.invite");
+    String inviteB = token(b, "users.invite");
+    String typo = "typo-" + UUID.randomUUID() + "@test.local";
+    var created =
+        mvc.perform(call(HttpMethod.POST, "/" + a.app().getCode() + "/invitations", inviteA,
+                "{\"email\":\"" + typo + "\",\"role\":\"member\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+    String id = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+    mvc.perform(call(HttpMethod.GET, "/" + a.app().getCode() + "/invitations", inviteA, null))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].id").value(id))
+        .andExpect(jsonPath("$[0].email").value(typo));
+    // Another application neither sees it nor can withdraw it: the same 404 as a missing one.
+    mvc.perform(call(HttpMethod.GET, "/" + b.app().getCode() + "/invitations", inviteB, null))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(call(HttpMethod.DELETE, "/" + b.app().getCode() + "/invitations/" + id, inviteB, null))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error").value("invitation_not_found"));
+    // Nor can it use its token against the other application's URL.
+    mvc.perform(call(HttpMethod.DELETE, "/" + a.app().getCode() + "/invitations/" + id, inviteB, null))
+        .andExpect(status().isForbidden());
+    // Another scope of its own app is not enough.
+    mvc.perform(call(HttpMethod.DELETE, "/" + a.app().getCode() + "/invitations/" + id, token(a, "users.read"), null))
+        .andExpect(status().isForbidden());
+    assertTrue(invitations.findById(id).orElseThrow().getRevokedAt() == null);
+
+    mvc.perform(call(HttpMethod.DELETE, "/" + a.app().getCode() + "/invitations/" + id, inviteA, null))
+        .andExpect(status().isNoContent());
+    assertTrue(invitations.findById(id).orElseThrow().getRevokedAt() != null);
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from audit_log where action = 'REVOKE_INVITATION' and target_id = ? and actor = ?",
+            Integer.class,
+            id,
+            a.client().getClientId()));
+    // Once withdrawn it is no longer pending: a second call is a 404 and the list is empty.
+    mvc.perform(call(HttpMethod.DELETE, "/" + a.app().getCode() + "/invitations/" + id, inviteA, null))
+        .andExpect(status().isNotFound());
+    mvc.perform(call(HttpMethod.GET, "/" + a.app().getCode() + "/invitations", inviteA, null))
+        .andExpect(jsonPath("$.length()").value(0));
+  }
+
   @Test
   void theUserListCanBePagedAndSearchedWithoutChangingTheDefault() throws Exception {
     Side a = side(ALL);
@@ -477,7 +528,8 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
         .andExpect(status().isBadRequest());
     // An address that already has an account is a conflict.
     mvc.perform(call(HttpMethod.POST, app + "/invitations", invite, "{\"email\":\"" + one.getEmail() + "\",\"role\":\"member\"}"))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error").value("email_in_use"));
     // Inviting the same address twice revokes the first invitation.
     String email = "twice-" + UUID.randomUUID() + "@test.local";
     for (int i = 0; i < 2; i++)

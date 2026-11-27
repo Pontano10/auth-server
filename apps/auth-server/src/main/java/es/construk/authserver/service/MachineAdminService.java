@@ -179,6 +179,14 @@ public class MachineAdminService {
     return invitations.inviteAsClient(clientId, email, appCode, role);
   }
 
+  public List<InvitationService.Summary> pendingInvitations(String appCode) {
+    return invitations.pendingForApp(appCode);
+  }
+
+  public void revokeInvitation(String appCode, String invitationId) {
+    invitations.revokeAsClient(appCode, invitationId);
+  }
+
   // === Grupos ===
 
   /**

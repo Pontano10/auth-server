@@ -66,6 +66,7 @@ public class AdminIdentityProviderService {
   private static final Pattern SCOPES = Pattern.compile("[A-Za-z0-9_:.-]+( [A-Za-z0-9_:.-]+)*");
 
   private final IdentityProviderRepository providers;
+  private final LoginMethodPolicyService loginMethods;
   private final AppRepository apps;
   private final SecretEnvelope envelope;
   private final FederationService federation;
@@ -135,6 +136,7 @@ public class AdminIdentityProviderService {
     idp.setAutoDomains(joined);
     idp.setUpdatedAt(Instant.now());
     providers.save(idp);
+    loginMethods.providerAppsChanged(slug, codes);
     audit.record(
         created ? "IDP_CREATED" : "IDP_UPDATED",
         "IDP",
@@ -160,6 +162,7 @@ public class AdminIdentityProviderService {
     var idp = providers.findById(slug).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     federation.forget(idp.getIssuer());
     providers.delete(idp);
+    loginMethods.providerDeleted(slug);
     audit.record("IDP_DELETED", "IDP", slug, null, null);
   }
 

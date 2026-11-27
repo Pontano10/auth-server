@@ -35,6 +35,8 @@ public class AuthController {
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   private es.construk.authserver.service.GroupSelection groupSelection;
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private es.construk.authserver.service.LoginMethodPolicyService loginMethods;
   private final MfaPolicyService mfaPolicyService;
   private final AuthLoginEventService authLoginEventService;
   private final AccountSecurityService accountSecurityService;
@@ -171,8 +173,20 @@ public class AuthController {
                   evidence == null ? null : evidence.authenticatedAt(),
                   previousActivity,
                   java.time.Instant.now());
+      // A client that does not accept the method this session signed in with asks for a new
+      // sign-in with one it accepts (sign-in methods view).
+      boolean methodRefused =
+          authenticated
+              && loginMethods != null
+              && !loginMethods.sessionAllowed(
+                  clientId,
+                  evidence,
+                  (String)
+                      session.getAttribute(
+                          es.construk.authserver.service.LoginMethodPolicyService.FEDERATED_SLUG));
       boolean tooOld =
           sessionExceeded
+              || methodRefused
               || (maxAge != null
                   && (evidence == null
                       || maxAge == 0

@@ -3,8 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   AdminApiService,
+  SessionProfile,
   SessionSecurityResponse,
   SessionSecurityScope,
+  SessionSecurityUpdateRequest,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { ScopeLevel, ScopeSourceComponent } from './scope-source.component';
@@ -12,6 +14,65 @@ import { ScopeLevel, ScopeSourceComponent } from './scope-source.component';
 /** Same bounds as the server (SessionSecurityService). */
 const MIN_SECONDS = 60;
 const MAX_SECONDS = 2_592_000;
+const MAX_APP_SECONDS = 7_776_000;
+const MAX_ACCESS_SECONDS = 86_400;
+const DAY = 86_400;
+
+type NamedProfile = Exclude<SessionProfile, 'CUSTOM'>;
+type AppMode = 'inherit' | 'same' | 'own';
+
+/** Same values as SessionSecurityService.Profile; app 0 = same as single sign-on. */
+export const SESSION_PROFILES: {
+  id: NamedProfile;
+  name: string;
+  hint: string;
+  max: number;
+  idle: number;
+  appMax: number;
+  appIdle: number;
+  access: number;
+}[] = [
+  {
+    id: 'HIGH_SECURITY',
+    name: 'Alta seguridad',
+    hint: 'Administración y datos sensibles: 12 h y 15 min sin actividad (L3).',
+    max: 12 * 3600,
+    idle: 15 * 60,
+    appMax: 0,
+    appIdle: 0,
+    access: 300,
+  },
+  {
+    id: 'BALANCED',
+    name: 'Equilibrado',
+    hint: 'La mayoría de aplicaciones web: 24 h y 30 min sin actividad (L2).',
+    max: DAY,
+    idle: 30 * 60,
+    appMax: 0,
+    appIdle: 0,
+    access: 300,
+  },
+  {
+    id: 'REMEMBER_ME',
+    name: 'Recordarme',
+    hint: 'Herramientas de uso diario: 30 días y 7 días sin uso (L1).',
+    max: 30 * DAY,
+    idle: 7 * DAY,
+    appMax: 0,
+    appIdle: 0,
+    access: 300,
+  },
+  {
+    id: 'MOBILE_APP',
+    name: 'App móvil',
+    hint: 'Inicio único corto; la app sigue dentro 90 días si se usa al menos cada 30 (L1).',
+    max: 12 * 3600,
+    idle: 15 * 60,
+    appMax: 90 * DAY,
+    appIdle: 30 * DAY,
+    access: 300,
+  },
+];
 
 const blank = (value: number | null | undefined): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -19,12 +80,20 @@ const blank = (value: number | null | undefined): number | null =>
 const toUnit = (seconds: number | null, unit: number): number | null =>
   seconds === null ? null : seconds / unit;
 
-function rangeError(value: number | null, unit: number, name: string): string | null {
+function rangeError(
+  value: number | null,
+  unit: number,
+  name: string,
+  max = MAX_SECONDS,
+): string | null {
   if (value === null) return null;
   const seconds = Math.round(value * unit);
-  if (value >= 1 && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) return null;
-  return `Debe estar entre 1 y ${MAX_SECONDS / unit} ${name}.`;
+  if (value >= 1 && seconds >= MIN_SECONDS && seconds <= max) return null;
+  return `Debe estar entre 1 y ${max / unit} ${name}.`;
 }
+
+const seconds = (value: number | null, unit: number): number | null =>
+  value === null ? null : Math.round(value * unit);
 
 /** Mirrors SessionSecurityLevels on the server: L3 12 h / 15 min, L2 24 h / 30 min, L1 30 days. */
 function levelFor(maxSeconds: number, idleSeconds: number): 'L0' | 'L1' | 'L2' | 'L3' {
@@ -93,66 +162,214 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
       @if (view(); as v) {
         <div class="card-surface section-box">
           <h3>Duración de la sesión</h3>
-          <p class="muted">
-            @if (scope === 'global') {
-              Valores por defecto de todas las aplicaciones y clientes.
-            } @else {
-              Se aplica primero el valor del cliente, si no el de la aplicación y si no el global.
-              Deja un campo vacío para heredarlo.
+          <p class="summary" role="status">{{ summary(v) }}</p>
+          @if (!v.machine) {
+            <fieldset class="profiles">
+              <legend>Perfil</legend>
+              @if (scope !== 'global') {
+                <label class="choice">
+                  <input
+                    type="radio"
+                    name="sessionProfile"
+                    value="inherit"
+                    [checked]="profileChoice() === 'inherit'"
+                    (change)="choose('inherit')"
+                    [disabled]="busy()"
+                  />
+                  <span>
+                    <strong>Heredar</strong>
+                    <span class="muted small hint">Lo que diga el nivel superior.</span>
+                  </span>
+                </label>
+              }
+              @for (p of profiles; track p.id) {
+                <label class="choice">
+                  <input
+                    type="radio"
+                    name="sessionProfile"
+                    [value]="p.id"
+                    [checked]="profileChoice() === p.id"
+                    (change)="choose(p.id)"
+                    [disabled]="busy()"
+                  />
+                  <span>
+                    <strong>{{ p.name }}</strong>
+                    <span class="muted small hint">{{ p.hint }}</span>
+                  </span>
+                </label>
+              }
+              <label class="choice">
+                <input
+                  type="radio"
+                  name="sessionProfile"
+                  value="CUSTOM"
+                  [checked]="profileChoice() === 'CUSTOM'"
+                  (change)="choose('CUSTOM')"
+                  [disabled]="busy()"
+                />
+                <span>
+                  <strong>Personalizado</strong>
+                  <span class="muted small hint">Cada valor a mano en «Ajustar cada valor».</span>
+                </span>
+              </label>
+            </fieldset>
+          }
+
+          <details class="values" [open]="v.machine || profileChoice() === 'CUSTOM'">
+            <summary>Ajustar cada valor</summary>
+            <p class="muted small">
+              @if (scope === 'global') {
+                Valores por defecto de todas las aplicaciones y clientes.
+              } @else {
+                Se aplica primero el valor del cliente, si no el de la aplicación y si no el global.
+                Deja un campo vacío para heredarlo.
+              }
+            </p>
+            @if (!v.machine) {
+              <h4>Inicio único</h4>
+              <p class="muted small">
+                Cuánto vale haber entrado una vez para no volver a escribir la contraseña en ninguna
+                aplicación.
+              </p>
+              <div class="grid-two">
+                <label class="field">
+                  <span>Duración máxima (horas)</span>
+                  <input
+                    class="input"
+                    type="number"
+                    min="1"
+                    [max]="maxHoursLimit"
+                    [placeholder]="scope === 'global' ? '' : 'Heredado'"
+                    [(ngModel)]="maxHours"
+                    name="sessionMaxHours"
+                  />
+                  <span class="source-line">
+                    Se aplica <strong>{{ hours(appliedMax(v)) }}</strong>
+                    <app-scope-source
+                      [here]="level()"
+                      [source]="v.maxSource"
+                      [capped]="v.enforcedMaxSeconds < v.effectiveMaxSeconds"
+                    />
+                  </span>
+                  <small class="muted">Entre 1 h y 30 días.</small>
+                  @if (v.enforcedMaxSeconds < v.effectiveMaxSeconds) {
+                    <small class="muted"
+                      >El servidor no admite más de {{ hours(v.enforcedMaxSeconds) }}: se aplica ese
+                      máximo.</small
+                    >
+                  }
+                  @if (maxError()) {
+                    <small class="field-error" role="alert">{{ maxError() }}</small>
+                  }
+                </label>
+                <label class="field">
+                  <span>Inactividad permitida (minutos)</span>
+                  <input
+                    class="input"
+                    type="number"
+                    min="1"
+                    [max]="idleMinutesLimit"
+                    [placeholder]="scope === 'global' ? '' : 'Heredado'"
+                    [(ngModel)]="idleMinutes"
+                    name="sessionIdleMinutes"
+                  />
+                  <span class="source-line">
+                    Se aplica <strong>{{ minutes(v.effectiveIdleSeconds) }}</strong>
+                    <app-scope-source [here]="level()" [source]="v.idleSource" />
+                  </span>
+                  <small class="muted">Entre 1 min y 30 días.</small>
+                  @if (idleError()) {
+                    <small class="field-error" role="alert">{{ idleError() }}</small>
+                  }
+                </label>
+              </div>
+
+              <h4>Sesión de la aplicación</h4>
+              <p class="muted small">
+                Cuánto sigue dentro la aplicación sin pedir nada (token de refresco). Una app móvil
+                puede durar más que el inicio único.
+              </p>
+              <label class="field">
+                <span>Duración</span>
+                <select class="select" name="sessionAppMode" [(ngModel)]="appMode">
+                  @if (scope !== 'global') {
+                    <option value="inherit">Heredar</option>
+                  }
+                  <option value="same">Igual que el inicio único</option>
+                  <option value="own">Otra duración</option>
+                </select>
+                <span class="source-line">
+                  Se aplica <strong>{{ hours(v.effectiveAppMaxSeconds) }}</strong> y
+                  <strong>{{ minutes(v.effectiveAppIdleSeconds) }}</strong> sin uso
+                  <app-scope-source [here]="level()" [source]="v.appMaxSource" />
+                </span>
+              </label>
+              @if (appMode === 'own') {
+                <div class="grid-two">
+                  <label class="field">
+                    <span>Duración máxima (horas)</span>
+                    <input
+                      class="input"
+                      type="number"
+                      min="1"
+                      [max]="appMaxHoursLimit"
+                      [(ngModel)]="appMaxHours"
+                      name="sessionAppMaxHours"
+                    />
+                    <small class="muted">Entre 1 h y 90 días (2160 h).</small>
+                    @if (appMaxError()) {
+                      <small class="field-error" role="alert">{{ appMaxError() }}</small>
+                    }
+                  </label>
+                  <label class="field">
+                    <span>Sin uso (minutos)</span>
+                    <input
+                      class="input"
+                      type="number"
+                      min="1"
+                      [max]="appIdleMinutesLimit"
+                      [(ngModel)]="appIdleMinutes"
+                      name="sessionAppIdleMinutes"
+                    />
+                    <small class="muted">Vacío: igual que la inactividad del inicio único.</small>
+                    @if (appIdleError()) {
+                      <small class="field-error" role="alert">{{ appIdleError() }}</small>
+                    }
+                  </label>
+                </div>
+              }
             }
-          </p>
-          <div class="grid-two">
+
+            <h4>Token de acceso</h4>
             <label class="field">
-              <span>Duración máxima (horas)</span>
+              <span>Duración (minutos)</span>
               <input
                 class="input"
                 type="number"
                 min="1"
-                [max]="maxHoursLimit"
+                [max]="accessMinutesLimit"
                 [placeholder]="scope === 'global' ? '' : 'Heredado'"
-                [(ngModel)]="maxHours"
-                name="sessionMaxHours"
+                [(ngModel)]="accessMinutes"
+                name="sessionAccessMinutes"
               />
               <span class="source-line">
-                Se aplica <strong>{{ hours(appliedMax(v)) }}</strong>
+                Se aplica <strong>{{ minutes(v.enforcedAccessSeconds) }}</strong>
                 <app-scope-source
                   [here]="level()"
-                  [source]="v.maxSource"
-                  [capped]="v.enforcedMaxSeconds < v.effectiveMaxSeconds"
+                  [source]="v.accessSource"
+                  [capped]="v.enforcedAccessSeconds < v.effectiveAccessSeconds"
                 />
               </span>
-              <small class="muted">Entre 1 h y 30 días.</small>
-              @if (v.enforcedMaxSeconds < v.effectiveMaxSeconds) {
-                <small class="muted"
-                  >El servidor no admite más de {{ hours(v.enforcedMaxSeconds) }}: se aplica ese
-                  máximo.</small
-                >
-              }
-              @if (maxError()) {
-                <small class="field-error" role="alert">{{ maxError() }}</small>
+              <small class="muted"
+                >Lo que tarda en notarse un bloqueo o una baja. El token de identidad dura lo mismo.
+                Recomendado: 5 min.</small
+              >
+              @if (accessError()) {
+                <small class="field-error" role="alert">{{ accessError() }}</small>
               }
             </label>
-            <label class="field">
-              <span>Inactividad permitida (minutos)</span>
-              <input
-                class="input"
-                type="number"
-                min="1"
-                [max]="idleMinutesLimit"
-                [placeholder]="scope === 'global' ? '' : 'Heredado'"
-                [(ngModel)]="idleMinutes"
-                name="sessionIdleMinutes"
-              />
-              <span class="source-line">
-                Se aplica <strong>{{ minutes(v.effectiveIdleSeconds) }}</strong>
-                <app-scope-source [here]="level()" [source]="v.idleSource" />
-              </span>
-              <small class="muted">Entre 1 min y 30 días.</small>
-              @if (idleError()) {
-                <small class="field-error" role="alert">{{ idleError() }}</small>
-              }
-            </label>
-          </div>
+          </details>
+
           <p class="preview" role="status">
             @if (preview(); as p) {
               Con estos valores:
@@ -167,7 +384,7 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
               class="btn primary"
               type="button"
               (click)="save()"
-              [disabled]="busy() || !!maxError() || !!idleError() || !dirty()"
+              [disabled]="busy() || invalid() || !dirty()"
             >
               Guardar
             </button>
@@ -249,6 +466,40 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
       .field-error {
         color: var(--danger);
       }
+      .profiles {
+        border: 0;
+        padding: 0;
+        margin: 4px 0 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .profiles legend {
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .choice {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        cursor: pointer;
+      }
+      .choice input {
+        margin-top: 4px;
+      }
+      .hint {
+        display: block;
+      }
+      .values summary {
+        cursor: pointer;
+        font-weight: 600;
+        margin: 6px 0;
+      }
+      .values h4 {
+        margin: 14px 0 4px;
+      }
+      .summary {
+        margin: 4px 0 12px;
+      }
       .preview {
         min-height: 1.4em;
         margin: 10px 0;
@@ -296,17 +547,151 @@ export class SessionSecurityPanelComponent implements OnChanges {
     this.idleDraft.set(blank(value));
   }
 
+  readonly profiles = SESSION_PROFILES;
+  readonly appMaxHoursLimit = MAX_APP_SECONDS / 3600;
+  readonly appIdleMinutesLimit = MAX_APP_SECONDS / 60;
+  readonly accessMinutesLimit = MAX_ACCESS_SECONDS / 60;
+
+  private readonly appModeDraft = signal<AppMode>('inherit');
+  private readonly appMaxDraft = signal<number | null>(null);
+  private readonly appIdleDraft = signal<number | null>(null);
+  private readonly accessDraft = signal<number | null>(null);
+  /** Drafts as loaded, to tell whether anything changed. */
+  private readonly baseline = signal('');
+
+  get appMode(): AppMode {
+    return this.appModeDraft();
+  }
+  set appMode(value: AppMode) {
+    this.appModeDraft.set(value);
+  }
+  get appMaxHours(): number | null {
+    return this.appMaxDraft();
+  }
+  set appMaxHours(value: number | null) {
+    this.appMaxDraft.set(blank(value));
+  }
+  get appIdleMinutes(): number | null {
+    return this.appIdleDraft();
+  }
+  set appIdleMinutes(value: number | null) {
+    this.appIdleDraft.set(blank(value));
+  }
+  get accessMinutes(): number | null {
+    return this.accessDraft();
+  }
+  set accessMinutes(value: number | null) {
+    this.accessDraft.set(blank(value));
+  }
+
   readonly maxError = computed(() => rangeError(this.maxDraft(), 3600, 'horas'));
   readonly idleError = computed(() => rangeError(this.idleDraft(), 60, 'minutos'));
+  readonly appMaxError = computed(() =>
+    this.appModeDraft() === 'own'
+      ? this.appMaxDraft() === null
+        ? 'Indica la duración máxima.'
+        : rangeError(this.appMaxDraft(), 3600, 'horas', MAX_APP_SECONDS)
+      : null,
+  );
+  readonly appIdleError = computed(() =>
+    this.appModeDraft() === 'own'
+      ? rangeError(this.appIdleDraft(), 60, 'minutos', MAX_APP_SECONDS)
+      : null,
+  );
+  readonly accessError = computed(() =>
+    rangeError(this.accessDraft(), 60, 'minutos', MAX_ACCESS_SECONDS),
+  );
+  readonly invalid = computed(
+    () =>
+      !!(
+        this.maxError() ||
+        this.idleError() ||
+        this.appMaxError() ||
+        this.appIdleError() ||
+        this.accessError()
+      ),
+  );
 
-  readonly dirty = computed(() => {
-    const v = this.view();
-    if (!v) return false;
-    return (
-      this.maxDraft() !== toUnit(v.ownMaxSeconds, 3600) ||
-      this.idleDraft() !== toUnit(v.ownIdleSeconds, 60)
-    );
+  /** What would be sent: seconds, null to inherit, 0 for «same as single sign-on». */
+  readonly request = computed<SessionSecurityUpdateRequest>(() => {
+    const mode = this.appModeDraft();
+    const app = (value: number | null, unit: number): number | null =>
+      mode === 'inherit' ? null : mode === 'same' ? 0 : (seconds(value, unit) ?? 0);
+    return {
+      maxSeconds: seconds(this.maxDraft(), 3600),
+      idleSeconds: seconds(this.idleDraft(), 60),
+      appMaxSeconds: app(this.appMaxDraft(), 3600),
+      appIdleSeconds: app(this.appIdleDraft(), 60),
+      accessSeconds: seconds(this.accessDraft(), 60),
+    };
   });
+
+  readonly dirty = computed(
+    () => !!this.view() && JSON.stringify(this.request()) !== this.baseline(),
+  );
+
+  /** The profile the typed values make: inherit when nothing is set here, else a name or CUSTOM. */
+  readonly profileChoice = computed<SessionProfile | 'inherit'>(() => {
+    const r = this.request();
+    if (
+      this.scope !== 'global' &&
+      [r.maxSeconds, r.idleSeconds, r.appMaxSeconds, r.appIdleSeconds, r.accessSeconds].every(
+        (x) => x === null,
+      )
+    )
+      return 'inherit';
+    const same = (value: number | null | undefined, sso: number | null) =>
+      value === sso ? 0 : value;
+    const match = SESSION_PROFILES.find(
+      (p) =>
+        p.max === r.maxSeconds &&
+        p.idle === r.idleSeconds &&
+        p.appMax === same(r.appMaxSeconds, r.maxSeconds) &&
+        p.appIdle === same(r.appIdleSeconds, r.idleSeconds) &&
+        p.access === r.accessSeconds,
+    );
+    return match?.id ?? 'CUSTOM';
+  });
+
+  /** Picking a profile fills the five values; «Personalizado» keeps them to edit by hand. */
+  choose(choice: SessionProfile | 'inherit'): void {
+    if (choice === 'CUSTOM') {
+      const v = this.view();
+      if (!v) return;
+      if (this.maxDraft() === null) this.maxDraft.set(v.effectiveMaxSeconds / 3600);
+      if (this.idleDraft() === null) this.idleDraft.set(v.effectiveIdleSeconds / 60);
+      if (this.accessDraft() === null) this.accessDraft.set(v.effectiveAccessSeconds / 60);
+      if (this.appModeDraft() === 'inherit') this.appModeDraft.set('same');
+      return;
+    }
+    if (choice === 'inherit') {
+      this.fill(null, null, 'inherit', null, null, null);
+      return;
+    }
+    const p = SESSION_PROFILES.find((x) => x.id === choice);
+    if (!p) return;
+    this.fill(
+      p.max / 3600,
+      p.idle / 60,
+      p.appMax === 0 ? 'same' : 'own',
+      p.appMax === 0 ? null : p.appMax / 3600,
+      p.appIdle === 0 ? null : p.appIdle / 60,
+      p.access / 60,
+    );
+  }
+
+  /** One sentence with what applies now, in plain words. */
+  summary(v: SessionSecurityResponse): string {
+    const access = `El token de acceso dura ${this.minutes(v.enforcedAccessSeconds)}.`;
+    if (v.machine) return `Cliente de máquina: no hay sesión. ${access}`;
+    const name = this.profiles.find((p) => p.id === v.profile)?.name ?? 'Personalizado';
+    const app =
+      v.effectiveAppMaxSeconds === this.appliedMax(v) &&
+      v.effectiveAppIdleSeconds === v.effectiveIdleSeconds
+        ? 'La aplicación sigue dentro lo mismo.'
+        : `La aplicación sigue dentro ${this.hours(v.effectiveAppMaxSeconds)} si se usa al menos cada ${this.minutes(v.effectiveAppIdleSeconds)}.`;
+    return `${name}: hay que volver a identificarse tras ${this.hours(this.appliedMax(v))} o ${this.minutes(v.effectiveIdleSeconds)} sin actividad. ${app} ${access}`;
+  }
 
   /** Level of the typed values; a blank field uses the inherited value, known only if nothing is saved here. */
   readonly preview = computed(() => {
@@ -339,14 +724,11 @@ export class SessionSecurityPanelComponent implements OnChanges {
   }
 
   save(): void {
-    if (this.maxError() || this.idleError()) return;
+    if (this.invalid()) return;
     this.busy.set(true);
     this.error.set(null);
     this.api
-      .updateSessionSecurity(this.scope, this.key, {
-        maxSeconds: this.maxHours ? Math.round(this.maxHours * 3600) : null,
-        idleSeconds: this.idleMinutes ? Math.round(this.idleMinutes * 60) : null,
-      })
+      .updateSessionSecurity(this.scope, this.key, this.request())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (view) => {
@@ -382,10 +764,49 @@ export class SessionSecurityPanelComponent implements OnChanges {
     return own === null ? effective : null;
   }
 
+  private fill(
+    max: number | null,
+    idle: number | null,
+    mode: AppMode,
+    appMax: number | null,
+    appIdle: number | null,
+    access: number | null,
+  ): void {
+    this.maxDraft.set(max);
+    this.idleDraft.set(idle);
+    this.appModeDraft.set(mode);
+    this.appMaxDraft.set(appMax);
+    this.appIdleDraft.set(appIdle);
+    this.accessDraft.set(access);
+  }
+
   private show(view: SessionSecurityResponse): void {
     this.view.set(view);
     this.error.set(null);
-    this.maxDraft.set(toUnit(view.ownMaxSeconds, 3600));
-    this.idleDraft.set(toUnit(view.ownIdleSeconds, 60));
+    if (view.legacyTokenLifetimes) {
+      // A client from before the profiles: show its own lifetimes so saving keeps them.
+      this.fill(
+        toUnit(view.ownMaxSeconds, 3600),
+        toUnit(view.ownIdleSeconds, 60),
+        'own',
+        view.appMaxSetting / 3600,
+        view.appIdleSetting / 60,
+        view.effectiveAccessSeconds / 60,
+      );
+    } else {
+      const own = view.ownAppMaxSeconds;
+      const global = this.scope === 'global';
+      const mode: AppMode =
+        own === null ? (global ? 'same' : 'inherit') : own === 0 ? 'same' : 'own';
+      this.fill(
+        toUnit(view.ownMaxSeconds, 3600),
+        toUnit(view.ownIdleSeconds, 60),
+        mode,
+        mode === 'own' ? toUnit(own, 3600) : null,
+        mode === 'own' && view.ownAppIdleSeconds ? toUnit(view.ownAppIdleSeconds, 60) : null,
+        toUnit(view.ownAccessSeconds ?? (global ? view.effectiveAccessSeconds : null), 60),
+      );
+    }
+    this.baseline.set(JSON.stringify(this.request()));
   }
 }

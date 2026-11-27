@@ -23,3 +23,4 @@ Estados: **Nueva** · **En análisis** · **Planificada** · **En curso** · **E
 | Proyecto | Fichero de origen | Registro aquí |
 |---|---|---|
 | STARGOLD (marketplace B2B) | `../stargold/docs/plan/tareas-auth-server.md` | [stargold.md](stargold.md) |
+| Residencia Gestión (El Buifarán) | `../residencia-gestion/docs/plan/tareas-auth-server.md` | [residencia.md](residencia.md) |

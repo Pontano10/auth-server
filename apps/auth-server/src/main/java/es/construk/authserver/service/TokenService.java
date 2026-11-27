@@ -494,7 +494,7 @@ public class TokenService {
     t.setDpopJkt(jkt);
     if (wantsOffline) {
       t.setRefreshToken(TokenDigests.digest(refreshToken));
-      Instant rtExp = now.plusSeconds(client.getRefreshTokenTtl());
+      Instant rtExp = now.plusSeconds(tokenPolicy.lifetimes(client).refreshMaxSeconds());
       t.setRefreshExpiresAt(rtExp);
     }
     t.setFamily(grants.create(ac, now, atExp, t.getRefreshExpiresAt(), audience));
@@ -653,6 +653,10 @@ public class TokenService {
         || !old.getRefreshExpiresAt().isAfter(now)) {
       throw oauth("invalid_grant");
     }
+    // Application session inactivity: the newest refresh token was issued at the last use.
+    long refreshIdle = tokenPolicy.lifetimes(client).refreshIdleSeconds();
+    if (old.getCreatedAt() != null && old.getCreatedAt().plusSeconds(refreshIdle).isBefore(now))
+      throw oauth("invalid_grant");
 
     String userId = old.getUser().getUserId();
     String subject = pairwiseSubjects.subjectForIssuance(client, userId);
@@ -818,7 +822,7 @@ public class TokenService {
               .subject(subject)
               .audience(client.getClientId())
               .issueTime(Date.from(now))
-              .expirationTime(Date.from(now.plusSeconds(client.getIdTokenTtl())));
+              .expirationTime(Date.from(now.plusSeconds(tokenPolicy.lifetimes(client).idSeconds())));
           if (nonce != null && !nonce.isBlank()) b.claim("nonce", nonce);
           if (authenticatedAt != null) b.claim("auth_time", authenticatedAt.getEpochSecond());
           if (methods != null && !methods.isBlank()) {

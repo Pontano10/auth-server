@@ -320,7 +320,6 @@
         "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/shared/session-security-panel.component.spec.ts",
         "apps/portal-admin/src/app/pages/configuration/effective-config.spec.ts",
-        "apps/portal-admin/src/app/pages/security/email-login-scopes.component.spec.ts",
         "apps/auth-server/src/test/java/es/construk/authserver/service/AdminEmailMfaServiceTest.java"
       ],
       "documents": [
@@ -363,6 +362,46 @@
       "documents": [
         "docs/MFA.md",
         "docs/adr/0021-politica-mfa-unificada.md"
+      ]
+    },
+    {
+      "id": "login-methods",
+      "title": "Métodos de inicio de sesión por ámbito con uno por defecto",
+      "controllers": [
+        "AdminLoginMethodsController",
+        "LoginMethodsController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/security",
+          "guard": "superadmin"
+        },
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "apiOnlyReason": "La pantalla de login alojada consulta qué métodos ofrece el cliente de la transacción en curso.",
+      "apiOnlyEndpoints": [
+        {
+          "method": "GET",
+          "path": "/login/methods"
+        }
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/service/LoginMethodPolicyServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/LoginMethodsFlowTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
+        "apps/portal-admin/src/app/pages/shared/login-methods-panel.component.spec.ts"
+      ],
+      "documents": [
+        "docs/METODOS_DE_INICIO.md",
+        "docs/EMAIL_LOGIN.md",
+        "docs/FEDERACION.md"
       ]
     },
     {
@@ -465,7 +504,7 @@
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/login.html"
       ],
-      "apiOnlyReason": "Contrato de la pantalla de login alojada; el interruptor global y las excepciones por aplicación o cliente se administran desde Seguridad global del portal.",
+      "apiOnlyReason": "Contrato de la pantalla de login alojada; dónde se ofrece se decide en Métodos de inicio (Seguridad global, aplicación o cliente).",
       "apiOnlyEndpoints": [
         {
           "method": "GET",
@@ -848,7 +887,8 @@
       "apiOnlyReason": "API para procesos de máquina (token client_credentials con scopes); no la usa una persona desde el portal.",
       "roles": [],
       "tests": [
-        "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminGeneralApiTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminGeneralApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/controller/MachineApiErrorHandlerTest.java"
       ],
       "documents": [
         "docs/ADMINISTRACION_POR_MAQUINAS.md",
@@ -2358,6 +2398,18 @@
     },
     {
       "method": "GET",
+      "path": "/provision/apps/{appCode}/invitations",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/invitations/{invitationId}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
       "path": "/provision/apps/{appCode}/groups",
       "controller": "MachineAdminController",
       "capability": "machine-admin-api"
@@ -2712,6 +2764,30 @@
       "path": "/userinfo",
       "controller": "UserInfoController",
       "capability": "oidc-resource-apis"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/login-methods",
+      "controller": "AdminLoginMethodsController",
+      "capability": "login-methods"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/login-methods",
+      "controller": "AdminLoginMethodsController",
+      "capability": "login-methods"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/login-methods",
+      "controller": "AdminLoginMethodsController",
+      "capability": "login-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/login/methods",
+      "controller": "LoginMethodsController",
+      "capability": "login-methods"
     }
   ]
 }

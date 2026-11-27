@@ -190,6 +190,9 @@ public class AdminAppService {
     client.setAccessTokenTtl(defaultLong(req.accessTokenTtl(), DEFAULT_ACCESS_TTL));
     client.setIdTokenTtl(defaultLong(req.idTokenTtl(), DEFAULT_ID_TTL));
     client.setRefreshTokenTtl(defaultLong(req.refreshTokenTtl(), DEFAULT_REFRESH_TTL));
+    // Without explicit lifetimes a new client follows the session profile it inherits.
+    client.setTokenLifetimesInherited(
+        req.accessTokenTtl() == null && req.idTokenTtl() == null && req.refreshTokenTtl() == null);
 
     if (authMethod == ClientAuthMethod.PRIVATE_KEY_JWT) {
       if (StringUtils.hasText(req.secret()))
@@ -467,6 +470,9 @@ public class AdminAppService {
     if (req.refreshTokenTtl() != null) {
       client.setRefreshTokenTtl(req.refreshTokenTtl());
     }
+    // The old fields still work (SDK, imports): explicit lifetimes make the client «Personalizado».
+    if (req.accessTokenTtl() != null || req.idTokenTtl() != null || req.refreshTokenTtl() != null)
+      client.setTokenLifetimesInherited(false);
     if (req.redirectUris() != null) {
       replaceRedirectUris(client, req.redirectUris());
     }

@@ -14,6 +14,7 @@ public final class SessionSecurityLevels {
   static final int L2_MAX = 24 * 3600;
   static final int L2_IDLE = 30 * 60;
   static final int L1_MAX = 30 * 24 * 3600;
+  static final int APP_L1_MAX = 90 * 24 * 3600;
 
   private SessionSecurityLevels() {}
 
@@ -22,6 +23,15 @@ public final class SessionSecurityLevels {
     if (maxSeconds <= L2_MAX && idleSeconds <= L2_IDLE) return 2;
     if (maxSeconds <= L1_MAX) return 1;
     return 0;
+  }
+
+  /**
+   * Nivel de la sesión de una aplicación (token de refresco): los mismos umbrales, pero una app
+   * móvil con refresco rotado puede llegar a 90 días y seguir en L1.
+   */
+  public static int appRank(int maxSeconds, int idleSeconds) {
+    if (maxSeconds <= L1_MAX) return rank(maxSeconds, idleSeconds);
+    return maxSeconds <= APP_L1_MAX ? 1 : 0;
   }
 
   public static String name(int rank) {

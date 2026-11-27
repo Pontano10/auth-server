@@ -442,3 +442,12 @@ input[aria-invalid="true"] { border-color: var(--danger); }
     outline-offset: 2px;
 }
 .small { font-size: 13px; }
+
+/* Sign-in methods: heading between the default method and the rest. */
+.other-methods {
+    margin: 4px 0 0;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--muted, inherit);
+    text-align: center;
+}

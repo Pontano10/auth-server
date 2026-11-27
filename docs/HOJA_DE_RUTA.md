@@ -21,6 +21,8 @@ Entrada de STARGOLD, contrastada el 17-11-2026 y revisada el 25-11-2026 ([regist
 5. **P2.12** (AS-6): **medido en el VPS el 25-11-2026** y publicado el [dimensionamiento](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el-marketplace). Con 80 personas, 1 instancia aguanta sin fallos, pero los tokens se pasan del objetivo. Con 2 500 personas, este VPS no llega con 1, 2 ni 3 instancias.
 6. **P2.20** (para el escalón E2 de AS-6): **hecho**. Incluye la caché de secretos de cliente ya verificados (opción a de PERF-01, decidida por Cons el 25-11-2026) y la guía de ajuste del pool y del cerrojo de sesión ([OPERATIONS.md](OPERATIONS.md#capacidad-por-instancia-p220)). Falta repetir el ensayo `marketplace` con la caché, primero en el VPS y, para 2 500 personas, con CPU dedicada. Cada paso en el VPS se hace con una orden escrita de Cons.
 
+Entrada de Residencia Gestión, contrastada el 27-11-2026 ([registro y evidencia](plan/entradas/residencia.md)): AR-1 ya estaba en `main`; AR-3, AR-4, AR-5 y AR-6 hechas en el PR unificado del 27-11 (código, `config/apps/residencia.json` y `respaldar.sh`); AR-2 queda en [nota de diseño](APPS_NATIVAS.md) hasta que Residencia lo pida. **Pendiente en el VPS, con orden escrita de Cons:** importar `residencia.json` (crea el cliente de máquina; su secreto se entrega a Residencia por canal seguro) y hacer una restauración de prueba de los escaneados con `respaldar.sh verificar-ficheros`.
+
 ## Cómo leer las prioridades
 
 - **P1 — preparación y confianza:** trabajo de seguridad, operación y consumidor que se debe cerrar antes de considerar Auth Server listo para un uso estable o una primera publicación.

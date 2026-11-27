@@ -294,6 +294,56 @@ class AdminApiIntegrationTest {
   }
 
   @Test
+  void theLoginMethodsViewIsForSuperadminsWithStepUp() throws Exception {
+    String path = "/admin/superadmin/login-methods";
+    mvc.perform(get(path).param("scope", "global").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+    var view = json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null));
+    assertTrue(view.at("/effective/methods/PASSWORD").asBoolean());
+    assertEquals("PASSWORD", view.at("/effective/defaultMethod").asText());
+
+    org.mockito.Mockito.clearInvocations(stepUp);
+    var changed =
+        json.readTree(
+            call(
+                "PUT",
+                path + "?scope=client&code=" + identityClientId,
+                Map.of("methods", Map.of("EMAIL_CODE", true), "defaultMethod", "EMAIL_CODE")));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("LOGIN_METHODS_SET"), org.mockito.ArgumentMatchers.any());
+    assertEquals("EMAIL_CODE", changed.at("/effective/defaultMethod").asText());
+    assertEquals("CLIENT", changed.at("/effective/defaultSource").asText());
+
+    // A client left with no way in is refused.
+    mvc.perform(
+            put(path)
+                .param("scope", "client")
+                .param("code", identityClientId)
+                .contentType("application/json")
+                .content(
+                    json.writeValueAsString(
+                        Map.of(
+                            "methods",
+                            Map.of("PASSWORD", false, "PASSKEY", false, "EMAIL_CODE", false))))
+                .with(identity(id, "superadmin")))
+        .andExpect(status().isBadRequest());
+
+    mvc.perform(
+            delete(path)
+                .param("scope", "client")
+                .param("code", identityClientId)
+                .with(identity(id, "superadmin")))
+        .andExpect(status().isOk());
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("LOGIN_METHODS_CLEARED"), org.mockito.ArgumentMatchers.any());
+    assertEquals(
+        "PASSWORD",
+        json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null))
+            .at("/effective/defaultMethod")
+            .asText());
+  }
+
+  @Test
   void theMfaPolicyIsOnePlacePerScopeAndRole() throws Exception {
     String path = "/admin/superadmin/mfa-policy";
     mvc.perform(get(path).param("scope", "global").with(identity(id, "admin")))

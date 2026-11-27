@@ -106,6 +106,24 @@ public class MachineAdminController {
                 .body(admin.invite(auth.getName(), appCode, request.email(), request.role())));
   }
 
+  /** Invitaciones pendientes de esta aplicación (las de sus administradores y las de máquina). */
+  @GetMapping("/invitations")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'users.invite')")
+  public List<InvitationService.Summary> pendingInvitations(@PathVariable String appCode) {
+    return admin.pendingInvitations(appCode);
+  }
+
+  /**
+   * Anula una invitación pendiente de esta aplicación (p. ej. un correo mal escrito). Una de otra
+   * aplicación, ya aceptada, caducada, anulada o inexistente da el mismo {@code 404}.
+   */
+  @DeleteMapping("/invitations/{invitationId}")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'users.invite')")
+  public ResponseEntity<Void> revokeInvitation(
+      @PathVariable String appCode, @PathVariable String invitationId, Authentication auth) {
+    return write(auth, appCode, () -> admin.revokeInvitation(appCode, invitationId));
+  }
+
   // === Grupos ===
 
   @GetMapping("/groups")

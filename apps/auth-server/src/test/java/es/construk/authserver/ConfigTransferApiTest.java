@@ -96,6 +96,88 @@ class ConfigTransferApiTest {
             .asBoolean());
   }
 
+  /**
+   * Residencia AR-3 y AR-5: su documento oficial da de alta la aplicación sin SQL a mano, con el
+   * cliente de máquina para altas y bajas (solo client_credentials, sus cinco scopes y la audiencia
+   * de máquina), y ese cliente obtiene un token para la API de máquina.
+   */
+  @Test
+  void theOfficialResidenciaDocumentImportsWithItsMachineClient() throws Exception {
+    var document =
+        json.readTree(
+            java.nio.file.Files.readString(
+                java.nio.file.Path.of("..", "..", "config", "apps", "residencia.json")));
+    var body = new LinkedHashMap<String, Object>();
+    body.put("documento", document);
+    body.put(
+        "secretos",
+        Map.of(
+            "residencia-gestion", "residencia-local-test-secret-0123456789",
+            "residencia-gestion-vps", "residencia-vps-test-secret-0123456789",
+            "residencia-gestion-maquina", "residencia-machine-test-secret-0123456789"));
+    var applied = json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body));
+    assertTrue(applied.get("ok").asBoolean(), applied.toString());
+
+    var exported =
+        json.readTree(call("GET", "/admin/superadmin/config/export?app=RESIDENCIA", null))
+            .get("apps")
+            .get(0);
+    assertEquals("Residencia El Buifarán", exported.get("branding").get("title").asString());
+    assertTrue(exported.get("branding").get("logo").asString().startsWith("data:image/png;base64,"));
+    assertEquals(3, exported.get("clients").size());
+    var vps = clients.findById("residencia-gestion-vps").orElseThrow();
+    assertEquals(
+        "https://residencia.construk.es/logout/connect/back-channel/auth-server",
+        vps.getBackchannelLogoutUri());
+    var machine = clients.findById("residencia-gestion-maquina").orElseThrow();
+    assertTrue(machine.isConfidential());
+
+    var token =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType("application/x-www-form-urlencoded")
+                    .header(
+                        "Authorization",
+                        "Basic "
+                            + Base64.getEncoder()
+                                .encodeToString(
+                                    "residencia-gestion-maquina:residencia-machine-test-secret-0123456789"
+                                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .param("grant_type", "client_credentials")
+                    .param("scope", "users.invite users.read"))
+            .andExpect(status().isOk())
+            .andReturn();
+    String accessToken =
+        com.jayway.jsonpath.JsonPath.read(token.getResponse().getContentAsString(), "$.access_token");
+    mvc.perform(
+            get("/auth-server/provision/apps/RESIDENCIA/invitations")
+                .contextPath("/auth-server")
+                .header("Authorization", "Bearer " + accessToken))
+        .andExpect(status().isOk());
+    // Never a scope it was not given (for instance, creating accounts directly).
+    mvc.perform(
+            post("/auth-server/token")
+                .contextPath("/auth-server")
+                .contentType("application/x-www-form-urlencoded")
+                .header(
+                    "Authorization",
+                    "Basic "
+                        + Base64.getEncoder()
+                            .encodeToString(
+                                "residencia-gestion-maquina:residencia-machine-test-secret-0123456789"
+                                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .param("grant_type", "client_credentials")
+                .param("scope", "users.write"))
+        .andExpect(status().isBadRequest());
+
+    // Importing it again succeeds and changes nothing that matters.
+    assertTrue(
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body))
+            .get("ok")
+            .asBoolean());
+  }
+
   @BeforeEach
   void setup() throws Exception {
     if (!locks.existsById("signing_keys")) locks.save(new OperationalLock("signing_keys"));

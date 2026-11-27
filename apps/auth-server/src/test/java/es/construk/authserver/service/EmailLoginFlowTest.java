@@ -34,8 +34,8 @@ class EmailLoginFlowTest {
           policy,
           accounts,
           audit,
-          mock(EmailLoginOverrideRepository.class),
-          mock(ClientRepository.class));
+          LoginMethodsTestSupport.over(
+              global, mock(EmailLoginOverrideRepository.class), null, mock(ClientRepository.class)));
   User user = mock(User.class);
   MockHttpSession session = new MockHttpSession();
 

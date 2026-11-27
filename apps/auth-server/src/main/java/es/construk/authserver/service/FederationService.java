@@ -13,7 +13,6 @@ import com.nimbusds.jwt.SignedJWT;
 import es.construk.authserver.jpa.entity.ExternalIdentity;
 import es.construk.authserver.jpa.entity.IdentityProvider;
 import es.construk.authserver.jpa.entity.User;
-import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.ExternalIdentityRepository;
 import es.construk.authserver.jpa.repository.IdentityProviderRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
@@ -88,7 +87,7 @@ public class FederationService {
 
   private final IdentityProviderRepository providers;
   private final ExternalIdentityRepository identities;
-  private final ClientRepository clients;
+  private final LoginMethodPolicyService loginMethods;
   private final UserRepository users;
   private final AccountSecurityService accounts;
   private final PrivilegedAccounts privileged;
@@ -110,15 +109,11 @@ public class FederationService {
     return "auth-server/idp-secret/v1/" + slug;
   }
 
-  /** The providers a client's application offers on its login page. */
+  /** The providers a client's login page offers (sign-in methods view: client > app > global). */
   @Transactional(readOnly = true)
   public List<ProviderView> providersFor(String clientId) {
-    var client = clientId == null ? null : clients.findById(clientId).orElse(null);
-    if (client == null || client.getApp() == null) return List.of();
-    String app = client.getApp().getCode();
-    return providers.findByEnabledTrueOrderByName().stream()
-        .filter(p -> p.getAppCodes().contains(app))
-        .map(p -> new ProviderView(p.getSlug(), p.getName()))
+    return loginMethods.offer(clientId).providers().stream()
+        .map(p -> new ProviderView(p.slug(), p.name()))
         .toList();
   }
 
@@ -195,7 +190,11 @@ public class FederationService {
               envelope.open(idp.getClientSecretEnc(), secretContext(idp.getSlug())));
       if (!(token.get("id_token") instanceof String idToken)) return failed(p, "NO_ID_TOKEN");
       var claims = validate(idp, metadata, idToken, p.nonce());
-      return finish(p, idp, claims);
+      var outcome = finish(p, idp, claims);
+      // Single sign-on later checks that each client accepts this very provider.
+      if (outcome.kind() == Kind.LOGIN)
+        session.setAttribute(LoginMethodPolicyService.FEDERATED_SLUG, p.slug());
+      return outcome;
     } catch (IllegalArgumentException | IllegalStateException | java.text.ParseException
         | com.nimbusds.jose.JOSEException ex) {
       return failed(p, "INVALID_RESPONSE");

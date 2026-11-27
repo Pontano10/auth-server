@@ -105,9 +105,10 @@ export type ClientCreateRequest = {
   subjectType?: SubjectType;
   sectorIdentifierUri?: string;
   confidential: boolean;
-  accessTokenTtl: number;
-  idTokenTtl: number;
-  refreshTokenTtl: number;
+  /** Old fields: sent only by SDK or imports; the portal edits lifetimes in the session view. */
+  accessTokenTtl?: number;
+  idTokenTtl?: number;
+  refreshTokenTtl?: number;
   requireMfa: boolean;
   mfaMethod?: string;
   redirectUris: string[];
@@ -460,6 +461,36 @@ export interface MfaRolePolicy {
   own: MfaPolicySetting;
 }
 
+/** Sign-in methods per scope: PASSWORD, PASSKEY, EMAIL_CODE or IDP:<slug>. */
+export interface LoginMethodsSetting {
+  methods: Record<string, boolean>;
+  defaultMethod: string | null;
+}
+
+export interface LoginMethodsResolved {
+  methods: Record<string, boolean>;
+  methodSources: Record<string, string>;
+  allowed: string[];
+  defaultMethod: string | null;
+  defaultSource: string;
+}
+
+export interface LoginMethodCatalogEntry {
+  id: string;
+  kind: 'PASSWORD' | 'PASSKEY' | 'EMAIL_CODE' | 'IDP';
+  name: string;
+  available: boolean;
+}
+
+export interface LoginMethodsView {
+  scope: MfaScope;
+  code: string | null;
+  own: LoginMethodsSetting;
+  inherited: LoginMethodsResolved;
+  effective: LoginMethodsResolved;
+  catalog: LoginMethodCatalogEntry[];
+}
+
 export interface ClientDpopResponse {
   dpopBoundAccessTokens: boolean;
 }
@@ -480,9 +511,17 @@ export type SecurityPolicyConfigRequest = SecurityPolicyConfigResponse;
 
 export type SessionSecurityScope = 'global' | 'app' | 'client';
 
+/** Named session profiles; CUSTOM when the values match none. */
+export type SessionProfile = 'HIGH_SECURITY' | 'BALANCED' | 'REMEMBER_ME' | 'MOBILE_APP' | 'CUSTOM';
+
+/** Null inherits; in the application session, 0 means «same as single sign-on». */
 export type SessionSecurityUpdateRequest = {
   maxSeconds: number | null;
   idleSeconds: number | null;
+  appMaxSeconds?: number | null;
+  appIdleSeconds?: number | null;
+  accessSeconds?: number | null;
+  profile?: SessionProfile | null;
 };
 
 export type SessionSecurityResponse = {
@@ -498,6 +537,22 @@ export type SessionSecurityResponse = {
   nextLevel: 'L1' | 'L2' | 'L3' | null;
   improvements: string[];
   warnings: string[];
+  ownAppMaxSeconds: number | null;
+  ownAppIdleSeconds: number | null;
+  ownAccessSeconds: number | null;
+  appMaxSetting: number;
+  appMaxSource: 'CLIENT' | 'APP' | 'GLOBAL';
+  effectiveAppMaxSeconds: number;
+  appIdleSetting: number;
+  appIdleSource: 'CLIENT' | 'APP' | 'GLOBAL';
+  effectiveAppIdleSeconds: number;
+  effectiveAccessSeconds: number;
+  accessSource: 'CLIENT' | 'APP' | 'GLOBAL';
+  enforcedAccessSeconds: number;
+  profile: SessionProfile;
+  ownProfile: SessionProfile | null;
+  legacyTokenLifetimes: boolean;
+  machine: boolean;
 };
 
 function sessionSecurityPath(scope: SessionSecurityScope, key: string): string {
@@ -1408,6 +1463,26 @@ export class AdminApiService {
     return this.http.put<MfaPolicyView>('/superadmin/mfa-policy', setting, {
       params: code ? { scope, code } : { scope },
     });
+  }
+
+  getLoginMethods(scope: MfaScope, code?: string): Observable<LoginMethodsView> {
+    return this.http.get<LoginMethodsView>('/superadmin/login-methods', {
+      params: code ? { scope, code } : { scope },
+    });
+  }
+
+  setLoginMethods(
+    scope: MfaScope,
+    code: string | undefined,
+    setting: LoginMethodsSetting,
+  ): Observable<LoginMethodsView> {
+    return this.http.put<LoginMethodsView>('/superadmin/login-methods', setting, {
+      params: code ? { scope, code } : { scope },
+    });
+  }
+
+  clearLoginMethods(scope: 'app' | 'client', code: string): Observable<void> {
+    return this.http.delete<void>('/superadmin/login-methods', { params: { scope, code } });
   }
 
   clearMfaPolicy(scope: 'app' | 'client', code: string): Observable<void> {

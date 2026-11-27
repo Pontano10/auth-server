@@ -323,6 +323,7 @@ public class SecurityConfig {
                         "/login",
                         "/login.html",
                         "/login/branding",
+                        "/login/methods",
                         "/login/passkey/status",
                         "/login/passkey/options",
                         "/login/passkey/verify",

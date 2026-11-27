@@ -4,22 +4,40 @@ Cons pidió (27-10-2026) ajustar la sesión en tres niveles y ver qué nivel de 
 
 ## Qué se configura
 
-Dos valores, por nivel:
+Desde el 27-11-2026 (petición de Cons) la sesión es **un ajuste con tres capas y cinco valores**, por nivel:
 
-- **Duración máxima** de la sesión del OP (desde el último login con contraseña o MFA).
-- **Inactividad permitida** antes de pedir un login nuevo.
+| Capa | Valores | Qué decide |
+| --- | --- | --- |
+| Inicio único (sesión del OP) | Duración máxima e inactividad | Cuánto vale haber entrado una vez para no volver a escribir la contraseña en ninguna aplicación. |
+| Sesión de la aplicación (token de refresco) | Duración máxima e inactividad; «igual que el inicio único» por defecto | Cuánto sigue dentro la aplicación sin pedir nada. |
+| Token de acceso | Duración | Lo que tarda en notarse un bloqueo o una baja. El token de identidad dura lo mismo (no se muestra aparte). |
 
-Se guardan en la tabla `oidc_session_security` (una fila por nivel; `scope_id` es `global`, `app:<código>` o `client:<client_id>`). Un valor vacío en aplicación o cliente significa «heredar».
+Un **perfil** rellena los cinco valores de una vez; «Ajustar cada valor» permite cambiar cualquiera y el perfil pasa a «Personalizado»:
+
+| Perfil | Inicio único | Sesión de la aplicación | Acceso | Nivel |
+| --- | --- | --- | --- | --- |
+| Alta seguridad | 12 h / 15 min | igual | 5 min | L3 |
+| **Equilibrado** (global por defecto) | 24 h / 30 min | igual | 5 min | L2 |
+| Recordarme | 30 días / 7 días | igual | 5 min | L1 |
+| App móvil | 12 h / 15 min | 90 días / 30 días | 5 min | L1 |
+
+Reglas: token de acceso ≤ inactividad de la sesión de la aplicación ≤ su duración máxima (como Okta); la sesión de la aplicación va de 1 min a 90 días y el acceso de 1 min a 1 día (con JWT, el servidor lo limita a `OIDC_JWT_ACCESS_TOKEN_MAX_LIFETIME_SECONDS`, 5 min por defecto). Si la sesión de la aplicación dura más que el inicio único, el panel lo avisa sin impedirlo. La inactividad de la aplicación se comprueba al renovar: si el último token de refresco se emitió hace más de ese tiempo, la renovación se rechaza (`invalid_grant`). La duración máxima cuenta desde que la aplicación obtiene la sesión y la rotación no la alarga. Un cliente de máquina (solo `client_credentials`) solo muestra el token de acceso.
+
+Se guardan en la tabla `oidc_session_security` (una fila por nivel; `scope_id` es `global`, `app:<código>` o `client:<client_id>`; columnas `session_*`, `app_max_seconds`, `app_idle_seconds` con 0 = igual que el inicio único, y `access_seconds`). Un valor vacío en aplicación o cliente significa «heredar». Migración `2026-12-02_perfiles_de_sesion.sql`.
+
+### Clientes que ya existían
+
+Los clientes creados antes de los perfiles (y los que se crean o actualizan con los campos antiguos `accessTokenTtl`, `idTokenTtl` o `refreshTokenTtl`, por ejemplo desde el SDK o una importación de configuración) conservan sus duraciones como **«Personalizado»**, con el refresco sin inactividad, como hasta ahora (`oidc_client.token_lifetimes_inherited = false`). Gestión sigue igual. Al guardar la sesión de ese cliente desde el panel pasa a usar los perfiles; el panel parte de sus valores, así que guardar sin tocarlos no cambia nada. Un cliente nuevo creado desde el portal (ya no pide duraciones) hereda el perfil de su aplicación o el global. Las columnas `*_token_ttl` del cliente se siguen escribiendo con lo que se emite, para que `volver` siga funcionando.
 
 ## Precedencia
 
 Para cada valor por separado: **cliente, si no aplicación, si no global**. No es un tope: un cliente puede ser más laxo que su aplicación o que el global. Por eso la API y el portal avisan cuando un cliente queda en un nivel inferior al que daría el nivel superior.
 
-Sin fila global, `SessionSecurityService` aplica sus valores iniciales: 12 h de duración máxima y 15 min de inactividad. Son constantes del servicio, independientes de las variables de entorno descritas en «Límites del servidor».
+Sin fila global, `SessionSecurityService` aplica el perfil **Equilibrado** (24 h, 30 min, sesión de la aplicación igual, acceso 5 min; decisión de Cons del 27-11-2026, antes 12 h y 15 min). Si el nivel global ya tenía valores guardados, se conservan. Son constantes del servicio, independientes de las variables de entorno descritas en «Límites del servidor».
 
 ## Nivel L0 a L3
 
-El nivel se calcula sobre los valores efectivos del cliente. Los umbrales siguen los niveles de garantía de NIST SP 800-63B, en los que se apoya ASVS, y son **orientativos**: no hay certificación y conviene contrastarlos con ASVS cuando se verifique L2.
+El nivel se calcula sobre los valores efectivos del cliente: el menor entre el del inicio único y el de la sesión de la aplicación (que admite hasta 90 días en L1). Los umbrales siguen los niveles de garantía de NIST SP 800-63B, en los que se apoya ASVS, y son **orientativos**: no hay certificación y conviene contrastarlos con ASVS cuando se verifique L2.
 
 | Nivel | Duración máxima | Inactividad |
 | --- | --- | --- |
@@ -36,13 +54,13 @@ La respuesta incluye los cambios concretos para subir al siguiente nivel («redu
 - `GET|PUT /admin/superadmin/session-security/apps/{código}`.
 - `GET|PUT /admin/superadmin/session-security/clients/{clientId}`.
 
-El cuerpo del PUT es `{maxSeconds, idleSeconds}` (60 s a 30 días; la inactividad no puede superar la duración). Enviar los dos a `null` en aplicación o cliente borra el ajuste.
+El cuerpo del PUT es `{maxSeconds, idleSeconds, appMaxSeconds, appIdleSeconds, accessSeconds}` (inicio único de 60 s a 30 días, la inactividad no puede superar la duración) o `{profile: "HIGH_SECURITY" | "BALANCED" | "REMEMBER_ME" | "MOBILE_APP"}`. Un campo ausente o `null` hereda; todos a `null` en aplicación o cliente borra el ajuste. Un cuerpo antiguo con solo `maxSeconds` e `idleSeconds` sigue valiendo y hereda el resto. La respuesta añade los valores propios y efectivos de cada capa con su origen, `profile` (el perfil que coincide con los valores en uso, o `CUSTOM`), `ownProfile`, `legacyTokenLifetimes` y `machine`.
 
 La respuesta conserva `effectiveMaxSeconds` como el valor configurado tras resolver la herencia y añade `enforcedMaxSeconds`, el menor entre ese valor y el techo del servidor. El portal presenta ambos. La caducidad absoluta de una sesión ya creada se fija al autenticarse: un cambio del techo no la recalcula hasta que una autenticación nueva renueva esa sesión. Los valores configurados por cliente siguen evaluándose en cada `/authorize`.
 
 ## Portal
 
-El panel «Sesión y nivel de seguridad» está en Seguridad global (pestaña «Sesión y nivel»), en la pestaña Seguridad de cada aplicación y bajo el formulario de cada cliente.
+El panel «Sesión y nivel de seguridad» está en Seguridad global (pestaña «Sesión y nivel»), en la pestaña Seguridad de cada aplicación y en la de cada cliente. Muestra una frase con lo que se aplica, el selector de perfil y, en «Ajustar cada valor», las tres capas con el origen de cada valor. El formulario del cliente ya no pide duraciones de tokens.
 
 ## Cómo se aplica
 
@@ -57,7 +75,7 @@ La precedencia cliente, aplicación y global resuelve los ajustes de sesión. La
 
 - Duración máxima: `OIDC_OP_SESSION_MAX_LIFETIME_SECONDS`, por defecto 30 días (el máximo que admite el panel). Solo sirve de red de seguridad: si alguien la baja, los ajustes mayores no tienen efecto y el panel lo avisa.
 - Inactividad: tras iniciar sesión, `/authorize` deja la sesión del navegador viva hasta 30 días y aplica la inactividad configurada por cliente. `AUTH_SESSION_TIMEOUT` (15 min por defecto) solo limita los accesos sin terminar, antes de iniciar sesión.
-- Los valores por defecto del nivel global siguen siendo 12 h de duración máxima y 15 min de inactividad mientras no se configure otra cosa.
+- Los valores por defecto del nivel global son los del perfil Equilibrado mientras no se configure otra cosa.
 - Cada cambio de ajustes queda en la auditoría (`UPDATE_SESSION_SECURITY`).
 
 ## Estado

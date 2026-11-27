@@ -25,6 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 class SessionLifecycleTest extends SecurityFlowTestSupport {
   @Autowired AdminSessionService sessions;
   @Autowired PlatformTransactionManager transactionManager;
+  @Autowired es.construk.authserver.service.SessionSecurityService sessionSecurity;
+  @Autowired es.construk.authserver.jpa.repository.SessionSecurityRepository sessionRows;
 
   Fixture configured(AccessTokenFormat format) throws Exception {
     var f = fixture(false);
@@ -151,6 +153,59 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
             post(path + "/" + sessionId + "/revoke")
                 .with(owner(f, f.user().getUserId(), "superadmin")))
         .andExpect(status().isOk());
+  }
+
+  @org.junit.jupiter.api.Test
+  void theSessionProfileSetsTheLifetimesAndTheApplicationInactivity() throws Exception {
+    var f = configured(AccessTokenFormat.OPAQUE);
+    String id = f.client().getClientId();
+    try {
+      // A client from before the profiles keeps its columns.
+      var legacy = exchange(f);
+      assertEquals(900, ((Number) legacy.get("expires_in")).intValue());
+      sessionSecurity.updateClient(
+          id,
+          new es.construk.authserver.data.request.SessionSecurityUpdateRequest(
+              null, null, 7_200, 600, 120, null));
+      var f2 = secondCode(f);
+      var issued = exchange(f2);
+      assertEquals(120, ((Number) issued.get("expires_in")).intValue());
+      var token = stored(issued);
+      long lifetime = token.getRefreshExpiresAt().getEpochSecond() - token.getCreatedAt().getEpochSecond();
+      assertTrue(Math.abs(lifetime - 7_200) <= 2, "refresh lasts the application session: " + lifetime);
+      var renewed = refresh(f2, issued);
+      assertNotNull(renewed.get("refresh_token"));
+      // Unused for longer than the application inactivity: renewal is refused.
+      var latest = tokens.findByRefreshToken(TokenDigests.digest((String) renewed.get("refresh_token"))).orElseThrow();
+      latest.setCreatedAt(Instant.now().minusSeconds(601));
+      tokens.save(latest);
+      assertThrows(OAuthJsonException.class, () -> refresh(f2, renewed));
+    } finally {
+      sessionRows.deleteById("client:" + id);
+    }
+  }
+
+  /** A new authorization code for the same client and person. */
+  Fixture secondCode(Fixture f) throws Exception {
+    String raw = randomCredential(), verifier = randomCredential();
+    var code = new es.construk.authserver.jpa.entity.AuthCode();
+    code.setCode(TokenDigests.digest(raw));
+    code.setClient(clients.findById(f.client().getClientId()).orElseThrow());
+    code.setUser(f.user());
+    code.setCodeChallenge(
+        java.util.Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(verifier.getBytes(java.nio.charset.StandardCharsets.US_ASCII))));
+    code.setCodeChallengeMethod("S256");
+    code.setRedirectUri("https://client.test/cb");
+    code.setNonce("nonce");
+    code.setState("state");
+    code.setScopes("openid profile email offline_access");
+    code.setExpiresAt(Instant.now().plusSeconds(120));
+    codes.save(code);
+    return new Fixture(code.getClient(), f.user(), raw, verifier);
   }
 
   @ParameterizedTest

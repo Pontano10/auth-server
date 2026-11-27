@@ -32,6 +32,8 @@
         'Demasiados intentos. Espera un minuto.': 'Too many attempts. Wait a minute.',
         'No se ha podido enviar el código. Inténtalo de nuevo.': 'The code could not be sent. Try again.',
         'El código no es correcto o ha caducado.': 'The code is not correct or has expired.',
+        'Otras formas de entrar': 'Other ways to sign in',
+        'Esta aplicación no permite entrar con contraseña. Usa uno de los otros métodos.': 'This application does not allow signing in with a password. Use one of the other methods.',
         'Entrar con': 'Sign in with', 'No se ha podido iniciar el acceso con ese proveedor.': 'Could not start sign-in with that provider.',
         'No se ha podido entrar con ese proveedor. Usa tu método habitual.': 'Could not sign in with that provider. Use your usual method.',
         'Cuentas vinculadas': 'Linked accounts', 'Vinculadas': 'Linked', 'Vincular otra': 'Link another', 'Desvincular': 'Unlink', 'Vincular': 'Link',

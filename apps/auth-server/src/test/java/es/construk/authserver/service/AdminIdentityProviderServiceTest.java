@@ -24,7 +24,8 @@ class AdminIdentityProviderServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new AdminIdentityProviderService(providers, apps, envelope, federation, audit);
+    service = new AdminIdentityProviderService(
+            providers, mock(LoginMethodPolicyService.class), apps, envelope, federation, audit);
     when(providers.findById(any())).thenReturn(Optional.empty());
     when(apps.findByCode("APP")).thenReturn(Optional.of(new App()));
     when(envelope.seal(any(), any())).thenReturn("sealed");

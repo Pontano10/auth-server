@@ -29,6 +29,17 @@ public class SessionSecurityEntity {
   @Column(name = "session_idle_seconds")
   private Integer sessionIdleSeconds;
 
+  /** Sesión de la aplicación (refresco): 0 = igual que el inicio único. */
+  @Column(name = "app_max_seconds")
+  private Integer appMaxSeconds;
+
+  @Column(name = "app_idle_seconds")
+  private Integer appIdleSeconds;
+
+  /** Token de acceso; el de identidad dura lo mismo. */
+  @Column(name = "access_seconds")
+  private Integer accessSeconds;
+
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt = Instant.now();
 
