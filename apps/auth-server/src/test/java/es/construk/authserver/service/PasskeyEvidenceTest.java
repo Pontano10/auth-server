@@ -3,8 +3,9 @@ package es.construk.authserver.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import es.construk.authserver.security.MfaFactor;
+
 import es.construk.authserver.config.PasskeyProperties;
-import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.*;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.FactorProviderRegistry;
@@ -64,8 +65,15 @@ class PasskeyEvidenceTest {
     credential.setRpId("id.test");
     when(users.findById("user")).thenReturn(Optional.of(user));
     when(users.findByUserIdForUpdate("user")).thenReturn(Optional.of(user));
-    when(policy.preferredMethod("user", "client")).thenReturn(MfaMethod.WEBAUTHN);
+    when(policy.plan("user", "client"))
+        .thenReturn(plan(MfaFactor.WEBAUTHN_PLATFORM, MfaFactor.WEBAUTHN_KEY));
+    when(policy.passkeyUsable("user", "client")).thenReturn(true);
+    when(policy.passkeyAccepted("user", "client")).thenReturn(true);
     when(credentials.findById("key")).thenReturn(Optional.of(credential));
+  }
+
+  static MfaPolicyService.Plan plan(MfaFactor... accepted) {
+    return new MfaPolicyService.Plan(true, 1, 1, List.of(accepted), List.of(accepted), List.of());
   }
 
   AuthenticationEvidence evidence() {
@@ -124,7 +132,7 @@ class PasskeyEvidenceTest {
       case "rp" -> credential.setRpId("other.test");
       case "sso-disabled" -> settings.setSsoLifetimeSeconds(0);
       case "different-method" ->
-          when(policy.preferredMethod("user", "client")).thenReturn(MfaMethod.NONE);
+          when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.TOTP));
     }
     assertFalse(
         service.reusable(
@@ -145,24 +153,65 @@ class PasskeyEvidenceTest {
   @ParameterizedTest
   @ValueSource(strings = {"EMAIL_CODE", "COORDINATE_CARD"})
   void legacyFactorsAreReusableOnlyUnderTheirCurrentMethodPolicy(String name) {
-    when(policy.preferredMethod("user", "client")).thenReturn(MfaMethod.valueOf(name));
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.valueOf(name)));
     method =
         name.equals("EMAIL_CODE")
             ? FactorProviderRegistry.EMAIL_AMR
             : FactorProviderRegistry.CARD_AMR;
     methods = List.of("pwd", "mfa", method);
-    fingerprint = name;
+    fingerprint = method;
     credentialId = null;
     uv = false;
     assertTrue(service.reusable("user", "client", evidence()));
   }
 
   @Test
+  void aCumulativePolicyNeedsEveryFactorItAsksFor() {
+    when(policy.plan("user", "client"))
+        .thenReturn(
+            new MfaPolicyService.Plan(
+                true,
+                1,
+                2,
+                List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_PLATFORM, MfaFactor.WEBAUTHN_KEY),
+                List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_PLATFORM),
+                List.of()));
+    assertFalse(service.reusable("user", "client", evidence()), "one passkey is one factor");
+    methods = List.of("pwd", "mfa", FactorProviderRegistry.TOTP_AMR, method);
+    assertTrue(service.reusable("user", "client", evidence()));
+    // The same factor twice is still one.
+    methods = List.of("pwd", "mfa", method, method);
+    assertFalse(service.reusable("user", "client", evidence()));
+  }
+
+  @Test
+  void onlyTheAcceptedKindOfPasskeyCounts() {
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.WEBAUTHN_KEY));
+    credential.setTransports("[\"internal\",\"hybrid\"]");
+    assertFalse(service.reusable("user", "client", evidence()), "a device passkey is not a key");
+    credential.setTransports("[\"usb\",\"nfc\"]");
+    assertTrue(service.reusable("user", "client", evidence()));
+  }
+
+  @Test
+  void aStrongerFloorThanTheProvenFactorAsksAgain() {
+    when(policy.plan("user", "client"))
+        .thenReturn(
+            new MfaPolicyService.Plan(
+                true, 3, 1, List.of(MfaFactor.WEBAUTHN_PLATFORM), List.of(), List.of()));
+    method = FactorProviderRegistry.TOTP_AMR;
+    methods = List.of("pwd", "mfa", method);
+    fingerprint = method;
+    credentialId = null;
+    assertFalse(service.reusable("user", "client", evidence()));
+  }
+
+  @Test
   void recoveryEvidenceOnlyFinishesItsOriginalTransaction() {
-    when(policy.preferredMethod("user", "client")).thenReturn(MfaMethod.COORDINATE_CARD);
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.COORDINATE_CARD));
     method = FactorProviderRegistry.RECOVERY_AMR;
     methods = List.of("pwd", "mfa", method);
-    fingerprint = "COORDINATE_CARD";
+    fingerprint = method;
     assertFalse(service.reusable("user", "client", evidence()));
     assertFalse(service.satisfies("user", "client", evidence(), "other"));
     assertTrue(service.satisfies("user", "client", evidence(), "transaction"));
@@ -290,11 +339,24 @@ class PasskeyEvidenceTest {
     String client = variant.equals("management") ? null : "client";
     if (variant.equals("old-password")) primary = Instant.now().minusSeconds(301);
     if (variant.equals("legacy-policy"))
-      when(policy.preferredMethod("user", "client")).thenReturn(MfaMethod.EMAIL_CODE);
+      when(policy.passkeyAccepted("user", "client")).thenReturn(false);
     var ctx = new PasskeyService.Context("user", "op", "browser", "tx", client, evidence());
     assertThrows(
         org.springframework.web.server.ResponseStatusException.class,
         () -> service.beginRecovery(ctx, "code"));
+  }
+
+  @Test
+  void aPasskeySignInCountsOnlyWithAKindTheClientAccepts() {
+    credential.setId(credentialId);
+    credential.setTransports("[\"internal\"]");
+    when(credentials.findByUserIdAndRpIdAndRevokedAtIsNullOrderByCreatedAt("user", "id.test"))
+        .thenReturn(List.of(credential));
+    when(policy.acceptsPasskey("user", "client", "[\"internal\"]")).thenReturn(true);
+    assertTrue(service.signInAccepted("user", "client", evidence()));
+    when(policy.acceptsPasskey("user", "client", "[\"internal\"]")).thenReturn(false);
+    assertFalse(service.signInAccepted("user", "client", evidence()), "only security keys");
+    assertFalse(service.signInAccepted("user", "client", null));
   }
 
   @Test

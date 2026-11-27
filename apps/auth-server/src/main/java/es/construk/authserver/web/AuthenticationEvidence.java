@@ -106,11 +106,23 @@ public record AuthenticationEvidence(
             clientId));
   }
 
-  /** The provider asserted a second factor during this very sign-in and we trust it for that. */
-  public boolean providerMfaFresh(java.time.Duration window) {
-    return methods.contains(FEDERATED_MFA)
-        && authenticatedAt != null
-        && !authenticatedAt.isBefore(Instant.now().minus(window));
+  /** The first factor of this sign-in: password, mailed code, passkey or external provider. */
+  public boolean hasPrimaryFactor() {
+    if (methods.isEmpty()) return false;
+    String first = methods.get(0);
+    return "pwd".equals(first)
+        || EMAIL_CODE.equals(first)
+        || PASSKEY.equals(first)
+        || FEDERATED.equals(first);
+  }
+
+  /**
+   * The {@code amr} of every second factor proven in this sign-in, in order: everything recorded
+   * after the {@code mfa} marker (a passkey sign-in counts its passkey as the first of them).
+   */
+  public List<String> secondFactors() {
+    int marker = methods.indexOf("mfa");
+    return marker < 0 ? List.of() : List.copyOf(methods.subList(marker + 1, methods.size()));
   }
 
   /** True when the sign-in itself was a user-verified passkey that is still the current proof. */

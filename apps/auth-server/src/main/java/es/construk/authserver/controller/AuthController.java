@@ -242,13 +242,13 @@ public class AuthController {
                   ? 3
                   : Math.min(requestedAcr, 2))
           && mfaPolicyService.canStepUp(userId, ctx.getClientId())) ctx.setRiskStepUp(true);
-      // A second factor the external provider vouched for in this very sign-in counts only when no
-      // specific method is configured and there is no risk step-up.
-      boolean providerMfa =
-          evidence != null
-              && evidence.providerMfaFresh(java.time.Duration.ofMinutes(5))
-              && !ctx.isRiskStepUp()
-              && mfaPolicyService.anyMethodAccepted(userId, clientId);
+      // An external provider's second factor never counts: when this server asks for MFA, the
+      // person always proves it here (FEDERACION.md). A passkey sign-in is itself one factor; a
+      // policy that asks for more than one goes on to /mfa for the rest.
+      if (passkeySignIn
+          && (mfaPolicyService.plan(userId, clientId).factors() > 1
+              || !passkeys.signInAccepted(userId, clientId, evidence)))
+        passkeySignIn = false;
       // A factor asked for beyond policy is done once this very transaction proved one: policy
       // names no method to compare it with.
       boolean extraFactorDone =
@@ -264,7 +264,6 @@ public class AuthController {
       boolean needMfa =
           mfaPolicyService.isMfaRequired(userId, clientId, ctx.isRiskStepUp())
               && !passkeySignIn
-              && !providerMfa
               && !extraFactorDone
               && !passkeys.satisfies(
                   userId, clientId, evidence, ctx.isMfaOk() ? ctx.getTransactionId() : null);

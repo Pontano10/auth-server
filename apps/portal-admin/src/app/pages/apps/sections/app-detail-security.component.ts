@@ -25,12 +25,20 @@ import { AppSelfRegistrationPanelComponent } from '../../shared/app-self-registr
 import { AppWebhookPanelComponent } from '../../shared/app-webhook-panel.component';
 import { SessionSecurityPanelComponent } from '../../shared/session-security-panel.component';
 import { ScopeSourceComponent } from '../../shared/scope-source.component';
+import { MfaPolicyPanelComponent } from '../../shared/mfa-policy-panel.component';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 
-type Section = 'session' | 'limits' | 'asvs' | 'registration' | 'webhook';
-const SECTIONS: readonly Section[] = ['session', 'limits', 'asvs', 'registration', 'webhook'];
+type Section = 'session' | 'limits' | 'mfa' | 'asvs' | 'registration' | 'webhook';
+const SECTIONS: readonly Section[] = [
+  'session',
+  'limits',
+  'mfa',
+  'asvs',
+  'registration',
+  'webhook',
+];
 type NumericKey =
   'maxPwdAttempts' | 'lockPwdMinutes' | 'maxMfaAttempts' | 'lockMfaMinutes' | 'pwdMaxAgeDays';
 
@@ -45,6 +53,7 @@ type NumericKey =
     SessionSecurityPanelComponent,
     AppWebhookPanelComponent,
     AppSelfRegistrationPanelComponent,
+    MfaPolicyPanelComponent,
   ],
   template: `
     <div class="settings-layout">
@@ -64,11 +73,14 @@ type NumericKey =
           @case ('session') {
             <app-session-security-panel scope="app" [key]="appCode" />
           }
+          @case ('mfa') {
+            <app-mfa-policy-panel scope="app" [code]="appCode" />
+          }
           @case ('limits') {
             <div class="card-surface section-box">
               <div class="row space">
                 <div>
-                  <h3>Bloqueos, caducidad y MFA</h3>
+                  <h3>Bloqueos y caducidad</h3>
                   <p class="muted">
                     La aplicación usa los valores globales o los suyos propios. Cada cliente puede
                     cambiar después cualquiera de ellos. Los topes globales siempre limitan.
@@ -151,50 +163,6 @@ type NumericKey =
                         </td>
                       </tr>
                     }
-                    <tr>
-                      <th scope="row">
-                        <label for="sec-require-mfa">Exigir MFA</label>
-                        <span class="muted small hint">Un cliente puede sobrescribirlo.</span>
-                      </th>
-                      <td class="muted">
-                        {{
-                          view.guardrails.requireMfa
-                            ? 'Obligatorio en todo'
-                            : view.globalDefaults.requireMfa
-                              ? 'Sí'
-                              : 'No'
-                        }}
-                      </td>
-                      <td>
-                        <label class="toggle" title="Exigir MFA en esta aplicación">
-                          <input
-                            id="sec-require-mfa"
-                            type="checkbox"
-                            name="secRequireMfa"
-                            [disabled]="!customize || busy()"
-                            [ngModel]="
-                              customize ? securityModel.requireMfa : view.globalDefaults.requireMfa
-                            "
-                            (ngModelChange)="securityModel.requireMfa = $event"
-                          />
-                          <span class="toggle-slider"></span>
-                        </label>
-                      </td>
-                      <td>
-                        <strong>{{
-                          view.effective.requireMfa || view.guardrails.requireMfa ? 'Sí' : 'No'
-                        }}</strong>
-                        <app-scope-source
-                          here="APP"
-                          [source]="view.hasOverride ? 'APP' : 'GLOBAL'"
-                          [capped]="
-                            view.guardrails.requireMfa &&
-                            view.hasOverride &&
-                            !view.appOverride?.requireMfa
-                          "
-                        />
-                      </td>
-                    </tr>
                   </tbody>
                 </table>
 
@@ -361,7 +329,8 @@ export class AppDetailSecurityComponent implements OnChanges {
   readonly sections = computed(() =>
     [
       { id: 'session' as Section, label: 'Sesión' },
-      { id: 'limits' as Section, label: 'Bloqueos y MFA' },
+      { id: 'limits' as Section, label: 'Bloqueos y caducidad' },
+      { id: 'mfa' as Section, label: 'MFA' },
       { id: 'asvs' as Section, label: 'Nivel ASVS' },
       { id: 'registration' as Section, label: 'Registro abierto' },
       { id: 'webhook' as Section, label: 'Avisos (webhook)' },
@@ -494,7 +463,8 @@ export class AppDetailSecurityComponent implements OnChanges {
       lockPwdMinutes: Number(this.securityModel.lockPwdMinutes),
       lockMfaMinutes: Number(this.securityModel.lockMfaMinutes),
       contactEmail: (this.securityModel.contactEmail ?? '').toString(),
-      requireMfa: !!this.securityModel.requireMfa,
+      // MFA has its own section and endpoint: leave it unchanged here.
+      requireMfa: undefined,
     };
     this.api
       .upsertAppSecurityPolicy(this.appCode, payload)

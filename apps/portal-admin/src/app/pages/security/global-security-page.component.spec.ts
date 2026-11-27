@@ -77,25 +77,29 @@ describe('Pestañas de la seguridad global', () => {
     fixture.destroy();
   });
 
-  it('pide confirmación antes de dejar de aceptar el correo como segundo factor', () => {
-    const { component, fixture } = setup();
-    const m = { emailMfaEnabled: true };
-    const box = { checked: false } as HTMLInputElement;
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false),
-    );
-    component.setEmailMfa(m, false, box);
-    expect(m.emailMfaEnabled).toBe(true);
-    expect(box.checked).toBe(true);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
-    component.setEmailMfa(m, false, box);
-    expect(m.emailMfaEnabled).toBe(false);
-    component.setEmailMfa(m, true, box);
-    expect(m.emailMfaEnabled).toBe(true);
+  it('el MFA tiene su propia pestaña y guardar los bloqueos no lo toca', () => {
+    const { component, fixture, api } = setup('mfa');
+    expect(component.tab()).toBe('mfa');
+    const update = vi.fn(() => NEVER);
+    (api as unknown as { updateGlobalSecurityPolicy: typeof update }).updateGlobalSecurityPolicy =
+      update;
+    component.model.set({
+      maxPwdAttempts: 5,
+      emailMfaEnabled: false,
+      guardrails: {
+        attemptsMin: 1,
+        attemptsMax: 10,
+        lockMinutesMin: 1,
+        lockMinutesMax: 60,
+        maxAgeDaysCap: 0,
+        requireMfa: true,
+      },
+    } as never);
+    component.save();
+    const sent = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(sent['guardRequireMfa']).toBeUndefined();
+    expect(sent['emailMfaEnabled']).toBeUndefined();
+    expect(sent['maxPwdAttempts']).toBe(5);
     fixture.destroy();
   });
 

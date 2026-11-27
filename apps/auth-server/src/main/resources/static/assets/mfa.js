@@ -46,13 +46,13 @@ if (mfaParameters.has("error")) {
     );
   } else showError(error.textContent);
 }
-// No usable second factor: the application does not accept the mailed code (ASVS 6.3.6) and the
-// account has neither an authenticator app nor a passkey yet.
+// No usable factor: none of the methods the policy accepts (level, switched-off methods, ASVS
+// 6.3.6) is set up on the account yet.
 const noFactor = mfaParameters.has("nofactor");
 const blocked = mfaParameters.has("locked") || noFactor;
 if (noFactor) {
   showError(
-    "Esta aplicación no acepta el código por correo como segundo paso y tu cuenta aún no tiene app autenticadora ni llave de acceso. Pide al administrador de la aplicación que te dé un código de recuperación o que te permita entrar con el correo una vez; después configura una app autenticadora o una llave de acceso desde tu cuenta.",
+    "Tu cuenta no tiene configurado ninguno de los métodos de verificación que acepta esta aplicación. Pide al administrador de la aplicación un código de recuperación o que te permita entrar una vez con otro método; después configura un método aceptado (por ejemplo, una app autenticadora o una passkey) desde tu cuenta.",
   );
 } else if (mfaParameters.has("locked")) {
   const contact = mfaParameters.get("locked");

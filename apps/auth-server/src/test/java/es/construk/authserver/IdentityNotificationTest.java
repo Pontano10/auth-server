@@ -103,14 +103,14 @@ class IdentityNotificationTest extends SecurityFlowTestSupport {
     branded.setAttribute(PreAuthContext.ORIGIN_CLIENT, f.client().getClientId());
     mfa.startChallenge(branded, MfaMethod.EMAIL_CODE, f.user().getEmail(), f.user().getUserId());
     String clear = clear((String) branded.getAttribute(MfaService.ATTR_NOTIFICATION));
-    assertTrue(clear.contains("de Mi Marca: "), clear);
+    assertTrue(clear.contains("de inicio de sesión de Mi Marca\""), clear);
     assertTrue(clear.contains("border-top:4px solid #112233"), clear);
 
     var unknown = new MockHttpSession();
     unknown.setAttribute(PreAuthContext.ORIGIN_CLIENT, "no-such-client");
     mfa.startChallenge(unknown, MfaMethod.EMAIL_CODE, f.user().getEmail(), f.user().getUserId());
     String plain = clear((String) unknown.getAttribute(MfaService.ATTR_NOTIFICATION));
-    assertTrue(plain.contains("de construk.es: "), plain);
+    assertTrue(plain.contains("de inicio de sesión de construk.es\""), plain);
     assertFalse(plain.contains("border-top"));
   }
 

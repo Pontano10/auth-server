@@ -40,6 +40,7 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [PASSWORD_RECOVERY.md](PASSWORD_RECOVERY.md) | Recuperación de contraseña |
 | [FACTOR_RECOVERY.md](FACTOR_RECOVERY.md) | Recuperación de factores MFA |
 | [RECOVERY_UX.md](RECOVERY_UX.md) | Experiencia y aceptación de la recuperación |
+| [MFA.md](MFA.md) | Verificación en dos pasos: métodos y su nivel, política por ámbito y rol, varios factores |
 | [WEBAUTHN.md](WEBAUTHN.md) | Passkeys (WebAuthn) |
 | [EMAIL_LOGIN.md](EMAIL_LOGIN.md) | Entrar con un código por correo |
 | [FEDERACION.md](FEDERACION.md) | Entrar con un proveedor OIDC externo |
@@ -89,7 +90,7 @@ La versión y el estado de la matriz ASVS están documentados en el programa de 
 
 ## Decisiones de arquitectura
 
-Los ADR de [adr/](adr/) registran decisiones, desde el [ADR 0001](adr/0001-sesiones-concesiones-y-revocacion.md) hasta el [ADR 0020](adr/0020-coordinacion-atomica-de-autorizacion.md).
+Los ADR de [adr/](adr/) registran decisiones, desde el [ADR 0001](adr/0001-sesiones-concesiones-y-revocacion.md) hasta el [ADR 0021](adr/0021-politica-mfa-unificada.md).
 
 ## Evidencia
 

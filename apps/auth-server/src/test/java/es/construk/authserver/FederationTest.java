@@ -236,7 +236,7 @@ class FederationTest extends BrowserSessionTestSupport {
   }
 
   @Test
-  void theProvidersSecondFactorIsRecordedOnlyWhenTrustedAndAsserted() throws Exception {
+  void theProvidersSecondFactorNeverCountsEvenWhenAnOldSettingTrustsIt() throws Exception {
     link(subject);
     var amr = List.of("pwd", "mfa");
     // Not trusted (default): the assertion is ignored.
@@ -264,7 +264,7 @@ class FederationTest extends BrowserSessionTestSupport {
         .andExpect(status().isFound());
     assertEquals(List.of("fed"), AuthenticationEvidence.get(plain).methods());
 
-    // Trusted and asserted: its own marker, never the local `mfa`.
+    // Trusted (an old row) and asserted: still ignored, the local MFA is always asked.
     var trusted = new MockHttpSession();
     query = startLogin(trusted, page(trusted));
     callback(
@@ -272,7 +272,7 @@ class FederationTest extends BrowserSessionTestSupport {
             query.get("state"),
             idToken(query.get("nonce"), subject, "rp-client", ISSUER, 60_000, amr))
         .andExpect(status().isFound());
-    assertEquals(List.of("fed", "fedmfa"), AuthenticationEvidence.get(trusted).methods());
+    assertEquals(List.of("fed"), AuthenticationEvidence.get(trusted).methods());
   }
 
   @Test

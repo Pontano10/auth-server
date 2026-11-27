@@ -15,7 +15,7 @@ Cada usuario tiene **una sola contraseña**. Las restricciones se reparten en tr
 | Solicitudes de contraseña e intentos fallidos de MFA | Sí | Sí | Sí (vacío hereda) |
 | Ventana del límite de contraseña y minutos de bloqueo de MFA | Sí | Sí | Sí (vacío hereda) |
 | Caducidad de la contraseña (días, 0 = no caduca) | Sí | Sí | Sí (vacío hereda) |
-| MFA obligatorio | Sí (tope) | Sí | Sí (vacío hereda) |
+| MFA obligatorio, métodos, nivel mínimo y factores | Sí (tope) | Sí | Sí (vacío hereda). Se editan en la vista MFA ([MFA.md](MFA.md)). |
 | Email de contacto para bloqueos | Sí | Sí | No |
 | Fortaleza de la contraseña (longitud, requisitos) | Sí | No | No |
 | Historial de contraseñas | Sí | No (se ignora) | No |
@@ -46,12 +46,12 @@ Los valores por defecto son permisivos (intentos 1–100, bloqueo 0–10080 min,
 
 ## MFA obligatorio
 
-Se exige MFA al iniciar sesión en un cliente cuando lo pide el usuario, el propio cliente (ajuste ya existente), la política del cliente/aplicación o el tope global. Si la aplicación lo exige pero el usuario no tiene un método configurado, se usa el código por correo.
+Se exige MFA al iniciar sesión en un cliente cuando lo pide el usuario, la política de MFA del cliente/aplicación/global, un rol de la cuenta o el tope global. Qué métodos valen, el nivel mínimo y cuántos factores seguidos se piden se configuran en la vista MFA de cada ámbito: ver [MFA.md](MFA.md). Si la cuenta no tiene ningún método aceptado, el correo solo se usa cuando el ámbito lo acepta; si no, la página lo explica.
 
 ## API
 
 - Global: `GET/PUT /admin/superadmin/security-policy` (campos `guard*` para los topes; nulo conserva el valor).
-- Aplicación: `GET/PUT/DELETE /admin/superadmin/apps/{appCode}/security-policy` (`requireMfa`; `pwdHistorySize` se acepta pero se ignora).
+- Aplicación: `GET/PUT/DELETE /admin/superadmin/apps/{appCode}/security-policy` (`requireMfa` se acepta por compatibilidad y escribe en la política de MFA; nulo lo deja igual; `pwdHistorySize` se acepta pero se ignora).
 - Cliente: `GET/PUT/DELETE /admin/superadmin/clients/{clientId}/security-policy`. Los campos nulos del `PUT` heredan.
 
 Las escrituras exigen step-up de superadministrador. En el portal: Seguridad global (topes), Aplicaciones › Seguridad (aplicación) y la pestaña de seguridad de cada cliente.

@@ -68,6 +68,13 @@
         'El respaldo no es válido, ya se utilizó, ha caducado o su uso está bloqueado. Usa otro respaldo vigente o solicita recuperación al administrador por un canal conocido.': 'The backup code is not valid, was already used, has expired or is blocked. Use another current backup code or ask the administrator for recovery through a known channel.',
         'No se pudo obtener el reto. Reintenta o inicia el acceso desde tu aplicación.': 'Could not get the challenge. Retry or start the sign-in from your application.',
         'Reto caducado. Solicita un reto nuevo o usa un respaldo vigente.': 'Challenge expired. Request a new one or use a current backup code.',
+        'Confirma que eres tú con uno de tus métodos de verificación.': 'Confirm it is you with one of your verification methods.',
+        'Paso {paso} de {total}.': 'Step {paso} of {total}.', 'Esta aplicación pide varios factores, uno detrás de otro.': 'This application asks for several factors, one after another.',
+        'Usar otro método': 'Use another method', 'Elige cómo verificar este paso': 'Choose how to verify this step',
+        'Cambiar de método': 'Switch method', 'App autenticadora': 'Authenticator app', 'Código por correo': 'Email code',
+        'Tarjeta de coordenadas': 'Coordinate card', 'Passkey, biometría o llave de seguridad': 'Passkey, biometrics or security key',
+        'nivel bajo': 'low level', 'nivel medio': 'medium level', 'nivel alto': 'high level',
+        'Tu cuenta no tiene configurado ninguno de los métodos de verificación que acepta esta aplicación. Pide al administrador de la aplicación un código de recuperación o que te permita entrar una vez con otro método; después configura un método aceptado (por ejemplo, una app autenticadora o una passkey) desde tu cuenta.': 'Your account has none of the verification methods this application accepts set up. Ask the application administrator for a recovery code or to let you sign in once with another method; then set up an accepted method (for example, an authenticator app or a passkey) from your account.',
         // Passkey login
         'Verificar con passkey': 'Verify with a passkey', 'Usar passkey': 'Use passkey',
         'Usa una passkey inscrita para completar la verificación en dos pasos.': 'Use a registered passkey to complete the two-step verification.',

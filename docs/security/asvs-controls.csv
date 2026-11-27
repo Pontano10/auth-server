@@ -119,7 +119,7 @@ v5.0.0-6.2.11,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Resp
 v5.0.0-6.2.12,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.3.3,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"MfaFactor (niveles), MfaPolicyService, oidc_mfa_policy (nivel mínimo y factores por ámbito y rol), MfaPolicyServiceTest, CumulativeMfaFlowTest; docs/MFA.md","Un ámbito puede exigir nivel 3 (solo FIDO2/passkey) y varios factores; el valor por defecto sigue en nivel 1 para no romper a los consumidores: se cumple solo donde se configura"
 v5.0.0-6.3.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.5,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Correo NEW_SIGN_IN (navegador y red nuevos); avisos de bloqueo; docs/TOTP.md,Se avisa del inicio desde un sitio nuevo y de los bloqueos; no se avisa de un acceso con contraseña correcta y segundo factor fallido
 v5.0.0-6.3.6,3,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,Interruptor del código por correo como segundo paso (PR #219); portal ASVS,Depende del ajuste: por defecto el correo sigue valiendo como segundo factor. Cons decide si cambia el valor por defecto
@@ -142,7 +142,7 @@ v5.0.0-6.5.8,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable segu
 v5.0.0-6.6.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.6.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.6.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.6.4,3,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin notificaciones push como factor,No se usa MFA por push
+v5.0.0-6.6.4,3,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Push preparado en el catálogo (MfaFactor.PUSH) pero no disponible hasta elegir proveedor (MFA-01),No se usa MFA por push; al añadir el proveedor hará falta límite de avisos
 v5.0.0-6.7.1,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"Claves públicas de passkeys y JWKS de clientes en BD, editables solo por administración auditada",Protegidas por permisos y auditoría; sin sellado contra modificación en la BD
 v5.0.0-6.7.2,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,PasskeyService (reto de 32 bytes con SecureRandom),"Reto de 256 bits, único por ceremonia"
 v5.0.0-6.8.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,

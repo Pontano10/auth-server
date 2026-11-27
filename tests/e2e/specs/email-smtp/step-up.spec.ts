@@ -45,7 +45,7 @@ test('un cliente exige autenticación reciente con contraseña y código por cor
 
   const email = await receiveEmail(
     'mail-verification-e2e@example.test',
-    'Tu código de inicio de sesión de construk.es',
+    'es tu código de inicio de sesión de construk.es',
     startedAt,
   );
   await page.locator('#code').fill(extractMfaCode(email));

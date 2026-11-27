@@ -406,6 +406,60 @@ export interface ClientFirstPartyResponse {
 }
 
 /** DPoP (RFC 9449, ASVS 10.4.14): tokens bound to the client's key. */
+/** Second-factor methods, from the weakest to the strongest (see docs/MFA.md). */
+export type MfaFactorId =
+  | 'EMAIL_CODE'
+  | 'SMS_CODE'
+  | 'COORDINATE_CARD'
+  | 'TOTP'
+  | 'PUSH'
+  | 'WEBAUTHN_PLATFORM'
+  | 'WEBAUTHN_KEY';
+
+export type MfaScope = 'global' | 'app' | 'client';
+
+/** What one scope sets itself; null (or a method left out) inherits. */
+export interface MfaPolicySetting {
+  requireMfa: boolean | null;
+  methods: Partial<Record<MfaFactorId, boolean>>;
+  minLevel: number | null;
+  factors: number | null;
+}
+
+export interface MfaPolicyResolved {
+  requireMfa: boolean;
+  requireSource: string;
+  minLevel: number;
+  minLevelSource: string;
+  factors: number;
+  factorsSource: string;
+  methods: Partial<Record<MfaFactorId, boolean>>;
+  methodSources: Partial<Record<MfaFactorId, string>>;
+  allowed: MfaFactorId[];
+}
+
+export interface MfaCatalogEntry {
+  id: MfaFactorId;
+  level: number;
+  available: boolean;
+  phishingResistant: boolean;
+}
+
+export interface MfaPolicyView {
+  scope: MfaScope;
+  code: string | null;
+  own: MfaPolicySetting;
+  inherited: MfaPolicyResolved;
+  effective: MfaPolicyResolved;
+  guardrailRequireMfa: boolean;
+  catalog: MfaCatalogEntry[];
+}
+
+export interface MfaRolePolicy {
+  role: 'superadmin' | 'admin' | 'app-admin';
+  own: MfaPolicySetting;
+}
+
 export interface ClientDpopResponse {
   dpopBoundAccessTokens: boolean;
 }
@@ -619,7 +673,7 @@ export interface IdentityProviderInput {
   trustedEmail: boolean;
   /** Comma-separated domains whose first sign-in creates the account. */
   autoDomains: string;
-  /** Accept the provider's second factor (amr with mfa) when no specific method is required. */
+  /** Kept for compatibility: the provider's second factor never counts; always false. */
   trustedMfa: boolean;
 }
 
@@ -1337,6 +1391,40 @@ export class AdminApiService {
     return this.http.put<ClientFirstPartyResponse>(
       `/superadmin/clients/${encodeURIComponent(clientId)}/first-party`,
       { firstParty },
+    );
+  }
+
+  getMfaPolicy(scope: MfaScope, code?: string): Observable<MfaPolicyView> {
+    return this.http.get<MfaPolicyView>('/superadmin/mfa-policy', {
+      params: code ? { scope, code } : { scope },
+    });
+  }
+
+  setMfaPolicy(
+    scope: MfaScope,
+    code: string | undefined,
+    setting: MfaPolicySetting,
+  ): Observable<MfaPolicyView> {
+    return this.http.put<MfaPolicyView>('/superadmin/mfa-policy', setting, {
+      params: code ? { scope, code } : { scope },
+    });
+  }
+
+  clearMfaPolicy(scope: 'app' | 'client', code: string): Observable<void> {
+    return this.http.delete<void>('/superadmin/mfa-policy', { params: { scope, code } });
+  }
+
+  getMfaRolePolicies(): Observable<MfaRolePolicy[]> {
+    return this.http.get<MfaRolePolicy[]>('/superadmin/mfa-policy/roles');
+  }
+
+  setMfaRolePolicy(
+    role: MfaRolePolicy['role'],
+    setting: MfaPolicySetting,
+  ): Observable<MfaRolePolicy[]> {
+    return this.http.put<MfaRolePolicy[]>(
+      `/superadmin/mfa-policy/roles/${encodeURIComponent(role)}`,
+      setting,
     );
   }
 

@@ -231,12 +231,9 @@ public class FederationService {
       return failed(p, "ACCOUNT_NOT_ELIGIBLE");
     existing.setLastLoginAt(Instant.now());
     identities.save(existing);
-    // The provider's own second factor counts only if the administrator trusts it for that and
-    // the freshly validated ID token says so ({@code amr} contains {@code mfa}).
-    boolean providerMfa = idp.isTrustedMfa() && amrHasMfa(claims);
-    if (providerMfa)
-      audit.record("FEDERATED_MFA_ACCEPTED", "USER", user.getUserId(), null, "idp=" + idp.getSlug());
-    return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId(), providerMfa);
+    // The provider's own second factor never counts here (Cons, 27-11-2026): whatever it asked
+    // for, this server asks for its own MFA when its policy says so.
+    return new Outcome(Kind.LOGIN, p.mode(), p.transactionId(), user.getUserId(), false);
   }
 
   static boolean amrHasMfa(JWTClaimsSet claims) {

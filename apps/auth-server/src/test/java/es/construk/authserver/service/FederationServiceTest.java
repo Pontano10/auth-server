@@ -296,7 +296,7 @@ class FederationServiceTest {
   }
 
   @Test
-  void theProvidersSecondFactorCountsOnlyWhenTrustedAndAsserted() throws Exception {
+  void theProvidersSecondFactorNeverCounts() throws Exception {
     var link = new ExternalIdentity();
     link.setUserId("u1");
     link.setIdpSlug("corp");
@@ -305,9 +305,10 @@ class FederationServiceTest {
     var mfa = List.of("pwd", "mfa");
     // not trusted for MFA: even an amr with mfa is ignored
     assertFalse(signIn(c -> c.claim("amr", mfa)).providerMfa());
+    // an old row that trusted the provider changes nothing (Cons, 27-11-2026)
     idp.setTrustedMfa(true);
-    assertTrue(signIn(c -> c.claim("amr", mfa)).providerMfa());
-    verify(audit).record(eq("FEDERATED_MFA_ACCEPTED"), eq("USER"), eq("u1"), any(), any());
+    assertFalse(signIn(c -> c.claim("amr", mfa)).providerMfa());
+    verify(audit, never()).record(eq("FEDERATED_MFA_ACCEPTED"), any(), any(), any(), any());
     // trusted, but the token does not say it: Google sends no amr at all
     assertFalse(signIn(c -> {}).providerMfa());
     assertFalse(signIn(c -> c.claim("amr", List.of("pwd"))).providerMfa());

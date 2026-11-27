@@ -45,13 +45,19 @@ public class MfaService {
   public MfaChallenge startChallenge(
       HttpSession session, MfaMethod method, String emailReal, String userId) {
     synchronized (es.construk.authserver.web.FlowSession.lock(session)) {
+      // A mailed code costs a message and a new card cell narrows the guess: both wait between
+      // challenges. Switching to the authenticator app, or the next factor of a cumulative
+      // sign-in after one, never waits.
+      boolean paced = method == MfaMethod.EMAIL_CODE || method == MfaMethod.COORDINATE_CARD;
       Instant lastSent = (Instant) session.getAttribute(ATTR_LAST_SENT);
-      if (lastSent != null && lastSent.plusSeconds(30).isAfter(Instant.now())) {
+      if (paced
+          && lastSent != null
+          && lastSent.plusSeconds(30).isAfter(Instant.now())) {
         throw new ResponseStatusException(
             HttpStatus.TOO_MANY_REQUESTS, "Espere antes de solicitar otro reto");
       }
       var challenge = createChallenge(session, method, emailReal, userId);
-      session.setAttribute(ATTR_LAST_SENT, Instant.now());
+      if (paced) session.setAttribute(ATTR_LAST_SENT, Instant.now());
       return challenge;
     }
   }
@@ -159,6 +165,8 @@ public class MfaService {
       }
 
       clear(session); // one-shot
+      // A proven factor ends the pause: the next factor of a cumulative sign-in starts at once.
+      session.removeAttribute(ATTR_LAST_SENT);
       return true;
     }
   }

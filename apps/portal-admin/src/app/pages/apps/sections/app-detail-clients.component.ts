@@ -1,3 +1,4 @@
+import { MfaPolicyPanelComponent } from '../../shared/mfa-policy-panel.component';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -40,6 +41,7 @@ import { ScopeSourceComponent } from '../../shared/scope-source.component';
  * tipo de operación sobre personas o grupos de su propia aplicación.
  */
 type ClientTab = 'general' | 'auth' | 'tokens' | 'perms' | 'security' | 'access';
+type ClientSecuritySection = 'session' | 'limits' | 'mfa' | 'tokens' | 'asvs';
 
 export const MACHINE_SCOPES = [
   {
@@ -113,6 +115,7 @@ export const MACHINE_SCOPES = [
     ClientGroupModePanelComponent,
     ScopeLadderComponent,
     ScopeSourceComponent,
+    MfaPolicyPanelComponent,
   ],
   template: `
     <section class="stack">
@@ -215,11 +218,36 @@ export const MACHINE_SCOPES = [
                 here="CLIENT"
                 [names]="{ APP: appCode, CLIENT: selected.clientId }"
               />
-              <app-session-security-panel scope="client" [key]="selected.clientId" />
-              <app-client-security-panel [clientId]="selected.clientId" />
-              <app-client-dpop-panel [clientId]="selected.clientId" />
-              <app-client-par-panel [clientId]="selected.clientId" />
-              <app-asvs-panel scope="client" [key]="selected.clientId" />
+              <nav class="subtabs secondary" aria-label="Apartados de seguridad del cliente">
+                @for (s of securitySections; track s.id) {
+                  <button
+                    type="button"
+                    class="subtab"
+                    [attr.aria-current]="securitySection() === s.id ? 'page' : null"
+                    (click)="securitySection.set(s.id)"
+                  >
+                    {{ s.label }}
+                  </button>
+                }
+              </nav>
+              @switch (securitySection()) {
+                @case ('session') {
+                  <app-session-security-panel scope="client" [key]="selected.clientId" />
+                }
+                @case ('limits') {
+                  <app-client-security-panel [clientId]="selected.clientId" />
+                }
+                @case ('mfa') {
+                  <app-mfa-policy-panel scope="client" [code]="selected.clientId" />
+                }
+                @case ('tokens') {
+                  <app-client-dpop-panel [clientId]="selected.clientId" />
+                  <app-client-par-panel [clientId]="selected.clientId" />
+                }
+                @case ('asvs') {
+                  <app-asvs-panel scope="client" [key]="selected.clientId" />
+                }
+              }
             </div>
           }
           @if (isSuperadmin() && formTab() === 'access') {
@@ -345,41 +373,6 @@ export const MACHINE_SCOPES = [
               </label>
             </div>
             <div class="pane" [hidden]="formTab() !== 'auth'">
-              <div class="grid-two">
-                <div class="field mfa-field">
-                  <span>Seguridad</span>
-                  <div class="row gap mfa-inline">
-                    <label class="row gap small toggle-label">
-                      <span>Requiere MFA</span>
-                      <span class="toggle">
-                        <input
-                          type="checkbox"
-                          [(ngModel)]="clientModel.requireMfa"
-                          name="requireMfa"
-                          (change)="handleClientMfaToggle()"
-                        />
-                        <span class="toggle-slider"></span>
-                      </span>
-                    </label>
-                    <label class="inline-select no-label">
-                      <select
-                        class="select"
-                        name="clientMfaMethod"
-                        [(ngModel)]="clientModel.mfaMethod"
-                        [disabled]="!clientModel.requireMfa"
-                        [required]="clientModel.requireMfa"
-                        aria-label="Método MFA del cliente"
-                      >
-                        <option value="">Ninguno</option>
-                        <option value="COORDINATE_CARD">Tarjeta de coordenadas</option>
-                        <option value="WEBAUTHN">Passkey (WebAuthn)</option>
-                        <option value="EMAIL_CODE">Código por email</option>
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
               @if (clientModel.confidential) {
                 <label class="field">
                   <span>Autenticación en el token endpoint</span>
@@ -769,6 +762,15 @@ export class AppDetailClientsComponent implements OnChanges {
     { id: 'access', label: 'Grupos y consentimiento', form: false },
   ] as const;
   readonly formTab = signal<ClientTab>('general');
+  /** Seguridad is split so each subject has its own place: session, lockouts, MFA, tokens, ASVS. */
+  readonly securitySections: { id: ClientSecuritySection; label: string }[] = [
+    { id: 'session', label: 'Sesión' },
+    { id: 'limits', label: 'Bloqueos y caducidad' },
+    { id: 'mfa', label: 'MFA' },
+    { id: 'tokens', label: 'Tokens avanzados' },
+    { id: 'asvs', label: 'Nivel ASVS' },
+  ];
+  readonly securitySection = signal<ClientSecuritySection>('session');
   /** The last two tabs save on their own and only exist once the client does. */
   readonly visibleFormTabs = computed(() =>
     this.formTabs.filter((t) => t.form || (this.selectedClient() && this.isSuperadmin())),
@@ -1112,10 +1114,6 @@ export class AppDetailClientsComponent implements OnChanges {
       this.errorClients.set('Cada cliente admite una sola audiencia.');
       return;
     }
-    if (this.clientModel.requireMfa && !this.clientModel.mfaMethod) {
-      this.errorClients.set('Selecciona un método MFA.');
-      return;
-    }
     if (
       this.clientModel.scopes.includes('offline_access') &&
       !this.clientModel.grantTypes.includes('refresh_token')
@@ -1153,6 +1151,9 @@ export class AppDetailClientsComponent implements OnChanges {
     this.errorClients.set(null);
     const { clientId, ...update } = payload;
     if (!update.secret) delete (update as { secret?: string }).secret;
+    // MFA is edited in Seguridad > MFA (its own endpoint): an update leaves it unchanged.
+    delete (update as { requireMfa?: boolean }).requireMfa;
+    delete (update as { mfaMethod?: string }).mfaMethod;
     const obs = this.selectedClient()
       ? this.api.updateClient(clientId, update)
       : this.api.createClient(this.appCode, payload);
@@ -1281,17 +1282,6 @@ export class AppDetailClientsComponent implements OnChanges {
 
   toggleClientAudience(audienceId: number, event: Event): void {
     this.clientAudienceIds = (event.target as HTMLInputElement).checked ? [audienceId] : [];
-  }
-
-  handleClientMfaToggle(): void {
-    if (!this.clientModel.requireMfa) {
-      this.clientModel.mfaMethod = '';
-      return;
-    }
-
-    if (!this.clientModel.mfaMethod) {
-      this.clientModel.mfaMethod = 'COORDINATE_CARD';
-    }
   }
 
   private parseList(raw: string): string[] {

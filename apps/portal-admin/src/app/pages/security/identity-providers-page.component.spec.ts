@@ -77,7 +77,7 @@ describe('Proveedores de identidad', () => {
       scopes: 'openid',
       enabled: true,
       trustedEmail: true,
-      trustedMfa: true,
+      trustedMfa: false,
       autoDomains: 'empresa.test',
       appCodes: ['A', 'B'],
     });

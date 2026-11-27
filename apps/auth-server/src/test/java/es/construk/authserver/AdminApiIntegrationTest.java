@@ -294,6 +294,111 @@ class AdminApiIntegrationTest {
   }
 
   @Test
+  void theMfaPolicyIsOnePlacePerScopeAndRole() throws Exception {
+    String path = "/admin/superadmin/mfa-policy";
+    mvc.perform(get(path).param("scope", "global").with(identity(id, "admin")))
+        .andExpect(status().isForbidden());
+    var view =
+        json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null));
+    assertFalse(view.at("/effective/requireMfa").asBoolean());
+    assertEquals(1, view.at("/effective/minLevel").asInt());
+    assertFalse(view.at("/effective/methods/PUSH").asBoolean(), "needs a provider");
+    assertEquals("UNAVAILABLE", view.at("/effective/methodSources/SMS_CODE").asText());
+
+    org.mockito.Mockito.clearInvocations(stepUp);
+    var changed =
+        json.readTree(
+            call(
+                "PUT",
+                path + "?scope=client&code=" + identityClientId,
+                Map.of(
+                    "requireMfa", true,
+                    "methods", Map.of("EMAIL_CODE", false, "COORDINATE_CARD", false),
+                    "minLevel", 2)));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("MFA_POLICY_SET"), org.mockito.ArgumentMatchers.any());
+    assertTrue(changed.at("/effective/requireMfa").asBoolean());
+    assertEquals("CLIENT", changed.at("/effective/requireSource").asText());
+    assertEquals(
+        "[\"TOTP\",\"WEBAUTHN_PLATFORM\",\"WEBAUTHN_KEY\"]",
+        changed.at("/effective/allowed").toString());
+    // The limits view and the old columns tell the same story (rollback keeps working).
+    assertTrue(
+        json.readTree(call("GET", "/admin/superadmin/clients/" + identityClientId + "/security-policy", null))
+            .at("/effective/requireMfa")
+            .asBoolean());
+    assertTrue(clients.findById(identityClientId).orElseThrow().isRequireMfa());
+    // An old client update (SDK, configuration import) with a blank method keeps the method list.
+    call("PUT", "/admin/clients/" + identityClientId, Map.of("mfaMethod", ""));
+    assertFalse(
+        json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null))
+            .at("/effective/methods/EMAIL_CODE")
+            .asBoolean());
+    assertFalse(
+        json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null))
+            .at("/own/methods/COORDINATE_CARD")
+            .asBoolean(true));
+    // Nor can the old fields loosen a policy set in the MFA view.
+    call("PUT", "/admin/clients/" + identityClientId, Map.of("requireMfa", false, "mfaMethod", "EMAIL_CODE"));
+    var kept = json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null));
+    assertTrue(kept.at("/effective/requireMfa").asBoolean());
+    assertFalse(kept.at("/effective/methods/EMAIL_CODE").asBoolean());
+
+    // Settings nobody could meet are refused.
+    for (var impossible :
+        List.<Map<String, Object>>of(
+            Map.of("minLevel", 3, "methods", Map.of("WEBAUTHN_PLATFORM", false, "WEBAUTHN_KEY", false)),
+            Map.of("factors", 3, "minLevel", 2),
+            Map.of("methods", Map.of("PUSH", true)),
+            Map.of("minLevel", 4)))
+      mvc.perform(
+              put(path)
+                  .param("scope", "client")
+                  .param("code", identityClientId)
+                  .with(identity(id, "superadmin"))
+                  .contentType("application/json")
+                  .content(json.writeValueAsString(impossible)))
+          .andExpect(status().isBadRequest());
+
+    mvc.perform(
+            delete(path)
+                .param("scope", "client")
+                .param("code", identityClientId)
+                .with(identity(id, "superadmin")))
+        .andExpect(status().isOk());
+    var cleared = json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null));
+    assertFalse(cleared.at("/effective/requireMfa").asBoolean());
+    assertEquals("GLOBAL", cleared.at("/effective/methodSources/EMAIL_CODE").asText());
+    assertFalse(clients.findById(identityClientId).orElseThrow().isRequireMfa());
+
+    // The application's limits API still carries «Exigir MFA» and lands in the MFA policy.
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/security-policy",
+        Map.of(
+            "maxPwdAttempts", 5, "maxMfaAttempts", 5, "pwdMaxAgeDays", 0,
+            "lockPwdMinutes", 15, "lockMfaMinutes", 15, "requireMfa", true));
+    var app = json.readTree(call("GET", path + "?scope=app&code=" + code, null));
+    assertTrue(app.at("/own/requireMfa").asBoolean());
+    var inherited = json.readTree(call("GET", path + "?scope=client&code=" + identityClientId, null));
+    assertEquals("APP", inherited.at("/effective/requireSource").asText());
+
+    // Roles only tighten; unknown roles are refused.
+    var roles =
+        json.readTree(call("PUT", path + "/roles/superadmin", Map.of("minLevel", 3, "factors", 2)));
+    assertEquals(3, roles.get(0).at("/own/minLevel").asInt());
+    mvc.perform(
+            put(path + "/roles/nobody")
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{\"minLevel\":2}"))
+        .andExpect(status().isBadRequest());
+    call("PUT", path + "/roles/superadmin", Map.of());
+    assertTrue(json.readTree(call("GET", path + "/roles", null)).get(0).at("/own/minLevel").isNull());
+    assertEquals(7, json.readTree(call("GET", path + "?scope=global", null)).get("catalog").size());
+  }
+
+  @Test
   void groupRoleAndAttributeChangesRequireRecentAuthentication() throws Exception {
     String groupId =
         json.readTree(

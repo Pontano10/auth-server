@@ -16,10 +16,8 @@
           <div class="brand-name">construk.es</div>
         </div>
         <h1 id="mfaTitle">Verificación en dos pasos</h1>
-        <p class="sub">
-          Introduce el código recibido por correo o el valor de tu tarjeta de
-          coordenadas.
-        </p>
+        <p class="sub">Confirma que eres tú con uno de tus métodos de verificación.</p>
+        <p id="mfaStep" class="muted" role="status" hidden></p>
       </header>
 
       <div
@@ -96,6 +94,7 @@
         </div>
       </form>
 
+      <div id="mfaChoice"></div>
       <details id="backupRecovery" class="section">
         <summary>He perdido el factor: usar un código de respaldo</summary>
         <p>
@@ -133,6 +132,7 @@
 
 <script src="assets/i18n.js" defer></script>
     <script src="assets/mfa.js" defer></script>
+    <script src="assets/mfa-choice.js" defer></script>
     <script src="assets/branding.js" defer></script>
   </body>
 </html>

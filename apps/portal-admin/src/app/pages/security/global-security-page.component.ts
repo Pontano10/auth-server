@@ -21,6 +21,8 @@ import { AsvsPanelComponent } from '../shared/asvs-panel.component';
 import { EmailLoginScopesComponent } from './email-login-scopes.component';
 import { SessionSecurityPanelComponent } from '../shared/session-security-panel.component';
 import { ScopeLadderComponent } from '../shared/scope-ladder.component';
+import { MfaPolicyPanelComponent } from '../shared/mfa-policy-panel.component';
+import { MfaRolePolicyPanelComponent } from '../shared/mfa-role-policy-panel.component';
 
 @Component({
   standalone: true,
@@ -32,6 +34,8 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
     AsvsPanelComponent,
     EmailLoginScopesComponent,
     ScopeLadderComponent,
+    MfaPolicyPanelComponent,
+    MfaRolePolicyPanelComponent,
   ],
   template: `
     <section class="wrapper">
@@ -225,10 +229,6 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
               />
               <small class="muted">0 significa sin tope.</small>
             </label>
-            <label class="field">
-              <span>Exigir MFA en todas las aplicaciones</span>
-              <input type="checkbox" [(ngModel)]="m.guardrails.requireMfa" name="gReqMfa" />
-            </label>
           </div>
         </div>
         <div class="card-surface section-box">
@@ -244,30 +244,6 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
           <app-email-login-scopes />
         </div>
         <div class="card-surface section-box">
-          <h3>El código por correo como segundo paso</h3>
-          <label class="row gap small toggle-label">
-            <span>Aceptar el código por correo como segundo factor</span>
-            <span class="toggle">
-              <input
-                type="checkbox"
-                [ngModel]="m.emailMfaEnabled"
-                (ngModelChange)="setEmailMfa(m, $event, emailMfaBox)"
-                #emailMfaBox
-                name="emailMfa"
-                aria-describedby="email-mfa-help"
-              />
-              <span class="toggle-slider"></span>
-            </span>
-          </label>
-          <small class="muted" id="email-mfa-help"
-            >Para el nivel 3 de ASVS el correo no puede ser un factor. Sin él, quien deba usar MFA
-            entra con su app autenticadora o su llave de acceso; quien no tenga ninguna verá un
-            aviso para configurarla. Antes de apagarlo, comprueba que las personas ya tienen
-            una.</small
-          >
-          <app-email-login-scopes kind="mfa" />
-        </div>
-        <div class="card-surface section-box">
           <h3>Contacto</h3>
           <label class="field">
             <span>Email de contacto</span>
@@ -279,6 +255,11 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
             />
           </label>
         </div>
+      }
+
+      @if (tab() === 'mfa') {
+        <app-mfa-policy-panel scope="global" />
+        <app-mfa-role-policy-panel />
       }
 
       @if (tab() === 'session') {
@@ -882,6 +863,7 @@ export class GlobalSecurityPageComponent {
   private readonly router = inject(Router);
   readonly tabs = [
     { id: 'access', label: 'Bloqueos y caducidad' },
+    { id: 'mfa', label: 'MFA' },
     { id: 'session', label: 'Sesión y nivel' },
     { id: 'asvs', label: 'ASVS' },
     { id: 'password', label: 'Contraseñas' },
@@ -892,7 +874,10 @@ export class GlobalSecurityPageComponent {
     this.route.queryParamMap.pipe(
       map((params) => this.tabs.find((t) => t.id === params.get('tab'))?.id ?? 'access'),
     ),
-    { initialValue: 'access' as 'access' | 'session' | 'asvs' | 'password' | 'keys' | 'coord' },
+    {
+      initialValue: 'access' as
+        'access' | 'mfa' | 'session' | 'asvs' | 'password' | 'keys' | 'coord',
+    },
   );
 
   readonly busy = signal(false);
@@ -924,7 +909,7 @@ export class GlobalSecurityPageComponent {
   }
 
   /** Each section has its own address so it can be shared and reached with "back". */
-  selectTab(tab: 'access' | 'session' | 'asvs' | 'password' | 'keys' | 'coord'): void {
+  selectTab(tab: 'access' | 'mfa' | 'session' | 'asvs' | 'password' | 'keys' | 'coord'): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'access' ? null : tab },
@@ -956,19 +941,6 @@ export class GlobalSecurityPageComponent {
       });
   }
 
-  /** Turning the mailed code off as a second factor can lock people out: ask first. */
-  setEmailMfa(m: { emailMfaEnabled?: boolean }, on: boolean, box: HTMLInputElement): void {
-    const ask =
-      '¿Dejar de aceptar el código por correo como segundo factor? Quien deba usar MFA y no ' +
-      'tenga app autenticadora ni llave de acceso no podrá entrar hasta configurar una. El ' +
-      'cambio se aplica al guardar.';
-    if (!on && !confirm(ask)) {
-      box.checked = true;
-      return;
-    }
-    m.emailMfaEnabled = on;
-  }
-
   save(): void {
     const m = this.model();
     if (!m) return;
@@ -983,7 +955,9 @@ export class GlobalSecurityPageComponent {
       guardLockMinutesMin: Number(guardrails.lockMinutesMin),
       guardLockMinutesMax: Number(guardrails.lockMinutesMax),
       guardMaxAgeDaysCap: Number(guardrails.maxAgeDaysCap),
-      guardRequireMfa: guardrails.requireMfa,
+      // MFA has its own tab and endpoint: leave it unchanged here.
+      guardRequireMfa: undefined,
+      emailMfaEnabled: undefined,
     };
     this.api
       .updateGlobalSecurityPolicy(payload)

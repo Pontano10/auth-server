@@ -39,6 +39,11 @@ public class CoordinateCardService {
     return row + String.valueOf(column);
   }
 
+  /** Whether the person holds an active, well-formed card to answer a challenge with. */
+  public boolean hasActiveCard(String userId) {
+    return valid(metadata(userId));
+  }
+
   private CoordinateCardMeta metadata(String userId) {
     if (userId == null || userId.isBlank()) return null;
     return metaRepo.findById(userId).orElse(null);

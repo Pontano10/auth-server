@@ -8,7 +8,7 @@ import org.springframework.web.util.HtmlUtils;
 /**
  * Spanish copy for the mails that carry a one-time code.
  *
- * <p>The code appears once in the subject (short numeric codes only), and once, unseparated and on
+ * <p>The code leads the subject (short numeric codes only), and appears once, unseparated and on
  * the same line as the sentence that introduces it, in both the HTML and the plain-text part so
  * that mail clients such as Gmail can detect it. The text part repeats the HTML sentence verbatim.
  */
@@ -29,7 +29,9 @@ final class OneTimeCodeMail {
 
   static Rendered numeric(
       String purposeInSubject, String code, String validity, String ignoreHint, MailBrand brand) {
-    String subject = "Tu código de " + purposeInSubject + " de " + brand.name() + ": " + code;
+    // The code leads the subject («123456 es tu código…»): the pattern mail clients (Gmail, Apple
+    // Mail, Outlook) recognise to offer «copy code» right from the notification or the list.
+    String subject = code + " es tu código de " + purposeInSubject + " de " + brand.name();
     String html =
         page(
             brand,

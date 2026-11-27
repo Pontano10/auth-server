@@ -210,6 +210,8 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
   }
   const paneOf = (root: HTMLElement, selector: string) =>
     root.querySelector(selector)?.closest('.pane') as HTMLElement | null;
+  // Autenticación is the second pane; MFA no longer lives there (Seguridad > MFA).
+  const authPane = (root: HTMLElement) => root.querySelectorAll<HTMLElement>('.pane')[1] ?? null;
 
   it('muestra cada campo solo en su pestaña', async () => {
     const fixture = await render();
@@ -217,7 +219,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
     expect(paneOf(root, 'input[name=clientId]')?.hidden).toBe(false);
     expect(paneOf(root, 'textarea[name=redirectUris]')?.hidden).toBe(false);
     expect(paneOf(root, 'select[name=clientTokenFormat]')?.hidden).toBe(true);
-    expect(paneOf(root, 'input[name=requireMfa]')?.hidden).toBe(true);
+    expect(authPane(root)?.hidden).toBe(true);
 
     const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('nav.subtabs button'));
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
@@ -233,7 +235,7 @@ describe('Formulario de cliente por pestañas (plantilla real)', () => {
     expect(tabs[2].getAttribute('aria-current')).toBe('page');
     tabs[1].click();
     fixture.detectChanges();
-    expect(paneOf(root, 'input[name=requireMfa]')?.hidden).toBe(false);
+    expect(authPane(root)?.hidden).toBe(false);
     fixture.destroy();
   });
 

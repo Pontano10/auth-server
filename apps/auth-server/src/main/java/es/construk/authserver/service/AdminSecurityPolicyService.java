@@ -36,6 +36,10 @@ public class AdminSecurityPolicyService {
   private final ClientRepository clientRepository;
   private final ClientSecurityPolicyRepository clientPolicyRepository;
 
+  /** Where «Exigir MFA» of a scope lives now; absent only in unit tests built by hand. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private MfaScopePolicyService mfaScopes;
+
   // ===== Aplicación =====
 
   @Transactional(readOnly = true)
@@ -72,6 +76,9 @@ public class AdminSecurityPolicyService {
     entity.setApp(app);
     apply(entity, req);
     appPolicyRepository.save(entity);
+    // «Exigir MFA» now lives in the MFA policy; without it in the request it is left unchanged.
+    if (req.requireMfa() != null && mfaScopes != null)
+      mfaScopes.legacyRequire("app:" + app.getCode(), req.requireMfa());
     return getAppPolicy(appCode);
   }
 
@@ -120,7 +127,11 @@ public class AdminSecurityPolicyService {
     entity.setPwdMaxAgeDays(req.pwdMaxAgeDays());
     entity.setLockPwdMinutes(req.lockPwdMinutes());
     entity.setLockMfaMinutes(req.lockMfaMinutes());
-    entity.setRequireMfa(req.requireMfa());
+    // «Exigir MFA» now lives in the MFA policy; without it in the request it is left unchanged.
+    if (req.requireMfa() != null) {
+      entity.setRequireMfa(req.requireMfa());
+      if (mfaScopes != null) mfaScopes.legacyRequire("client:" + clientId, req.requireMfa());
+    }
     clientPolicyRepository.save(entity);
     return getClientPolicy(clientId);
   }
@@ -225,7 +236,7 @@ public class AdminSecurityPolicyService {
     entity.setPwdMaxAgeDays(req.pwdMaxAgeDays());
     entity.setLockPwdMinutes(req.lockPwdMinutes());
     entity.setLockMfaMinutes(req.lockMfaMinutes());
-    entity.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
+    if (req.requireMfa() != null) entity.setRequireMfa(req.requireMfa());
     entity.setContactEmail(trimToNull(req.contactEmail()));
   }
 

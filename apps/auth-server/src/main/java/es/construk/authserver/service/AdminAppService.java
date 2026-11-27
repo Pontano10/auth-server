@@ -62,6 +62,10 @@ public class AdminAppService {
   private final PairwiseSubjectService pairwiseSubjects;
   private final IdTokenSigningAlgorithms idTokenSigningAlgorithms;
 
+  /** Keeps the MFA policy in step with the old per-client fields; absent in hand-built tests. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private MfaScopePolicyService mfaScopes;
+
   private static final long DEFAULT_ACCESS_TTL = 900L;
   private static final long DEFAULT_ID_TTL = 900L;
   private static final long DEFAULT_REFRESH_TTL = 2_592_000L;
@@ -495,6 +499,8 @@ public class AdminAppService {
     if (sectorSettingsChanged) validatePairwiseRegistration(client);
     else validateStoredPairwiseRegistration(client);
     Client saved = clientRepository.save(client);
+    if (mfaScopes != null)
+      mfaScopes.legacyClientFields(saved.getClientId(), req.requireMfa(), req.mfaMethod());
     auditLogService.record(
         "UPDATE_CLIENT",
         "CLIENT",

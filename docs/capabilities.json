@@ -330,6 +330,42 @@
       ]
     },
     {
+      "id": "mfa-policy",
+      "title": "Verificación en dos pasos: métodos con nivel, política por ámbito y rol, varios factores",
+      "controllers": [
+        "AdminMfaPolicyController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/security",
+          "guard": "superadmin"
+        },
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        },
+        {
+          "path": "/app/self",
+          "guard": "authenticated"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaPolicyServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/CumulativeMfaFlowTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
+        "apps/portal-admin/src/app/pages/shared/mfa-policy-panel.component.spec.ts",
+        "apps/portal-admin/src/app/pages/shared/mfa-methods.component.spec.ts"
+      ],
+      "documents": [
+        "docs/MFA.md",
+        "docs/adr/0021-politica-mfa-unificada.md"
+      ]
+    },
+    {
       "id": "signing-keys-and-coordinate-cards",
       "title": "Claves de firma y tarjetas de coordenadas",
       "controllers": [
@@ -618,7 +654,8 @@
       "portalCoverage": "hosted-flow",
       "screenFiles": [
         "apps/auth-server/src/main/resources/static/login.html",
-        "apps/auth-server/src/main/resources/static/mfa.html"
+        "apps/auth-server/src/main/resources/static/mfa.html",
+        "apps/auth-server/src/main/resources/static/passkey-login.html"
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaChallengeCoverageTest.java",
@@ -627,12 +664,14 @@
         "tests/e2e/specs/platform/oidc.spec.ts",
         "tests/e2e/specs/email-smtp/step-up.spec.ts",
         "apps/auth-server/src/test/java/es/construk/authserver/AsvsL3HardeningTest.java",
-        "apps/auth-server/src/test/java/es/construk/authserver/security/ImageSafetyTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/security/ImageSafetyTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/CumulativeMfaFlowTest.java"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
         "docs/MFA_MANUAL_MATRIX.md",
-        "docs/STEP_UP_PARA_CLIENTES.md"
+        "docs/STEP_UP_PARA_CLIENTES.md",
+        "docs/MFA.md"
       ]
     },
     {
@@ -1365,6 +1404,36 @@
       "path": "/admin/superadmin/email-mfa/overrides",
       "controller": "AdminEmailMfaController",
       "capability": "security-policies"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/mfa-policy",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/mfa-policy",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/mfa-policy",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/mfa-policy/roles",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/mfa-policy/roles/{role}",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
     },
     {
       "method": "GET",
@@ -2463,6 +2532,21 @@
       "path": "/mfa/passkey/recovery",
       "controller": "PasskeyController",
       "capability": "passkeys"
+    },
+    {
+      "method": "GET",
+      "path": "/mfa/options",
+      "controller": "MfaController",
+      "capability": "hosted-login-and-mfa"
+    },
+    {
+      "method": "POST",
+      "path": "/mfa/choose",
+      "controller": "MfaController",
+      "capability": "hosted-login-and-mfa",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
     },
     {
       "method": "GET",

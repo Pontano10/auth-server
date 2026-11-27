@@ -92,6 +92,10 @@ sesión OP, código y concesión. UP es obligatorio en todas las verificaciones.
 la prueba original; no rejuvenece `auth_time`. La reutilización SSO contrasta época, política,
 credencial activa y recencia, y `prompt=none` devuelve error si falta alguna garantía.
 
+## Dos clases de passkey
+
+Para la política de MFA ([MFA.md](MFA.md)) una passkey es «llave de seguridad» (`WEBAUTHN_KEY`) si sus transportes registrados son solo `usb`, `nfc` o `ble`, y «biometría o passkey del dispositivo» (`WEBAUTHN_PLATFORM`) en otro caso o si no se conocen. Las dos son de nivel 3; un ámbito puede aceptar solo una. El reto es único: se limitan `allowCredentials` a la clase aceptada y se comprueba al terminar.
+
 ## Componentes entregados
 
 `FactorProviderRegistry` centraliza capacidades y AMR. `currentMfaMethod` solo admite los métodos

@@ -17,7 +17,8 @@ const num = (v: number | string | null | undefined): number | null =>
   v === null || v === undefined || v === '' ? null : Number(v);
 
 /**
- * Limits of one client: password and MFA attempts, lockouts, password age and MFA requirement.
+ * Limits of one client: password and MFA attempts, lockouts and password age. Whether MFA is
+ * required, and how, lives in the MFA section (app-mfa-policy-panel).
  * An empty field inherits the application's value; the global caps still apply on top.
  */
 @Component({
@@ -29,7 +30,7 @@ const num = (v: number | string | null | undefined): number | null =>
       <div class="card-surface section-box">
         <div class="row space">
           <div>
-            <h3>Bloqueos, caducidad y MFA del cliente</h3>
+            <h3>Bloqueos y caducidad del cliente</h3>
             <p class="muted">
               Deja un campo vacío para usar el valor de la aplicación. Los topes globales se aplican
               siempre.
@@ -82,35 +83,6 @@ const num = (v: number | string | null | undefined): number | null =>
                   </td>
                 </tr>
               }
-              <tr>
-                <th scope="row"><label for="cl-require-mfa">MFA obligatorio</label></th>
-                <td class="muted">{{ v.appEffective.requireMfa ? 'Sí' : 'No' }}</td>
-                <td>
-                  <select
-                    id="cl-require-mfa"
-                    class="select num-select"
-                    [ngModel]="mfaValue()"
-                    (ngModelChange)="setMfa($event)"
-                    name="cl_requireMfa"
-                  >
-                    <option value="">Heredar</option>
-                    <option value="yes">Exigir</option>
-                    <option value="no">No exigir</option>
-                  </select>
-                </td>
-                <td>
-                  <strong>{{ v.effective.requireMfa ? 'Sí' : 'No' }}</strong>
-                  <app-scope-source
-                    here="CLIENT"
-                    [source]="
-                      v.override?.requireMfa !== null && v.override?.requireMfa !== undefined
-                        ? 'CLIENT'
-                        : 'APP'
-                    "
-                    [capped]="v.override?.requireMfa === false && !!v.effective.requireMfa"
-                  />
-                </td>
-              </tr>
             </tbody>
           </table>
           <div class="row gap actions">
@@ -209,15 +181,6 @@ export class ClientSecurityPanelComponent implements OnChanges {
     return m.length ? 'Para subir: ' + m.join('; ') : 'Nivel máximo';
   }
 
-  mfaValue(): '' | 'yes' | 'no' {
-    const v = this.model.requireMfa;
-    return v == null ? '' : v ? 'yes' : 'no';
-  }
-
-  setMfa(value: '' | 'yes' | 'no'): void {
-    this.model.requireMfa = value === '' ? null : value === 'yes';
-  }
-
   save(): void {
     this.run(
       this.api.upsertClientSecurityPolicy(this.clientId, {
@@ -226,7 +189,6 @@ export class ClientSecurityPanelComponent implements OnChanges {
         lockPwdMinutes: num(this.model.lockPwdMinutes),
         lockMfaMinutes: num(this.model.lockMfaMinutes),
         pwdMaxAgeDays: num(this.model.pwdMaxAgeDays),
-        requireMfa: this.model.requireMfa ?? null,
       }),
     );
   }

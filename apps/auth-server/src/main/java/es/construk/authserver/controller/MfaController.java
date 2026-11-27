@@ -59,9 +59,9 @@ public class MfaController {
 
       MfaMethod method;
       try {
-        method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx));
+        method = next(ctx, session);
       } catch (MfaPolicyService.StrongFactorRequiredException noStrongFactor) {
-        // ASVS 6.3.6: the mailed code is not allowed here and there is nothing stronger yet.
+        // None of the methods this sign-in accepts is set up on the account yet.
         return "redirect:" + ctx.page("mfa.html") + "&nofactor=1";
       }
       if (method == MfaMethod.NONE) {
@@ -71,7 +71,12 @@ public class MfaController {
 
       if (method == MfaMethod.WEBAUTHN) return "forward:/passkey-login.html";
       String emailReal = mfaPolicy.getEmail(ctx.getUserId());
-      if (mfa.currentChallenge(ctx.factorSession(session)) == null)
+      var current = mfa.currentChallenge(ctx.factorSession(session));
+      if (current != null && current.getMethod() != method) {
+        mfa.clear(ctx.factorSession(session));
+        current = null;
+      }
+      if (current == null)
         mfa.startChallenge(ctx.factorSession(session), method, emailReal, ctx.getUserId());
 
       return "forward:/mfa.html"; // archivo estático en /static
@@ -105,8 +110,9 @@ public class MfaController {
 
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))
         return ResponseEntity.status(429).build();
-      MfaMethod method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx));
-      if (method == MfaMethod.WEBAUTHN) return ResponseEntity.status(409).build();
+      MfaMethod method = next(ctx, session);
+      if (method == MfaMethod.WEBAUTHN || method == MfaMethod.NONE)
+        return ResponseEntity.status(409).build();
       String emailReal = mfaPolicy.getEmail(ctx.getUserId());
       var ch = mfa.startChallenge(ctx.factorSession(session), method, emailReal, ctx.getUserId());
       authLoginEventService.logEvent(
@@ -132,15 +138,25 @@ public class MfaController {
       if (!accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId())) {
         return "redirect:" + ctx.page("mfa");
       }
-      if (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx)) == MfaMethod.WEBAUTHN)
+      // The challenge on screen decides which factor this code proves (the person may have
+      // switched method); a challenge the policy no longer accepts is started again.
+      var challenge = mfa.currentChallenge(ctx.factorSession(session));
+      MfaMethod expected;
+      try {
+        expected = next(ctx, session);
+      } catch (MfaPolicyService.StrongFactorRequiredException e) {
+        return "redirect:" + ctx.page("mfa");
+      }
+      if (challenge == null || challenge.getMethod() != expected)
         return "redirect:" + ctx.page("mfa");
       if (!mfa.verify(ctx.factorSession(session), code, ctx.getUserId())) {
         accountSecurity.onMfaFailure(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
         return "redirect:" + ctx.page("mfa") + "&error=invalid_code";
       }
       accountSecurity.onMfaSuccess(ctx.getUserId(), ctx.getClientId(), ip(req), ua(req));
+      ctx.chooseMfa(null);
       String method =
-          switch (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx))) {
+          switch (challenge.getMethod()) {
             case EMAIL_CODE -> es.construk.authserver.security.FactorProviderRegistry.EMAIL_AMR;
             case TOTP -> es.construk.authserver.security.FactorProviderRegistry.TOTP_AMR;
             default -> es.construk.authserver.security.FactorProviderRegistry.CARD_AMR;
@@ -161,8 +177,16 @@ public class MfaController {
     synchronized (session) {
       var ctx = PreAuthContext.authenticated(req);
       if (ctx == null) return "redirect:/login.html?error=session";
-      if (mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx)) == MfaMethod.WEBAUTHN)
-        return "redirect:" + ctx.page("mfa");
+      // A recovery code is a level-2 stand-in; a passkey has its own recovery page.
+      MfaMethod expected;
+      try {
+        expected = next(ctx, session);
+      } catch (MfaPolicyService.StrongFactorRequiredException e) {
+        expected = MfaMethod.NONE;
+      }
+      if (expected == MfaMethod.WEBAUTHN
+          || !MfaPolicyService.recoveryAccepted(mfaPolicy.plan(ctx.getUserId(), ctx.getClientId())))
+        return "redirect:" + ctx.page("mfa") + "&error=invalid_recovery_code";
       if (req.getQueryString() != null
           || !accountSecurity.isMfaAllowed(ctx.getUserId(), ctx.getClientId()))
         return "redirect:" + ctx.page("mfa") + "&error=invalid_recovery_code";
@@ -199,6 +223,86 @@ public class MfaController {
       }
     }
     return "redirect:/login.html?error=session";
+  }
+
+  /** One method the person may switch to on the verification page. */
+  public record Option(String id, String method, int level, boolean current) {}
+
+  /** What the page shows: the step of a cumulative sign-in and the methods to switch to. */
+  public record Options(int step, int total, String current, java.util.List<Option> methods) {}
+
+  @GetMapping("/mfa/options")
+  @ResponseBody
+  public ResponseEntity<Options> options(HttpServletRequest req) {
+    var session = req.getSession(false);
+    if (session == null) return ResponseEntity.status(401).build();
+    synchronized (session) {
+      var ctx = PreAuthContext.authenticated(req);
+      if (ctx == null) return ResponseEntity.status(401).build();
+      var plan = mfaPolicy.plan(ctx.getUserId(), ctx.getClientId());
+      var done = done(session);
+      MfaMethod current;
+      try {
+        current = next(ctx, session);
+      } catch (MfaPolicyService.StrongFactorRequiredException e) {
+        current = MfaMethod.NONE;
+      }
+      var pending = mfaPolicy.pending(plan, done);
+      var seen = new java.util.HashSet<MfaMethod>();
+      var list = new java.util.ArrayList<Option>();
+      for (var f : pending) {
+        // Both kinds of passkey are one challenge on the page.
+        if (!seen.add(f.method())) continue;
+        list.add(new Option(f.method().name(), f.method().name(), f.level(), f.method() == current));
+      }
+      int proven =
+          (int)
+              done.stream()
+                  .filter(amr -> !amr.equals(es.construk.authserver.security.FactorProviderRegistry.RECOVERY_AMR))
+                  .distinct()
+                  .count();
+      int total = Math.max(1, plan.required() ? plan.factors() : 1);
+      return ResponseEntity.ok(
+          new Options(Math.min(total, proven + 1), total, current.name(), java.util.List.copyOf(list)));
+    }
+  }
+
+  /** The person picks another accepted method for this factor; the current challenge is dropped. */
+  @PostMapping(path = "/mfa/choose", consumes = "application/x-www-form-urlencoded")
+  public String choose(@RequestParam("method") String method, HttpServletRequest req) {
+    var session = req.getSession(false);
+    if (session == null) return "redirect:/login.html?error=session";
+    synchronized (session) {
+      var ctx = PreAuthContext.authenticated(req);
+      if (ctx == null) return "redirect:/login.html?error=session";
+      var plan = mfaPolicy.plan(ctx.getUserId(), ctx.getClientId());
+      var wanted =
+          mfaPolicy.pending(plan, done(session)).stream()
+              .filter(f -> f.method().name().equalsIgnoreCase(method))
+              .findFirst();
+      if (wanted.isPresent()) {
+        ctx.chooseMfa(wanted.get().name());
+        mfa.clear(ctx.factorSession(session));
+      }
+      return "redirect:" + ctx.page("mfa");
+    }
+  }
+
+  /** The challenge for the next factor: the person's pick, else the best accepted method. */
+  private MfaMethod next(PreAuthContext ctx, jakarta.servlet.http.HttpSession session) {
+    return mfaPolicy.methodFor(
+        ctx.getUserId(),
+        ctx.getClientId(),
+        ctx.isRiskStepUp(),
+        strongRequested(ctx),
+        ctx.getMfaChoice(),
+        done(session));
+  }
+
+  /** Second factors already proven in this sign-in (cumulative MFA never asks one twice). */
+  private static java.util.List<String> done(jakarta.servlet.http.HttpSession session) {
+    var evidence = es.construk.authserver.web.AuthenticationEvidence.get(session);
+    return evidence == null ? java.util.List.of() : evidence.secondFactors();
   }
 
   private String backToAuthorize(PreAuthContext ctx) {

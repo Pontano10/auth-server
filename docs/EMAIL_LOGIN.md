@@ -28,14 +28,14 @@ Alternativa al formulario de contraseña (P2.6). Apagada por defecto. Un superad
 
 Aparte del inicio por correo, el código por correo es el segundo factor por defecto de quien no tiene otro (sin método fijado, el servidor envía un código al buzón). ASVS V6.3.6 (L3) pide que el correo no sea un factor, así que hay un interruptor propio:
 
-- **Global:** Seguridad global › «El código por correo como segundo paso» (`emailMfaEnabled` en `PUT /admin/superadmin/security-policy`). Encendido por defecto: nada cambia hasta que se apague.
-- **Por aplicación o cliente:** excepciones en la misma pantalla o con `GET/PUT/DELETE /admin/superadmin/email-mfa/overrides` (superadministrador, confirmación reforzada, auditoría `EMAIL_MFA_SCOPE_SET`/`EMAIL_MFA_SCOPE_CLEARED`). Se resuelve **cliente > aplicación > global**: a diferencia del inicio por correo, una excepción puede encenderlo aunque el global esté apagado. Viven en `oidc_email_mfa_override`.
-- **Apagado:** quien tenga TOTP o una passkey usa ese factor (aunque el cliente fije `EMAIL_CODE`). Quien no tenga ninguno no puede terminar el segundo paso: la pantalla de MFA le explica que configure una app autenticadora o una llave de acceso en su cuenta y vuelva a entrar (ES/EN). Por eso conviene que las personas registren su factor **antes** de apagarlo. El step-up por riesgo nunca bloquea: si no hay otro factor, no pide nada.
-- Para llegar a V6.3.6 en un ámbito hay que apagar **las dos cosas**: el inicio por correo y el correo como segundo paso (o fijar en el cliente un método distinto del código por correo).
+- **Dónde:** es un método más de la política de MFA ([MFA.md](MFA.md)): Seguridad › MFA (global), y la vista MFA de cada aplicación y cliente (`EMAIL_CODE` en `/admin/superadmin/mfa-policy`). Encendido por defecto: nada cambia hasta que se apague. Siguen funcionando `emailMfaEnabled` en `PUT /admin/superadmin/security-policy` y la API de excepciones.
+- **Por aplicación o cliente:** desde la vista MFA de cada ámbito o con `GET/PUT/DELETE /admin/superadmin/email-mfa/overrides` (superadministrador, confirmación reforzada, auditoría `EMAIL_MFA_SCOPE_SET`/`EMAIL_MFA_SCOPE_CLEARED`). Se resuelve **cliente > aplicación > global**: a diferencia del inicio por correo, una excepción puede encenderlo aunque el global esté apagado. Viven en `oidc_email_mfa_override`.
+- **Apagado:** quien tenga otro método aceptado (TOTP, passkey…) usa ese. Quien no tenga ninguno no puede terminar el segundo paso: la pantalla de MFA le explica que configure una app autenticadora o una llave de acceso en su cuenta y vuelva a entrar (ES/EN). Por eso conviene que las personas registren su factor **antes** de apagarlo. El step-up por riesgo nunca bloquea: si no hay otro factor, no pide nada.
+- Para llegar a V6.3.6 en un ámbito hay que apagar **las dos cosas**: el inicio por correo y el correo como segundo paso (o subir el nivel mínimo de MFA a 2 o más).
 - En la copia completa de configuración viaja como `emailMfa` (mismo formato que `emailLogin`, acción `CORREO_SEGUNDO_FACTOR`).
 - Migración aditiva `2026-11-28_dpop_y_correo_segundo_factor.sql` (`oidc_global_security_policy.email_mfa_enabled`, `true` por defecto, y la tabla de excepciones).
 
-Pruebas: `MfaPolicyStrongFactorTest`, `AdminEmailMfaServiceTest`, `AdminApiIntegrationTest` e `InteractiveFlowCoverageTest`.
+Pruebas: `MfaPolicyServiceTest`, `AdminEmailMfaServiceTest`, `AdminApiIntegrationTest` e `InteractiveFlowCoverageTest`.
 
 ## Copia de configuración
 

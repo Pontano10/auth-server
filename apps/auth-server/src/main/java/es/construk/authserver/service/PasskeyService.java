@@ -5,7 +5,6 @@ import com.webauthn4j.credential.CredentialRecordImpl;
 import com.webauthn4j.data.attestation.authenticator.AttestedCredentialData;
 import com.webauthn4j.data.attestation.statement.NoneAttestationStatement;
 import es.construk.authserver.config.PasskeyProperties;
-import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.*;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.FactorProviderRegistry;
@@ -74,7 +73,18 @@ public class PasskeyService {
       Instant createdAt,
       Instant lastUsedAt,
       boolean backupEligible,
-      boolean backupState) {}
+      boolean backupState,
+      String kind) {
+    public Entry(
+        String id,
+        String label,
+        Instant createdAt,
+        Instant lastUsedAt,
+        boolean backupEligible,
+        boolean backupState) {
+      this(id, label, createdAt, lastUsedAt, backupEligible, backupState, null);
+    }
+  }
 
   public List<Entry> list(Context ctx) {
     var u = actor(ctx);
@@ -88,7 +98,8 @@ public class PasskeyService {
                     c.getCreatedAt(),
                     c.getLastUsedAt(),
                     c.isBackupEligible(),
-                    c.isBackupState()))
+                    c.isBackupState(),
+                    es.construk.authserver.security.MfaFactor.passkeyKind(c.getTransports()).name()))
         .toList();
   }
 
@@ -200,10 +211,16 @@ public class PasskeyService {
   public Options beginAuthentication(Context ctx) {
     var u = actor(ctx);
     if (ctx.limitedRecovery()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-    if (ctx.clientId() != null
-        && mfaPolicy.preferredMethod(u.getUserId(), ctx.clientId()) != MfaMethod.WEBAUTHN)
+    if (ctx.clientId() != null && !mfaPolicy.passkeyUsable(u.getUserId(), ctx.clientId()))
       throw rejected();
-    var existing = active(u);
+    // Offer only the kinds of passkey this client accepts (device or physical key).
+    var existing =
+        active(u).stream()
+            .filter(
+                c ->
+                    ctx.clientId() == null
+                        || mfaPolicy.acceptsPasskey(u.getUserId(), ctx.clientId(), c.getTransports()))
+            .toList();
     if (existing.isEmpty())
       throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay passkeys inscritas");
     var c = begin(ctx, u, "AUTHENTICATE");
@@ -229,8 +246,7 @@ public class PasskeyService {
     if (ctx.limitedRecovery()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     var c = ceremony(ctx, u, ceremonyId, "AUTHENTICATE");
     if (c == null) return null;
-    if (ctx.clientId() != null
-        && mfaPolicy.preferredMethod(u.getUserId(), ctx.clientId()) != MfaMethod.WEBAUTHN)
+    if (ctx.clientId() != null && !mfaPolicy.passkeyUsable(u.getUserId(), ctx.clientId()))
       return null;
     PasskeyCredential stored;
     CredentialRecordImpl snapshot;
@@ -244,7 +260,10 @@ public class PasskeyService {
       if (stored == null
           || !u.getUserId().equals(stored.getUserId())
           || stored.getRevokedAt() != null
-          || !settings.getRpId().equals(stored.getRpId())) return rejectProof(c);
+          || !settings.getRpId().equals(stored.getRpId())
+          || (ctx.clientId() != null
+              && !mfaPolicy.acceptsPasskey(u.getUserId(), ctx.clientId(), stored.getTransports())))
+        return rejectProof(c);
       var attested =
           CONVERTER
               .getCborMapper()
@@ -422,7 +441,7 @@ public class PasskeyService {
     if (ctx.clientId() == null
         || ctx.limitedRecovery()
         || !RecentIdentityAuthentication.recent(ctx.evidence().authenticatedAt(), Instant.now())
-        || mfaPolicy.preferredMethod(u.getUserId(), ctx.clientId()) != MfaMethod.WEBAUTHN)
+        || !mfaPolicy.passkeyAccepted(u.getUserId(), ctx.clientId()))
       throw rejected();
     return recovery.consume(u.getUserId(), code);
   }
@@ -445,10 +464,30 @@ public class PasskeyService {
     return active(u).stream().anyMatch(c -> c.getId().equals(p.getCredentialId()));
   }
 
+  /**
+   * Whether the passkey behind a passkey sign-in is of a kind this client accepts as its factor
+   * (a client may take only security keys, or no passkey at all).
+   */
+  public boolean signInAccepted(String userId, String clientId, AuthenticationEvidence evidence) {
+    if (evidence == null || evidence.factorProof() == null) return false;
+    var u = users.findById(userId).orElse(null);
+    if (u == null) return false;
+    String credential = evidence.factorProof().getCredentialId();
+    return active(u).stream()
+        .filter(c -> c.getId().equals(credential))
+        .anyMatch(c -> mfaPolicy.acceptsPasskey(userId, clientId, c.getTransports()));
+  }
+
   public boolean reusable(String userId, String clientId, AuthenticationEvidence evidence) {
     return satisfies(userId, clientId, evidence, null);
   }
 
+  /**
+   * Whether the factors proven in this sign-in cover what the client asks for now: as many
+   * distinct accepted methods as the policy demands (cumulative MFA), the latest one fresh (this
+   * transaction, or the single sign-on lifetime) and, for a passkey, still registered and of an
+   * accepted kind. A policy that changed since (other methods, higher level) asks again.
+   */
   public boolean satisfies(
       String userId, String clientId, AuthenticationEvidence evidence, String transaction) {
     if (evidence == null || evidence.authenticatedAt() == null || evidence.factorProof() == null)
@@ -456,35 +495,39 @@ public class PasskeyService {
     var u = users.findById(userId).orElse(null);
     if (u == null || !u.isEnabled() || u.getSecurityEpoch() != evidence.securityEpoch())
       return false;
-    String method = mfaPolicy.preferredMethod(userId, clientId).name();
     var p = evidence.factorProof();
     boolean current = transaction != null && transaction.equals(p.getTransactionId());
-    String amr = amr(method);
-    if (current
-        && !"WEBAUTHN".equals(method)
-        && FactorProviderRegistry.RECOVERY_AMR.equals(p.getMethod()))
-      amr = FactorProviderRegistry.RECOVERY_AMR;
     var now = Instant.now();
-    if (!evidence.methods().containsAll(List.of("pwd", "mfa", amr))
-        || !amr.equals(p.getMethod())
+    if (!evidence.hasPrimaryFactor()
+        || !evidence.methods().contains("mfa")
+        || p.getMethod() == null
+        || !evidence.methods().contains(p.getMethod())
         || p.getVerifiedAt() == null
         || p.getVerifiedAt().isAfter(now)
         || p.getVerifiedAt().isBefore(evidence.authenticatedAt())
         || (!current && settings.getSsoLifetimeSeconds() == 0)
         || p.getVerifiedAt()
             .isBefore(now.minusSeconds(current ? 300 : settings.getSsoLifetimeSeconds()))
-        || !Objects.equals(policy(method), p.getPolicy())) return false;
-    if (!"WEBAUTHN".equals(method)) return true;
-    if (!settings.isEnabled() || (settings.isLoginRequiresUv() && !Boolean.TRUE.equals(p.getUv())))
-      return false;
-    return credentials
-        .findById(p.getCredentialId() == null ? "" : p.getCredentialId())
-        .filter(
-            c ->
-                c.getRevokedAt() == null
-                    && userId.equals(c.getUserId())
-                    && settings.getRpId().equals(c.getRpId()))
-        .isPresent();
+        || !Objects.equals(policy(p.getMethod()), p.getPolicy())) return false;
+    es.construk.authserver.security.MfaFactor kind = null;
+    if (FactorProviderRegistry.WEBAUTHN_AMR.equals(p.getMethod())) {
+      if (!settings.isEnabled() || (settings.isLoginRequiresUv() && !Boolean.TRUE.equals(p.getUv())))
+        return false;
+      var credential =
+          credentials
+              .findById(p.getCredentialId() == null ? "" : p.getCredentialId())
+              .filter(
+                  c ->
+                      c.getRevokedAt() == null
+                          && userId.equals(c.getUserId())
+                          && settings.getRpId().equals(c.getRpId()));
+      if (credential.isEmpty()) return false;
+      kind = es.construk.authserver.security.MfaFactor.passkeyKind(credential.get().getTransports());
+    }
+    var plan = mfaPolicy.plan(userId, clientId);
+    boolean recoveryCurrent = current && FactorProviderRegistry.RECOVERY_AMR.equals(p.getMethod());
+    return MfaPolicyService.satisfied(plan, evidence.secondFactors(), kind, recoveryCurrent)
+        >= plan.factors();
   }
 
   public FactorProof legacyProof(
@@ -494,12 +537,15 @@ public class PasskeyService {
         Instant.now(),
         null,
         false,
-        policy(mfaPolicy.preferredMethod(userId, clientId).name()),
+        policy(method),
         transaction);
   }
 
+  /** What a proof was checked against: the passkey settings, or simply the method itself. */
   private String policy(String method) {
-    return "WEBAUTHN".equals(method) ? settings.fingerprint() : method;
+    return FactorProviderRegistry.WEBAUTHN_AMR.equals(method) || "WEBAUTHN".equals(method)
+        ? settings.fingerprint()
+        : method;
   }
 
   private static String amr(String method) {
@@ -540,8 +586,7 @@ public class PasskeyService {
     if (!RecentIdentityAuthentication.recent(e.authenticatedAt(), now))
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Reautenticación reciente requerida");
     if (ctx.limitedRecovery()) {
-      if (ctx.clientId() == null
-          || mfaPolicy.preferredMethod(u.getUserId(), ctx.clientId()) != MfaMethod.WEBAUTHN)
+      if (ctx.clientId() == null || !mfaPolicy.passkeyAccepted(u.getUserId(), ctx.clientId()))
         throw rejected();
       return;
     }

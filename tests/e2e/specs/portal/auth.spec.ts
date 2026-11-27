@@ -1270,7 +1270,7 @@ test.describe("Nivel de acceso de una aplicación", () => {
     await appTab(page, "Seguridad");
     await page
       .getByRole("navigation", { name: "Secciones de seguridad" })
-      .getByRole("link", { name: "Bloqueos y MFA", exact: true })
+      .getByRole("link", { name: "Bloqueos y caducidad", exact: true })
       .click();
   }
   test("muestra L3 con MFA, pocos intentos y bloqueo largo", async ({

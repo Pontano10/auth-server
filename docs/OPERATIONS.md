@@ -36,6 +36,10 @@ Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 #   de outbox que no conoce (APP_USER_EVENT, SELF_REGISTRATION_REQUEST): se pierden. Quien pidió el
 #   alta debe pedirla otra vez y las aplicaciones reconcilian con users.read. Desde esta versión, un
 #   tipo desconocido espera (5 min, hasta 7 días) en vez de morir.
+#   Tras `volver` a una versión anterior a la política de MFA unificada (P2.25, docs/MFA.md), esa
+#   versión solo lee «MFA obligatorio» (que sigue al día): se ignoran la lista de métodos, el nivel
+#   mínimo, los factores seguidos y las exigencias por rol, así que el MFA vuelve a aceptar
+#   cualquier método. Al volver a desplegar la versión nueva, todo se aplica de nuevo.
 
 # 2. Desde el PC (hace ssh y pide confirmación)
 scripts/desplegar.sh        # o scripts/desplegar.ps1 en Windows

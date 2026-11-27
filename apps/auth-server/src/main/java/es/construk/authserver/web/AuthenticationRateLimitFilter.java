@@ -78,6 +78,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
               "/mfa/recovery/verify",
               "/mfa/verify",
               "/mfa/resend",
+              "/mfa/choose",
               "/password/change",
               "/password/recovery/confirm",
               "/invitation/accept",

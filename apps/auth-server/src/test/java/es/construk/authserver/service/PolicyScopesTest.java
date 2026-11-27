@@ -23,7 +23,7 @@ class PolicyScopesTest extends AdminServiceFixture {
   }
 
   SecurityPolicyService policies() {
-    return new SecurityPolicyService(appPolicies, globals, clients, clientPolicies);
+    return new SecurityPolicyService(appPolicies, globals, clients, clientPolicies, null);
   }
 
   AdminSecurityPolicyService admin() {

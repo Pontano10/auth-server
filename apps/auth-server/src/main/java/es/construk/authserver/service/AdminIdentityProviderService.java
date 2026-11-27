@@ -119,7 +119,8 @@ public class AdminIdentityProviderService {
     idp.getAppCodes().addAll(codes);
     idp.setEnabled(Boolean.TRUE.equals(in.enabled()));
     idp.setTrustedEmail(Boolean.TRUE.equals(in.trustedEmail()));
-    idp.setTrustedMfa(Boolean.TRUE.equals(in.trustedMfa()));
+    // «Fiarse del segundo factor del proveedor» was withdrawn: accepted for compatibility, never stored.
+    idp.setTrustedMfa(false);
     var domains = new LinkedHashSet<String>();
     if (in.autoDomains() != null && !in.autoDomains().isBlank())
       for (String raw : in.autoDomains().split(",")) {

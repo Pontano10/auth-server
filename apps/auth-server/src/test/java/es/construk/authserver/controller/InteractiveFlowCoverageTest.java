@@ -83,13 +83,13 @@ class InteractiveFlowCoverageTest {
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
     assertTrue(PreAuthContext.get(r).isMfaOk());
     when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(true);
-    when(mfaPolicy.methodFor("user", "client", false, false)).thenReturn(MfaMethod.NONE);
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection())).thenReturn(MfaMethod.NONE);
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
-    when(mfaPolicy.methodFor("user", "client", false, false)).thenReturn(MfaMethod.EMAIL_CODE);
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection())).thenReturn(MfaMethod.EMAIL_CODE);
     when(mfaPolicy.getEmail("user")).thenReturn("alice@example.test");
     assertEquals("forward:/mfa.html", controller.mfaPage(r));
     // ASVS 6.3.6: no mailed code here and nothing stronger enrolled: the page explains it.
-    when(mfaPolicy.methodFor("user", "client", false, false))
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection()))
         .thenThrow(new MfaPolicyService.StrongFactorRequiredException())
         .thenReturn(MfaMethod.EMAIL_CODE);
     assertTrue(controller.mfaPage(r).endsWith("&nofactor=1"));
@@ -127,6 +127,15 @@ class InteractiveFlowCoverageTest {
     assertEquals("redirect:/login.html?error=session", controller.recovery("secret", empty));
     var r = flow();
     var ctx = PreAuthContext.get(r);
+    when(mfaPolicy.plan("user", "client"))
+        .thenReturn(
+            new MfaPolicyService.Plan(
+                true,
+                1,
+                1,
+                List.of(es.construk.authserver.security.MfaFactor.TOTP),
+                List.of(),
+                List.of()));
     assertTrue(controller.recovery("secret", r).contains("invalid_recovery_code"));
     when(security.isMfaAllowed("user", "client")).thenReturn(true);
     r.setQueryString("code=secret");

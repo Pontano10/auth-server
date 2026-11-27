@@ -3,8 +3,6 @@ package es.construk.authserver.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import es.construk.authserver.data.internal.MfaMethod;
-import es.construk.authserver.exception.NotImplementedException;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -68,76 +66,6 @@ class AccessPolicyCoverageTest extends AdminServiceFixture {
     assertFalse(service.canAccessApp(auth("client", "CLIENT:client"), "APP"));
     assertFalse(service.canAccessApp(auth("missing", "CLIENT:client"), "APP"));
     assertTrue(service.canAccessApp(auth("client", "ROLE_GLOBAL_superadmin"), "GLOBAL"));
-  }
-
-  @Test
-  void aRiskStepUpAddsAFactorOnlyWherePolicyDoesNotAlreadyAsk() {
-    var totp = org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class);
-    var service = new MfaPolicyService(users, clients, totp, policies());
-    when(users.getReferenceById("user")).thenReturn(user);
-    when(clients.getReferenceById("client")).thenReturn(client);
-    user.setRequireMfa(false);
-    client.setRequireMfa(false);
-    user.setMfaMethod(null);
-    client.setMfaMethod(null);
-    assertFalse(service.isMfaRequired("user", "client", false));
-    assertTrue(service.isMfaRequired("user", "client", true));
-    assertEquals(MfaMethod.NONE, service.methodFor("user", "client", false));
-    when(totp.status("user"))
-        .thenReturn(new es.construk.authserver.service.TotpService.Status(false, false));
-    assertEquals(MfaMethod.EMAIL_CODE, service.methodFor("user", "client", true));
-    when(totp.status("user"))
-        .thenReturn(new es.construk.authserver.service.TotpService.Status(true, false));
-    assertEquals(MfaMethod.TOTP, service.methodFor("user", "client", true));
-    user.setRequireMfa(true);
-    user.setMfaMethod("COORDINATE_CARD");
-    assertEquals(MfaMethod.COORDINATE_CARD, service.methodFor("user", "client", true));
-  }
-
-  @Test
-  void mfaRequirementAndMethodPrecedenceAreExplicit() {
-    var service = new MfaPolicyService(users, clients, org.mockito.Mockito.mock(es.construk.authserver.service.TotpService.class), policies());
-    when(users.getReferenceById("user")).thenReturn(user);
-    when(clients.getReferenceById("client")).thenReturn(client);
-    assertEquals("alice@example.test", service.getEmail("user"));
-    for (boolean userRequired : new boolean[] {false, true})
-      for (boolean clientRequired : new boolean[] {false, true}) {
-        user.setRequireMfa(userRequired);
-        client.setRequireMfa(clientRequired);
-        assertEquals(userRequired || clientRequired, service.isMfaRequired("user", "client"));
-        for (String method : Arrays.asList(null, "NONE")) {
-          user.setMfaMethod(null);
-          client.setMfaMethod(method);
-          if (userRequired || clientRequired)
-            status(409, () -> service.preferredMethod("user", "client"));
-          else assertEquals(MfaMethod.NONE, service.preferredMethod("user", "client"));
-        }
-      }
-    user.setMfaMethod("EMAIL_CODE");
-    client.setMfaMethod(null);
-    assertEquals(MfaMethod.EMAIL_CODE, service.preferredMethod("user", "client"));
-    client.setMfaMethod("coordinate_card");
-    assertEquals(MfaMethod.COORDINATE_CARD, service.preferredMethod("user", "client"));
-    client.setMfaMethod("invalid");
-    assertThrows(NotImplementedException.class, () -> service.preferredMethod("user", "client"));
-  }
-
-  @Test
-  void aProvidersSecondFactorFitsOnlyWhereNoSpecificMethodIsConfigured() {
-    var service = new MfaPolicyService(users, clients, mock(TotpService.class), policies());
-    when(users.getReferenceById("user")).thenReturn(user);
-    when(clients.getReferenceById("client")).thenReturn(client);
-    for (String none : Arrays.asList(null, "", " ", "NONE", "none")) {
-      user.setMfaMethod(none);
-      client.setMfaMethod(none);
-      assertTrue(service.anyMethodAccepted("user", "client"), String.valueOf(none));
-    }
-    user.setMfaMethod(null);
-    client.setMfaMethod("EMAIL_CODE");
-    assertFalse(service.anyMethodAccepted("user", "client"));
-    user.setMfaMethod("TOTP");
-    client.setMfaMethod(null);
-    assertFalse(service.anyMethodAccepted("user", "client"));
   }
 
   Authentication auth(String user, String authority) {

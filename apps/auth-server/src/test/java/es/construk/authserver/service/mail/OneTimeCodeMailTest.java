@@ -12,7 +12,7 @@ class OneTimeCodeMailTest {
     var mail =
         OneTimeCodeMail.numeric(
             "inicio de sesión", "123456", "Caduca en 3 minutos desde tu solicitud.", "Ignóralo.");
-    assertEquals("Tu código de inicio de sesión de construk.es: 123456", mail.subject());
+    assertEquals("123456 es tu código de inicio de sesión de construk.es", mail.subject());
     assertTrue(mail.text().startsWith("Tu código de verificación es: 123456\n"));
     assertTrue(
         Pattern.compile("Tu código de verificación es: <strong[^>]*>123456</strong>")
@@ -25,7 +25,7 @@ class OneTimeCodeMailTest {
   @Test
   void verificationCodeUsesTheSameSentence() {
     var mail = OneTimeCodeMail.numeric("verificación", "12345678", "Caduca en diez minutos.", "x");
-    assertEquals("Tu código de verificación de construk.es: 12345678", mail.subject());
+    assertEquals("12345678 es tu código de verificación de construk.es", mail.subject());
     assertTrue(mail.text().contains("Tu código de verificación es: 12345678"));
     assertTrue(mail.html().contains("Tu código de verificación es: <strong"));
   }
@@ -46,7 +46,7 @@ class OneTimeCodeMailTest {
     var mail =
         OneTimeCodeMail.numeric(
             "inicio de sesión", "123456", "v", "i", new MailBrand("A <b>&", "#abcdef"));
-    assertEquals("Tu código de inicio de sesión de A <b>&: 123456", mail.subject());
+    assertEquals("123456 es tu código de inicio de sesión de A <b>&", mail.subject());
     assertTrue(mail.html().contains("A &lt;b&gt;&amp;"));
     assertTrue(mail.html().contains("border-top:4px solid #abcdef"));
     var noColor =

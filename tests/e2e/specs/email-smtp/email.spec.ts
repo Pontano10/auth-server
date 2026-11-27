@@ -45,7 +45,7 @@ test('la verificación de correo consume un código recibido por SMTP una sola v
   const challenge = (await requested.json()) as { challengeId: string };
   const email = await receiveEmail(
     'mail-verification-e2e@example.test',
-    'Tu código de verificación de construk.es',
+    'es tu código de verificación de construk.es',
     startedAt,
   );
   const code = extractVerificationCode(email);
@@ -100,7 +100,7 @@ test('MFA por email entrega el código por SMTP y rechaza el código incorrecto'
 
   const email = await receiveEmail(
     'mail-mfa-e2e@example.test',
-    'Tu código de inicio de sesión de construk.es',
+    'es tu código de inicio de sesión de construk.es',
     startedAt,
   );
   const code = extractMfaCode(email);

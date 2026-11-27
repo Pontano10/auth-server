@@ -1,3 +1,4 @@
+import { MfaMethodsComponent } from '../shared/mfa-methods.component';
 import { FactorRecoveryComponent } from '../shared/factor-recovery.component';
 import { TotpComponent } from '../shared/totp.component';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +33,7 @@ type SelfTab =
   standalone: true,
   selector: 'app-user-self-page',
   imports: [
+    MfaMethodsComponent,
     UserSessionsComponent,
     FormsModule,
     FactorRecoveryComponent,
@@ -308,7 +310,14 @@ type SelfTab =
       }
 
       @if (tab() === 'security' && auth.userId(); as id) {
-        <app-totp [userId]="id" />
+        <app-mfa-methods
+          [userId]="id"
+          [emailVerified]="!!verification()?.verified"
+          (goto)="selectTab($event)"
+        />
+        <div id="totp-setup" tabindex="-1">
+          <app-totp [userId]="id" />
+        </div>
         <app-factor-recovery [userId]="id" />
       }
 

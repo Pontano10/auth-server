@@ -17,7 +17,7 @@ class SecurityPolicyCoverageTest extends AdminServiceFixture {
     var globals = mock(GlobalSecurityPolicyRepository.class);
     var overrides = mock(SecurityPolicyRepository.class);
     var clientPolicies = mock(ClientSecurityPolicyRepository.class);
-    var effective = new SecurityPolicyService(overrides, globals, clients, clientPolicies);
+    var effective = new SecurityPolicyService(overrides, globals, clients, clientPolicies, null);
     var service =
         new AdminSecurityPolicyService(apps, overrides, globals, effective, clients, clientPolicies);
     assertEquals(180, effective.globalDefaults().pwdMaxAgeDays());

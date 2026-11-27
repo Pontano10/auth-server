@@ -27,6 +27,7 @@ public class SecurityPolicyService {
   private final GlobalSecurityPolicyRepository globalRepo;
   private final ClientRepository clientRepo;
   private final ClientSecurityPolicyRepository clientPolicyRepo;
+  private final es.construk.authserver.jpa.repository.MfaPolicyRepository mfaPolicyRepo;
 
   private static final SecurityPolicy FALLBACK_DEFAULTS =
       new SecurityPolicy(5, 5, 5, 180, 15, 15, null);
@@ -37,7 +38,8 @@ public class SecurityPolicyService {
             .findById(clientId)
             .orElseThrow(es.construk.authserver.exception.UnknownClientException::new);
     SecurityPolicy base = unclamped(client.getApp());
-    return clamp(withClientOverride(base, clientPolicyRepo.findById(clientId).orElse(null)));
+    SecurityPolicy own = withClientOverride(base, clientPolicyRepo.findById(clientId).orElse(null));
+    return clamp(withRequireMfa(own, clientRequireMfa(client, own.requireMfa())));
   }
 
   public SecurityPolicy forApp(App app) {
@@ -52,7 +54,42 @@ public class SecurityPolicyService {
     return globalRepo.findById((short) 1).map(PolicyGuardrails::of).orElse(PolicyGuardrails.DEFAULTS);
   }
 
+  /**
+   * «Exigir MFA» of one client: its own value in the MFA policy, else the old per-client switch (on
+   * means on), else what its limits row or application say. Kept in this record so every view of
+   * the limits shows the same answer the sign-in applies.
+   */
+  private boolean clientRequireMfa(Client client, boolean inherited) {
+    Boolean own = ownRequireMfa("client:" + client.getClientId());
+    if (own != null) return own;
+    return client.isRequireMfa() || inherited;
+  }
+
+  /** The value a scope sets in the MFA policy table; null when it inherits. */
+  private Boolean ownRequireMfa(String scopeKey) {
+    if (mfaPolicyRepo == null) return null;
+    return mfaPolicyRepo.findById(scopeKey).map(e -> e.getRequireMfa()).orElse(null);
+  }
+
+  private static SecurityPolicy withRequireMfa(SecurityPolicy p, boolean requireMfa) {
+    return new SecurityPolicy(
+        p.maxPwdAttempts(),
+        p.maxMfaAttempts(),
+        p.pwdHistorySize(),
+        p.pwdMaxAgeDays(),
+        p.lockPwdMinutes(),
+        p.lockMfaMinutes(),
+        p.contactEmail(),
+        requireMfa);
+  }
+
   private SecurityPolicy unclamped(App app) {
+    SecurityPolicy limits = unclampedLimits(app);
+    Boolean own = app == null ? null : ownRequireMfa("app:" + app.getCode());
+    return own == null ? limits : withRequireMfa(limits, own);
+  }
+
+  private SecurityPolicy unclampedLimits(App app) {
     Optional<SecurityPolicyEntity> override = appRepo.findByApp(app);
     SecurityPolicy global = globalDefaults();
     return override
