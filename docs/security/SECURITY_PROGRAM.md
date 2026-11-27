@@ -1,25 +1,22 @@
 # Programa vigente de seguridad y aceptación
 
-Estado actualizado el 30 de octubre de 2026. El alcance de este programa es `auth-server`,
-`auth-rs-lib` y el proyecto extraído `portal-admin`. Los resultados describen los árboles y
-entornos indicados; no certifican un despliegue ni una conformidad completa.
+Resumen vigente reconciliado el **27-11-2026**. El alcance es el monorepo: `apps/auth-server`, `apps/portal-admin`, `libs/auth-rs-lib` y `libs/auth-rs-lib-java8`. Las evidencias fechadas de las secciones siguientes conservan su árbol y entorno; no se convierten en pruebas nuevas por actualizar este resumen.
 
 ## Estado vigente
 
 - **Release:** `0.1.0-SNAPSHOT`; no aceptada para producción. El dossier de
   [aceptación y riesgos residuales](ACCEPTANCE_DOSSIER_2026-10-22.md) separa cobertura de
   pruebas, seguridad de staging y criterios de release.
-- **ASVS:** la evaluación usa como referencia OWASP ASVS 5.0.0. Los perfiles de seguridad son
-  configurables y el nivel (L1, L2 o L3) lo indica el portal a partir de los ajustes efectivos; no
-  se declara a mano ni hay un nivel objetivo fijo. La matriz contiene 345
-  controles: 230 (L1 y L2) tienen aplicabilidad por determinar; los 92 de nivel 3 están
-  revisados desde el 27-11-2026 ([revisión L3](REVISION_ASVS_L3.md): 32 cumplidos, 42 parciales,
-  5 brechas, 2 por comprobar y 11 que no aplican) y los 17 de V16 (registro y errores) están clasificados con evidencia local desde el
-  26-11-2026: 10 implementados, 6 parciales y 1 brecha (reenvío a un sistema separado apagado);
-  ver el [inventario de registros](INVENTARIO_DE_REGISTROS.md). Ninguno se marca como verificado
-  completo; no se declara conformidad L2 ni L3.
+- **ASVS:** referencia ASVS 5.0.0. La matriz tiene **345** controles: **229** con aplicabilidad por determinar, **18** exclusiones propuestas y **98** aplicables al leer `asvs-controls.csv` el 27-11. Los estados son 229 pendientes de verificación completa, 20 pendientes de revisión, 48 parciales, 42 implementados con evidencia local y 6 brechas; no equivalen a conformidad. La [revisión L3 fechada](REVISION_ASVS_L3.md) y el [inventario V16](INVENTARIO_DE_REGISTROS.md) conservan sus resultados y alcance originales.
+- **Panel ASVS:** ya existe una estimación por global, aplicación y cliente, pero su cálculo debe adaptarse a la política MFA unificada, los métodos de inicio y las tres capas de sesión y sus límites efectivos (P1.4-A). El mapa `asvs-ajustes.csv` tiene 16 propuestas sin evidencia completa; la clasificación interna de factores y perfiles no acredita un nivel ASVS. La revisión de controles/exclusiones es P1.4-B y la vista de la matriz es P2.5. No hay un nivel que Cons deba declarar a mano ni se afirma conformidad L2/L3.
+- **Decisiones de acceso:** MFA externo nunca aceptado; SAML fuera del alcance inicial por decisión de seguridad, reconsiderable solo con necesidad concreta y autorización de Cons. MFA propio por ámbito y rol integrado en #222; sus recorridos y la prevención de dejar cuentas sin método siguen pendientes en P2.25-A/B. Sesiones/BFF y transferencia de sesiones en #227, abierto al comprobarlo; no se atribuyen a main ni al VPS.
+- **Dependencias:** la excepción SUP-01 de `picomatch` está aceptada hasta el 17-12-2026 en `config/security/advisory-exceptions.json`; los resultados de SCA antiguos que aparecen abajo son evidencia fechada, no una auditoría actual de dependencias.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
+## Evidencia de la revisión del 30 de octubre de 2026
+
+Los recuentos y umbrales siguientes corresponden a esa revisión. El umbral vigente de líneas del servidor es 95 % (CLAUDE.md §7); un gate histórico no lo sustituye.
+
 - **auth-server:** con JDK 25, `mvnw -f apps/auth-server/pom.xml -Psecurity-audit clean verify
   spotbugs:spotbugs` ejecutó 1.058 pruebas, 0 fallos, 0 errores y 5 omitidas. El gate JaCoCo
   de 90 % en ambas métricas pasó: 95,73 % de líneas y 90,96 % de ramas. SpotBugs encontró

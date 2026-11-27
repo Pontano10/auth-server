@@ -4,7 +4,7 @@ Guía única del segundo factor: qué métodos hay, cuánto vale cada uno, dónd
 
 ## Métodos y nivel de fiabilidad
 
-Cada método tiene un nivel fijo (1 bajo, 2 medio, 3 alto) derivado de ASVS 5.0 (capítulo V6). El nivel no se configura: se configura qué nivel **mínimo** acepta cada ámbito.
+Cada método tiene un nivel fijo de fiabilidad adoptado para esta política (1 bajo, 2 medio, 3 alto), con referencias a ASVS 5.0 (capítulo V6). El nivel no se configura: se configura qué nivel **mínimo** acepta cada ámbito. Esta clasificación interna no acredita por sí sola un nivel ASVS ni certificación de un autenticador; hay que evaluar los controles y la configuración efectiva.
 
 | Método (`id`) | Nivel | Disponible | ASVS |
 |---|---|---|---|
@@ -44,7 +44,7 @@ En cada ámbito se fija, o se hereda del de arriba:
 | Nivel mínimo | 1, 2, 3 / heredar | cliente > aplicación > global > 1. |
 | Factores seguidos | 1, 2, 3 / heredar | cliente > aplicación > global > 1. |
 
-Se rechaza (400) una política que nadie podría cumplir: sin ningún método aceptado de ese nivel, o con más factores que clases de método aceptadas. Endurecer pide confirmación en el portal y los cambios piden step-up y quedan auditados (`MFA_POLICY_SET`, `MFA_POLICY_CLEARED`, `MFA_ROLE_POLICY_SET`, `MFA_ROLE_POLICY_CLEARED`).
+Se rechaza (400) una combinación teóricamente imposible: sin ningún método aceptado de ese nivel, o con más factores que clases de método aceptadas. Esto **todavía no comprueba** que cada cuenta existente tenga los factores necesarios, ni cubre todos los ámbitos hijos al endurecer global o roles (pendiente P2.25-B). Endurecer pide confirmación en el portal y los cambios piden step-up y quedan auditados (`MFA_POLICY_SET`, `MFA_POLICY_CLEARED`, `MFA_ROLE_POLICY_SET`, `MFA_ROLE_POLICY_CLEARED`).
 
 ### Por rol
 
@@ -56,7 +56,7 @@ Si una persona activó por su cuenta el MFA con una app autenticadora o una pass
 
 ## Varios factores seguidos
 
-Con «factores seguidos» = N, el inicio de sesión pide N métodos **distintos**, uno detrás de otro. La página muestra «Paso X de N» y, en cada paso, «Usar otro método» con los métodos aceptados que la persona tiene configurados y aún no ha usado. Por defecto se sugiere el más fuerte. La evidencia de cada factor queda en `amr` (después del marcador `mfa`) y se cuenta en `MfaPolicyService.satisfied`. Una sesión SSO que no cumple la política de la aplicación vuelve a pasar por `/mfa`. Con más de un factor, el inicio de sesión directo con passkey no basta por sí solo: se pide el resto.
+Con «factores seguidos» = N, el inicio de sesión pide N métodos **distintos**, uno detrás de otro. La página muestra «Paso X de N» y, en cada paso, «Usar otro método» con los métodos aceptados que la persona tiene configurados y aún no ha usado. Por defecto se sugiere el más fuerte. La evidencia de cada factor queda en `amr` (después del marcador `mfa`) y se cuenta en `MfaPolicyService.satisfied`. **Limitación pendiente P2.25-A:** ambas clases de passkey comparten `amr` y solo se conserva el tipo de la última prueba; falta conservar la clase con cada evidencia para garantizar combinaciones como «solo llave + TOTP» en cualquier orden. También falta excluir el correo ya usado en el inicio de los factores adicionales. Una sesión SSO que no cumple la política de la aplicación vuelve a pasar por `/mfa`. Con más de un factor, el inicio de sesión directo con passkey no basta por sí solo: se pide el resto.
 
 Si la cuenta no tiene ningún método aceptado, la página lo explica y propone pedir un código de recuperación al administrador ([FACTOR_RECOVERY.md](FACTOR_RECOVERY.md)).
 
@@ -81,3 +81,7 @@ Tabla `oidc_mfa_policy` (`db/2026-11-30_politica_mfa.sql`): una fila por ámbito
 ## Pruebas
 
 `MfaPolicyServiceTest` (catálogo, niveles, roles, mínimo propio, cumulativo), `CumulativeMfaFlowTest` (dos factores de extremo a extremo, elección de método, nivel mínimo), `AdminApiIntegrationTest#theMfaPolicyIsOnePlacePerScopeAndRole` (API, step-up, validación, compatibilidad), `PasskeyEvidenceTest`, `FederatedEvidenceTest` y, en el portal, `mfa-policy-panel.component.spec.ts` y `mfa-methods.component.spec.ts`.
+
+## Estado y trabajo pendiente
+
+La política por ámbito y rol, el catálogo y los factores acumulativos están integrados en #222; eso no cierra toda la capacidad. La lista única de pendientes está en [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md): P2.25-A (recorridos), P2.25-B (cuentas afectadas y ámbitos hijos), P2.25-C (asistente personal) y P2.25-D (proveedores). La adaptación del cálculo ASVS es P1.4-A y la transferencia completa de la política, incluidos roles, es P2.26. Los campos antiguos `requireMfa`/`mfaMethod` y `emailMfa` exportados no reproducen todavía toda esta política.

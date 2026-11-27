@@ -163,6 +163,7 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
       // A client from before the profiles keeps its columns.
       var legacy = exchange(f);
       assertEquals(900, ((Number) legacy.get("expires_in")).intValue());
+      assertFalse(legacy.containsKey("refresh_expires_in"));
       sessionSecurity.updateClient(
           id,
           new es.construk.authserver.data.request.SessionSecurityUpdateRequest(
@@ -170,11 +171,15 @@ class SessionLifecycleTest extends SecurityFlowTestSupport {
       var f2 = secondCode(f);
       var issued = exchange(f2);
       assertEquals(120, ((Number) issued.get("expires_in")).intValue());
+      assertEquals(7200L, ((Number) issued.get("refresh_expires_in")).longValue());
+      assertEquals(600L, ((Number) issued.get("refresh_idle_timeout")).longValue());
       var token = stored(issued);
       long lifetime = token.getRefreshExpiresAt().getEpochSecond() - token.getCreatedAt().getEpochSecond();
       assertTrue(Math.abs(lifetime - 7_200) <= 2, "refresh lasts the application session: " + lifetime);
       var renewed = refresh(f2, issued);
       assertNotNull(renewed.get("refresh_token"));
+      assertTrue(((Number) renewed.get("refresh_expires_in")).longValue() <= 7200);
+      assertEquals(600L, ((Number) renewed.get("refresh_idle_timeout")).longValue());
       // Unused for longer than the application inactivity: renewal is refused.
       var latest = tokens.findByRefreshToken(TokenDigests.digest((String) renewed.get("refresh_token"))).orElseThrow();
       latest.setCreatedAt(Instant.now().minusSeconds(601));

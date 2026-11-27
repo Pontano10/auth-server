@@ -42,7 +42,11 @@ public class BffOidcClient {
 
   /** Successful token response. */
   public record TokenSet(
-      String accessToken, long expiresIn, String refreshToken, String idToken) {
+      String accessToken, long expiresIn, String refreshToken, String idToken,
+      Long refreshExpiresIn, Long refreshIdleTimeout) {
+    public TokenSet(String accessToken, long expiresIn, String refreshToken, String idToken) {
+      this(accessToken, expiresIn, refreshToken, idToken, null, null);
+    }
     @Override
     public String toString() {
       return "TokenSet[redacted]";
@@ -274,11 +278,27 @@ public class BffOidcClient {
       throw new OidcException("Incomplete token response");
     Object refresh = body.get("refresh_token");
     Object id = body.get("id_token");
+    Long refreshExpires = sessionLimit(body, "refresh_expires_in");
+    Long refreshIdle = sessionLimit(body, "refresh_idle_timeout");
+    if ((refreshExpires == null) != (refreshIdle == null)
+        || (refreshExpires != null && (!(refresh instanceof String r) || r.isBlank())))
+      throw new OidcException("Incomplete refresh session limits");
     return new TokenSet(
         a,
         e.longValue(),
         refresh instanceof String r ? r : null,
-        id instanceof String i ? i : null);
+        id instanceof String i ? i : null,
+        refreshExpires,
+        refreshIdle);
+  }
+
+  private static Long sessionLimit(Map<String, Object> body, String name) throws OidcException {
+    if (!body.containsKey(name)) return null;
+    Object value = body.get(name);
+    if (!(value instanceof Number n) || n.longValue() < 1 || n.longValue() > 7_776_000
+        || n.doubleValue() != n.longValue())
+      throw new OidcException("Invalid refresh session limit");
+    return n.longValue();
   }
 
   /** RFC 6749 section 2.3.1: form-encode the credentials before Basic. */

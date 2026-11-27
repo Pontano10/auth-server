@@ -125,7 +125,7 @@ public class InMemoryBffSessionStore implements BffSessionStore {
   }
 
   private boolean live(BffSession s, Instant now) {
-    return now.isBefore(s.expiresAt()) && now.isBefore(s.lastSeenAt().plus(idleTimeout));
+    return now.isBefore(s.expiresAt()) && now.isBefore(s.idleExpiresAt(idleTimeout));
   }
 
   private static boolean wellFormed(String rawId) {

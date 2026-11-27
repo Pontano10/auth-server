@@ -13,7 +13,7 @@ Alternativa al formulario de contraseña (P2.6). Apagada por defecto. Un superad
 - El código caduca a los 10 minutos, vale una sola vez y admite 5 intentos; los fallos cuentan en el contador global de fallos de segundo factor.
 - Un nuevo envío en la misma pantalla espera 30 s (se ignora sin avisar). Límites por IP: 10 envíos y 30 verificaciones por minuto.
 - Solo cuentas activas con correo verificado. Nunca para administradores (rol global `admin` o `superadmin`, o administrador de alguna aplicación).
-- Es un factor único y débil: la evidencia de autenticación lleva `amr` = `otp` y nunca `mfa`. Si la política exige MFA, se sigue pidiendo el segundo factor; si ese segundo factor sería el mismo buzón, la opción no se ofrece a esa cuenta.
+- Es un factor único y débil: la evidencia de autenticación lleva `amr` = `otp` y nunca `mfa`. Si la política exige MFA, se sigue pidiendo el segundo factor. La comprobación actual excluye este inicio cuando el método preferido sería el correo; **no cubre aún todas las combinaciones de varios factores**. Evitar ofrecer o contar de nuevo el mismo correo después de entrar está pendiente en P2.25-A ([MFA.md](MFA.md)).
 - Las operaciones sensibles siguen pidiendo la contraseña, porque esta sesión no lleva `pwd`.
 - Auditoría: `EMAIL_LOGIN`.
 

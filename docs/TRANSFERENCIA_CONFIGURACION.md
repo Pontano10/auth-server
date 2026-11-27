@@ -31,6 +31,22 @@ El formato actual es la versión 1 e incluye la fecha de generación y una lista
 
 La exportación ordena los elementos para producir documentos comparables y excluye explícitamente secretos y hashes de secretos, usuarios, claves privadas de firma, tokens y sesiones. El campo clientJwks forma parte de la configuración del cliente y puede contener claves públicas. El servidor limita la importación a 200 aplicaciones por documento.
 
+## Alcance respecto a MFA y métodos de inicio
+
+La exportación todavía transporta los campos anteriores `requireMfa`, `mfaMethod`, `emailMfa` y `emailLogin`; **no reproduce la política MFA completa** (métodos aceptados, nivel mínimo, factores y exigencias por rol), ni toda la selección y el método predeterminado de inicio por ámbito. Ese trabajo pendiente es P2.26 en [la hoja de ruta](HOJA_DE_RUTA.md), con compatibilidad, herencia, auditoría y pruebas de aislamiento. No se debe considerar este JSON una réplica completa de esos ajustes hasta cerrar esa tarea.
+
+## Perfiles de sesión
+
+Estado al 27-11-2026: esta sección describe el código del [PR #227](https://github.com/construk/auth-server/pull/227), todavía sin integrar ni desplegar al contrastarlo; el formato anterior de main no incluye estos campos.
+
+Sin cambiar la versión 1, `sessionSecurity` lleva los cinco valores propios de sesión en la raíz (global, **solo en una exportación completa**), en cada aplicación y en cada cliente. Tiene el mismo formato que el PUT de [seguridad de sesión](SESSION_SECURITY.md): `{maxSeconds, idleSeconds, appMaxSeconds, appIdleSeconds, accessSeconds}` o `{profile: "HIGH_SECURITY"}` (también `BALANCED`, `REMEMBER_ME`, `MOBILE_APP`). La exportación escribe los valores, con `null` para heredar y `0` para seguir el inicio único; no sustituye la herencia por duraciones efectivas del origen. Si no existe fila global se exportan los valores por defecto de Equilibrado.
+
+En cada cliente viaja además `tokenLifetimesInherited`: `true` usa los perfiles y hace que los TTL antiguos del documento no rijan los tokens; `false` conserva por separado `accessTokenTtl`, `idTokenTtl` y `refreshTokenTtl`, con el refresco sin inactividad como antes. La vista previa presenta los cambios de estos ajustes como `SESION` (`global`, `app:<código>`, `client:<client_id>`), validados y auditados con `UPDATE_SESSION_SECURITY` al aplicarlos. Reimportar los mismos ajustes no genera escrituras de sesión.
+
+`sessionSecurity` ausente o `null` conserva los ajustes propios del destino. Un objeto `{}` en aplicación o cliente **restaura la herencia** de los cinco valores; en global es inválido porque necesita duración máxima e inactividad. El modo del cliente solo cambia si llega `tokenLifetimesInherited`, o si un documento antiguo actualiza sus TTL: los documentos anteriores siguen teniendo su semántica de duraciones personalizadas. Cambiar ajustes globales puede afectar a las aplicaciones que heredan de ellos; revísese la acción global antes de aplicar. Una exportación de una sola aplicación no transporta ni modifica el global.
+
+El global se importa primero, después la aplicación y luego sus clientes. Un perfil desconocido, duraciones incoherentes o un `client_id` perteneciente a otra aplicación invalidan la operación completa, también si ya se habían procesado otras partes. La vista previa no persiste ajustes ni cambia el modo de los clientes.
+
 ## Semántica de importación
 
 La vista previa ejecuta la misma validación y los mismos servicios administrativos que la aplicación real dentro de una transacción que se revierte al terminar. Devuelve si el plan es válido y acciones CREAR, ACTUALIZAR o SIN_CAMBIOS. Un error de validación se informa sin persistir el plan.

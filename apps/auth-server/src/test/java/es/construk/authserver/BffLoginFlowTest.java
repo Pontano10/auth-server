@@ -189,6 +189,26 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
     assertEquals("alice", loginSession().preferredUsername());
   }
 
+  @Test
+  void callbackUsesTheClientSessionLimitsFromTheTokenResponse() throws Exception {
+    Login login = login("");
+    String id = idToken(c -> c.claim("nonce", login.params().get("nonce")));
+    when(http.postForm(eq(URI.create(ISSUER + "/token")), anyString(), anyString()))
+        .thenReturn(new BffHttp.Response(200, """
+            {"token_type":"Bearer","access_token":"at-1","expires_in":300,
+             "refresh_token":"rt-1","id_token":"%s",
+             "refresh_expires_in":86400,"refresh_idle_timeout":900}
+            """.formatted(id), Map.of()));
+    var response = callback(login, "?code=c&state=" + login.params().get("state"))
+        .andExpect(status().isFound()).andReturn().getResponse();
+    String cookie = response.getHeaders("Set-Cookie").stream()
+        .filter(c -> c.startsWith(BffCookies.SESSION + "=")).findFirst().orElseThrow();
+    String rawId = cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'));
+    var session = store.find(rawId).orElseThrow();
+    assertEquals(86400, java.time.Duration.between(session.createdAt(), session.expiresAt()).getSeconds());
+    assertEquals(900L, session.idleTimeoutSeconds());
+  }
+
   BffSession loginSession() throws Exception {
     Login login = login("");
     var p = login.params();

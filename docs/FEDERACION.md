@@ -1,6 +1,6 @@
 # Entrar con un proveedor externo (federación OIDC, P2.9)
 
-El servidor puede actuar como cliente de un proveedor OpenID Connect externo (Google, Microsoft Entra, un IdP de empresa). Diseño y decisiones en [plan/FEDERACION_Y_SCIM.md](plan/FEDERACION_Y_SCIM.md). SAML y SCIM (P2.10) no están hechos.
+El servidor puede actuar como cliente de un proveedor OpenID Connect externo (Google, Microsoft Entra, un IdP de empresa). Diseño y decisiones en [plan/FEDERACION_Y_SCIM.md](plan/FEDERACION_Y_SCIM.md). SAML está fuera del alcance inicial por decisión de seguridad; solo se reconsiderará por necesidad concreta y autorización de Cons. SCIM (P2.10) sigue pendiente y es una capacidad distinta del login federado.
 
 ## Configurar un proveedor (superadministrador)
 
@@ -33,4 +33,4 @@ En el proveedor externo hay que registrar como URL de retorno la que devuelve `c
 
 ## Pendiente
 
-Alta automática con dominios permitidos, back-channel logout del proveedor y una prueba con un proveedor real.
+La vinculación por correo verificado con `trustedEmail`, el alta por dominios permitidos y el back-channel logout ya están implementados. Falta probar los recorridos con un proveedor OIDC real elegido por Cons (P2.9), incluido el MFA propio obligatorio. No está previsto aceptar el MFA externo ni implementar SAML en el alcance inicial.

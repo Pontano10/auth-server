@@ -13,8 +13,9 @@ el MFA de un proveedor externo.
 ## Decisiones
 
 - **Catálogo con nivel fijo** (`MfaFactor`): llave FIDO2 y biometría/passkey del dispositivo
-  (nivel 3), TOTP y push (2), tarjeta de coordenadas, correo y SMS (1). El nivel sale de ASVS 5.0
-  V6 y no es configurable. Push y SMS quedan en el catálogo como no disponibles hasta tener
+  (nivel 3), TOTP y push (2), tarjeta de coordenadas, correo y SMS (1). Es la clasificación
+  interna adoptada con referencias a ASVS 5.0 V6, no una acreditación de conformidad. No es
+  configurable. Push y SMS quedan en el catálogo como no disponibles hasta tener
   proveedor.
 - **Una política por ámbito** en `oidc_mfa_policy`: exigir, métodos aceptados (encendidos y
   apagados por separado para poder heredar), nivel mínimo y factores seguidos (1–3). Se resuelve
@@ -36,5 +37,7 @@ el MFA de un proveedor externo.
 - El portal tiene una vista de MFA por ámbito y la pestaña Autenticación del cliente y los paneles
   de bloqueos ya no muestran MFA.
 - Activar un nivel mínimo, apagar métodos o pedir más factores puede dejar fuera a quien no tenga
-  un método aceptado: el portal pide confirmación y el servidor rechaza políticas imposibles.
+  un método aceptado: el portal pide confirmación y el servidor rechaza combinaciones teóricamente
+  imposibles. Detectar las cuentas afectadas y validar todos los ámbitos hijos sigue pendiente
+  (P2.25-B); esa protección no se da por implementada.
 - Push y SMS necesitan una decisión de proveedor (hoja de ruta) antes de poder activarse.

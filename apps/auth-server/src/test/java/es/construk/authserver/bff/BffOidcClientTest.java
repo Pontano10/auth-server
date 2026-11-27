@@ -36,6 +36,33 @@ class BffOidcClientTest {
   }
 
   @Test
+  void sessionLimitsAreOptionalButMustBeCompletePositiveBoundedIntegers() throws Exception {
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    String prefix = "\"token_type\":\"Bearer\",\"access_token\":\"a\",\"expires_in\":60,\"refresh_token\":\"r\"";
+    for (String limits : new String[] {
+        ",\"refresh_expires_in\":0,\"refresh_idle_timeout\":600",
+        ",\"refresh_expires_in\":3600",
+        ",\"refresh_idle_timeout\":600",
+        ",\"refresh_expires_in\":7776001,\"refresh_idle_timeout\":600",
+        ",\"refresh_expires_in\":3600,\"refresh_idle_timeout\":1.5",
+        ",\"refresh_expires_in\":null,\"refresh_idle_timeout\":600",
+        ",\"refresh_expires_in\":\"3600\",\"refresh_idle_timeout\":600"}) {
+      when(http.postForm(any(), anyString(), anyString())).thenReturn(
+          new BffHttp.Response(200, "{" + prefix + limits + "}", Map.of()));
+      assertThrows(BffOidcClient.OidcException.class, () -> client.refresh("r"), limits);
+    }
+    when(http.postForm(any(), anyString(), anyString())).thenReturn(
+        new BffHttp.Response(200, "{" + prefix
+            + ",\"refresh_expires_in\":86400,\"refresh_idle_timeout\":1800}", Map.of()));
+    var tokens = client.refresh("r");
+    assertEquals(86400L, tokens.refreshExpiresIn());
+    assertEquals(1800L, tokens.refreshIdleTimeout());
+    when(http.postForm(any(), anyString(), anyString())).thenReturn(
+        new BffHttp.Response(200, "{" + prefix + "}", Map.of()));
+    assertNull(client.refresh("r").refreshExpiresIn());
+  }
+
+  @Test
   void discoveryMustComeFromTheIssuerAndIsCached() throws Exception {
     discovery(doc(ISSUER, ISSUER + "/token"));
     var d = client.discovery();

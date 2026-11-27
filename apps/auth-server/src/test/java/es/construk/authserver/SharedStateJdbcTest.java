@@ -518,6 +518,44 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void jdbcBffPurgesByEachSessionsIdleDeadlineAndPreservesLongerProfiles() {
+    Instant now = loginTransactions.now();
+    String longId = bffSessions.create(new BffSession("profile-long", "sid", null, null,
+        List.of(), null, null, "csrf", now.minusSeconds(7200), now.minusSeconds(3600),
+        now.plusSeconds(7200), 7200L));
+    String shortId = bffSessions.create(new BffSession("profile-short", "sid", null, null,
+        List.of(), null, null, "csrf", now.minusSeconds(120), now.minusSeconds(60),
+        now.plusSeconds(7200), 60L));
+    ((es.construk.authserver.bff.JdbcBffSessionStore)
+        org.springframework.test.util.AopTestUtils.getTargetObject(bffSessions)).purgeExpired();
+    assertTrue(bffSessions.find(shortId).isEmpty());
+    var longSession = bffSessions.find(longId).orElseThrow();
+    assertEquals(7200L, longSession.idleTimeoutSeconds());
+    String rotated = bffSessions.rotate(longId).orElseThrow();
+    assertEquals(7200L, bffSessions.find(rotated).orElseThrow().idleTimeoutSeconds());
+    assertTrue(bffSessions.find(longId).isEmpty());
+    bffSessions.delete(rotated);
+  }
+
+  @Test
+  void jdbcBffReadsPayloadsWrittenBeforeTheIdleTimeoutFieldExisted() {
+    Instant now = loginTransactions.now();
+    String raw = bffSessions.create(new BffSession("legacy-bff", null, null, null, List.of(),
+        null, null, "csrf", now, now, now.plusSeconds(3600)));
+    String hash = es.construk.authserver.util.TokenDigests.digest(raw);
+    var payload = java.util.Map.<String, Object>of("sub", "legacy-bff", "amr", List.of(),
+        "csrfToken", "csrf", "createdAt", now, "lastSeenAt", now, "expiresAt", now.plusSeconds(3600));
+    jdbc.update("UPDATE auth_bff_session SET payload = ?, idle_expires_at = NULL WHERE session_hash = ?",
+        codec.seal(payload, "bff-session/v1", "auth-server:bff-session:v1:" + hash), hash);
+    var restored = bffSessions.find(raw).orElseThrow();
+    assertNull(restored.idleTimeoutSeconds());
+    assertEquals("legacy-bff", restored.sub());
+    assertNotNull(jdbc.queryForObject(
+        "SELECT idle_expires_at FROM auth_bff_session WHERE session_hash = ?", java.sql.Timestamp.class, hash));
+    bffSessions.delete(raw);
+  }
+
+  @Test
   void jdbcLoginTransactionsRejectMalformedMissingAndUnsupportedTransactions() {
     jdbc.update("DELETE FROM auth_bff_login_transaction");
     assertTrue(loginTransactions.consume(null).isEmpty());

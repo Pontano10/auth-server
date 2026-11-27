@@ -27,7 +27,19 @@ Se guardan en la tabla `oidc_session_security` (una fila por nivel; `scope_id` e
 
 ### Clientes que ya existían
 
-Los clientes creados antes de los perfiles (y los que se crean o actualizan con los campos antiguos `accessTokenTtl`, `idTokenTtl` o `refreshTokenTtl`, por ejemplo desde el SDK o una importación de configuración) conservan sus duraciones como **«Personalizado»**, con el refresco sin inactividad, como hasta ahora (`oidc_client.token_lifetimes_inherited = false`). Gestión sigue igual. Al guardar la sesión de ese cliente desde el panel pasa a usar los perfiles; el panel parte de sus valores, así que guardar sin tocarlos no cambia nada. Un cliente nuevo creado desde el portal (ya no pide duraciones) hereda el perfil de su aplicación o el global. Las columnas `*_token_ttl` del cliente se siguen escribiendo con lo que se emite, para que `volver` siga funcionando.
+Los clientes creados antes de los perfiles (y los que se crean o actualizan con los campos antiguos `accessTokenTtl`, `idTokenTtl` o `refreshTokenTtl`, por ejemplo desde el SDK o una importación anterior sin `tokenLifetimesInherited`) conservan sus duraciones como **«Personalizado»**, con el refresco sin inactividad, como hasta ahora (`oidc_client.token_lifetimes_inherited = false`). Gestión sigue igual. Al guardar la sesión de ese cliente desde el panel pasa a usar los perfiles; el panel parte de sus valores, así que guardar sin tocarlos no cambia nada. Un cliente nuevo creado desde el portal (ya no pide duraciones) hereda el perfil de su aplicación o el global. Las columnas `*_token_ttl` del cliente se siguen escribiendo con lo que se emite, para que `volver` siga funcionando.
+
+## BFF del portal y transferencia
+
+Estado al 27-11-2026: los perfiles están integrados en #224; los cambios del BFF y la transferencia descritos aquí están implementados en el [PR #227](https://github.com/construk/auth-server/pull/227), abierto y sin desplegar al contrastarlo.
+
+El BFF toma la duración máxima y la inactividad de la **sesión de la aplicación** del cliente `portal-admin-bff`, resueltas con la misma precedencia. El OP envía al canjear el código y al renovar dos campos opcionales de `/token`: `refresh_expires_in` (segundos que quedan hasta la caducidad original del refresco) y `refresh_idle_timeout` (inactividad configurada). Son extensiones privadas y aditivas, admitidas por [RFC 6749 §5.1](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), no campos estándar. Solo se emiten si el cliente usa perfiles y recibe refresco. No se añaden a la respuesta de credenciales de máquina.
+
+El BFF recibe estos límites por HTTP, sin consultar repositorios ni servicios del OP (ADR 0018). Se fijan al entrar: la actividad y la rotación de tokens o del identificador no alargan la caducidad absoluta; cambiar el perfil se refleja en el próximo login. El OP sigue comprobando la validez del refresco en cada renovación y un `invalid_grant` cierra la sesión. Los dos campos deben llegar juntos, ser enteros positivos de hasta 90 días y acompañar a un refresco; una respuesta mal formada no crea sesión.
+
+Las sesiones anteriores y los clientes que conservan sus TTL siguen con `BFF_PORTAL_ADMIN_ABSOLUTE_TIMEOUT_SECONDS` (8 h) y `BFF_PORTAL_ADMIN_IDLE_TIMEOUT_SECONDS` (30 min). Para que el portal use el perfil, se guarda la sesión de su cliente desde el panel. La migración aditiva `2026-12-04_inactividad_bff_por_sesion.sql` añade `auth_bff_session.idle_expires_at`; la purga respeta cada límite y admite filas antiguas sin ese valor. Una vuelta atrás puede cerrar sesiones con perfiles por aplicar otra vez los tiempos antiguos; no concede acceso adicional al OP.
+
+Los cinco valores propios de cada ámbito y el modo heredado o antiguo de cada cliente viajan en [exportar/importar configuración](TRANSFERENCIA_CONFIGURACION.md#perfiles-de-sesión). No se exportan sesiones, identificadores ni tokens.
 
 ## Precedencia
 
@@ -36,6 +48,8 @@ Para cada valor por separado: **cliente, si no aplicación, si no global**. No e
 Sin fila global, `SessionSecurityService` aplica el perfil **Equilibrado** (24 h, 30 min, sesión de la aplicación igual, acceso 5 min; decisión de Cons del 27-11-2026, antes 12 h y 15 min). Si el nivel global ya tenía valores guardados, se conservan. Son constantes del servicio, independientes de las variables de entorno descritas en «Límites del servidor».
 
 ## Nivel L0 a L3
+
+Es una estimación **de los tiempos de sesión**, distinta del nivel interno de fiabilidad de un factor y de la evaluación ASVS completa. El panel ASVS general todavía necesita adaptarse a las capas nuevas y sus límites efectivos (P1.4-A); elegir «Alta seguridad» no acredita por sí solo L3.
 
 El nivel se calcula sobre los valores efectivos del cliente: el menor entre el del inicio único y el de la sesión de la aplicación (que admite hasta 90 días en L1). Los umbrales siguen los niveles de garantía de NIST SP 800-63B, en los que se apoya ASVS, y son **orientativos**: no hay certificación y conviene contrastarlos con ASVS cuando se verifique L2.
 

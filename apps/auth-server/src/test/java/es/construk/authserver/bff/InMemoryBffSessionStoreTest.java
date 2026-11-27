@@ -84,6 +84,27 @@ class InMemoryBffSessionStoreTest {
   }
 
   @Test
+  void eachSessionKeepsItsOwnIdleLimitAcrossRotationAndRefresh() {
+    var original = session("alice", "s1");
+    String shortId = store.create(new BffSession(original.sub(), original.sid(), null, null,
+        List.of(), null, original.tokens(), "csrf", original.createdAt(), original.lastSeenAt(),
+        original.expiresAt(), 60L));
+    String longId = store.create(new BffSession(original.sub(), original.sid(), null, null,
+        List.of(), null, original.tokens(), "csrf", original.createdAt(), original.lastSeenAt(),
+        original.expiresAt(), 7_200L));
+    shortId = store.rotate(shortId).orElseThrow();
+    var updated = store.update(shortId, s -> s.withTokens(new BffSession.Tokens("at2", null, "rt2", null)))
+        .orElseThrow();
+    assertEquals(60L, updated.idleTimeoutSeconds());
+    assertEquals(original.expiresAt(), updated.expiresAt());
+    clock.advance(Duration.ofSeconds(60));
+    assertTrue(store.find(shortId).isEmpty(), "expires exactly at the configured idle limit");
+    clock.advance(Duration.ofMinutes(31));
+    store.purgeExpired();
+    assertTrue(store.find(longId).isPresent(), "profile can exceed the environment's 30 minutes");
+  }
+
+  @Test
   void updateAndBackChannelDeletionWorkOnLiveSessions() {
     String a = store.create(session("alice", "s1"));
     String b = store.create(session("alice", "s2"));

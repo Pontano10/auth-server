@@ -1,15 +1,15 @@
 # Diseño: federación de login (P2.9) y aprovisionamiento SCIM (P2.10)
 
-Estado: P2.9 implementado en su primera parte con los valores propuestos (OIDC, vinculación solo desde una sesión abierta, sin alta automática); guía en [../FEDERACION.md](../FEDERACION.md). P2.10 (SCIM) sigue sin código: se implementa cuando exista un directorio concreto con el que probar.
+Estado reconciliado el 27-11-2026: P2.9 tiene OIDC, vinculación explícita y opcional por correo verificado, alta por dominio permitido y back-channel logout implementados; falta la prueba con un proveedor real. Contrato vigente en [../FEDERACION.md](../FEDERACION.md). P2.10 (SCIM) sigue siendo diseño pendiente de directorio concreto. Esta página no reabre decisiones firmes de Cons.
 
-## P2.9 Federación de login (Auth Server como RP/SP)
+## P2.9 Federación de login (Auth Server como RP OIDC)
 
-- **Alcance inicial:** OIDC como proveedor externo (Google, Microsoft Entra, un IdP de empresa). SAML 2.0 se deja para cuando un cliente lo exija: es mucho más superficie (firmas XML, `RelayState`, metadatos) para un uso menos frecuente.
+- **Alcance inicial:** OIDC como proveedor externo. SAML queda fuera por decisión de seguridad de Cons: evitar su superficie y complejidad. Una necesidad futura concreta permitirá reconsiderarlo, previa autorización expresa; no se programa como implementación pendiente ni se activa por la mera petición de un consumidor.
 - **Configuración:** un «proveedor de identidad» por entrada (emisor, `client_id`, secreto cifrado como el resto, scopes, `claims` que se aceptan). Se asocia a una o varias aplicaciones; la pantalla de login muestra un botón por proveedor permitido en esa aplicación (reutiliza la marca por aplicación).
 - **Flujo:** `authorization_code` + PKCE contra el IdP externo, con `state` y `nonce` ligados a la sesión de login (mismo `PreAuthContext`). Se validan emisor, audiencia, firma (JWKS del IdP, solo RS256/ES256), `nonce` y caducidad.
-- **Vinculación de identidades:** tabla `external_identity(provider, subject, user_id)`. Nunca se vincula por correo sin comprobar que el IdP afirma `email_verified=true` **y** que la persona confirma la vinculación iniciando sesión una vez con su método actual; así un IdP laxo no puede apoderarse de una cuenta existente.
+- **Vinculación de identidades:** vinculación explícita desde una sesión local reciente; opcionalmente `trustedEmail` permite vincular por correo verificado (`email_verified: true` booleano) a una cuenta activa que no sea administradora. Si no existe y su dominio está permitido, puede darse de alta. Este permiso sobre el correo **no** implica confianza en el MFA externo. La guía funcional concreta los controles y restricciones de administración.
 - **Alta automática:** desactivada por defecto; si se activa por proveedor, solo con dominios de correo permitidos y rol mínimo.
-- **MFA y nivel de garantía:** el factor del IdP no cuenta como MFA propio salvo que el proveedor se marque «de confianza» (y entonces el `acr`/`amr` que declare se limita a lo que el administrador haya aceptado). Las cuentas con MFA obligatorio lo siguen pasando aquí.
+- **MFA y nivel de garantía:** el MFA del IdP **nunca cuenta**, sin excepción de proveedor «de confianza». `acr`/`amr` externos no sustituyen los factores locales. `trusted_mfa` solo se admite por compatibilidad y se guarda como `false`; el MFA propio se exige según la política efectiva.
 - **Logout:** cerrar sesión aquí no cierra la del IdP (se documenta); si el IdP soporta back-channel logout, se acepta con la misma validación estricta que ya usa el BFF.
 - **Errores:** respuesta única y sin detalles al usuario (sin enumerar cuentas); detalle en auditoría (`FEDERATED_LOGIN_FAILED`, `IDENTITY_LINKED`, `IDENTITY_UNLINKED`).
 - **Pruebas:** un IdP OIDC simulado en el laboratorio de conformidad (ya existe un RP independiente) y, antes de usarlo, un caso real con un proveedor gratuito.
@@ -24,8 +24,9 @@ Estado: P2.9 implementado en su primera parte con los valores propuestos (OIDC, 
 - **Conflictos y límites:** `409` por `userName`/correo duplicado, paginación con `count` máximo 100, límite de peticiones por token.
 - **Pruebas:** casos de la guía de conformidad del RFC y una prueba de interoperabilidad con un cliente SCIM real antes de publicarlo.
 
-## A decidir con Cons
+## Dependencias de Cons
 
-1. ¿Hay un IdP externo concreto que quieras conectar? Propuesta: empezar solo con OIDC y un proveedor; SAML cuando alguien lo pida.
-2. ¿La vinculación por correo exige confirmación de la persona? Propuesta: sí, siempre.
-3. ¿Hay un directorio (Entra, Google Workspace) que necesite SCIM? Propuesta: esperar a tenerlo; no construir SCIM sin cliente.
+1. Elegir proveedor OIDC y entorno para la prueba real P2.9.
+2. Identificar directorio y recursos que necesita SCIM (P2.10).
+
+El alcance inicial sin SAML, el rechazo del MFA externo y la vinculación opcional por correo verificado ya están decididos o implementados; no se presentan como preguntas abiertas.

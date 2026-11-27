@@ -1,6 +1,6 @@
 # Capacidades implementadas
 
-Este catálogo describe capacidades presentes en main (base revisada: 43e4ec9, 30-10-2026) y dirige a la guía que explica su comportamiento. Su presencia en el código no significa que estén desplegadas en producción, certificadas por OpenID ni aceptadas por un consumidor. Los resultados de CI, staging y producción se conservan en sus evidencias correspondientes.
+Este catálogo describe capacidades implementadas y dirige a sus guías. Base integrada contrastada: `78059c8` (#226, 27-11-2026). Las guías señalan expresamente los cambios aún en PR, como sesiones del BFF y transferencia en #227. Su presencia en una rama no implica integración ni despliegue; tampoco certificación o aceptación de un consumidor. Las evidencias de cada entorno se conservan por separado.
 
 La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas. Al cerrar una tarea, se actualiza esta documentación y la guía técnica correspondiente antes de retirarla de la hoja.
 
@@ -35,7 +35,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 
 ## Sesiones, autoservicio y privacidad
 
-- **Niveles de seguridad L1–L3** y duración máxima e inactividad de sesión configurables por ámbito, con precedencia cliente > aplicación > global. `/authorize` exige autenticación nueva al superar los valores efectivos; el portal distingue el ajuste heredado del máximo impuesto por servidor. Véase [Seguridad de sesión](SESSION_SECURITY.md).
+- **Niveles de seguridad L1–L3** y duración máxima e inactividad de sesión configurables por ámbito, con precedencia cliente > aplicación > global. `/authorize` exige autenticación nueva al superar los valores efectivos; el portal distingue el ajuste heredado del máximo impuesto por servidor. El PR #227, todavía abierto al contrastarlo, añade los tiempos del cliente al BFF por HTTP y la transferencia de perfiles, valores propios y herencia. Véase [Seguridad de sesión](SESSION_SECURITY.md).
 - **Autoservicio de la cuenta:** consultar y revocar sesiones, revisar historial de accesos, administrar passkeys y cambiar contraseña.
 - **Revisión de seguridad de la cuenta** en Mi perfil: lista de correo verificado, segundo factor, sesiones sin uso reciente y permisos dados, con acceso directo a la acción correctiva.
 - **Autorización de dispositivos (RFC 8628):** CLI o dispositivos sin navegador piden un código y la persona lo aprueba en otro dispositivo. Véase [Autorización de dispositivos](DEVICE_AUTHORIZATION.md).
