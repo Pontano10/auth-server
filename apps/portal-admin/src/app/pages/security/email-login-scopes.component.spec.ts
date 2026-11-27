@@ -8,6 +8,9 @@ describe('Código por correo por ámbito', () => {
     emailLoginScopes: vi.fn(),
     saveEmailLoginScope: vi.fn(),
     clearEmailLoginScope: vi.fn(),
+    emailMfaScopes: vi.fn(),
+    saveEmailMfaScope: vi.fn(),
+    clearEmailMfaScope: vi.fn(),
   };
 
   beforeEach(() => {
@@ -58,5 +61,18 @@ describe('Código por correo por ámbito', () => {
     const f = TestBed.createComponent(EmailLoginScopesComponent);
     f.detectChanges();
     expect(f.nativeElement.querySelector('[role=alert]')).not.toBeNull();
+  });
+
+  it('con kind="mfa" gestiona las excepciones del correo como segundo paso', () => {
+    api.emailMfaScopes.mockReturnValue(of([{ scope: 'client', code: 'erp', enabled: false }]));
+    api.clearEmailMfaScope.mockReturnValue(of(undefined));
+    const f = TestBed.createComponent(EmailLoginScopesComponent);
+    f.componentRef.setInput('kind', 'mfa');
+    f.detectChanges();
+    expect(api.emailLoginScopes).not.toHaveBeenCalled();
+    expect(f.nativeElement.textContent).toContain('erp');
+    f.componentInstance.clear({ scope: 'client', code: 'erp', enabled: false });
+    expect(api.clearEmailMfaScope).toHaveBeenCalledWith('client', 'erp');
+    expect(api.clearEmailLoginScope).not.toHaveBeenCalled();
   });
 });

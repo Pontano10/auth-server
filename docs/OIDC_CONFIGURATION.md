@@ -197,3 +197,18 @@ Un cliente marcado como **propio** (*first-party*) inicia sesión sin mostrar la
 - Migración aditiva `2026-11-17_client_first_party.sql` (columna `oidc_client.first_party`, `false` por defecto); la versión anterior del servidor la ignora.
 
 Pruebas: `FirstPartyConsentTest`, `AdminApiIntegrationTest` (permisos, cliente público, auditoría) y `client-first-party-panel.component.spec.ts`.
+
+## Tokens ligados a la clave del cliente (DPoP, RFC 9449)
+
+Con DPoP el cliente firma cada petición con una clave suya y el access token solo sirve junto a esa firma: un token robado no se puede usar sin la clave. Cubre ASVS V10.4.14 (L3).
+
+- **Apagado por defecto y por cliente.** Se activa en el portal (ficha del cliente › Seguridad › «Exigir DPoP») o con `PUT /admin/clients/{clientId}/dpop` y `{"dpopBoundAccessTokens": true}` (`GET` para consultarlo). Pueden cambiarlo quienes administran el cliente, con la confirmación reforzada; auditoría `CLIENT_DPOP_SET`. Viaja en exportar/importar como `dpopBoundAccessTokens` (acción `CLIENTE_DPOP`).
+- **Con el ajuste encendido**, `/token` exige exactamente una cabecera `DPoP` válida en el canje del código, la renovación, `client_credentials` y el intercambio de tokens. Sin ella o con una prueba mala responde `400 invalid_dpop_proof`. El token emitido lleva `cnf.jkt` (huella de la clave, RFC 7638) y la respuesta `token_type: "DPoP"`.
+- **Con el ajuste apagado** se ignora la cabecera `DPoP` y todo sigue como antes (tokens al portador). Excepción: un token de sujeto ligado solo se puede intercambiar con una prueba de la misma clave.
+- **Comprobaciones de la prueba:** firma con la clave pública de su cabecera (`ES256/384/512`, `PS256/384/512`, `RS256/384/512`; anunciados en `dpop_signing_alg_values_supported`), `typ` `dpop+jwt`, `htm` y `htu` de la petición (para `/token`, el `issuer` + `/token`), `iat` reciente y `jti` de un solo uso. En `/token` el `jti` se guarda 60 s en la base de datos (`oidc_dpop_proof_replay`), compartido entre instancias; en `/userinfo` se usa la comprobación de Spring Security, por instancia. No se piden nonces del servidor.
+- **Renovación:** en clientes públicos el refresh token queda ligado a la misma clave (RFC 9449 §5); en los confidenciales lo protege la autenticación del cliente y cada renovación puede usar una clave nueva.
+- **Uso del token:** `/userinfo` y las APIs propias aceptan `Authorization: DPoP <token>` con su prueba (y `ath`). Un token ligado presentado como `Bearer` se rechaza (RFC 9449 §7.2). La introspección devuelve `cnf.jkt` para que el servidor de recursos compruebe la prueba. El SDK `auth-rs-lib` (Java 25) lo hace solo; el SDK Java 8 rechaza los tokens ligados (no comprueba pruebas).
+- **Antes de encenderlo**, la aplicación y todas las APIs a las que llama deben admitir DPoP; si no, dejarán de obtener o de usar tokens. Los tokens ya emitidos siguen valiendo hasta que caducan.
+- Migración aditiva `2026-11-28_dpop_y_correo_segundo_factor.sql` (`oidc_client.dpop_bound_access_tokens`, `oidc_token.dpop_jkt`, `oidc_service_access_token.dpop_jkt` y la tabla `oidc_dpop_proof_replay`, purgada por la retención). La versión anterior del servidor ignora las columnas nuevas.
+
+Pruebas: `DpopFlowTest`, `AdminApiIntegrationTest`, `DpopCheckTest` (SDK) y `client-dpop-panel.component.spec.ts`.

@@ -219,6 +219,53 @@ class AdminApiIntegrationTest {
   }
 
   @Test
+  void dpopIsOffByDefaultAndSwitchedPerClientWithStepUpAndAudit() throws Exception {
+    String path = "/admin/clients/" + identityClientId + "/dpop";
+    assertEquals("{\"dpopBoundAccessTokens\":false}", call("GET", path, null), "off by default");
+    org.mockito.Mockito.clearInvocations(stepUp);
+    assertEquals(
+        "{\"dpopBoundAccessTokens\":true}",
+        call("PUT", path, Map.of("dpopBoundAccessTokens", true)));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("CLIENT_DPOP_SET"), org.mockito.ArgumentMatchers.any());
+    assertTrue(clients.findById(identityClientId).orElseThrow().isDpopBoundAccessTokens());
+    assertEquals("{\"dpopBoundAccessTokens\":true}", call("GET", path, null));
+    // Same value again: nothing new is audited.
+    call("PUT", path, Map.of("dpopBoundAccessTokens", true));
+    assertEquals(
+        1,
+        firstPartyAudit.findAll().stream()
+            .filter(a -> "CLIENT_DPOP_SET".equals(a.getAction()) && identityClientId.equals(a.getTargetId()))
+            .count());
+    assertEquals(
+        "{\"dpopBoundAccessTokens\":false}",
+        call("PUT", path, Map.of("dpopBoundAccessTokens", false)));
+    mvc.perform(
+            put(path).with(identity(id, "superadmin")).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/admin/clients/no-such-client/dpop").with(identity(id, "superadmin")))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void onlyTheSuperadminSwitchesTheMailedCodeAsSecondFactor() throws Exception {
+    String path = "/admin/superadmin/email-mfa/overrides";
+    mvc.perform(get(path).with(identity(id, "admin"))).andExpect(status().isForbidden());
+    org.mockito.Mockito.clearInvocations(stepUp);
+    call("PUT", path, Map.of("scope", "client", "code", identityClientId, "enabled", false));
+    org.mockito.Mockito.verify(stepUp)
+        .execute(org.mockito.ArgumentMatchers.eq("EMAIL_MFA_SCOPE_SET"), org.mockito.ArgumentMatchers.any());
+    assertTrue(call("GET", path, null).contains("\"code\":\"" + identityClientId + "\""));
+    mvc.perform(
+            delete(path)
+                .param("scope", "client")
+                .param("code", identityClientId)
+                .with(identity(id, "superadmin")))
+        .andExpect(status().isOk());
+    assertFalse(call("GET", path, null).contains(identityClientId));
+  }
+
+  @Test
   void groupRoleAndAttributeChangesRequireRecentAuthentication() throws Exception {
     String groupId =
         json.readTree(

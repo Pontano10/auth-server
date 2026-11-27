@@ -99,6 +99,7 @@ public class DiscoveryService {
         List.of("client_secret_basic", "client_secret_post", "private_key_jwt", "none"));
     openIdConfigurationResponse.setTokenEndpointAuthSigningAlgValuesSupported(
         List.of("RS256", "PS256", "ES256"));
+    openIdConfigurationResponse.setDpopSigningAlgValuesSupported(DpopProofService.SIGNING_ALGS);
     return openIdConfigurationResponse;
   }
 }

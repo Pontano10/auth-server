@@ -84,8 +84,8 @@ Además del nivel de acceso, el panel «Nivel ASVS según los ajustes» está en
 
 - La fortaleza de la contraseña siempre es la global. Los intentos, el bloqueo de MFA, la caducidad, el MFA obligatorio, la sesión y el inicio por correo se resuelven cliente > aplicación > global (y los topes globales).
 - En un cliente se añaden los controles de OAuth que aplican a sus concesiones: sin `implicit` ni `password` (V10.4.4), PKCE con `authorization_code` (V10.4.6), caducidad del refresh token (V10.4.8) y `private_key_jwt` (V10.4.16).
-- Los tokens con prueba de posesión (V10.4.14, DPoP o mTLS) aún no existen (P3.2): por eso **ningún ámbito pasa hoy de L2**, y el panel lo dice.
-- El correo no debe ser factor (V6.3.6, L3): falla si el inicio sin contraseña por correo está encendido o si el MFA es obligatorio sin un método fijado distinto del código por correo.
+- Tokens con prueba de posesión (V10.4.14, L3): solo se evalúa en clientes y se cumple cuando el cliente exige DPoP ([OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md#tokens-ligados-a-la-clave-del-cliente-dpop-rfc-9449)). Global y aplicación ya pueden llegar a L3.
+- El correo no debe ser factor (V6.3.6, L3): falla si el inicio sin contraseña por correo está encendido o si el MFA es obligatorio, el ámbito acepta el correo como segundo paso (cliente > aplicación > global, [EMAIL_LOGIN.md](EMAIL_LOGIN.md#el-código-por-correo-como-segundo-paso)) y no hay un método fijado distinto del código por correo.
 - El panel de una aplicación muestra sus valores; cada cliente puede rebajarlos y se mide en su pestaña.
 - **Reglas de composición (V6.2.5, L1):** ASVS pide *no* obligar a usar mayúsculas, minúsculas, números o símbolos, porque llevan a patrones previsibles («Verano2026!»). Activar cualquiera de esos interruptores en Seguridad › Contraseñas deja el ámbito por debajo de L1, aunque parezca «más seguro». Lo que ASVS sí pide: longitud mínima ≥ 8 (recomendado 15 si no hay MFA obligatorio), admitir ≥ 64 caracteres y rechazar contraseñas filtradas (comprobación HIBP del servidor, `IDENTITY_PASSWORD_BREACH_CHECK=hibp` por defecto). El portal lo explica junto a los interruptores y en el panel («Por qué»).
 

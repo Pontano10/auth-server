@@ -145,6 +145,12 @@ class BearerValidatorsTest {
                 + "\",\"aud\":\"orders\",\"client_id\":\"web\",\"iat\":"
                 + NOW.plusSeconds(120).getEpochSecond()
                 + exp
+                + "}",
+            // DPoP-bound tokens are refused by this Java 8 module.
+            "{\"active\":true,\"iss\":\""
+                + ISS
+                + "\",\"aud\":\"orders\",\"client_id\":\"web\",\"cnf\":{\"jkt\":\"x\"}"
+                + exp
                 + "}");
     for (String body : bad) {
       lombok.val i = intro();

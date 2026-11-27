@@ -174,6 +174,30 @@ public class SecurityConfig {
     return http.build();
   }
 
+  /**
+   * The proof's `htu` is compared with the public address (issuer + path), not with the address
+   * the proxy forwarded, so the check does not depend on forwarding headers.
+   */
+  private org.springframework.security.web.authentication.AuthenticationConverter dpopAtIssuer() {
+    var standard =
+        new org.springframework.security.oauth2.server.resource.web.authentication
+            .DPoPAuthenticationConverter();
+    return request -> {
+      var parsed =
+          (org.springframework.security.oauth2.server.resource.authentication
+                  .DPoPAuthenticationToken)
+              standard.convert(request);
+      if (parsed == null) return null;
+      String path = request.getRequestURI().substring(request.getContextPath().length());
+      return new org.springframework.security.oauth2.server.resource.authentication
+          .DPoPAuthenticationToken(
+          parsed.getAccessToken(),
+          parsed.getDPoPProof(),
+          parsed.getMethod(),
+          oidcProperties.getIssuer() + path);
+    };
+  }
+
   // === Cadena 2: /userinfo protegido por BEARER ===
   @Bean
   @Order(2)
@@ -187,8 +211,13 @@ public class SecurityConfig {
                     .permitAll()
                     .anyRequest()
                     .hasAuthority("SCOPE_openid"))
+        // DPoP (RFC 9449): a bound token comes with `Authorization: DPoP` and a proof; the
+        // introspector rejects a bound token sent as a plain bearer.
         .oauth2ResourceServer(
-            oauth2 -> oauth2.opaqueToken(opaque -> opaque.introspector(introspector)))
+            oauth2 ->
+                oauth2
+                    .opaqueToken(opaque -> opaque.introspector(introspector))
+                    .dPoP(dpop -> dpop.authenticationConverter(dpopAtIssuer())))
         .exceptionHandling(
             e ->
                 e.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
@@ -393,7 +422,10 @@ public class SecurityConfig {
             "X-Requested-With",
             "Accept",
             "Origin",
-            "X-XSRF-TOKEN"));
+            "X-XSRF-TOKEN",
+            "DPoP"));
+    // RFC 9449: browsers may read the error of a DPoP-protected request.
+    config.setExposedHeaders(List.of("WWW-Authenticate", "DPoP-Nonce"));
     config.setAllowCredentials(false); // en este flujo no necesitas cookies
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

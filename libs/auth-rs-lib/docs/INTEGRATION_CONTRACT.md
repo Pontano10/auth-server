@@ -88,6 +88,18 @@ El principal es el `VerifiedBearer`; las authorities salen de `AuthorityResolver
 - `JWT` usa `NimbusJwtDecoder` de Spring Security (`spring-security-oauth2-jose`): firma con los algoritmos configurados, `typ=at+jwt` y JWKS del origen del issuer (configurado o tomado del discovery, cuyo `issuer` debe coincidir).
 - Ambos modos aplican después las mismas comprobaciones: `iss` exacto, audiencia en `aud`, `exp` obligatorio, `nbf`/`iat` no futuros (con `clock-skew`) y `client_id` presente.
 
+### Tokens ligados con DPoP (RFC 9449)
+
+Si un cliente exige DPoP en Auth Server, sus tokens llevan `cnf.jkt` y `BearerAuthenticationManager` solo los acepta con `Authorization: DPoP <token>` y una cabecera `DPoP` válida para esa petición (`htm`, `htu` con la URL pedida, `ath` y la misma clave). Un token ligado presentado como `Bearer` y un token sin ligar presentado como `DPoP` se rechazan con 401. Para leer el esquema `DPoP`, instala el resolvedor:
+
+```java
+.oauth2ResourceServer(o -> o
+    .bearerTokenResolver(new DpopBearerTokenResolver())
+    .authenticationManagerResolver(req -> bearer))
+```
+
+Sin el resolvedor todo sigue igual para los tokens al portador. Detrás de un proxy, la URL que ve la aplicación debe ser la pública (`server.forward-headers-strategy`), porque se compara con `htu`. El SDK Java 8 rechaza los tokens ligados.
+
 ## Authorities (SDK-03)
 
 `AuthorityResolver` no amplía permisos:

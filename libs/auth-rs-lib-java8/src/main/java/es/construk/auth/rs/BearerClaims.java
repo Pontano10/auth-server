@@ -36,6 +36,11 @@ final class BearerClaims {
     if (iat != null && now.plus(skew).isBefore(iat)) {
       throw new InvalidBearerException("Token issued in the future");
     }
+    // DPoP (RFC 9449) is not supported in this Java 8 module: a token bound to a key must not be
+    // accepted as a plain bearer token.
+    if (claims.get("cnf") != null) {
+      throw new InvalidBearerException("DPoP-bound token: not supported by this module");
+    }
     String clientId = string(claims.get("client_id"));
     if (clientId == null || clientId.trim().isEmpty()) {
       throw new InvalidBearerException("Token without client_id");

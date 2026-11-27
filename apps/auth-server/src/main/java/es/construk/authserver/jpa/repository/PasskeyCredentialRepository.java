@@ -8,5 +8,7 @@ public interface PasskeyCredentialRepository extends JpaRepository<PasskeyCreden
   List<PasskeyCredential> findByUserIdAndRpIdAndRevokedAtIsNullOrderByCreatedAt(
       String userId, String rpId);
 
+  List<PasskeyCredential> findByUserIdAndRevokedAtIsNull(String userId);
+
   Optional<PasskeyCredential> findByCredentialHash(String hash);
 }

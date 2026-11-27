@@ -97,6 +97,10 @@ public class RetentionService {
         "DELETE FROM oidc_federated_logout_replay WHERE id IN (SELECT id FROM"
             + " oidc_federated_logout_replay WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
         now);
+    batched(deleted, "oidc_dpop_proof_replay",
+        "DELETE FROM oidc_dpop_proof_replay WHERE id IN (SELECT id FROM"
+            + " oidc_dpop_proof_replay WHERE expires_at < ? ORDER BY expires_at LIMIT ?)",
+        now);
     batched(deleted, "oidc_pushed_authorization_request",
         "DELETE FROM oidc_pushed_authorization_request WHERE id IN (SELECT id FROM"
             + " oidc_pushed_authorization_request WHERE expires_at < ?"

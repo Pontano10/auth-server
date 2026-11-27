@@ -95,6 +95,25 @@ public class AdminClientController {
                                 .name()));
     }
 
+    public record DpopRequest(@jakarta.validation.constraints.NotNull Boolean dpopBoundAccessTokens) {}
+
+    public record DpopResponse(boolean dpopBoundAccessTokens) {}
+
+    /** DPoP (RFC 9449, ASVS 10.4.14): tokens bound to the client's key. App administrators. */
+    @GetMapping("/clients/{clientId}/dpop")
+    public DpopResponse dpop(@PathVariable String clientId) {
+        return new DpopResponse(adminAppService.isDpopRequired(clientId));
+    }
+
+    @PutMapping("/clients/{clientId}/dpop")
+    public DpopResponse setDpop(@PathVariable String clientId,
+                                @Valid @RequestBody DpopRequest request) {
+        return stepUp.execute(
+                "CLIENT_DPOP_SET",
+                () -> new DpopResponse(
+                        adminAppService.setDpopRequired(clientId, request.dpopBoundAccessTokens())));
+    }
+
     @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
     @DeleteMapping("/superadmin/clients/{clientId}")
     public void deleteClient(@PathVariable String clientId) {

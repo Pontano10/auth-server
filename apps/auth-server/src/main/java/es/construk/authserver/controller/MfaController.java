@@ -57,7 +57,13 @@ public class MfaController {
         return "redirect:" + backToAuthorize(ctx);
       }
 
-      MfaMethod method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx));
+      MfaMethod method;
+      try {
+        method = mfaPolicy.methodFor(ctx.getUserId(), ctx.getClientId(), ctx.isRiskStepUp(), strongRequested(ctx));
+      } catch (MfaPolicyService.StrongFactorRequiredException noStrongFactor) {
+        // ASVS 6.3.6: the mailed code is not allowed here and there is nothing stronger yet.
+        return "redirect:" + ctx.page("mfa.html") + "&nofactor=1";
+      }
       if (method == MfaMethod.NONE) {
         ctx.setMfaOk(true);
         return "redirect:" + backToAuthorize(ctx);

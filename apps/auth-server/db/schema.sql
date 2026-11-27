@@ -1371,3 +1371,21 @@ ALTER TABLE oidc_group DROP CONSTRAINT IF EXISTS fk_group_owner_app;
 ALTER TABLE oidc_group ADD CONSTRAINT fk_group_owner_app FOREIGN KEY (owner_app_id) REFERENCES oidc_app (id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS ix_oidc_group_owner_app ON oidc_group (owner_app_id);
 COMMENT ON COLUMN oidc_group.owner_app_id IS 'Aplicación propietaria (P2.23): su cliente de máquina gestiona el grupo; nulo = solo administración humana';
+
+ALTER TABLE oidc_client ADD COLUMN IF NOT EXISTS dpop_bound_access_tokens boolean DEFAULT false NOT NULL;
+COMMENT ON COLUMN oidc_client.dpop_bound_access_tokens IS 'RFC 9449 dpop_bound_access_tokens: exige prueba DPoP y liga los tokens a la clave del cliente';
+ALTER TABLE oidc_token ADD COLUMN IF NOT EXISTS dpop_jkt varchar(64);
+ALTER TABLE oidc_service_access_token ADD COLUMN IF NOT EXISTS dpop_jkt varchar(64);
+CREATE TABLE IF NOT EXISTS oidc_dpop_proof_replay (
+  id varchar(64) PRIMARY KEY,
+  expires_at timestamp(6) with time zone NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_dpop_proof_replay_expiry ON oidc_dpop_proof_replay (expires_at);
+
+ALTER TABLE oidc_global_security_policy ADD COLUMN IF NOT EXISTS email_mfa_enabled boolean DEFAULT true NOT NULL;
+CREATE TABLE IF NOT EXISTS oidc_email_mfa_override (
+  scope_key varchar(120) NOT NULL,
+  enabled boolean NOT NULL,
+  updated_at timestamp(6) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  CONSTRAINT pk_oidc_email_mfa_override PRIMARY KEY (scope_key)
+);

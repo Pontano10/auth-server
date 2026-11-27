@@ -31,10 +31,13 @@ export type AsvsInput = {
   /** One-time e-mail code login usable in this scope. */
   emailLogin: boolean;
   /**
-   * The mailed code can be the second factor: MFA is required and no stronger method is fixed
-   * (the server falls back to EMAIL_CODE, MfaPolicyService.preferredMethod).
+   * The mailed code can be the second factor: MFA is required, the scope accepts the e-mail
+   * factor (client > app > global switch) and no stronger method is fixed (the server falls
+   * back to EMAIL_CODE, MfaPolicyService.preferredMethod).
    */
   emailMfa: boolean;
+  /** Only for the client scope: access tokens bound to the client's key with DPoP (RFC 9449). */
+  dpop?: boolean;
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
   /** Only for the client scope: OAuth settings of that client. */
@@ -58,8 +61,6 @@ export type AsvsRule = {
   target: string;
   /** Plain-language reason behind the requirement, shown next to it in the panel. */
   why?: string;
-  /** Not achievable yet with any setting: caps the level but is not offered as an improvement. */
-  unavailable?: boolean;
   /** Rules without it apply to every scope; OAuth rules apply only to a client. */
   applies?: (i: AsvsInput) => boolean;
   met: (i: AsvsInput) => boolean;
@@ -228,8 +229,8 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.3.6',
     level: 3,
     title: 'El correo no es un factor de autenticación',
-    setting: 'Inicio sin contraseña por correo y método del segundo factor',
-    target: 'Correo apagado y un segundo factor fijado que no sea el código por correo',
+    setting: 'Entrar con un código por correo y aceptar el correo como segundo paso',
+    target: 'Los dos apagados (o un segundo factor fijado que no sea el correo)',
     met: (i) => !i.emailLogin && !i.emailMfa,
     actual: (i) =>
       [
@@ -253,11 +254,12 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-10.4.14',
     level: 3,
     title: 'Tokens ligados a quien los recibe (DPoP o mTLS)',
-    setting: 'No hay ajuste: el servidor aún no lo ofrece',
-    target: 'Tokens con prueba de posesión',
-    unavailable: true,
-    met: () => false,
-    actual: () => 'Tokens al portador (sin prueba de posesión)',
+    setting: 'Cliente · Exigir DPoP',
+    target: 'Tokens con prueba de posesión (DPoP)',
+    applies: isClient,
+    met: (i) => !!i.dpop,
+    actual: (i) =>
+      i.dpop ? 'Tokens ligados con DPoP' : 'Tokens al portador (sin prueba de posesión)',
   },
 ];
 
@@ -267,8 +269,6 @@ export type AsvsResult = {
   rows: { rule: AsvsRule; met: boolean; actual: string }[];
   /** Unmet rules that block the next level and can be fixed with a setting. */
   missing: { rule: AsvsRule; actual: string }[];
-  /** Highest level reachable today; below 3 when an unavailable rule applies. */
-  maxReachable: 1 | 2 | 3;
 };
 
 /** Public control id: the "-l3" suffix only tells apart the stricter variant of a rule. */
@@ -290,11 +290,9 @@ export function evaluateAsvs(input: AsvsInput): AsvsResult {
     level === 3
       ? []
       : rows
-          .filter((r) => r.rule.level <= next && !r.met && !r.rule.unavailable)
+          .filter((r) => r.rule.level <= next && !r.met)
           .map(({ rule, actual }) => ({ rule, actual }));
-  const blocked = rows.filter((r) => r.rule.unavailable && !r.met).map((r) => r.rule.level);
-  const maxReachable = (blocked.length ? Math.max(1, Math.min(...blocked) - 1) : 3) as 1 | 2 | 3;
-  return { level, rows, missing, maxReachable };
+  return { level, rows, missing };
 }
 
 /** Responses the panel loads; the scope decides which of them are present. */
@@ -304,21 +302,33 @@ export type AsvsSources = {
   effective?: SecurityPolicyConfigResponse | null;
   session: { effectiveMaxSeconds: number; effectiveIdleSeconds: number };
   emailOverrides?: EmailLoginScope[];
+  /** Exceptions to the global "e-mail code as second factor" switch. */
+  emailMfaOverrides?: EmailLoginScope[];
   appCode?: string;
   client?: ClientResponse | null;
+  /** Client scope: DPoP requirement of the client. */
+  dpop?: { dpopBoundAccessTokens: boolean } | null;
 };
 
 /**
  * Builds the input for one scope. E-mail login: the global switch is the master; a client
- * override beats its application's one (docs/EMAIL_LOGIN.md).
+ * override beats its application's one (docs/EMAIL_LOGIN.md). E-mail as second factor resolves
+ * client > app > global.
  */
 export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
   const limits = scope === 'global' || !s.effective ? s.global : s.effective;
-  const override = (kind: 'app' | 'client', code?: string) =>
-    code ? s.emailOverrides?.find((o) => o.scope === kind && o.code === code) : undefined;
-  const scoped =
-    (scope === 'client' ? override('client', s.client?.clientId) : undefined) ??
-    (scope !== 'global' ? override('app', s.client?.appCode ?? s.appCode) : undefined);
+  const scopedIn = (list?: EmailLoginScope[]) => {
+    const find = (kind: 'app' | 'client', code?: string) =>
+      code ? list?.find((o) => o.scope === kind && o.code === code) : undefined;
+    return (
+      (scope === 'client' ? find('client', s.client?.clientId) : undefined) ??
+      (scope !== 'global' ? find('app', s.client?.appCode ?? s.appCode) : undefined)
+    );
+  };
+  const scoped = scopedIn(s.emailOverrides);
+  // E-mail as second factor: the most specific exception wins over the global switch.
+  const mfaScoped = scopedIn(s.emailMfaOverrides);
+  const emailFactor = mfaScoped ? mfaScoped.enabled : s.global.emailMfaEnabled !== false;
   const emailLogin = !!s.global.emailLoginEnabled && (scoped ? scoped.enabled : true);
   const requireMfa =
     !!s.global.guardrails?.requireMfa ||
@@ -326,7 +336,8 @@ export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
     !!(scope === 'client' && s.client?.requireMfa);
   // Only a client fixes its MFA method; elsewhere the e-mail fallback is assumed.
   const method = scope === 'client' ? (s.client?.mfaMethod ?? null) : null;
-  const emailMfa = requireMfa && (!method || method === 'NONE' || method === 'EMAIL_CODE');
+  const emailMfa =
+    requireMfa && emailFactor && (!method || method === 'NONE' || method === 'EMAIL_CODE');
   return {
     password: s.global,
     limits,
@@ -336,5 +347,6 @@ export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
     sessionMaxSeconds: s.session.effectiveMaxSeconds,
     sessionIdleSeconds: s.session.effectiveIdleSeconds,
     client: scope === 'client' ? (s.client ?? null) : null,
+    dpop: scope === 'client' ? !!s.dpop?.dpopBoundAccessTokens : undefined,
   };
 }

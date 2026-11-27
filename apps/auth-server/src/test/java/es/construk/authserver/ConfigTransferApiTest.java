@@ -49,6 +49,7 @@ class ConfigTransferApiTest {
   @Autowired KeyRepository signingKeys;
   @Autowired OperationalLockRepository locks;
   @Autowired EmailLoginOverrideRepository emailLoginOverrides;
+  @Autowired es.construk.authserver.jpa.repository.EmailMfaOverrideRepository emailMfaOverrides;
   @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
   String code;
 
@@ -560,6 +561,48 @@ class ConfigTransferApiTest {
       assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
     exported.put("groupMode", "EVERYTHING");
     assertFalse(json.readTree(importCall(Map.of("documento", again), false)).get("ok").asBoolean());
+  }
+
+  @Test
+  void dpopAndTheEmailFactorSwitchesTravelAndAbsentMeansUnchanged() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> client = m(l(m(l(doc.get("apps")).get(0)).get("clients")).get(0));
+    assertNull(client.get("dpopBoundAccessTokens"), "DPoP off does not travel");
+    String clientId = (String) client.get("clientId");
+    client.put("dpopBoundAccessTokens", true);
+    doc.put("emailMfa", List.of(Map.of("scope", "app", "code", code, "enabled", false)));
+
+    var applied = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : applied.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("CLIENTE_DPOP:ACTUALIZAR"), done.toString());
+    assertTrue(done.contains("CORREO_SEGUNDO_FACTOR:CREAR"), done.toString());
+    assertTrue(clients.findById(clientId).orElseThrow().isDpopBoundAccessTokens());
+    assertFalse(emailMfaOverrides.findById("app:" + code).orElseThrow().isEnabled());
+
+    var full = call("GET", "/admin/superadmin/config/export", null);
+    assertTrue(full.contains("\"emailMfa\""), full);
+    Map<String, Object> again = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var exported =
+        l(m(l(again.get("apps")).get(0)).get("clients")).stream()
+            .map(ConfigTransferApiTest::m)
+            .filter(c -> clientId.equals(c.get("clientId")))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(Boolean.TRUE, exported.get("dpopBoundAccessTokens"));
+    // Absent: left as it is.
+    exported.remove("dpopBoundAccessTokens");
+    json.readTree(importCall(Map.of("documento", again), true));
+    assertTrue(clients.findById(clientId).orElseThrow().isDpopBoundAccessTokens());
+
+    // A switch without scope or code is refused.
+    for (var broken :
+        List.<Map<String, Object>>of(
+            Map.of("code", code, "enabled", false), Map.of("scope", "app", "enabled", false))) {
+      again.put("emailMfa", List.of(broken));
+      assertFalse(json.readTree(importCall(Map.of("documento", again), false)).get("ok").asBoolean());
+    }
   }
 
   @Test

@@ -21,6 +21,10 @@ public class OpaqueTokenIntrospectorCustom {
       if (!introspectResult.active()) {
         throw new BadOpaqueTokenException("Token not active");
       }
+      // RFC 9449 §7.2: a DPoP-bound token is never accepted as a bearer token.
+      if (introspectResult.claims().get("cnf") != null && !presentedWithDPoP()) {
+        throw new BadOpaqueTokenException("DPoP-bound token presented as bearer");
+      }
       Map<String, Object> claims = new LinkedHashMap<>(introspectResult.claims());
       if (introspectResult.audience() != null) {
         claims.putIfAbsent("aud", introspectResult.audience());
@@ -31,5 +35,14 @@ public class OpaqueTokenIntrospectorCustom {
       List<GrantedAuthority> authorities = introspectResult.authorities();
       return new DefaultOAuth2AuthenticatedPrincipal(claims, authorities);
     };
+  }
+
+  /** Whether the current request carries its token in an `Authorization: DPoP` header. */
+  static boolean presentedWithDPoP() {
+    if (!(org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+        instanceof org.springframework.web.context.request.ServletRequestAttributes attributes))
+      return false;
+    String authorization = attributes.getRequest().getHeader("Authorization");
+    return authorization != null && authorization.regionMatches(true, 0, "DPoP ", 0, 5);
   }
 }

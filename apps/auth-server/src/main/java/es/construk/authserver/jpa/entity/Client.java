@@ -94,6 +94,13 @@ public class Client {
   @Column(name = "first_party", nullable = false)
   private boolean firstParty = false;
 
+  /**
+   * RFC 9449 {@code dpop_bound_access_tokens}: every token request must carry a DPoP proof and
+   * the tokens are bound to that key. Off by default (bearer tokens, previous behaviour).
+   */
+  @Column(name = "dpop_bound_access_tokens", nullable = false)
+  private boolean dpopBoundAccessTokens = false;
+
   /** Multigrupo (P2.22): how the client works with the person's groups. ALL keeps the old way. */
   @Enumerated(EnumType.STRING)
   @Column(name = "group_mode", length = 16, nullable = false)

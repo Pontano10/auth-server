@@ -55,6 +55,22 @@ public class TokenService {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   private AuditLogService audit;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private DpopProofService dpop;
+
+  /** RFC 9449: key the new tokens are bound to, or null for bearer tokens. */
+  private String dpopKey(Client client, DpopProofService.Proofs proofs, boolean force) {
+    if (dpop == null) {
+      if (client.isDpopBoundAccessTokens() || force) throw DpopProofService.invalidProof();
+      return null;
+    }
+    return dpop.bindTokenRequest(client, proofs, force);
+  }
+
+  private static String tokenType(String jkt) {
+    return jkt == null ? "Bearer" : DpopProofService.TOKEN_TYPE;
+  }
+
   /**
    * OAuth 2.0 client_credentials: creates a client principal with explicitly requested
    * client-authorized scopes and an explicitly assigned resource audience. It never creates a
@@ -69,6 +85,27 @@ public class TokenService {
       String clientAssertion,
       String requestedScope,
       String resource) {
+    return issueClientCredentials(
+        authorization,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        requestedScope,
+        resource,
+        DpopProofService.Proofs.none());
+  }
+
+  @Transactional
+  public Map<String, Object> issueClientCredentials(
+      String authorization,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String requestedScope,
+      String resource,
+      DpopProofService.Proofs proofs) {
     Client client =
         clientAuthenticationService.authenticate(
             authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
@@ -76,6 +113,7 @@ public class TokenService {
     if (!client.isConfidential())
       throw new es.construk.authserver.exception.OAuthClientAuthException();
     authorizationService.validateGrant(client, "client_credentials");
+    String jkt = dpopKey(client, proofs, false);
 
     // RFC 6749 allows an omitted scope only when the server has a defined
     // default. This grant has no implicit default: require least-privilege input.
@@ -95,21 +133,22 @@ public class TokenService {
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant expiresAt = now.plusSeconds(accessTtl);
     String accessToken =
-        serviceAccessToken(client, scope, audience, now, expiresAt, format);
+        serviceAccessToken(client, scope, audience, now, expiresAt, format, jkt);
 
     ServiceAccessToken issued = new ServiceAccessToken();
     issued.setAccessToken(TokenDigests.digest(accessToken));
     issued.setClient(client);
     issued.setScopes(scope);
     issued.setAudience(audience);
-    issued.setTokenType("Bearer");
+    issued.setTokenType(tokenType(jkt));
+    issued.setDpopJkt(jkt);
     issued.setCreatedAt(now);
     issued.setExpiresAt(expiresAt);
     issued.setAccessTokenFormat(format);
     serviceTokenRepo.save(issued);
 
     Map<String, Object> body = new LinkedHashMap<>();
-    body.put("token_type", "Bearer");
+    body.put("token_type", tokenType(jkt));
     body.put("expires_in", accessTtl);
     body.put("access_token", accessToken);
     body.put("scope", scope);
@@ -140,6 +179,35 @@ public class TokenService {
       String requestedScope,
       String resource,
       String audienceParameter) {
+    return exchangeToken(
+        authorization,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        subjectToken,
+        subjectTokenType,
+        requestedTokenType,
+        requestedScope,
+        resource,
+        audienceParameter,
+        DpopProofService.Proofs.none());
+  }
+
+  @Transactional
+  public Map<String, Object> exchangeToken(
+      String authorization,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String subjectToken,
+      String subjectTokenType,
+      String requestedTokenType,
+      String requestedScope,
+      String resource,
+      String audienceParameter,
+      DpopProofService.Proofs proofs) {
     Client client =
         clientAuthenticationService.authenticate(
             authorization, clientId, clientSecret, clientAssertionType, clientAssertion);
@@ -169,6 +237,10 @@ public class TokenService {
         || subject.getExpiresAt() == null
         || !subject.getExpiresAt().isAfter(now)
         || !GrantLifecycleService.active(subject, now)) throw oauth("invalid_grant");
+    // A DPoP-bound subject token can only be exchanged by the holder of its key (RFC 9449).
+    String jkt = dpopKey(client, proofs, subject.getDpopJkt() != null);
+    if (subject.getDpopJkt() != null && !subject.getDpopJkt().equals(jkt))
+      throw DpopProofService.invalidProof();
     String userId = subject.getUser().getUserId();
     enforceUserSecurity(userId, client.getClientId());
     String subjectClaim = pairwiseSubjects.subjectForIssuance(client, userId);
@@ -202,7 +274,7 @@ public class TokenService {
     if (ttl <= 0) throw oauth("invalid_grant");
     Instant expiresAt = now.plusSeconds(ttl);
     String accessToken =
-        accessToken(client, userId, subjectClaim, scope, target, now, expiresAt, format);
+        accessToken(client, userId, subjectClaim, scope, target, now, expiresAt, format, jkt);
 
     Token issued = new Token();
     issued.setCreatedAt(now);
@@ -212,7 +284,8 @@ public class TokenService {
     issued.setScopes(scope);
     issued.setFamily(subject.getFamily());
     issued.setAccessTokenFormat(format);
-    issued.setTokenType("Bearer");
+    issued.setTokenType(tokenType(jkt));
+    issued.setDpopJkt(jkt);
     issued.setExpiresAt(expiresAt);
     issued.setRevoked(false);
     issued.setAudience(target);
@@ -221,7 +294,7 @@ public class TokenService {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("access_token", accessToken);
     body.put("issued_token_type", ACCESS_TOKEN_TYPE);
-    body.put("token_type", "Bearer");
+    body.put("token_type", tokenType(jkt));
     body.put("expires_in", ttl);
     body.put("scope", scope);
     return body;
@@ -278,6 +351,33 @@ public class TokenService {
       String clientAssertion,
       String codeVerifier,
       String requestedResource) {
+    return exchangeCodeForTokens(
+        authorization,
+        code,
+        redirectUri,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        codeVerifier,
+        requestedResource,
+        DpopProofService.Proofs.none());
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = AuthorizationCodeReuseException.class)
+  public Map<String, Object> exchangeCodeForTokens(
+      String authorization,
+      String code,
+      String redirectUri,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String codeVerifier,
+      String requestedResource,
+      DpopProofService.Proofs proofs) {
     OAuthParameters.required(code);
     OAuthParameters.required(redirectUri);
     Client authenticated =
@@ -335,6 +435,7 @@ public class TokenService {
       throw oauth("invalid_grant");
     authorizationService.validateGrant(client, "authorization_code");
     authorizationService.validateCodeState(ac);
+    String jkt = dpopKey(client, proofs, false);
     enforceUserSecurity(ac.getUser().getUserId(), client.getClientId());
     validateClaimsForGrant(ac.getScopes(), ac.getClaimsRequest(), client);
 
@@ -361,7 +462,7 @@ public class TokenService {
     long accessTtl = tokenPolicy.lifetimeSeconds(client, format);
     Instant atExp = now.plusSeconds(accessTtl);
     String accessToken =
-        accessToken(client, userId, subject, ac.getScopes(), audience, now, atExp, format);
+        accessToken(client, userId, subject, ac.getScopes(), audience, now, atExp, format, jkt);
     String refreshToken = wantsOffline ? randomUrlSafe(64) : null;
 
     String idToken =
@@ -389,6 +490,8 @@ public class TokenService {
     t.setExpiresAt(atExp);
     t.setRevoked(false);
     t.setAudience(audience);
+    t.setTokenType(tokenType(jkt));
+    t.setDpopJkt(jkt);
     if (wantsOffline) {
       t.setRefreshToken(TokenDigests.digest(refreshToken));
       Instant rtExp = now.plusSeconds(client.getRefreshTokenTtl());
@@ -399,7 +502,7 @@ public class TokenService {
     tokenRepo.save(t);
 
     Map<String, Object> body = new LinkedHashMap<>();
-    body.put("token_type", "Bearer");
+    body.put("token_type", tokenType(jkt));
     body.put("expires_in", accessTtl);
     body.put("access_token", accessToken);
     body.put("scope", t.getScopes());
@@ -465,6 +568,31 @@ public class TokenService {
       String clientAssertion,
       String requestedScope,
       String requestedResource) {
+    return exchangeRefreshToken(
+        authorization,
+        refreshToken,
+        clientId,
+        clientSecret,
+        clientAssertionType,
+        clientAssertion,
+        requestedScope,
+        requestedResource,
+        DpopProofService.Proofs.none());
+  }
+
+  @Transactional(
+      isolation = Isolation.READ_COMMITTED,
+      noRollbackFor = RefreshTokenReuseException.class)
+  public Map<String, Object> exchangeRefreshToken(
+      String authorization,
+      String refreshToken,
+      String clientId,
+      String clientSecret,
+      String clientAssertionType,
+      String clientAssertion,
+      String requestedScope,
+      String requestedResource,
+      DpopProofService.Proofs proofs) {
     OAuthParameters.required(refreshToken);
     Client authenticated =
         clientAuthenticationService.authenticate(
@@ -512,6 +640,10 @@ public class TokenService {
     }
     if (!old.getUser().isEnabled()) throw oauth("invalid_grant");
     enforceUserSecurity(old.getUser().getUserId(), client.getClientId());
+    // RFC 9449 §5: a public client's refresh token stays bound to the key it was issued for.
+    boolean boundRefresh = old.getDpopJkt() != null && !client.isConfidential();
+    String jkt = dpopKey(client, proofs, boundRefresh);
+    if (boundRefresh && !old.getDpopJkt().equals(jkt)) throw DpopProofService.invalidProof();
 
     // Caducidad o revocación
     Instant now = Instant.now();
@@ -559,7 +691,7 @@ public class TokenService {
     Instant atExp = now.plusSeconds(accessTtl);
     String newAccess =
         accessToken(
-            client, userId, subject, effectiveScope, audience, now, atExp, format);
+            client, userId, subject, effectiveScope, audience, now, atExp, format, jkt);
     String newRefresh = randomUrlSafe(64);
 
     Token neo = new Token();
@@ -590,6 +722,8 @@ public class TokenService {
     neo.setRevoked(false);
     neo.setParentRefreshId(old.getId()); // encadenado
     neo.setAudience(audience);
+    neo.setTokenType(tokenType(jkt));
+    neo.setDpopJkt(jkt);
     tokenRepo.save(neo);
 
     // Marcar viejo como rotado/revocado
@@ -599,7 +733,7 @@ public class TokenService {
     grants.rotated(family, now, neo.getExpiresAt());
 
     Map<String, Object> body = new LinkedHashMap<>();
-    body.put("token_type", "Bearer");
+    body.put("token_type", tokenType(jkt));
     body.put("expires_in", accessTtl);
     body.put("access_token", newAccess);
     body.put("scope", effectiveScope);
@@ -616,11 +750,13 @@ public class TokenService {
       String audience,
       Instant now,
       Instant expiresAt,
-      es.construk.authserver.data.internal.AccessTokenFormat format) {
+      es.construk.authserver.data.internal.AccessTokenFormat format,
+      String jkt) {
     if (format == es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE)
       return randomUrlSafe(64);
     return jwtService.signAccessToken(
         b -> {
+          if (jkt != null) b.claim("cnf", Map.of("jkt", jkt));
           AccessTokenClaims.merge(
                   accessTokenCustomizers, client, internalUserId, scope, audience)
               .forEach(b::claim);
@@ -641,19 +777,22 @@ public class TokenService {
       String audience,
       Instant now,
       Instant expiresAt,
-      es.construk.authserver.data.internal.AccessTokenFormat format) {
+      es.construk.authserver.data.internal.AccessTokenFormat format,
+      String jkt) {
     if (format == es.construk.authserver.data.internal.AccessTokenFormat.OPAQUE)
       return randomUrlSafe(64);
     return jwtService.signAccessToken(
-        b ->
-            b.issuer(jwtService.getIssuer())
+        b -> {
+          if (jkt != null) b.claim("cnf", Map.of("jkt", jkt));
+          b.issuer(jwtService.getIssuer())
                 .subject(client.getClientId())
                 .audience(audience)
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(expiresAt))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("client_id", client.getClientId())
-                .claim("scope", scope));
+                .claim("scope", scope);
+        });
   }
 
   private String signIdentity(

@@ -244,6 +244,25 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
           <app-email-login-scopes />
         </div>
         <div class="card-surface section-box">
+          <h3>El código por correo como segundo paso</h3>
+          <label class="field">
+            <span>Aceptar el código por correo como segundo factor</span>
+            <input
+              type="checkbox"
+              [(ngModel)]="m.emailMfaEnabled"
+              name="emailMfa"
+              aria-describedby="email-mfa-help"
+            />
+          </label>
+          <small class="muted" id="email-mfa-help"
+            >Para el nivel 3 de ASVS el correo no puede ser un factor. Sin él, quien deba usar MFA
+            entra con su app autenticadora o su llave de acceso; quien no tenga ninguna verá un
+            aviso para configurarla. Antes de apagarlo, comprueba que las personas ya tienen
+            una.</small
+          >
+          <app-email-login-scopes kind="mfa" />
+        </div>
+        <div class="card-surface section-box">
           <h3>Contacto</h3>
           <label class="field">
             <span>Email de contacto</span>

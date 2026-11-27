@@ -241,7 +241,7 @@ public class AuthController {
               < (requestedAcr == 3 && mfaPolicyService.hasStrongFactor(userId)
                   ? 3
                   : Math.min(requestedAcr, 2))
-          && mfaPolicyService.canStepUp(userId)) ctx.setRiskStepUp(true);
+          && mfaPolicyService.canStepUp(userId, ctx.getClientId())) ctx.setRiskStepUp(true);
       // A second factor the external provider vouched for in this very sign-in counts only when no
       // specific method is configured and there is no risk step-up.
       boolean providerMfa =
@@ -400,7 +400,8 @@ public class AuthController {
             clientAssertionType,
             clientAssertion,
             codeVerifier,
-            ResourceIndicators.singleRaw(request.getParameterMap()));
+            ResourceIndicators.singleRaw(request.getParameterMap()),
+            es.construk.authserver.service.DpopProofService.Proofs.of(request));
     es.construk.authserver.ops.AuthMetrics.tokenIssued("authorization_code");
     return ResponseEntity.ok(body);
   }
@@ -430,7 +431,8 @@ public class AuthController {
             clientAssertionType,
             clientAssertion,
             scope,
-            ResourceIndicators.singleRaw(request.getParameterMap()));
+            ResourceIndicators.singleRaw(request.getParameterMap()),
+            es.construk.authserver.service.DpopProofService.Proofs.of(request));
     es.construk.authserver.ops.AuthMetrics.tokenIssued("refresh_token");
     return ResponseEntity.ok(body);
   }
@@ -455,7 +457,8 @@ public class AuthController {
             OAuthParameters.single(parameters, "client_assertion_type"),
             OAuthParameters.single(parameters, "client_assertion"),
             OAuthParameters.single(parameters, "scope"),
-            ResourceIndicators.singleRaw(parameters));
+            ResourceIndicators.singleRaw(parameters),
+            es.construk.authserver.service.DpopProofService.Proofs.of(request));
     es.construk.authserver.ops.AuthMetrics.tokenIssued("client_credentials");
     return ResponseEntity.ok(body);
   }
@@ -481,7 +484,8 @@ public class AuthController {
             OAuthParameters.single(parameters, "requested_token_type"),
             OAuthParameters.single(parameters, "scope"),
             OAuthParameters.single(parameters, "resource"),
-            OAuthParameters.single(parameters, "audience"));
+            OAuthParameters.single(parameters, "audience"),
+            es.construk.authserver.service.DpopProofService.Proofs.of(request));
     es.construk.authserver.ops.AuthMetrics.tokenIssued("token_exchange");
     return ResponseEntity.ok(body);
   }

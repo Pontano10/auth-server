@@ -1,6 +1,7 @@
 package es.construk.authserver;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -163,6 +164,6 @@ class ProtocolPolicyTest extends SecurityFlowTestSupport {
         .andExpect(jsonPath("$.backchannel_logout_supported").value(true))
         .andExpect(jsonPath("$.backchannel_logout_session_supported").value(true))
         .andExpect(jsonPath("$.registration_endpoint").doesNotExist())
-        .andExpect(jsonPath("$.dpop_signing_alg_values_supported").doesNotExist());
+        .andExpect(jsonPath("$.dpop_signing_alg_values_supported").value(hasItem("ES256")));
   }
 }

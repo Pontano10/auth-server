@@ -10,6 +10,8 @@ Estado: compatibilidad funcional verificada (48 pruebas en JDK 8 y JDK 25 con `-
 
 Elegir **un solo artefacto** por aplicación: ambos implementan el paquete `es.construk.auth.rs` y no deben coexistir en el classpath. El módulo nuevo no depende del artefacto moderno ni de sus clases Java 21. Los valores inmutables usan clases con los mismos accesores de los records modernos; no se conserva la reflexión de records.
 
+Los tokens ligados con DPoP (claim `cnf`, cliente con «Exigir DPoP» en Auth Server) se rechazan: este módulo no comprueba pruebas DPoP. Un cliente cuyos tokens deban usarse aquí no debe exigir DPoP.
+
 ## Verificación reproducible
 
 Desde la raíz del repositorio, con `JAVA_HOME` apuntando a un JDK 8:

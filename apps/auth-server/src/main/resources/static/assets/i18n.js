@@ -22,6 +22,7 @@
         'Tu cuenta ha sido bloqueada temporalmente por motivos de seguridad.': 'Your account has been temporarily locked for security reasons.',
         'Se han detectado demasiados intentos fallidos en tus aplicaciones. Tu cuenta está bloqueada temporalmente en todas ellas.': 'Too many failed attempts were detected in your applications. Your account is temporarily locked in all of them.',
         'Tu cuenta ha sido bloqueada temporalmente.': 'Your account has been temporarily locked.',
+        'Esta aplicación no acepta el código por correo como segundo paso. Configura una app autenticadora o una llave de acceso en tu cuenta y vuelve a entrar.': 'This application does not accept the emailed code as a second step. Set up an authenticator app or a passkey in your account and sign in again.',
         ' Contacta con ': ' Contact ',
         'No se ha podido entrar con la passkey. Usa tu contraseña o inténtalo de nuevo.': 'Could not sign in with the passkey. Use your password or try again.',
         'Entrar con un código por correo': 'Sign in with an email code', 'Usuario o correo': 'Username or email',

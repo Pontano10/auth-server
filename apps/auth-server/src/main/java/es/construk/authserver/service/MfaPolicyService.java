@@ -5,20 +5,73 @@ import es.construk.authserver.exception.NotImplementedException;
 import es.construk.authserver.jpa.repository.ClientRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class MfaPolicyService {
   private final UserRepository userRepo;
   private final ClientRepository clientRepo;
   private final TotpService totp;
   private final es.construk.authserver.security.SecurityPolicyService policies;
+  private final AdminEmailMfaService emailMfa;
+  private final es.construk.authserver.jpa.repository.PasskeyCredentialRepository passkeys;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public MfaPolicyService(
+      UserRepository userRepo,
+      ClientRepository clientRepo,
+      TotpService totp,
+      es.construk.authserver.security.SecurityPolicyService policies,
+      AdminEmailMfaService emailMfa,
+      es.construk.authserver.jpa.repository.PasskeyCredentialRepository passkeys) {
+    this.userRepo = userRepo;
+    this.clientRepo = clientRepo;
+    this.totp = totp;
+    this.policies = policies;
+    this.emailMfa = emailMfa;
+    this.passkeys = passkeys;
+  }
+
+  /** Without the per-scope switch: the mailed code is always allowed (previous behaviour). */
+  public MfaPolicyService(
+      UserRepository userRepo,
+      ClientRepository clientRepo,
+      TotpService totp,
+      es.construk.authserver.security.SecurityPolicyService policies) {
+    this(userRepo, clientRepo, totp, policies, null, null);
+  }
+
+  /**
+   * ASVS 6.3.6: the sign-in needs a second factor, the mailed code is not allowed for this client
+   * and the person has no authenticator app or passkey. The page asks them to set one up.
+   */
+  public static class StrongFactorRequiredException extends ResponseStatusException {
+    public StrongFactorRequiredException() {
+      super(HttpStatus.CONFLICT, "Hace falta una app autenticadora o una llave de acceso");
+    }
+  }
+
+  /** Whether the mailed code may be the second factor of a sign-in to this client. */
+  public boolean emailFactorAllowed(String clientId) {
+    return emailMfa == null || emailMfa.allowedFor(clientId);
+  }
+
+  /**
+   * True when policy demands a second factor that only the mail could give here, so the sign-in
+   * cannot go on until the person enrols an authenticator app or a passkey.
+   */
+  public boolean strongFactorMissing(String userId, String clientId, boolean riskStepUp, boolean strong) {
+    try {
+      methodFor(userId, clientId, riskStepUp, strong);
+      return false;
+    } catch (StrongFactorRequiredException ex) {
+      return true;
+    }
+  }
 
   public boolean isMfaRequired(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
@@ -55,7 +108,13 @@ public class MfaPolicyService {
    * an enrolled TOTP, or else a mailbox for the code.
    */
   public boolean canStepUp(String userId) {
+    return canStepUp(userId, null);
+  }
+
+  /** As {@link #canStepUp(String)}, without the mailbox where the client forbids the mailed code. */
+  public boolean canStepUp(String userId, String clientId) {
     if (totp.status(userId).enabled()) return true;
+    if (clientId != null && !emailFactorAllowed(clientId)) return false;
     String email = userRepo.getReferenceById(userId).getEmail();
     return email != null && !email.isBlank();
   }
@@ -63,7 +122,9 @@ public class MfaPolicyService {
   /** Policy decides when it requires MFA; a bare risk step-up uses TOTP if enrolled, else e-mail. */
   public MfaMethod methodFor(String userId, String clientId, boolean riskStepUp) {
     if (!riskStepUp || isMfaRequired(userId, clientId)) return preferredMethod(userId, clientId);
-    return totp.status(userId).enabled() ? MfaMethod.TOTP : MfaMethod.EMAIL_CODE;
+    if (totp.status(userId).enabled()) return MfaMethod.TOTP;
+    // A risk step-up never blocks (P2.11): without an allowed factor it is skipped.
+    return emailFactorAllowed(clientId) ? MfaMethod.EMAIL_CODE : MfaMethod.NONE;
   }
 
   /**
@@ -78,6 +139,8 @@ public class MfaPolicyService {
     MfaMethod usual;
     try {
       usual = methodFor(userId, clientId, riskStepUp);
+    } catch (StrongFactorRequiredException cannotHappenWithTotp) {
+      return MfaMethod.TOTP;
     } catch (ResponseStatusException noMethodConfigured) {
       return MfaMethod.TOTP; // MFA required with nothing configured, and the person has TOTP.
     }
@@ -90,6 +153,16 @@ public class MfaPolicyService {
   }
 
   public MfaMethod preferredMethod(String userId, String clientId) {
+    MfaMethod method = configuredMethod(userId, clientId);
+    if (method != MfaMethod.EMAIL_CODE || emailFactorAllowed(clientId)) return method;
+    // ASVS 6.3.6: the mailed code is not a factor here; use a stronger one the person has.
+    if (totp.status(userId).enabled()) return MfaMethod.TOTP;
+    if (passkeys != null && !passkeys.findByUserIdAndRevokedAtIsNull(userId).isEmpty())
+      return MfaMethod.WEBAUTHN;
+    throw new StrongFactorRequiredException();
+  }
+
+  private MfaMethod configuredMethod(String userId, String clientId) {
     var user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
     if (user.isRequireMfa() && "WEBAUTHN".equals(user.getMfaMethod())) return MfaMethod.WEBAUTHN;

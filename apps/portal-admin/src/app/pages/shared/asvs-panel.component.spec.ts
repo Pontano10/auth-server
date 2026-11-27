@@ -46,6 +46,8 @@ describe('Panel de nivel ASVS', () => {
     getGlobalSecurityPolicy: vi.fn(),
     getSessionSecurity: vi.fn(),
     emailLoginScopes: vi.fn(),
+    emailMfaScopes: vi.fn(),
+    getClientDpop: vi.fn(),
     getAppSecurityPolicy: vi.fn(),
     getClientSecurityPolicy: vi.fn(),
     getClient: vi.fn(),
@@ -57,6 +59,8 @@ describe('Panel de nivel ASVS', () => {
       of({ effectiveMaxSeconds: 3600, effectiveIdleSeconds: 600 }),
     );
     api.emailLoginScopes.mockReturnValue(of([]));
+    api.emailMfaScopes.mockReturnValue(of([]));
+    api.getClientDpop.mockReturnValue(of({ clientId: 'web', dpopBoundAccessTokens: false }));
     api.getClientSecurityPolicy.mockReturnValue(of({ effective }));
     TestBed.configureTestingModule({ providers: [{ provide: AdminApiService, useValue: api }] });
   });
@@ -76,19 +80,19 @@ describe('Panel de nivel ASVS', () => {
     const live = f.nativeElement.querySelector('[role="status"]');
     expect(status.textContent.trim()).toBe('L2 estimado');
     expect(live.textContent.trim()).toBe('Nivel ASVS estimado según los ajustes: nivel 2');
-    expect(f.nativeElement.textContent).toContain('nivel máximo alcanzable hoy');
+    expect(f.nativeElement.textContent).toContain('Para subir al Nivel');
     expect(api.getClient).not.toHaveBeenCalled();
+    expect(api.getClientDpop).not.toHaveBeenCalled();
   });
 
-  it('un cliente con secreto queda en L2 y explica que L3 aún no se puede alcanzar', () => {
+  it('un cliente sin DPoP queda en L2 y dice que falta exigir DPoP', () => {
     api.getClient.mockReturnValue(
       of(client('web', { tokenEndpointAuthMethod: 'private_key_jwt' })),
     );
     const f = setup('client', 'web');
     expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L2 estimado');
-    expect(f.nativeElement.textContent).toContain('nivel máximo alcanzable hoy');
-    expect(f.nativeElement.textContent).toContain('Además, para el Nivel');
-    expect(f.nativeElement.textContent).toContain('No disponible');
+    expect(f.nativeElement.textContent).toContain('Cliente · Exigir DPoP');
+    expect(api.getClientDpop).toHaveBeenCalledWith('web');
   });
 
   it('al cambiar de cliente no muestra el nivel del anterior ni una respuesta atrasada', () => {

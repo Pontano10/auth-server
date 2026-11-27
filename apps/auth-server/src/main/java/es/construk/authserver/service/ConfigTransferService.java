@@ -67,6 +67,7 @@ public class ConfigTransferService {
   private final ClientRepository clientRepository;
   private final GroupService groups;
   private final AdminEmailLoginService emailLogin;
+  private final AdminEmailMfaService emailMfa;
   private final AdminAttributeService attributes;
   private final AdminSelfRegistrationService selfRegistration;
   private final AdminAppWebhookService webhooks;
@@ -91,8 +92,19 @@ public class ConfigTransferService {
                 .map(o -> new ConfigDocument.EmailLoginConfig(o.scope(), o.code(), o.enabled()))
                 .toList()
             : List.<ConfigDocument.EmailLoginConfig>of();
+    var emailMfaConfigs =
+        appCode == null
+            ? emailMfa.list().stream()
+                .map(o -> new ConfigDocument.EmailLoginConfig(o.scope(), o.code(), o.enabled()))
+                .toList()
+            : List.<ConfigDocument.EmailLoginConfig>of();
     return new ConfigDocument(
-        ConfigDocument.FORMATO, Instant.now(), result, groupConfigs, emailLoginConfigs);
+        ConfigDocument.FORMATO,
+        Instant.now(),
+        result,
+        groupConfigs,
+        emailLoginConfigs,
+        emailMfaConfigs);
   }
 
   /**
@@ -274,7 +286,9 @@ public class ConfigTransferService {
             // Only a confidential client can be first-party; public clients never carry the mark.
             c.confidential() ? apps.isFirstParty(c.clientId()) : null,
             // ALL is the default: exported only when the client uses multigrupo (P2.22).
-            groupModeForExport(c.clientId())));
+            groupModeForExport(c.clientId()),
+            // Off is the default: exported only when the client requires DPoP.
+            apps.isDpopRequired(c.clientId()) ? Boolean.TRUE : null));
   }
 
   // === Import ===
@@ -298,6 +312,18 @@ public class ConfigTransferService {
               "ACCESO_CORREO",
               in.scope().toLowerCase(java.util.Locale.ROOT) + ":" + in.code(),
               emailLogin.importConfig(in)));
+    }
+    for (ConfigDocument.EmailLoginConfig factor : nullToEmpty(document.emailMfa())) {
+      if (factor == null || blank(factor.scope()) || blank(factor.code()))
+        throw bad("Hay un ajuste de correo como segundo factor sin ámbito o código");
+      var in =
+          new AdminEmailMfaService.Override(
+              factor.scope().trim(), factor.code().trim(), factor.enabled());
+      actions.add(
+          new Action(
+              "CORREO_SEGUNDO_FACTOR",
+              in.scope().toLowerCase(java.util.Locale.ROOT) + ":" + in.code(),
+              emailMfa.importConfig(in)));
     }
   }
 
@@ -621,6 +647,13 @@ public class ConfigTransferService {
       }
     }
 
+    // Absent means "leave as it is" (DPoP, ASVS 10.4.14).
+    if (doc.dpopBoundAccessTokens() != null
+        && apps.isDpopRequired(clientId) != doc.dpopBoundAccessTokens()) {
+      apps.setDpopRequired(clientId, doc.dpopBoundAccessTokens());
+      actions.add(new Action("CLIENTE_DPOP", clientId, UPDATE));
+    }
+
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
     Set<String> now = new HashSet<>();
@@ -722,7 +755,8 @@ public class ConfigTransferService {
         sorted(c.allowedClaims()),
         c.audiences() == null ? null : sorted(c.audiences()),
         c.firstParty(),
-        blankToNull(c.groupMode()) == null ? null : c.groupMode().trim().toUpperCase(Locale.ROOT));
+        blankToNull(c.groupMode()) == null ? null : c.groupMode().trim().toUpperCase(Locale.ROOT),
+        c.dpopBoundAccessTokens());
   }
 
   private static ClientConfig withoutAudiences(ClientConfig c) {

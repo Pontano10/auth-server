@@ -46,7 +46,15 @@ if (mfaParameters.has("error")) {
     );
   } else showError(error.textContent);
 }
-if (mfaParameters.has("locked")) {
+// No usable second factor: the application does not accept the mailed code (ASVS 6.3.6) and the
+// account has neither an authenticator app nor a passkey yet.
+const noFactor = mfaParameters.has("nofactor");
+const blocked = mfaParameters.has("locked") || noFactor;
+if (noFactor) {
+  showError(
+    "Esta aplicación no acepta el código por correo como segundo paso. Configura una app autenticadora o una llave de acceso en tu cuenta y vuelve a entrar.",
+  );
+} else if (mfaParameters.has("locked")) {
   const contact = mfaParameters.get("locked");
   showError(
     (mfaParameters.get("scope") === "all"
@@ -54,6 +62,8 @@ if (mfaParameters.has("locked")) {
       : "Tu cuenta ha sido bloqueada temporalmente.") +
       (contact ? " Contacta con " + contact + "." : ""),
   );
+}
+if (blocked) {
   document
     .querySelectorAll(
       'form[action$="/mfa/verify"] input[name="code"], form[action$="/mfa/verify"] button[type="submit"], form[action$="/mfa/recovery/verify"] input[name="code"], form[action$="/mfa/recovery/verify"] button[type="submit"]',
@@ -135,13 +145,13 @@ async function loadChallenge(resend = false) {
       "No se pudo obtener el reto. Reintenta o inicia el acceso desde tu aplicación.",
     );
   } finally {
-    button.disabled = !transactionId || mfaParameters.has("locked");
+    button.disabled = !transactionId || blocked;
   }
 }
 document
   .getElementById("resend")
   .addEventListener("click", () => void loadChallenge(true));
-if (!mfaParameters.has("locked")) void loadChallenge();
+if (!blocked) void loadChallenge();
 
 function clearMfaSecrets() {
   document.getElementById("recoveryCode").value = "";

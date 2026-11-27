@@ -170,6 +170,7 @@ public class AdminSecurityPolicyService {
     if (req.guardMaxAgeDaysCap() != null) entity.setGuardMaxAgeDaysCap(req.guardMaxAgeDaysCap());
     if (req.guardRequireMfa() != null) entity.setGuardRequireMfa(req.guardRequireMfa());
     if (req.emailLoginEnabled() != null) entity.setEmailLoginEnabled(req.emailLoginEnabled());
+    if (req.emailMfaEnabled() != null) entity.setEmailMfaEnabled(req.emailMfaEnabled());
     if (entity.getGuardAttemptsMin() > entity.getGuardAttemptsMax()
         || entity.getGuardLockMinutesMin() > entity.getGuardLockMinutesMax()) {
       throw new ResponseStatusException(
@@ -285,6 +286,7 @@ public class AdminSecurityPolicyService {
         e.isPwdRequireSymbol(),
         e.getPwdAllowedSymbols(),
         PolicyGuardrails.of(e),
-        e.isEmailLoginEnabled());
+        e.isEmailLoginEnabled(),
+        e.isEmailMfaEnabled());
   }
 }

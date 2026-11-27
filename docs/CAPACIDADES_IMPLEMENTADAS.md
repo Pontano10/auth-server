@@ -13,12 +13,14 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Autenticación de clientes con private_key_jwt y PAR.** Se admiten solicitudes de autorización empujadas y autenticación de cliente mediante clave privada, según la configuración del cliente.
 - **Subjects pairwise y Resource Indicators.** El subject puede configurarse por cliente/sector; el token puede vincularse a una URI de recurso previamente asignada.
 - **Algoritmo de firma y claims permitidas por cliente.** No se usa un fallback silencioso a otro algoritmo cuando la configuración exige uno.
+- **Tokens ligados con DPoP, RFC 9449.** Por cliente y apagado por defecto: el token lleva `cnf.jkt` y solo sirve con una prueba firmada por la clave del cliente (`/token`, `/userinfo`, introspección y SDK). Véase [Configuración OIDC](OIDC_CONFIGURATION.md#tokens-ligados-a-la-clave-del-cliente-dpop-rfc-9449).
 - **Token Exchange, RFC 8693.** Intercambio de un token por otro con el perfil soportado y restricciones de audiencia documentadas en [Token Exchange](TOKEN_EXCHANGE.md).
 - **Suite oficial de conformidad OpenID ejecutable en local.** La guía [OIDC Conformance](OIDC_CONFORMANCE.md) explica cómo ejecutarla. Sus resultados locales no equivalen a certificación oficial.
 
 ## Cuentas, factores y recuperación
 
 - **Factores de acceso:** código por correo, tarjeta de coordenadas, TOTP con aplicaciones autenticadoras y passkeys/WebAuthn. Los códigos de respaldo permiten recuperar factores según sus restricciones de uso y consumo. Véanse [TOTP y contraseñas filtradas](TOTP.md), [Recuperación de factores](FACTOR_RECOVERY.md) y [Passkeys](WEBAUTHN.md).
+- **El correo como segundo paso, activable por ámbito:** interruptor global con excepciones por aplicación o cliente (cliente > aplicación > global); apagado, el segundo factor es TOTP o passkey. Véase [Entrar con un código por correo](EMAIL_LOGIN.md#el-código-por-correo-como-segundo-paso).
 - **Recuperación administrativa de TOTP:** reposición aprobada por dos superadministradores, con evidencia de auditoría.
 - **Límites por ámbito (cliente > aplicación > global) con topes globales:** intentos fallidos, bloqueo, caducidad y MFA obligatorio se ajustan por aplicación y cliente dentro de los topes del nivel global. La contraseña es única por usuario y su fortaleza e historial son globales. Véase [Límites por ámbito](LIMITES_POR_AMBITO.md).
 - **Contraseñas filtradas:** comprobación con HIBP usando k-anonimato en los flujos de creación o cambio de contraseña.

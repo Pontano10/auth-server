@@ -86,6 +86,8 @@ public class TokenIntrospectionService {
       userClaims.putAll(
           IdentityClaims.forRequestedUser(user, subject, userInfoRequest, "userinfo"));
     userClaims.put("client_id", t.getClient().getClientId());
+    // RFC 9449 §6.2: the key a DPoP-bound token is tied to.
+    if (t.getDpopJkt() != null) userClaims.put("cnf", Map.of("jkt", t.getDpopJkt()));
     if (t.getAudience() != null) userClaims.put("aud", t.getAudience());
     // Opaque access tokens carry the same extension claims a JWT would (e.g. app attributes).
     if (isAccess)
@@ -153,6 +155,7 @@ public class TokenIntrospectionService {
     claims.put("client_id", client.getClientId());
     claims.put("scope", token.getScopes());
     claims.put("aud", token.getAudience());
+    if (token.getDpopJkt() != null) claims.put("cnf", Map.of("jkt", token.getDpopJkt()));
     List<GrantedAuthority> authorities =
         scopes.stream()
             .map(scope -> new SimpleGrantedAuthority("SCOPE_" + scope))

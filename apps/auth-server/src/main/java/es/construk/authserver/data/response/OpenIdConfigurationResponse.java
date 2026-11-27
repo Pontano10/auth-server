@@ -94,4 +94,8 @@ public class OpenIdConfigurationResponse implements Serializable {
 
   @JsonProperty("token_endpoint_auth_signing_alg_values_supported")
   private List<String> tokenEndpointAuthSigningAlgValuesSupported;
+
+  /** RFC 9449 §5.1: algorithms accepted in DPoP proofs. */
+  @JsonProperty("dpop_signing_alg_values_supported")
+  private List<String> dpopSigningAlgValuesSupported;
 }

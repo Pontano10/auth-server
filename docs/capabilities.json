@@ -65,7 +65,8 @@
         "apps/portal-admin/src/app/pages/apps/app-detail-page.component.spec.ts",
         "apps/portal-admin/src/app/services/admin-api.service.spec.ts",
         "apps/portal-admin/src/app/pages/apps/apps-page.component.spec.ts",
-        "apps/portal-admin/src/app/pages/apps/sections/app-detail-settings.component.spec.ts"
+        "apps/portal-admin/src/app/pages/apps/sections/app-detail-settings.component.spec.ts",
+        "apps/portal-admin/src/app/pages/shared/client-dpop-panel.component.spec.ts"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
@@ -291,6 +292,7 @@
       "id": "security-policies",
       "title": "Políticas globales y por aplicación",
       "controllers": [
+        "AdminEmailMfaController",
         "AdminSecurityPolicyController",
         "AdminSessionSecurityController"
       ],
@@ -316,11 +318,14 @@
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/security/global-security-page.component.spec.ts",
         "apps/portal-admin/src/app/pages/shared/session-security-panel.component.spec.ts",
-        "apps/portal-admin/src/app/pages/configuration/effective-config.spec.ts"
+        "apps/portal-admin/src/app/pages/configuration/effective-config.spec.ts",
+        "apps/portal-admin/src/app/pages/security/email-login-scopes.component.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/AdminEmailMfaServiceTest.java"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
-        "docs/SESSION_SECURITY.md"
+        "docs/SESSION_SECURITY.md",
+        "docs/EMAIL_LOGIN.md"
       ]
     },
     {
@@ -536,7 +541,8 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/OidcComplianceTest.java",
-        "tests/e2e/specs/platform/oidc.spec.ts"
+        "tests/e2e/specs/platform/oidc.spec.ts",
+        "apps/auth-server/src/test/java/es/construk/authserver/DpopFlowTest.java"
       ],
       "documents": [
         "docs/HOJA_DE_RUTA.md",
@@ -1226,6 +1232,18 @@
     },
     {
       "method": "GET",
+      "path": "/admin/clients/{clientId}/dpop",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/clients/{clientId}/dpop",
+      "controller": "AdminClientController",
+      "capability": "application-management"
+    },
+    {
+      "method": "GET",
       "path": "/admin/superadmin/clients/{clientId}/first-party",
       "controller": "AdminClientController",
       "capability": "application-management"
@@ -1307,6 +1325,24 @@
       "path": "/admin/superadmin/email-login/overrides",
       "controller": "AdminEmailLoginController",
       "capability": "email-login"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/superadmin/email-mfa/overrides",
+      "controller": "AdminEmailMfaController",
+      "capability": "security-policies"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/superadmin/email-mfa/overrides",
+      "controller": "AdminEmailMfaController",
+      "capability": "security-policies"
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/superadmin/email-mfa/overrides",
+      "controller": "AdminEmailMfaController",
+      "capability": "security-policies"
     },
     {
       "method": "GET",

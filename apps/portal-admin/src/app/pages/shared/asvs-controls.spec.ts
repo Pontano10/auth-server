@@ -45,12 +45,10 @@ const client = (over: Partial<ClientResponse> = {}): ClientResponse =>
 const ids = (r: ReturnType<typeof evaluateAsvs>) => r.missing.map((m) => m.rule.id);
 
 describe('evaluateAsvs', () => {
-  it('se queda en L2 aunque se cumpla todo: L3 necesita tokens con prueba de posesión (10.4.14)', () => {
+  it('llega a L3 en el ámbito global cuando se cumplen todos los ajustes', () => {
     const r = evaluateAsvs(base());
-    expect(r.level).toBe(2);
+    expect(r.level).toBe(3);
     expect(r.missing).toEqual([]);
-    expect(r.maxReachable).toBe(2);
-    expect(r.rows.find((row) => row.rule.id === 'v5.0.0-10.4.14')?.met).toBe(false);
   });
 
   it('stays at L1 when session limits only meet the L1 rules and lists what blocks L2', () => {
@@ -99,29 +97,33 @@ describe('evaluateAsvs', () => {
       const r = evaluateAsvs(base(over));
       expect(r.level).toBe(2);
       expect(r.rows.find((row) => row.rule.id === 'v5.0.0-6.3.6')?.met).toBe(false);
+      expect(ids(r)).toEqual(['v5.0.0-6.3.6']);
     }
   });
 
-  it('sin cliente solo evalúa el control de OAuth que depende del servidor (10.4.14)', () => {
+  it('sin cliente no evalúa los controles de OAuth', () => {
     const r = evaluateAsvs(base());
-    expect(
-      r.rows.filter((row) => row.rule.id.startsWith('v5.0.0-10.')).map((row) => row.rule.id),
-    ).toEqual(['v5.0.0-10.4.14']);
+    expect(r.rows.filter((row) => row.rule.id.startsWith('v5.0.0-10.'))).toEqual([]);
   });
 });
 
 describe('evaluateAsvs en un cliente', () => {
-  it('un cliente con secreto llega a L2; L3 pide private_key_jwt y tokens con prueba de posesión', () => {
+  it('un cliente con secreto llega a L2; L3 pide private_key_jwt y DPoP', () => {
     const r = evaluateAsvs(base({ client: client() }));
     expect(r.level).toBe(2);
-    expect(ids(r)).toEqual(['v5.0.0-10.4.16']);
-    expect(r.maxReachable).toBe(2);
+    expect(ids(r)).toEqual(['v5.0.0-10.4.16', 'v5.0.0-10.4.14']);
     const strong = evaluateAsvs(
       base({ client: client({ tokenEndpointAuthMethod: 'private_key_jwt' }) }),
     );
     expect(strong.level).toBe(2);
-    expect(ids(strong)).toEqual([]);
-    expect(strong.rows.find((row) => row.rule.id === 'v5.0.0-10.4.14')?.met).toBe(false);
+    expect(ids(strong)).toEqual(['v5.0.0-10.4.14']);
+    const bound = evaluateAsvs(
+      base({ client: client({ tokenEndpointAuthMethod: 'private_key_jwt' }), dpop: true }),
+    );
+    expect(bound.level).toBe(3);
+    expect(bound.rows.find((row) => row.rule.id === 'v5.0.0-10.4.14')?.actual).toBe(
+      'Tokens ligados con DPoP',
+    );
   });
 
   it('un cliente confidencial sin PKCE no pasa de L1 (10.4.6)', () => {
@@ -308,6 +310,39 @@ describe('asvsInput: el correo como segundo factor', () => {
     expect(
       asvsInput('client', { global: g, session, client: client({ mfaMethod: 'TOTP' }) }).emailMfa,
     ).toBe(false);
+  });
+
+  it('el interruptor del correo como segundo paso se resuelve cliente > aplicación > global', () => {
+    const off = { ...g, emailMfaEnabled: false };
+    expect(asvsInput('global', { global: off, session }).emailMfa).toBe(false);
+    const appOn = [{ scope: 'app', code: 'shop', enabled: true }] as const;
+    expect(
+      asvsInput('client', {
+        global: off,
+        session,
+        client: client(),
+        emailMfaOverrides: [...appOn],
+      }).emailMfa,
+    ).toBe(true);
+    expect(
+      asvsInput('client', {
+        global: off,
+        session,
+        client: client(),
+        emailMfaOverrides: [...appOn, { scope: 'client', code: 'web', enabled: false }],
+      }).emailMfa,
+    ).toBe(false);
+    expect(
+      asvsInput('app', { global: off, session, appCode: 'shop', emailMfaOverrides: [...appOn] })
+        .emailMfa,
+    ).toBe(true);
+  });
+
+  it('el estado DPoP solo cuenta en el ámbito de cliente', () => {
+    const dpop = { dpopBoundAccessTokens: true };
+    expect(asvsInput('client', { global: g, session, client: client(), dpop }).dpop).toBe(true);
+    expect(asvsInput('client', { global: g, session, client: client() }).dpop).toBe(false);
+    expect(asvsInput('global', { global: g, session, dpop }).dpop).toBeUndefined();
   });
 
   it('sin MFA obligatorio el correo no es segundo factor', () => {

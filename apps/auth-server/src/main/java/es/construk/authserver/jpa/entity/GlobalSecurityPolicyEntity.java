@@ -79,6 +79,11 @@ public class GlobalSecurityPolicyEntity {
   @lombok.Builder.Default
   private boolean emailLoginEnabled = false;
 
+  /** ASVS 6.3.6: the mailed code may act as second factor (default for apps and clients). */
+  @Column(name = "email_mfa_enabled", nullable = false)
+  @lombok.Builder.Default
+  private boolean emailMfaEnabled = true;
+
   @Column(name = "contact_email", length = 255)
   private String contactEmail;
 

@@ -88,6 +88,11 @@ class InteractiveFlowCoverageTest {
     when(mfaPolicy.methodFor("user", "client", false, false)).thenReturn(MfaMethod.EMAIL_CODE);
     when(mfaPolicy.getEmail("user")).thenReturn("alice@example.test");
     assertEquals("forward:/mfa.html", controller.mfaPage(r));
+    // ASVS 6.3.6: no mailed code here and nothing stronger enrolled: the page explains it.
+    when(mfaPolicy.methodFor("user", "client", false, false))
+        .thenThrow(new MfaPolicyService.StrongFactorRequiredException())
+        .thenReturn(MfaMethod.EMAIL_CODE);
+    assertTrue(controller.mfaPage(r).endsWith("&nofactor=1"));
     assertEquals(204, controller.status(r).getStatusCode().value());
     var challenge = new MfaService.MfaChallenge(MfaMethod.EMAIL_CODE, "a***", null, 123L);
     when(mfa.currentChallenge(any(jakarta.servlet.http.HttpSession.class))).thenReturn(challenge);

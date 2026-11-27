@@ -405,6 +405,11 @@ export interface ClientFirstPartyResponse {
   firstParty: boolean;
 }
 
+/** DPoP (RFC 9449, ASVS 10.4.14): tokens bound to the client's key. */
+export interface ClientDpopResponse {
+  dpopBoundAccessTokens: boolean;
+}
+
 export type ClientSecurityPolicyViewResponse = {
   appEffective: SecurityPolicyConfigResponse;
   override?: ClientSecurityPolicyOverride | null;
@@ -460,6 +465,8 @@ export type GlobalSecurityPolicyResponse = {
   pwdAllowedSymbols: string;
   guardrails: PolicyGuardrails;
   emailLoginEnabled?: boolean;
+  /** ASVS 6.3.6: may the mailed code act as second factor by default (apps and clients). */
+  emailMfaEnabled?: boolean;
 };
 
 export type GlobalSecurityPolicyUpdateRequest = Omit<GlobalSecurityPolicyResponse, 'guardrails'> & {
@@ -1024,6 +1031,21 @@ export class AdminApiService {
     });
   }
 
+  /** ASVS 6.3.6: per application or client, may the mailed code be the second factor. */
+  emailMfaScopes(): Observable<EmailLoginScope[]> {
+    return this.http.get<EmailLoginScope[]>('/superadmin/email-mfa/overrides');
+  }
+
+  saveEmailMfaScope(body: EmailLoginScope): Observable<EmailLoginScope> {
+    return this.http.put<EmailLoginScope>('/superadmin/email-mfa/overrides', body);
+  }
+
+  clearEmailMfaScope(scope: string, code: string): Observable<void> {
+    return this.http.delete<void>('/superadmin/email-mfa/overrides', {
+      params: { scope, code },
+    });
+  }
+
   identityProviders(): Observable<IdentityProviderView[]> {
     return this.http.get<IdentityProviderView[]>('/superadmin/identity-providers');
   }
@@ -1312,6 +1334,16 @@ export class AdminApiService {
       `/superadmin/clients/${encodeURIComponent(clientId)}/first-party`,
       { firstParty },
     );
+  }
+
+  getClientDpop(clientId: string): Observable<ClientDpopResponse> {
+    return this.http.get<ClientDpopResponse>(`/clients/${encodeURIComponent(clientId)}/dpop`);
+  }
+
+  setClientDpop(clientId: string, dpopBoundAccessTokens: boolean): Observable<ClientDpopResponse> {
+    return this.http.put<ClientDpopResponse>(`/clients/${encodeURIComponent(clientId)}/dpop`, {
+      dpopBoundAccessTokens,
+    });
   }
 
   deleteClient(clientId: string): Observable<void> {

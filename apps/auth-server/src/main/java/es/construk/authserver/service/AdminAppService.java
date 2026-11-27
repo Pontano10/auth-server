@@ -221,6 +221,43 @@ public class AdminAppService {
   }
 
   @Transactional(readOnly = true)
+  public boolean isDpopRequired(String clientId) {
+    Client client =
+        clientRepository
+            .findById(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    return client.isDpopBoundAccessTokens();
+  }
+
+  /**
+   * RFC 9449 {@code dpop_bound_access_tokens} (ASVS 10.4.14). When on, every token request of the
+   * client needs a DPoP proof and its tokens are bound to that key. Tokens already issued keep
+   * working until they expire.
+   */
+  @Transactional
+  public boolean setDpopRequired(String clientId, boolean required) {
+    Client client =
+        clientRepository
+            .findByClientIdForUpdate(clientId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    requireCanManageClient(client);
+    if (client.isDpopBoundAccessTokens() != required) {
+      client.setDpopBoundAccessTokens(required);
+      clientRepository.save(client);
+      auditLogService.record(
+          "CLIENT_DPOP_SET",
+          "CLIENT",
+          clientId,
+          client.getApp() != null ? client.getApp().getCode() : null,
+          "dpopBoundAccessTokens=" + required);
+    }
+    return client.isDpopBoundAccessTokens();
+  }
+
+  @Transactional(readOnly = true)
   public es.construk.authserver.jpa.entity.GroupMode getGroupMode(String clientId) {
     Client client =
         clientRepository

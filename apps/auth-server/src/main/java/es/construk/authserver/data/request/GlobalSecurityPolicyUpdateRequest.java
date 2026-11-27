@@ -28,7 +28,9 @@ public record GlobalSecurityPolicyUpdateRequest(
         @Min(0) Integer guardLockMinutesMax,
         @Min(0) Integer guardMaxAgeDaysCap,
         Boolean guardRequireMfa,
-        Boolean emailLoginEnabled
+        Boolean emailLoginEnabled,
+        /** ASVS 6.3.6: may the mailed code act as second factor by default; null keeps it. */
+        Boolean emailMfaEnabled
 ) {
     public GlobalSecurityPolicyUpdateRequest(
             Integer maxPwdAttempts, Integer maxMfaAttempts, Integer pwdHistorySize,
@@ -39,7 +41,7 @@ public record GlobalSecurityPolicyUpdateRequest(
         this(maxPwdAttempts, maxMfaAttempts, pwdHistorySize, pwdMaxAgeDays, lockPwdMinutes,
                 lockMfaMinutes, contactEmail, pwdMinLength, pwdMaxLength, pwdRequireUpper,
                 pwdRequireLower, pwdRequireDigit, pwdRequireSymbol, pwdAllowedSymbols,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 }
 

@@ -20,6 +20,16 @@ import org.springframework.security.oauth2.server.resource.authentication.Bearer
  *
  * The resulting authentication has the {@link VerifiedBearer} as principal and the authorities
  * from {@link AuthorityResolver}; endpoint policies then decide per route.
+ *
+ * <p>DPoP (RFC 9449): a token bound to a key ({@code cnf.jkt}) is accepted only with
+ * {@code Authorization: DPoP} and a valid proof of that key for this request; it is never accepted
+ * as a plain bearer. To receive such tokens, also install {@link DpopBearerTokenResolver}:
+ *
+ * <pre>{@code
+ * http.oauth2ResourceServer(o -> o
+ *     .bearerTokenResolver(new DpopBearerTokenResolver())
+ *     .authenticationManagerResolver(req -> bearerManager));
+ * }</pre>
  */
 public class BearerAuthenticationManager implements AuthenticationManager {
 
@@ -41,6 +51,7 @@ public class BearerAuthenticationManager implements AuthenticationManager {
       BearerTokenError error = BearerTokenErrors.invalidToken("Invalid bearer token");
       throw new OAuth2AuthenticationException((OAuth2Error) error, error.getDescription(), ex);
     }
+    DpopCheck.require(verified, bearer.getToken());
     List<GrantedAuthority> authorities = AuthorityResolver.resolve(verified, settings);
     return new VerifiedBearerAuthentication(verified, bearer.getToken(), authorities);
   }

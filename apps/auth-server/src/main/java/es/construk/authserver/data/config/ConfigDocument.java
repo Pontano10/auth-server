@@ -6,31 +6,43 @@ import java.util.List;
 
 /**
  * Portable copy of the configuration of one or more apps (apps, roles, audiences, endpoint
- * policies and clients) and, in a full export, of the groups (without members) and of the e-mail login switches per app or client. It never carries secrets, users, keys or tokens.
+ * policies and clients) and, in a full export, of the groups (without members) and of the e-mail login and e-mail second factor switches per app or client. It never carries secrets, users, keys or tokens.
  */
 public record ConfigDocument(
     Integer formato,
     Instant generadoEn,
     List<AppConfig> apps,
     List<GroupConfig> groups,
-    List<EmailLoginConfig> emailLogin) {
+    List<EmailLoginConfig> emailLogin,
+    List<EmailLoginConfig> emailMfa) {
   public static final int FORMATO = 1;
 
   public ConfigDocument {
     apps = RecordCopies.immutableList(apps);
     groups = RecordCopies.immutableList(groups);
     emailLogin = RecordCopies.immutableList(emailLogin);
+    emailMfa = RecordCopies.immutableList(emailMfa);
+  }
+
+  /** A document without the switches of the mailed code as second factor (ASVS 6.3.6). */
+  public ConfigDocument(
+      Integer formato,
+      Instant generadoEn,
+      List<AppConfig> apps,
+      List<GroupConfig> groups,
+      List<EmailLoginConfig> emailLogin) {
+    this(formato, generadoEn, apps, groups, emailLogin, null);
   }
 
   /** A document without groups (older exports have none). */
   public ConfigDocument(Integer formato, Instant generadoEn, List<AppConfig> apps) {
-    this(formato, generadoEn, apps, null, null);
+    this(formato, generadoEn, apps, null, null, null);
   }
 
   /** A document without the e-mail login switches (older exports have none). */
   public ConfigDocument(
       Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups) {
-    this(formato, generadoEn, apps, groups, null);
+    this(formato, generadoEn, apps, groups, null, null);
   }
 
   /**
@@ -236,7 +248,8 @@ public record ConfigDocument(
       List<String> allowedClaims,
       List<String> audiences,
       Boolean firstParty,
-      String groupMode) {
+      String groupMode,
+      Boolean dpopBoundAccessTokens) {
     public ClientConfig {
       redirectUris = RecordCopies.immutableList(redirectUris);
       postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
@@ -275,7 +288,7 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, null, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, null, null, null);
     }
 
     /** A client without the group mode (exports before P2.22 have none: leave as it is). */
@@ -308,7 +321,41 @@ public record ConfigDocument(
           mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
           backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
           tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
-          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, null);
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, null, null);
+    }
+
+    /** A client without the DPoP setting (exports before ASVS L3 have none: leave as it is). */
+    public ClientConfig(
+        String clientId,
+        boolean confidential,
+        boolean requirePkce,
+        long accessTokenTtl,
+        long idTokenTtl,
+        long refreshTokenTtl,
+        boolean requireMfa,
+        String mfaMethod,
+        List<String> redirectUris,
+        List<String> postLogoutRedirectUris,
+        List<String> scopes,
+        List<String> grantTypes,
+        String accessTokenFormat,
+        String backchannelLogoutUri,
+        boolean backchannelLogoutSessionRequired,
+        String tokenEndpointAuthMethod,
+        String tokenEndpointAuthSigningAlg,
+        String clientJwks,
+        String subjectType,
+        String sectorIdentifierUri,
+        String idTokenSignedResponseAlg,
+        List<String> allowedClaims,
+        List<String> audiences,
+        Boolean firstParty,
+        String groupMode) {
+      this(clientId, confidential, requirePkce, accessTokenTtl, idTokenTtl, refreshTokenTtl, requireMfa,
+          mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes, accessTokenFormat,
+          backchannelLogoutUri, backchannelLogoutSessionRequired, tokenEndpointAuthMethod,
+          tokenEndpointAuthSigningAlg, clientJwks, subjectType, sectorIdentifierUri,
+          idTokenSignedResponseAlg, allowedClaims, audiences, firstParty, groupMode, null);
     }
   }
 }

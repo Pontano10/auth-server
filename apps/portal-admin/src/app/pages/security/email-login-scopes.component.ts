@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { AdminApiService, EmailLoginScope } from '../../services/admin-api.service';
@@ -9,16 +9,26 @@ import { humanizeError } from '../../utils/humanize-error';
  * here a scope can only turn the login off where the global policy leaves it on, and a client
  * value wins over the one of its application. It lives inside the global security form, so it
  * uses plain inputs and button type="button" instead of a nested form.
+ *
+ * With kind="mfa" it holds the same kind of exceptions for the mailed code as second factor
+ * (ASVS 6.3.6); there the global value is a default and a scope may also turn it back on.
  */
 @Component({
   standalone: true,
   selector: 'app-email-login-scopes',
   template: `
     <h4>Por aplicación o cliente</h4>
-    <p class="muted">
-      Con el interruptor global activo, aquí puedes apagarlo para una aplicación o para un cliente
-      concreto. El valor del cliente prevalece sobre el de su aplicación.
-    </p>
+    @if (kind === 'mfa') {
+      <p class="muted">
+        Aquí puedes cambiar el valor global para una aplicación o para un cliente concreto. El valor
+        del cliente prevalece sobre el de su aplicación, y el de la aplicación sobre el global.
+      </p>
+    } @else {
+      <p class="muted">
+        Con el interruptor global activo, aquí puedes apagarlo para una aplicación o para un cliente
+        concreto. El valor del cliente prevalece sobre el de su aplicación.
+      </p>
+    }
     @if (error()) {
       <p class="alert" role="alert">{{ error() }}</p>
     }
@@ -67,12 +77,16 @@ export class EmailLoginScopesComponent implements OnInit {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** login: e-mail sign-in switches; mfa: the mailed code as second factor. */
+  @Input() kind: 'login' | 'mfa' = 'login';
+
   scope: 'app' | 'client' = 'app';
   code = '';
   enabled = false;
 
   ngOnInit(): void {
-    this.run(this.api.emailLoginScopes(), (rows) => this.rows.set(rows));
+    const list = this.kind === 'mfa' ? this.api.emailMfaScopes() : this.api.emailLoginScopes();
+    this.run(list, (rows) => this.rows.set(rows));
   }
 
   pick(event: Event): string {
@@ -85,14 +99,20 @@ export class EmailLoginScopesComponent implements OnInit {
 
   add(): void {
     if (!this.code) return;
+    const body = { scope: this.scope, code: this.code, enabled: this.enabled };
     this.run(
-      this.api.saveEmailLoginScope({ scope: this.scope, code: this.code, enabled: this.enabled }),
+      this.kind === 'mfa' ? this.api.saveEmailMfaScope(body) : this.api.saveEmailLoginScope(body),
       () => this.ngOnInit(),
     );
   }
 
   clear(r: EmailLoginScope): void {
-    this.run(this.api.clearEmailLoginScope(r.scope, r.code), () => this.ngOnInit());
+    this.run(
+      this.kind === 'mfa'
+        ? this.api.clearEmailMfaScope(r.scope, r.code)
+        : this.api.clearEmailLoginScope(r.scope, r.code),
+      () => this.ngOnInit(),
+    );
   }
 
   private run<T>(call: Observable<T>, next: (value: T) => void): void {

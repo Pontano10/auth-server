@@ -2,7 +2,7 @@
 
 ## 0.2.1 — sin publicar
 
-- Sin cambios todavía.
+- DPoP (RFC 9449): `BearerAuthenticationManager` exige la prueba DPoP a los tokens con `cnf.jkt` y rechaza los ligados presentados como `Bearer`; nuevo `DpopBearerTokenResolver` para leer `Authorization: DPoP`. Sin cambios para tokens al portador.
 
 ## 0.2.0 — 2026-10-19
 

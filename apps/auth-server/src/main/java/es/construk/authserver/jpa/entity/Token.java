@@ -53,6 +53,10 @@ public class Token {
   @Column(name = "token_type", length = 20, nullable = false)
   private String tokenType = "Bearer";
 
+  /** RFC 9449: SHA-256 thumbprint of the client's DPoP key when the token is bound to it. */
+  @Column(name = "dpop_jkt", length = 64)
+  private String dpopJkt;
+
   @Column(name = "expires_at", nullable = false)
   private Instant expiresAt;
 

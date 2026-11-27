@@ -67,4 +67,57 @@ class MfaPolicyStrongFactorTest {
     user.setRequireMfa(true);
     assertEquals(MfaMethod.TOTP, service.methodFor("u", "c", false, true));
   }
+
+  // === ASVS 6.3.6: the mailed code may be switched off as second factor ===
+
+  private final AdminEmailMfaService emailMfa = mock(AdminEmailMfaService.class);
+  private final es.construk.authserver.jpa.repository.PasskeyCredentialRepository passkeys =
+      mock(es.construk.authserver.jpa.repository.PasskeyCredentialRepository.class);
+  private final MfaPolicyService strict =
+      new MfaPolicyService(users, clients, totp, policies, emailMfa, passkeys);
+
+  @Test
+  void withoutTheMailedCodeTotpOrAPasskeyIsUsedInstead() {
+    given(true);
+    when(emailMfa.allowedFor("c")).thenReturn(false);
+    assertEquals(MfaMethod.TOTP, strict.preferredMethod("u", "c"));
+    when(totp.status("u")).thenReturn(new TotpService.Status(false, false));
+    when(passkeys.findByUserIdAndRevokedAtIsNull("u"))
+        .thenReturn(java.util.List.of(new es.construk.authserver.jpa.entity.PasskeyCredential()));
+    assertEquals(MfaMethod.WEBAUTHN, strict.preferredMethod("u", "c"));
+    assertEquals(false, strict.strongFactorMissing("u", "c", false, false));
+  }
+
+  @Test
+  void withoutTheMailedCodeAndNoStrongFactorTheSignInAsksToEnrolOne() {
+    given(false);
+    when(emailMfa.allowedFor("c")).thenReturn(false);
+    when(passkeys.findByUserIdAndRevokedAtIsNull("u")).thenReturn(java.util.List.of());
+    org.junit.jupiter.api.Assertions.assertThrows(
+        MfaPolicyService.StrongFactorRequiredException.class,
+        () -> strict.preferredMethod("u", "c"));
+    assertEquals(true, strict.strongFactorMissing("u", "c", false, false));
+    // With the switch on, the mailed code keeps working as before.
+    when(emailMfa.allowedFor("c")).thenReturn(true);
+    assertEquals(MfaMethod.EMAIL_CODE, strict.preferredMethod("u", "c"));
+  }
+
+  @Test
+  void aRiskStepUpNeverBlocksWhenNoFactorIsAllowed() {
+    var user = new User();
+    user.setEmail("u@test.local");
+    when(users.getReferenceById("u")).thenReturn(user);
+    when(clients.getReferenceById("c")).thenReturn(new Client("c"));
+    when(totp.status("u")).thenReturn(new TotpService.Status(false, false));
+    when(policies.forClient("c").requireMfa()).thenReturn(false);
+    when(emailMfa.allowedFor("c")).thenReturn(false);
+    assertEquals(MfaMethod.NONE, strict.methodFor("u", "c", true));
+    assertEquals(false, strict.canStepUp("u", "c"));
+    assertEquals(true, strict.canStepUp("u"));
+    when(emailMfa.allowedFor("c")).thenReturn(true);
+    assertEquals(MfaMethod.EMAIL_CODE, strict.methodFor("u", "c", true));
+    assertEquals(true, strict.canStepUp("u", "c"));
+    when(totp.status("u")).thenReturn(new TotpService.Status(true, false));
+    assertEquals(MfaMethod.TOTP, strict.methodFor("u", "c", true));
+  }
 }
