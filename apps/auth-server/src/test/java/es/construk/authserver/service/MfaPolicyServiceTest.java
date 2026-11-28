@@ -283,4 +283,12 @@ class MfaPolicyServiceTest {
     assertEquals(MfaMethod.TOTP, legacy.preferredMethod("u", "c"));
     assertEquals("u@test.local", legacy.getEmail("u"));
   }
+
+  @Test
+  void withoutAClientAStepUpNeedsAFactorOtherThanTheMailThatSignedIn() {
+    assertTrue(service.canStepUp("u", null, false), "the mailed code is a factor after a password");
+    assertFalse(service.canStepUp("u", null, true), "but not again after a mailed sign-in");
+    withTotp();
+    assertTrue(service.canStepUp("u", null, true));
+  }
 }
