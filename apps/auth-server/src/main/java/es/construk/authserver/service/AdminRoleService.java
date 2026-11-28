@@ -6,7 +6,6 @@ import es.construk.authserver.jpa.entity.App;
 import es.construk.authserver.jpa.entity.Role;
 import es.construk.authserver.jpa.repository.AppRepository;
 import es.construk.authserver.jpa.repository.RoleRepository;
-import es.construk.authserver.jpa.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -22,10 +21,10 @@ public class AdminRoleService {
 
     private final RoleRepository roleRepository;
     private final AppRepository appRepository;
-    private final UserRoleRepository userRoleRepository;
-    private final es.construk.authserver.jpa.repository.UserGroupRepository userGroups;
     private final AuditLogService auditLogService;
     private final AppManagementAccessService appManagementAccessService;
+    private final RoleCatalogService catalog;
+    private final UserLifecycleEvents events;
 
     @Transactional(readOnly = true)
     public List<RoleResponse> listRoles(String appCode) {
@@ -47,6 +46,7 @@ public class AdminRoleService {
         role.setName(req.name().trim());
         Role saved = roleRepository.save(role);
         auditLogService.record("CREATE_ROLE", "ROLE", saved.getName(), appCode, null);
+        events.publishRole(app, UserLifecycleEvents.ROLE_CREATED, saved.getName(), null);
         return new RoleResponse(saved.getId(), appCode, saved.getName());
     }
 
@@ -55,11 +55,14 @@ public class AdminRoleService {
         Role role = roleRepository.findByAppCodeAndName(appCode, roleName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
 
-        if (userRoleRepository.existsByRole_Id(role.getId()) || userGroups.existsByRoles_Id(role.getId())) {
+        // P2.27: también cuentan grupos, permisos de endpoints, invitaciones pendientes y registro.
+        if (catalog.inUse(role)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Rol en uso por usuarios");
         }
+        App app = role.getApp();
         roleRepository.delete(role);
         auditLogService.record("DELETE_ROLE", "ROLE", roleName, appCode, null);
+        events.publishRole(app, UserLifecycleEvents.ROLE_DELETED, roleName, null);
     }
 
     @Transactional
@@ -81,6 +84,8 @@ public class AdminRoleService {
 
         role.setName(newName);
         Role saved = roleRepository.save(role);
+        // P2.27: las invitaciones pendientes siguen sirviendo y la aplicación recibe role.updated.
+        catalog.renamed(saved.getApp(), roleName, newName);
         auditLogService.record("UPDATE_ROLE", "ROLE", saved.getName(), appCode,
                 String.format("from=%s,to=%s", roleName, newName));
         return new RoleResponse(saved.getId(), appCode, saved.getName());

@@ -27,6 +27,22 @@ public class UserLifecycleEvents {
   public static final String EMAIL_CHANGED = "user.email_changed";
   public static final String EMAIL_VERIFIED = "user.email_verified";
 
+  /**
+   * Eventos de roles (P2.27). Solo se encolan si la aplicación los activó en su webhook
+   * ({@code roleEvents}): un receptor anterior no recibe tipos que no conoce.
+   */
+  public static final String ROLES_CHANGED = "user.roles_changed";
+
+  public static final String ROLE_CREATED = "role.created";
+  public static final String ROLE_UPDATED = "role.updated";
+  public static final String ROLE_DELETED = "role.deleted";
+  public static final String GROUP_ROLES_CHANGED = "group.roles_changed";
+
+  /** Tipos que dependen de {@code roleEvents}; el resto se envía siempre que el webhook esté activo. */
+  public static boolean isRoleEvent(String type) {
+    return ROLES_CHANGED.equals(type) || (type != null && (type.startsWith("role.") || type.startsWith("group.")));
+  }
+
   /** Alcance de un bloqueo: la cuenta entera o solo la aplicación que recibe el evento. */
   public static final String SCOPE_ACCOUNT = "account";
 
@@ -35,14 +51,26 @@ public class UserLifecycleEvents {
   /**
    * Cuerpo mínimo, sin datos personales: identificador, tipo, instante (segundos y milisegundos,
    * para ordenar dos cambios del mismo segundo), persona, aplicación y, en bloqueos, el alcance.
-   * Campos aditivos respecto a la primera versión: {@code timeMs} y {@code scope}.
+   * Campos aditivos respecto a la primera versión: {@code timeMs} y {@code scope}; en eventos de
+   * roles (P2.27), {@code role}, {@code previousRole} (renombrado) y {@code group} (slug), sin
+   * {@code sub} cuando el cambio no es de una persona.
    */
   @com.fasterxml.jackson.annotation.JsonInclude(
       com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
   public record Payload(
-      String id, String type, long time, String sub, String app, Long timeMs, String scope) {}
+      String id,
+      String type,
+      long time,
+      String sub,
+      String app,
+      Long timeMs,
+      String scope,
+      String role,
+      String previousRole,
+      String group) {}
 
   private final AppWebhookRepository webhooks;
+  private final es.construk.authserver.jpa.repository.AppRepository appRepository;
   private final AppUserLinks links;
   private final OutboxStore outbox;
   private final ObjectMapper json;
@@ -70,15 +98,64 @@ public class UserLifecycleEvents {
   public void publish(String userId, String type, Collection<App> apps, String scope) {
     Map<Long, App> distinct = new LinkedHashMap<>();
     apps.forEach(a -> distinct.put(a.getId(), a));
-    for (App app : distinct.values()) {
-      var hook = webhooks.findById(app.getId()).orElse(null);
-      if (hook == null || !hook.isEnabled() || hook.getUrl() == null) continue;
-      String id = UUID.randomUUID().toString();
-      Instant now = Instant.now();
-      var payload =
-          new Payload(
-              id, type, now.getEpochSecond(), userId, app.getCode(), now.toEpochMilli(), scope);
-      outbox.enqueue(TYPE + ":" + id, TYPE, json.writeValueAsString(payload), true);
-    }
+    for (App app : distinct.values()) enqueue(app, type, userId, scope, null, null, null);
+  }
+
+  /**
+   * P2.27: cambiaron los roles directos de una persona en una aplicación, o los grupos que se los
+   * dan. Va a esa aplicación aunque la persona ya no tenga ninguno de sus roles.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishRolesChanged(String userId, App app) {
+    enqueue(app, ROLES_CHANGED, userId, null, null, null, null);
+  }
+
+  /** Igual, por código de aplicación (servicios que no tienen la entidad a mano). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishRolesChanged(String userId, String appCode) {
+    appRepository.findByCode(appCode).ifPresent(app -> publishRolesChanged(userId, app));
+  }
+
+  /** Entró o salió de un grupo: avisa a cada aplicación cuyos roles da el grupo. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishMembershipChanged(es.construk.authserver.jpa.entity.UserGroup group, String userId) {
+    Map<Long, App> distinct = new LinkedHashMap<>();
+    group.getRoles().forEach(r -> distinct.put(r.getApp().getId(), r.getApp()));
+    for (App app : distinct.values()) publishRolesChanged(userId, app);
+  }
+
+  /** P2.27: alta, cambio o baja de un rol del catálogo de la aplicación. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishRole(App app, String type, String role, String previousRole) {
+    enqueue(app, type, null, null, role, previousRole, null);
+  }
+
+  /** P2.27: cambiaron los roles de esta aplicación que da un grupo (afecta a todos sus miembros). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishGroupRoles(App app, String groupSlug) {
+    enqueue(app, GROUP_ROLES_CHANGED, null, null, null, null, groupSlug);
+  }
+
+  private void enqueue(
+      App app, String type, String userId, String scope, String role, String previousRole, String group) {
+    if (app == null) return;
+    var hook = webhooks.findById(app.getId()).orElse(null);
+    if (hook == null || !hook.isEnabled() || hook.getUrl() == null) return;
+    if (isRoleEvent(type) && !hook.isRoleEvents()) return;
+    String id = UUID.randomUUID().toString();
+    Instant now = Instant.now();
+    var payload =
+        new Payload(
+            id,
+            type,
+            now.getEpochSecond(),
+            userId,
+            app.getCode(),
+            now.toEpochMilli(),
+            scope,
+            role,
+            previousRole,
+            group);
+    outbox.enqueue(TYPE + ":" + id, TYPE, json.writeValueAsString(payload), true);
   }
 }

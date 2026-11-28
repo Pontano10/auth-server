@@ -13,7 +13,8 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
 public class AdminAppWebhookController {
-  public record Config(boolean enabled, String url) {}
+  /** {@code roleEvents} es opcional (P2.27): si no llega, se conserva. */
+  public record Config(boolean enabled, String url, Boolean roleEvents) {}
 
   private final AdminAppWebhookService service;
   private final AppManagementAccessService access;
@@ -29,7 +30,7 @@ public class AdminAppWebhookController {
   public AdminAppWebhookService.View put(@PathVariable String appCode, @RequestBody Config body) {
     access.requireCanManageApp(appCode);
     return stepUp.execute(
-        "ADMIN_APP_WEBHOOK", () -> service.configure(appCode, body.enabled(), body.url()));
+        "ADMIN_APP_WEBHOOK", () -> service.configure(appCode, body.enabled(), body.url(), body.roleEvents()));
   }
 
   @PostMapping("/rotate-secret")

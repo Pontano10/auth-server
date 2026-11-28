@@ -2,6 +2,7 @@ package es.construk.authserver.controller;
 
 import es.construk.authserver.service.InvitationService;
 import es.construk.authserver.service.MachineAdminService;
+import es.construk.authserver.service.RoleCatalogService;
 import es.construk.authserver.web.MachineWriteLimiter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class MachineAdminController {
 
   private final MachineAdminService admin;
   private final MachineWriteLimiter limiter;
+  private final RoleCatalogService catalog;
 
   // === Personas ===
 
@@ -122,6 +124,58 @@ public class MachineAdminController {
   public ResponseEntity<Void> revokeInvitation(
       @PathVariable String appCode, @PathVariable String invitationId, Authentication auth) {
     return write(auth, appCode, () -> admin.revokeInvitation(appCode, invitationId));
+  }
+
+  // === Catálogo de roles (P2.27) ===
+
+  /** Roles de la aplicación con su descripción. {@code GET /roles} sigue devolviendo solo nombres. */
+  @GetMapping("/roles/catalog")
+  @PreAuthorize(
+      "@machineAccess.can(authentication, #appCode, 'roles.write')"
+          + " or @machineAccess.can(authentication, #appCode, 'users.read')"
+          + " or @machineAccess.can(authentication, #appCode, 'users.roles')")
+  public List<RoleCatalogService.RoleView> roleCatalog(@PathVariable String appCode) {
+    return catalog.list(appCode);
+  }
+
+  @PostMapping("/roles")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'roles.write')")
+  public ResponseEntity<RoleCatalogService.RoleView> createRole(
+      @PathVariable String appCode,
+      @RequestBody RoleCatalogService.RoleRequest request,
+      Authentication auth) {
+    return limiter.run(
+        auth,
+        appCode,
+        () -> ResponseEntity.status(HttpStatus.CREATED).body(catalog.create(appCode, request)));
+  }
+
+  @PatchMapping("/roles/{role}")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'roles.write')")
+  public ResponseEntity<RoleCatalogService.RoleView> updateRole(
+      @PathVariable String appCode,
+      @PathVariable String role,
+      @RequestBody RoleCatalogService.RoleRequest request,
+      Authentication auth) {
+    return limiter.run(
+        auth, appCode, () -> ResponseEntity.ok(catalog.update(appCode, role, request)));
+  }
+
+  @DeleteMapping("/roles/{role}")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'roles.write')")
+  public ResponseEntity<Void> deleteRole(
+      @PathVariable String appCode, @PathVariable String role, Authentication auth) {
+    return write(auth, appCode, () -> catalog.delete(appCode, role));
+  }
+
+  /** Crea los roles que faltan; nunca borra. {@code dryRun: true} solo informa. */
+  @PostMapping("/roles/sync")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'roles.write')")
+  public ResponseEntity<RoleCatalogService.SyncResult> syncRoles(
+      @PathVariable String appCode,
+      @RequestBody RoleCatalogService.SyncRequest request,
+      Authentication auth) {
+    return limiter.run(auth, appCode, () -> ResponseEntity.ok(catalog.sync(appCode, request)));
   }
 
   // === Grupos ===

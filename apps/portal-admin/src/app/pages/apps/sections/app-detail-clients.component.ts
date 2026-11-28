@@ -61,6 +61,11 @@ export const MACHINE_SCOPES = [
     help: 'Da o quita roles de esta aplicación a sus personas.',
   },
   {
+    value: 'roles.write',
+    note: 'Máquina: catálogo de roles',
+    help: 'Crea, renombra, describe y sincroniza los roles de esta aplicación. Solo borra roles que nadie usa.',
+  },
+  {
     value: 'users.attributes',
     note: 'Máquina: atributos',
     help: 'Fija los atributos de esta aplicación en sus personas.',

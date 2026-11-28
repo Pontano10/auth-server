@@ -18,6 +18,7 @@ abstract class AdminServiceFixture {
   @org.mockito.Spy es.construk.authserver.config.OidcProperties oidcProperties = new es.construk.authserver.config.OidcProperties();
   @Mock AppBlockService appBlocks;
   @Mock UserLifecycleEvents lifecycleEvents;
+  @Mock RoleCatalogService roleCatalog;
   @Mock EntityManager entityManager;
   @Mock PrivilegeChangeNotice privilegeNotice;
   @Mock AppRepository apps;

@@ -378,6 +378,8 @@ export interface AppWebhookResponse {
   url: string | null;
   hasSecret: boolean;
   secretRotatedAt: string | null;
+  /** P2.27: role events (catalog, person and group roles) are also sent. */
+  roleEvents?: boolean;
   /** Only in the response that creates the first secret; shown once. */
   secret?: string | null;
 }
@@ -1408,10 +1410,16 @@ export class AdminApiService {
     return this.http.get<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`);
   }
 
-  setAppWebhook(appCode: string, enabled: boolean, url: string): Observable<AppWebhookResponse> {
+  setAppWebhook(
+    appCode: string,
+    enabled: boolean,
+    url: string,
+    roleEvents?: boolean,
+  ): Observable<AppWebhookResponse> {
     return this.http.put<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`, {
       enabled,
       url,
+      ...(roleEvents === undefined ? {} : { roleEvents }),
     });
   }
 

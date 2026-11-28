@@ -33,6 +33,10 @@ public class AppWebhook {
   @Column(name = "secret_rotated_at")
   private Instant secretRotatedAt;
 
+  /** P2.27: también avisa de cambios de roles (catálogo, roles de personas y de grupos). */
+  @Column(name = "role_events", nullable = false)
+  private boolean roleEvents;
+
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt = Instant.now();
 }

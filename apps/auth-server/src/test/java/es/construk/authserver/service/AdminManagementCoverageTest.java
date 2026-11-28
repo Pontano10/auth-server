@@ -39,11 +39,15 @@ class AdminManagementCoverageTest extends AdminServiceFixture {
     status(409, () -> roleService.updateRole("APP", "reader", new RoleCreateRequest("duplicate")));
     assertEquals(
         "unused", roleService.updateRole("APP", "reader", new RoleCreateRequest("unused")).name());
-    when(userRoles.existsByRole_Id(4L)).thenReturn(true);
+    when(roleCatalog.inUse(reader)).thenReturn(true);
     status(409, () -> roleService.deleteRole("APP", "reader"));
-    when(userRoles.existsByRole_Id(4L)).thenReturn(false);
+    when(roleCatalog.inUse(reader)).thenReturn(false);
     roleService.deleteRole("APP", "reader");
     verify(roles).delete(reader);
+    // P2.27: renaming keeps pending invitations usable and every change reaches the app's webhook.
+    verify(roleCatalog).renamed(any(), eq("reader"), eq("new"));
+    verify(lifecycleEvents).publishRole(any(), eq(UserLifecycleEvents.ROLE_CREATED), eq("created"), isNull());
+    verify(lifecycleEvents).publishRole(any(), eq(UserLifecycleEvents.ROLE_DELETED), eq("reader"), isNull());
     status(404, () -> roleService.deleteRole("APP", "missing"));
     status(404, () -> roleService.updateRole("APP", "missing", new RoleCreateRequest("x")));
   }

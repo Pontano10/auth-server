@@ -65,6 +65,7 @@ public class GroupService {
   private final UserRepository users;
   private final AppManagementAccessService access;
   private final AuditLogService audit;
+  private final UserLifecycleEvents events;
 
   @org.springframework.beans.factory.annotation.Autowired
   private es.construk.authserver.jpa.repository.AppRepository apps;
@@ -145,8 +146,10 @@ public class GroupService {
     var user = userByName(username);
     if (g.getMembers().size() >= MAX_MEMBERS && !g.getMembers().contains(user.getUserId()))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "too_many_members");
-    if (g.getMembers().add(user.getUserId()))
+    if (g.getMembers().add(user.getUserId())) {
       audit.record("ADD_GROUP_MEMBER", "GROUP", g.getSlug(), null, user.getUserId());
+      events.publishMembershipChanged(g, user.getUserId());
+    }
     return toDetail(groups.save(g));
   }
 
@@ -157,6 +160,7 @@ public class GroupService {
     if (g.getMembers().remove(userId)) {
       g.getAdmins().remove(userId);
       audit.record("REMOVE_GROUP_MEMBER", "GROUP", g.getSlug(), null, userId);
+      events.publishMembershipChanged(g, userId);
     }
     return toDetail(groups.save(g));
   }
@@ -215,8 +219,10 @@ public class GroupService {
         roles
             .findByAppCodeAndName(appCode, roleName)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
-    if (g.getRoles().add(role))
+    if (g.getRoles().add(role)) {
       audit.record("ADD_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
+      events.publishGroupRoles(role.getApp(), g.getSlug());
+    }
     return toMutationDetail(groups.save(g));
   }
 
@@ -224,8 +230,14 @@ public class GroupService {
   public Detail removeRole(Long id, String appCode, String roleName) {
     var g = find(id);
     access.requireCanManageApp(appCode);
-    if (g.getRoles().removeIf(r -> r.getApp().getCode().equals(appCode) && r.getName().equals(roleName)))
+    var removed =
+        g.getRoles().stream()
+            .filter(r -> r.getApp().getCode().equals(appCode) && r.getName().equals(roleName))
+            .findFirst();
+    if (removed.isPresent() && g.getRoles().remove(removed.get())) {
       audit.record("REMOVE_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
+      events.publishGroupRoles(removed.get().getApp(), g.getSlug());
+    }
     return toMutationDetail(groups.save(g));
   }
 
