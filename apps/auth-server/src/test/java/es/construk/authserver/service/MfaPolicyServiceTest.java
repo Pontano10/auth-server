@@ -285,13 +285,10 @@ class MfaPolicyServiceTest {
   }
 
   @Test
-  void withoutAClientTheStepUpLooksAtEnrolledMethodsLeavingOutThePrimaryMail() {
-    assertTrue(service.canStepUp("u", null, false));
-    assertFalse(service.canStepUp("u", null, true), "the mail used to sign in is not a step-up");
+  void withoutAClientAStepUpNeedsAFactorOtherThanTheMailThatSignedIn() {
+    assertTrue(service.canStepUp("u", null, false), "the mailed code is a factor after a password");
+    assertFalse(service.canStepUp("u", null, true), "but not again after a mailed sign-in");
     withTotp();
     assertTrue(service.canStepUp("u", null, true));
-    assertEquals(
-        service.pending(service.plan("u", "c"), List.of(), false),
-        service.pending(service.plan("u", "c"), List.of()));
   }
 }

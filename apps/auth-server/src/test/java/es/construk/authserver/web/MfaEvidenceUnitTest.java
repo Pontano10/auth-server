@@ -109,28 +109,44 @@ class MfaEvidenceUnitTest {
     }
   }
 
-  private static AuthenticationEvidence evidence(String... methods) {
-    return new AuthenticationEvidence(Instant.now(), List.of(methods), 0);
+  @Test
+  void onlyACompleteRetainedPasskeyProofMakesAPasskeySignIn() {
+    var at = Instant.now().minusSeconds(5);
+    var proof = new FactorProof(FactorProviderRegistry.WEBAUTHN_AMR, at, "key", true, "policy");
+    var methods = List.of(AuthenticationEvidence.PASSKEY, "mfa", proof.getMethod());
+    assertTrue(new AuthenticationEvidence(at, methods, 0, proof).passkeySignIn());
+    assertFalse(new AuthenticationEvidence(null, methods, 0, proof).passkeySignIn(), "no time");
+    assertFalse(
+        new AuthenticationEvidence(at, List.of("pwd", "mfa", proof.getMethod()), 0, proof)
+            .passkeySignIn(),
+        "a passkey after a password is a second factor, not the sign-in");
+    assertFalse(new AuthenticationEvidence(at, methods, 0).passkeySignIn(), "no proof");
+    var unverified = new FactorProof(proof.getMethod(), at, "key", false, "policy");
+    assertFalse(new AuthenticationEvidence(at, methods, 0, unverified).passkeySignIn(), "no uv");
+    var undated = new FactorProof(proof.getMethod(), null, "key", true, "policy");
+    assertFalse(new AuthenticationEvidence(at, methods, 0, undated).passkeySignIn(), "no date");
+    var earlier = new FactorProof(proof.getMethod(), at.minusSeconds(1), "key", true, "policy");
+    assertFalse(new AuthenticationEvidence(at, methods, 0, earlier).passkeySignIn(), "earlier");
   }
 
   @Test
-  void evidenceEdgesNeverInventAProofOrASignInKind() {
-    var now = Instant.now();
-    var unnamed = new AuthenticationEvidence(now, List.of("pwd"), 0,
-        new FactorProof(null, now, null, false, null));
-    assertTrue(unnamed.factorProofs().isEmpty(), "a proof without a method is not retained");
-    assertFalse(new AuthenticationEvidence(now, List.of(), 0).emailCodeSignIn());
-    var key = new FactorProof(FactorProviderRegistry.WEBAUTHN_AMR, now, "key", true, "policy");
-    assertFalse(
-        new AuthenticationEvidence(null, List.of(AuthenticationEvidence.PASSKEY), 0, key)
-            .passkeySignIn(),
-        "no sign-in time, no passkey sign-in");
+  void aProofWithoutMethodIsNotRetainedAndNeitherIsAnOutdatedFactor() {
+    var unnamed = new FactorProof(null, Instant.now(), null, false, "x");
+    assertTrue(new AuthenticationEvidence(Instant.now(), List.of("pwd"), 0, unnamed)
+        .factorProofs().isEmpty());
+    assertFalse(evidence().emailCodeSignIn());
+    assertTrue(evidence(AuthenticationEvidence.EMAIL_CODE).emailCodeSignIn());
     var session = new MockHttpSession();
+    AuthenticationEvidence.secondFactor(session, FactorProviderRegistry.TOTP_AMR);
+    assertNull(AuthenticationEvidence.get(session), "no sign-in to add a factor to");
     AuthenticationEvidence.password(session, 0, "client");
-    AuthenticationEvidence.secondFactor(session, "legacy-method");
-    var after = AuthenticationEvidence.get(session);
-    assertTrue(after.methods().contains("legacy-method"));
-    assertFalse(after.factorProofs().containsKey("legacy-method"),
-        "only current interactive methods keep a per-method proof");
+    AuthenticationEvidence.secondFactor(session, "sms");
+    var e = AuthenticationEvidence.get(session);
+    assertEquals(List.of("pwd", "mfa", "sms"), e.methods(), "the method is still recorded");
+    assertTrue(e.factorProofs().isEmpty(), "but no proof is kept for a method no longer offered");
+  }
+
+  private static AuthenticationEvidence evidence(String... methods) {
+    return new AuthenticationEvidence(Instant.now(), List.of(methods), 0);
   }
 }
