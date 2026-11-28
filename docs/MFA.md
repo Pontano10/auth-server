@@ -44,7 +44,17 @@ En cada ámbito se fija, o se hereda del de arriba:
 | Nivel mínimo | 1, 2, 3 / heredar | cliente > aplicación > global > 1. |
 | Factores seguidos | 1, 2, 3 / heredar | cliente > aplicación > global > 1. |
 
-Se rechaza (400) una combinación teóricamente imposible: sin ningún método aceptado de ese nivel, o con más factores que clases de método aceptadas. Esto **todavía no comprueba** que cada cuenta existente tenga los factores necesarios, ni cubre todos los ámbitos hijos al endurecer global o roles (pendiente P2.25-B). Endurecer pide confirmación en el portal y los cambios piden step-up y quedan auditados (`MFA_POLICY_SET`, `MFA_POLICY_CLEARED`, `MFA_ROLE_POLICY_SET`, `MFA_ROLE_POLICY_CLEARED`).
+Se rechaza (400) una combinación teóricamente imposible: sin ningún método aceptado de ese nivel, o con más factores que clases de método aceptadas. Desde P2.25-B se comprueba también en **cada cliente por debajo** del ámbito cambiado (al tocar el global o una aplicación) y, para una exigencia por rol, en todos los clientes; el mensaje nombra el cliente que no podría cumplirse. Los clientes solo de máquina (`client_credentials`) no cuentan. Los cambios piden step-up y quedan auditados (`MFA_POLICY_SET`, `MFA_POLICY_CLEARED`, `MFA_ROLE_POLICY_SET`, `MFA_ROLE_POLICY_CLEARED`).
+
+### Cuentas que se quedarían sin método (P2.25-B)
+
+Antes de guardar, el portal pregunta al servidor **qué cuentas no podrían entrar** con los métodos que tienen configurados hoy. El servidor aplica el cambio dentro de la transacción, mide con la misma lógica que un inicio de sesión real y lo deshace (vista previa). Solo cuentan como afectadas las cuentas que **hoy pueden entrar y después no**; las que ya estaban sin método se informan aparte.
+
+- **A quién se mira:** cuentas habilitadas con un rol en la aplicación del cliente, que la administran o que han entrado en ella; los superadministradores, administradores y administradores de aplicación se miden también contra el portal. Se evalúa el inicio con contraseña (el correo de inicio nunca cuenta como factor).
+- **Aviso accionable:** hasta 50 cuentas por nombre (tú y los superadministradores primero), los clientes donde se quedarían fuera, los métodos que les servirían, cuántos distintos necesitan y si un **código de respaldo** les basta para entrar y configurarlo ([FACTOR_RECOVERY.md](FACTOR_RECOVERY.md)); con nivel 3 o varios factores no basta y deben configurarlo antes o seguir la recuperación administrativa.
+- **Si nadie se queda fuera**, se guarda sin más preguntas. Si alguien se queda fuera, se guarda solo con «Guardar igualmente (N cuentas)»: la API exige `acceptAffected` ≥ N; si entre la vista previa y el guardado cambió la cifra, responde 409 con la lista nueva. Queda auditado como `MFA_POLICY_ACCOUNTS_AFFECTED` (solo el número, sin nombres).
+- **Nunca se guarda** (409 aunque se acepte) un cambio que deje **tu propia cuenta** sin entrar en el portal (`mfa_policy_locks_you_out`) ni uno que deje **a todos los superadministradores** sin poder entrar en el portal cuando antes alguno podía (`mfa_policy_locks_out_superadmins`).
+- Las API anteriores que todavía escriben «exigir MFA» (límites de aplicación o cliente, campos antiguos del cliente) no hacen esta comprobación; solo pueden pedir MFA, no subir nivel ni factores.
 
 ### Por rol
 
@@ -70,7 +80,11 @@ PUT    /admin/superadmin/mfa-policy?scope=…&code=…   {requireMfa, methods:{I
 DELETE /admin/superadmin/mfa-policy?scope=app|client&code=…
 GET    /admin/superadmin/mfa-policy/roles
 PUT    /admin/superadmin/mfa-policy/roles/{role}      {requireMfa, minLevel, factors}
+POST   /admin/superadmin/mfa-policy/impact?scope=…&code=…[&clear=true]   (vista previa, mismo cuerpo que PUT)
+POST   /admin/superadmin/mfa-policy/roles/{role}/impact                    (vista previa)
 ```
+
+`PUT` y `DELETE` aceptan `acceptAffected=N`. La vista previa y el 409 devuelven `{affected, alreadyBlocked, includesYou, locksYouOut, leavesNoSuperadmin, checkedAccounts, accounts:[{userId, username, you, superadmin, clients, methods, factors, recoveryCode}]}`; el 409 lo envuelve en `{error, message, impact}`.
 
 La respuesta trae `own` (lo que fija el ámbito; `null` hereda), `inherited` (lo que heredaría), `effective` (lo que se aplica, con el origen de cada valor: `GLOBAL`, `APP`, `CLIENT`, `DEFAULT`, `GUARDRAIL`, `UNAVAILABLE`) y el catálogo. En el ámbito global, `requireMfa` es el tope «exigir en todas» y `EMAIL_CODE` es el interruptor global del correo como segundo factor.
 
@@ -82,8 +96,8 @@ Tabla `oidc_mfa_policy` (`db/2026-11-30_politica_mfa.sql`): una fila por ámbito
 
 ## Pruebas
 
-`MfaPolicyServiceTest` (catálogo, niveles, roles, mínimo propio, cumulativo), `CumulativeMfaFlowTest` (dos factores de extremo a extremo, elección de método, nivel mínimo), `AdminApiIntegrationTest#theMfaPolicyIsOnePlacePerScopeAndRole` (API, step-up, validación, compatibilidad), `PasskeyEvidenceTest`, `PasskeyFlowTest` (llave física + TOTP en ambos órdenes, SSO y sesión anterior), `EmailLoginTest` (correo + TOTP y riesgo), `MfaEvidenceUnitTest` (serialización), `FederatedEvidenceTest` y, en el portal, `mfa-policy-panel.component.spec.ts` y `mfa-methods.component.spec.ts`.
+`MfaPolicyServiceTest` (catálogo, niveles, roles, mínimo propio, cumulativo, cuenta que puede cumplir el plan), `MfaScopePolicyServiceTest` (clientes hijos y roles imposibles), `MfaPolicyImpactServiceTest` (tu cuenta y el último superadministrador), `AdminApiIntegrationTest#aStricterMfaPolicyShowsAndGuardsTheAccountsItLeavesOut` (vista previa, 409, aceptación, auditoría, cliente hijo), `CumulativeMfaFlowTest` (dos factores de extremo a extremo, elección de método, nivel mínimo), `AdminApiIntegrationTest#theMfaPolicyIsOnePlacePerScopeAndRole` (API, step-up, validación, compatibilidad), `PasskeyEvidenceTest`, `PasskeyFlowTest` (llave física + TOTP en ambos órdenes, SSO y sesión anterior), `EmailLoginTest` (correo + TOTP y riesgo), `MfaEvidenceUnitTest` (serialización), `FederatedEvidenceTest` y, en el portal, `mfa-policy-panel.component.spec.ts` y `mfa-methods.component.spec.ts`.
 
 ## Estado y trabajo pendiente
 
-La política por ámbito y rol, el catálogo y los factores acumulativos están integrados en #222. La corrección de recorridos P2.25-A está implementada en la rama `codex/mfa-evidencia-factores`, pendiente de CI e integración; eso no cierra toda la capacidad. La lista única de pendientes está en [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md): P2.25-B (cuentas afectadas y ámbitos hijos), P2.25-C (asistente personal) y P2.25-D (proveedores). La adaptación del cálculo ASVS es P1.4-A y la transferencia completa de la política, incluidos roles, es P2.26. Los campos antiguos `requireMfa`/`mfaMethod` y `emailMfa` exportados no reproducen todavía toda esta política.
+La política por ámbito y rol, el catálogo y los factores acumulativos están integrados en #222; la corrección de recorridos P2.25-A en #229. P2.25-B (cuentas afectadas y ámbitos hijos) está implementado en rama, pendiente de CI. La lista única de pendientes está en [HOJA_DE_RUTA.md](HOJA_DE_RUTA.md): P2.25-C (asistente personal) y P2.25-D (proveedores). La adaptación del cálculo ASVS es P1.4-A y la transferencia completa de la política, incluidos roles, es P2.26. Los campos antiguos `requireMfa`/`mfaMethod` y `emailMfa` exportados no reproducen todavía toda esta política.

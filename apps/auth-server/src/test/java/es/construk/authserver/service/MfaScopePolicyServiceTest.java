@@ -242,6 +242,35 @@ class MfaScopePolicyServiceTest {
   }
 
   @Test
+  void aChangeAboveMayNotLeaveAPeopleClientBelowWithoutAMethod() {
+    // The client turned passkeys off; a machine client (client_credentials only) has no people.
+    service.update(
+        "client", "c", new MfaScopePolicyService.Setting(null, Map.of("WEBAUTHN_KEY", false, "WEBAUTHN_PLATFORM", false), null, null));
+    var machine = new Client("m");
+    machine.setApp(app);
+    var grant = new es.construk.authserver.jpa.entity.client.ClientGrantType();
+    grant.setGrantType("client_credentials");
+    grant.setClient(machine);
+    machine.getAllowedGrantTypes().add(grant);
+    when(clients.findAll()).thenReturn(List.of(client, machine));
+    when(clients.findByApp_Code("APP")).thenReturn(List.of(client, machine));
+    assertFalse(MfaScopePolicyService.interactive(machine));
+    assertTrue(MfaScopePolicyService.interactive(client));
+    assertEquals(List.of(client), service.interactiveClients("app", "APP"));
+
+    var global = refused(() -> service.update("global", null, new MfaScopePolicyService.Setting(null, Map.of(), 3, null)));
+    assertTrue(global.getReason().contains("El cliente c"), global.getReason());
+    refused(() -> service.update("app", "APP", new MfaScopePolicyService.Setting(null, Map.of(), 3, null)));
+    var role = refused(() -> service.updateRole("superadmin", new MfaScopePolicyService.Setting(null, Map.of(), 3, null)));
+    assertTrue(role.getReason().contains("rol"), role.getReason());
+    // A level the client can still meet goes through (the mocks keep refused rows: no rollback).
+    stored.remove("global");
+    stored.remove("app:APP");
+    service.updateRole("superadmin", new MfaScopePolicyService.Setting(null, Map.of(), 2, null));
+    assertEquals(2, stored.get("role:superadmin").getMinLevel());
+  }
+
+  @Test
   void clearingReturnsAScopeToInheritance() {
     row("app:APP").setRequireMfa(true);
     var e = new EmailMfaOverride();

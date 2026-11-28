@@ -135,28 +135,46 @@ public class MfaPolicyService {
     User user = userRepo.getReferenceById(userId);
     var client = clientRepo.getReferenceById(clientId);
     boolean required = user.isRequireMfa() || client.isRequireMfa() || policyRequiresMfa(clientId);
-    int minLevel = MfaFactor.MIN_LEVEL;
-    int factors = 1;
-    List<MfaFactor> allowed;
-    List<String> roles = List.of();
-    if (scopes != null) {
-      var scope = scopes.forClient(clientId);
-      var demand = scopes.forUserRoles(userId);
-      required = required || scope.requireMfa() || demand.requireMfa();
-      minLevel = Math.max(scope.minLevel(), demand.minLevel());
-      factors = Math.max(scope.factors(), demand.factors());
-      roles = demand.roles();
-      final int floor = minLevel;
-      allowed =
-          scope.methods().entrySet().stream()
-              .filter(e -> Boolean.TRUE.equals(e.getValue()))
-              .map(e -> MfaFactor.valueOf(e.getKey()))
-              .filter(f -> f.available() && f.level() >= floor)
-              .sorted()
-              .toList();
-    } else {
-      allowed = legacyAllowed(client.getMfaMethod(), clientId);
-    }
+    if (scopes != null)
+      return compose(
+          user, required, scopes.forClient(clientId), scopes.forUserRoles(userId), enrolled(user));
+    return compose(
+        user, required, MfaFactor.MIN_LEVEL, 1, legacyAllowed(client.getMfaMethod(), clientId),
+        List.of(), enrolled(user));
+  }
+
+  /**
+   * The same plan from values already loaded, so an administrator can measure a whole policy
+   * change (P2.25-B) without one query per account and client for what does not change.
+   */
+  public static Plan compose(
+      User user,
+      boolean clientRequired,
+      MfaScopePolicyService.Resolved scope,
+      MfaScopePolicyService.RoleDemand demand,
+      List<MfaFactor> enrolled) {
+    boolean required = clientRequired || scope.requireMfa() || demand.requireMfa();
+    int minLevel = Math.max(scope.minLevel(), demand.minLevel());
+    int factors = Math.max(scope.factors(), demand.factors());
+    final int floor = minLevel;
+    List<MfaFactor> allowed =
+        scope.methods().entrySet().stream()
+            .filter(e -> Boolean.TRUE.equals(e.getValue()))
+            .map(e -> MfaFactor.valueOf(e.getKey()))
+            .filter(f -> f.available() && f.level() >= floor)
+            .sorted()
+            .toList();
+    return compose(user, required, minLevel, factors, allowed, demand.roles(), enrolled);
+  }
+
+  private static Plan compose(
+      User user,
+      boolean required,
+      int minLevel,
+      int factors,
+      List<MfaFactor> allowed,
+      List<String> roles,
+      List<MfaFactor> enrolled) {
     // The person's own choice only raises the level of the first factor: nothing weaker than
     // their method, and never a method the scope switched off. If the scope takes nothing that
     // strong, the scope's own list applies.
@@ -168,7 +186,6 @@ public class MfaPolicyService {
       if (!raised.isEmpty()) allowed = raised;
     }
     if (factors > 1 || minLevel > MfaFactor.MIN_LEVEL) required = true;
-    var enrolled = enrolled(user);
     // The method the person picked for themselves is suggested first, whatever its level.
     List<MfaFactor> picked =
         user.isRequireMfa() ? MfaFactor.ofMethod(user.getMfaMethod()) : List.of();
@@ -184,6 +201,22 @@ public class MfaPolicyService {
         enrolled.stream().filter(extraAllowed::contains).sorted(preference(picked)).toList();
     return new Plan(
         required, minLevel, factors, accepted, usable, roles, List.copyOf(extraAllowed), extraUsable);
+  }
+
+  /**
+   * Whether a password sign-in under this plan can be completed with the methods the account has
+   * set up today: one accepted for the first step and, in all, as many distinct methods as factors.
+   * Recovery codes are left out: they stand in for a lost factor, they do not make one.
+   */
+  public static boolean satisfiable(Plan plan) {
+    if (!plan.required()) return true;
+    if (plan.usable().isEmpty()) return false;
+    return plan.extraUsable().stream().map(MfaFactor::method).distinct().count() >= plan.factors();
+  }
+
+  /** «Exigir MFA» set by the old per-client switch or the limits of the client and its app. */
+  public boolean clientRequires(es.construk.authserver.jpa.entity.Client client) {
+    return client.isRequireMfa() || policyRequiresMfa(client.getClientId());
   }
 
   private List<MfaFactor> legacyAllowed(String clientMethod, String clientId) {
@@ -213,7 +246,8 @@ public class MfaPolicyService {
     return enrolled(userRepo.getReferenceById(userId));
   }
 
-  private List<MfaFactor> enrolled(User user) {
+  /** Methods this account can answer right now. */
+  public List<MfaFactor> enrolled(User user) {
     String userId = user.getUserId();
     List<MfaFactor> out = new ArrayList<>();
     if (user.getEmail() != null && !user.getEmail().isBlank()) out.add(MfaFactor.EMAIL_CODE);

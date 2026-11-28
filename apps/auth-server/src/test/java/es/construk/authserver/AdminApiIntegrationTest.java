@@ -1,5 +1,7 @@
 package es.construk.authserver;
 
+import es.construk.authserver.jpa.entity.UserAppState;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.opaqueToken;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -434,8 +436,17 @@ class AdminApiIntegrationTest {
     assertEquals("APP", inherited.at("/effective/requireSource").asText());
 
     // Roles only tighten; unknown roles are refused.
+    // Two factors of level 3 cannot be met (both kinds of passkey are one method): refused.
+    mvc.perform(
+            put(path + "/roles/superadmin")
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{\"minLevel\":3,\"factors\":2}"))
+        .andExpect(status().isBadRequest());
+    // Accounts of other tests may hold the role without a passkey: the change is accepted for them.
     var roles =
-        json.readTree(call("PUT", path + "/roles/superadmin", Map.of("minLevel", 3, "factors", 2)));
+        json.readTree(
+            call("PUT", path + "/roles/superadmin?acceptAffected=100000", Map.of("minLevel", 3)));
     assertEquals(3, roles.get(0).at("/own/minLevel").asInt());
     mvc.perform(
             put(path + "/roles/nobody")
@@ -446,6 +457,136 @@ class AdminApiIntegrationTest {
     call("PUT", path + "/roles/superadmin", Map.of());
     assertTrue(json.readTree(call("GET", path + "/roles", null)).get(0).at("/own/minLevel").isNull());
     assertEquals(7, json.readTree(call("GET", path + "?scope=global", null)).get("catalog").size());
+  }
+
+  @Test
+  void aStricterMfaPolicyShowsAndGuardsTheAccountsItLeavesOut() throws Exception {
+    String path = "/admin/superadmin/mfa-policy";
+    String scoped = "?scope=client&code=" + identityClientId;
+    // Another person who uses this application and only has the mailed code.
+    String other =
+        json.readTree(
+                call(
+                    "POST",
+                    "/admin/users",
+                    Map.of(
+                        "username", code + "b",
+                        "email", code + "b@example.test",
+                        "requireMfa", false,
+                        "tempPassword", "Integration123!")))
+            .get("userId")
+            .asText();
+    long appId = apps.findByCode(code).orElseThrow().getId();
+    states.save(UserAppState.builder().id(new UserAppKey(other, appId)).build());
+    var strict = Map.of("requireMfa", true, "methods", Map.of("EMAIL_CODE", false));
+
+    var preview = json.readTree(call("POST", path + "/impact" + scoped, strict));
+    assertEquals(1, preview.get("affected").asInt());
+    assertEquals(other, preview.at("/accounts/0/userId").asText());
+    assertEquals(code + "b", preview.at("/accounts/0/username").asText());
+    assertEquals(identityClientId, preview.at("/accounts/0/clients/0").asText());
+    assertTrue(preview.at("/accounts/0/methods").toString().contains("TOTP"));
+    assertTrue(preview.at("/accounts/0/recoveryCode").asBoolean(), "single factor of level 1");
+    assertFalse(preview.get("includesYou").asBoolean());
+    // A preview saves nothing.
+    assertFalse(
+        json.readTree(call("GET", path + scoped, null)).at("/effective/requireMfa").asBoolean());
+
+    // Saving without accepting them, or accepting fewer (an old preview), is refused unchanged.
+    for (String accept : new String[] {null, "0"}) {
+      var request =
+          put(path)
+              .param("scope", "client")
+              .param("code", identityClientId)
+              .with(identity(id, "superadmin"))
+              .contentType("application/json")
+              .content(json.writeValueAsString(strict));
+      if (accept != null) request.param("acceptAffected", accept);
+      var refused =
+          json.readTree(
+              mvc.perform(request)
+                  .andExpect(status().isConflict())
+                  .andReturn()
+                  .getResponse()
+                  .getContentAsString());
+      assertEquals("mfa_policy_affects_accounts", refused.get("error").asText());
+      assertEquals(other, refused.at("/impact/accounts/0/userId").asText());
+    }
+    assertFalse(clients.findById(identityClientId).orElseThrow().isRequireMfa());
+
+    // Accepting that number saves it and leaves a record without names.
+    call("PUT", path + scoped + "&acceptAffected=1", strict);
+    assertTrue(clients.findById(identityClientId).orElseThrow().isRequireMfa());
+    assertTrue(
+        firstPartyAudit.findAll().stream()
+            .anyMatch(
+                a ->
+                    "MFA_POLICY_ACCOUNTS_AFFECTED".equals(a.getAction())
+                        && ("client:" + identityClientId).equals(a.getTargetId())
+                        && "accounts=1 accepted=1".equals(a.getDetails())));
+    // Someone already left out is not counted again, but is reported.
+    var further =
+        json.readTree(
+            call(
+                "POST",
+                path + "/impact" + scoped,
+                Map.of(
+                    "requireMfa", true,
+                    "methods", Map.of("EMAIL_CODE", false, "COORDINATE_CARD", false))));
+    assertEquals(0, further.get("affected").asInt());
+    assertEquals(1, further.get("alreadyBlocked").asInt());
+    // Loosening affects nobody; the inheritance preview also works.
+    assertEquals(
+        0,
+        json.readTree(call("POST", path + "/impact" + scoped + "&clear=true", null))
+            .get("affected")
+            .asInt());
+    call("DELETE", path + scoped, null);
+
+    // A stricter application may not leave a client below it with nothing it can accept.
+    call(
+        "PUT",
+        path + scoped,
+        Map.of("methods", Map.of("WEBAUTHN_PLATFORM", false, "WEBAUTHN_KEY", false)));
+    for (var change :
+        List.of(
+            put(path).param("scope", "app").param("code", code).content("{\"minLevel\":3}"),
+            put(path + "/roles/admin").content("{\"minLevel\":3}"))) {
+      String message =
+          mvc.perform(change.with(identity(id, "superadmin")).contentType("application/json"))
+              .andExpect(status().isBadRequest())
+              .andReturn()
+              .getResponse()
+              .getErrorMessage();
+      assertTrue(message.contains(identityClientId), message);
+    }
+    assertTrue(json.readTree(call("GET", path + "/roles", null)).get(1).at("/own/minLevel").isNull());
+    call("DELETE", path + scoped, null);
+
+    // Your own account: refused whatever is accepted.
+    states.save(UserAppState.builder().id(new UserAppKey(id, appId)).build());
+    var self =
+        json.readTree(
+            mvc.perform(
+                    put(path)
+                        .param("scope", "app")
+                        .param("code", code)
+                        .param("acceptAffected", "100")
+                        .with(identity(id, "superadmin"))
+                        .contentType("application/json")
+                        .content("{\"minLevel\":2}"))
+                .andExpect(status().isConflict())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+    assertEquals("mfa_policy_locks_you_out", self.get("error").asText());
+    assertTrue(self.at("/impact/accounts/0/you").asBoolean(), "yourself first");
+    assertEquals(2, self.at("/impact/affected").asInt());
+    assertEquals(
+        1,
+        json.readTree(call("GET", path + "?scope=app&code=" + code, null))
+            .at("/effective/minLevel")
+            .asInt());
   }
 
   @Test
