@@ -71,15 +71,18 @@ export class AuthService {
 
   /**
    * Starts the login at the BFF, which runs Code+PKCE with the OP and comes back to `returnTo`.
-   * `fresh` asks the OP for a new authentication (step-up).
+   * `fresh` asks the OP for a new authentication (step-up). `next` is a portal route to open after
+   * signing in (for example the profile section an application sent the person to).
    */
-  login(fresh = false): void {
+  login(fresh = false, next?: string): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     const returnTo = fresh
       ? `${window.location.pathname}${window.location.search}`
-      : `${this.config.portalPath}/app`;
+      : next && next.startsWith('/app/') && !next.startsWith('/app//')
+        ? `${this.config.portalPath}${next}`
+        : `${this.config.portalPath}/app`;
     const url = new URL(`${this.config.bffBase}/login`);
     url.searchParams.set(
       'returnTo',

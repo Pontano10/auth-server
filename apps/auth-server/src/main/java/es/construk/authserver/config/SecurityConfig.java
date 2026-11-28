@@ -198,6 +198,46 @@ public class SecurityConfig {
     };
   }
 
+  /**
+   * P2.27: API de cuenta. Solo tokens de una persona con la audiencia de cuenta de una aplicación
+   * ({@code <account-audience>:<APP>}) y el scope {@code account}; el resto lo comprueba
+   * {@code AccountAccessService}. Sin cookies ni CORS: la llama el backend de la aplicación.
+   */
+  @Bean
+  @Order(2)
+  SecurityFilterChain accountApi(
+      HttpSecurity http,
+      OpaqueTokenIntrospector introspector,
+      es.construk.authserver.service.AccountAccessService accountAccess)
+      throws Exception {
+    http.securityMatcher("/account/v1/**")
+        .cors(cors -> cors.disable())
+        .csrf(csrf -> csrf.disable())
+        .authorizeHttpRequests(a -> a.anyRequest().access(
+            (authentication, context) ->
+                new org.springframework.security.authorization.AuthorizationDecision(
+                    accountAccess.can(authentication.get()))))
+        .oauth2ResourceServer(
+            oauth ->
+                oauth.opaqueToken(
+                    ot ->
+                        ot.introspector(
+                            token -> {
+                              var principal = introspector.introspect(token);
+                              Object aud = principal.getAttribute("aud");
+                              if (!(aud instanceof String a)
+                                  || !a.startsWith(oidcProperties.getAccountAudience() + ":"))
+                                throw new BadOpaqueTokenException("Not an account API token");
+                              return principal;
+                            })))
+        .exceptionHandling(
+            e ->
+                e.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                    .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+    return http.build();
+  }
+
   // === Cadena 2: /userinfo protegido por BEARER ===
   @Bean
   @Order(2)
@@ -344,6 +384,7 @@ public class SecurityConfig {
                         "/password/recovery/request",
                         "/password/recovery/confirm",
                         "/password/recovery/policy",
+                        "/account/actions/*",
                         "/.well-known/**",
                         "/jwks",
                         "/token",

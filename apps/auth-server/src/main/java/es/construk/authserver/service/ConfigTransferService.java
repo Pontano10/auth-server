@@ -185,7 +185,7 @@ public class ConfigTransferService {
   private ConfigDocument.WebhookConfig exportWebhook(String code) {
     if ("GLOBAL".equals(code)) return null; // the administration app has no webhook
     var view = webhooks.get(code);
-    return view.url() == null ? null : new ConfigDocument.WebhookConfig(view.enabled(), view.url());
+    return view.url() == null ? null : new ConfigDocument.WebhookConfig(view.enabled(), view.url(), view.roleEvents());
   }
 
   /** Null while the app has never configured open registration (the default: off). */
@@ -404,11 +404,15 @@ public class ConfigTransferService {
     if (in == null) return;
     var current = webhooks.get(code);
     boolean enable = in.enabled() && current.hasSecret();
-    if (current.enabled() == enable && Objects.equals(current.url(), blankToNull(in.url()))) {
+    boolean sameRoleEvents =
+        in.roleEvents() == null || in.roleEvents().booleanValue() == current.roleEvents();
+    if (current.enabled() == enable
+        && Objects.equals(current.url(), blankToNull(in.url()))
+        && sameRoleEvents) {
       actions.add(new Action("WEBHOOK", code, SAME));
       return;
     }
-    webhooks.configure(code, enable, in.url());
+    webhooks.configure(code, enable, in.url(), in.roleEvents());
     actions.add(new Action("WEBHOOK", code, UPDATE));
   }
 

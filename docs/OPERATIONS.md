@@ -181,6 +181,8 @@ Antes de actualizar una instalación existente, aplicar `2026-11-14_federated_lo
 
 La migración `2026-11-15_attribute_levels.sql` añade el valor por defecto de los atributos (`oidc_attribute_def.default_value`) y la tabla `oidc_client_attribute`. `desplegar-auth.sh` la aplica sola; si el rol de auth-server es distinto del dueño del esquema, concederle `SELECT, INSERT, UPDATE, DELETE` sobre `oidc_client_attribute`.
 
+La migración `2026-12-05_roles_gestionados_por_aplicacion.sql` (P2.27) añade `oidc_role.description` (opcional) y `oidc_app_webhook.role_events` (`false` por defecto); es aditiva, `desplegar-auth.sh` la aplica sola y `volver` sigue funcionando.
+
 La migración `2026-11-16_fk_indexes.sql` solo crea índices (`CREATE INDEX IF NOT EXISTS`) para las claves ajenas que no tenían; no cambia datos y `desplegar-auth.sh` la aplica sola.
 
 Las cuotas adicionales por cliente confidencial se cargan solo tras autenticar correctamente: 120/minuto en `/token` y `/revoke`, 600/minuto en `/introspect` y 30/minuto en `/device_authorization`. Los clientes públicos y los intentos fallidos no consumen ese bucket; se mantienen además los límites por IP.

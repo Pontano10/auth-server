@@ -29,7 +29,8 @@ La documentación separa el trabajo abierto de las capacidades ya entregadas. La
 | [BACKCHANNEL_LOGOUT.md](BACKCHANNEL_LOGOUT.md) | Back-Channel Logout mediante outbox |
 | [CLIENT_CREDENTIALS.md](CLIENT_CREDENTIALS.md) | client_credentials para identidades de servicio |
 | [APPS_NATIVAS.md](APPS_NATIVAS.md) | Nota de diseño: app nativa (móvil) con access token junto a la sesión web del backend |
-| [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | API de máquina: el backend de una aplicación gestiona sus personas y grupos (bloqueo, sesiones, roles, atributos, invitaciones, grupos) |
+| [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md) | API de máquina: el backend de una aplicación gestiona sus personas y grupos (bloqueo, sesiones, roles, catálogo de roles, atributos, invitaciones, grupos) |
+| [PERFIL_DESDE_LA_APLICACION.md](PERFIL_DESDE_LA_APLICACION.md) | API de cuenta y acciones de cuenta: la aplicación gestiona el perfil de la persona y la envía a Auth Server para lo delicado, con vuelta |
 | [EVENTOS_DE_USUARIO.md](EVENTOS_DE_USUARIO.md) | Webhook firmado de eventos de ciclo de vida de usuario |
 | [TOKEN_EXCHANGE.md](TOKEN_EXCHANGE.md) | Intercambio de tokens, RFC 8693 |
 | [SESSION_SECURITY.md](SESSION_SECURITY.md) | Seguridad de sesión por nivel global, aplicación y cliente |

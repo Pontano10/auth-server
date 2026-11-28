@@ -30,6 +30,7 @@ Es un bloqueo **en la aplicación**, no de la cuenta global (decisión DA-08):
 | `users.read` | Listar y consultar personas, sus roles (`GET …/roles`) y sus atributos |
 | `users.write` | Alta o edición (`POST …/users`) y quitar de la aplicación (`DELETE …/users/{id}`) |
 | `users.roles` | Dar o quitar roles de la aplicación |
+| `roles.write` | Gestionar el **catálogo** de roles de la aplicación: crear, renombrar, describir, borrar si no se usan y sincronizar (P2.27) |
 | `users.attributes` | Fijar atributos de la aplicación en una persona |
 | `users.block` | Bloquear y desbloquear en la aplicación |
 | `users.sessions.revoke` | Cerrar sus sesiones en la aplicación |
@@ -89,6 +90,42 @@ GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → 
   reinvitar el mismo correo). El `id` es el que devolvió el `201`. Una de otra aplicación, ya
   aceptada, caducada, anulada o inexistente da el mismo `404 invitation_not_found`. Se audita como
   `REVOKE_INVITATION` con el cliente como actor; el enlace del correo deja de servir al momento.
+
+## Catálogo de roles (P2.27)
+
+La aplicación puede mantener sus roles en Auth Server sin pasar por el portal, por ejemplo
+sincronizándolos al arrancar desde los que define su código.
+
+```http
+GET    /provision/apps/MI_APP/roles/catalog          users.read, users.roles o roles.write → [{"name","description"}]
+POST   /provision/apps/MI_APP/roles                  roles.write  {"name","description"?}  → 201
+PATCH  /provision/apps/MI_APP/roles/{rol}            roles.write  {"name"?, "description"?}  (descripción vacía = borrarla)
+DELETE /provision/apps/MI_APP/roles/{rol}            roles.write  → 204
+POST   /provision/apps/MI_APP/roles/sync             roles.write  {"roles":[{"name","description"?}], "dryRun"?}
+```
+
+- `GET /roles` sigue devolviendo solo los nombres, como antes.
+- **Nombres:** 1–64 caracteres, letras, números y `_ . : -`, sin espacios, empezando por letra o
+  número (`422 invalid_role_name`). Descripción de hasta 255 caracteres sin caracteres de control
+  (`422 invalid_description`). Repetido: `409 role_exists`. Como mucho 200 roles por aplicación
+  (`409 too_many_roles`).
+- **Borrar** solo si nadie lo usa: personas, grupos, permisos de endpoints, invitaciones pendientes
+  o el rol por defecto del registro abierto; si no, `409 role_in_use`. Antes de borrar, la
+  aplicación quita el rol a quien lo tenga.
+- **Renombrar** cambia el valor en los tokens nuevos de todas las personas con ese rol; las
+  invitaciones pendientes se actualizan para que sigan sirviendo. Los permisos de endpoints van por
+  identificador y no se pierden.
+- **Sincronizar** crea los que faltan y actualiza la descripción de los que la traen distinta.
+  **Nunca borra:** los roles que existen y no vienen en la lista se devuelven en `extra`, con
+  `inUse`, para que alguien decida. Todo o nada (un nombre inválido o repetido rechaza la lista
+  entera, `422 duplicate_role`). Con `"dryRun": true` solo informa. Respuesta:
+  `{"dryRun","created":[…],"updated":[…],"unchanged":[…],"extra":[{"name","description","inUse"}]}`.
+- Los roles de una aplicación solo dan permisos dentro de ella. La administración de Auth Server va
+  por roles globales y administradores de aplicación, que esta API no puede tocar (`GLOBAL` da
+  `403`). Auditoría: `CREATE_ROLE`, `UPDATE_ROLE`, `DELETE_ROLE` y `SYNC_ROLES`, con el cliente como
+  actor.
+- Para enterarse de los cambios de roles hechos en el portal, activar los
+  [eventos de roles del webhook](EVENTOS_DE_USUARIO.md#eventos-de-roles-p227).
 
 ## Grupos (P2.23)
 

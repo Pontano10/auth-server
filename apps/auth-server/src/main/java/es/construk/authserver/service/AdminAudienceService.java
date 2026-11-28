@@ -44,6 +44,12 @@ public class AdminAudienceService {
       throw new ResponseStatusException(
           HttpStatus.UNPROCESSABLE_ENTITY,
           "La audiencia " + prefix + "… está reservada a la API de máquina de cada aplicación");
+    // P2.27: likewise for the account API, so no app reaches another app's people.
+    String account = oidc.getAccountAudience() + ":";
+    if (aud.regionMatches(true, 0, account, 0, account.length()) && !aud.equals(account + appCode))
+      throw new ResponseStatusException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "La audiencia " + account + "… está reservada a la API de cuenta de cada aplicación");
   }
 
   @Transactional(readOnly = true)

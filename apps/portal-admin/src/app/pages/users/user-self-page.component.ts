@@ -17,6 +17,7 @@ import {
   AppRolesResponse,
   ConsentResponse,
   EmailVerificationStatus,
+  ReturnTarget,
   UserProfileResponse,
 } from '../../services/admin-api.service';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
@@ -52,6 +53,26 @@ type SelfTab =
           Tus datos, la seguridad de tu cuenta y los accesos que has dado a otras aplicaciones.
         </p>
       </header>
+
+      @if (returnTarget(); as rt) {
+        <aside
+          class="card return-banner"
+          data-testid="return-banner"
+          aria-labelledby="return-banner-title"
+          [style.--return-accent]="rt.branding.color || null"
+        >
+          @if (rt.branding.logo) {
+            <img class="return-logo" [src]="rt.branding.logo" alt="" width="40" height="40" />
+          }
+          <div class="return-text">
+            <p id="return-banner-title" class="name">Vienes de {{ returnName() }}</p>
+            <p class="muted small">Cuando termines, vuelve a la aplicación para seguir.</p>
+          </div>
+          <a class="btn primary" data-testid="return-link" [href]="rt.url">
+            Volver a {{ returnName() }}
+          </a>
+        </aside>
+      }
 
       <div class="card identity">
         <div class="avatar" aria-hidden="true">{{ initial() }}</div>
@@ -383,6 +404,25 @@ type SelfTab =
         display: block;
         color: var(--text);
       }
+      .return-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        margin-bottom: 16px;
+        border-inline-start: 4px solid var(--return-accent, var(--accent));
+      }
+      .return-banner .return-text {
+        flex: 1 1 16rem;
+        min-inline-size: 0;
+      }
+      .return-banner p {
+        margin: 0;
+      }
+      .return-logo {
+        border-radius: 8px;
+        object-fit: contain;
+      }
       .wrapper {
         max-width: 1100px;
         margin: 0 auto;
@@ -709,6 +749,9 @@ export class UserSelfPageComponent {
       else this.loadAll();
     });
   }
+  /** P2.27: the application that sent the person here, once the server has checked its address. */
+  readonly returnTarget = signal<ReturnTarget | null>(null);
+  readonly returnName = computed(() => this.returnTarget()?.branding.title || 'la aplicación');
   readonly profile = signal<UserProfileResponse | null>(null);
   readonly roles = signal<AppRolesResponse[]>([]);
   readonly consents = signal<ConsentResponse[]>([]);
@@ -726,6 +769,20 @@ export class UserSelfPageComponent {
 
   constructor() {
     this.loadAll();
+    this.loadReturnTarget();
+  }
+
+  private loadReturnTarget(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const clientId = params.get('client_id');
+    const returnTo = params.get('return_to');
+    const userId = this.auth.userId();
+    if (!clientId || !returnTo || !userId) return;
+    this.api
+      .returnTarget(userId, clientId, returnTo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      // An address the server does not recognise simply shows no button.
+      .subscribe({ next: (target) => this.returnTarget.set(target), error: () => undefined });
   }
 
   loadAll(): void {

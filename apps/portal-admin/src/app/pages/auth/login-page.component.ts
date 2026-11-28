@@ -115,8 +115,21 @@ import { PORTAL_CONFIG } from '../../auth/portal-config';
 export class LoginPageComponent {
   readonly config = inject(PORTAL_CONFIG);
   readonly auth = inject(AuthService);
+  /** Portal route to open after signing in, kept by the guard (P2.27). */
+  private readonly next = LoginPageComponent.nextFrom(window.location.search);
+
+  constructor() {
+    // An application sent the person to their profile: go straight to the sign-in, unless the
+    // previous attempt failed (then the page shows the error and waits for the button).
+    if (this.next?.startsWith('/app/self') && !this.auth.error()) this.auth.login(false, this.next);
+  }
 
   login(): void {
-    void this.auth.login();
+    void this.auth.login(false, this.next ?? undefined);
+  }
+
+  static nextFrom(search: string): string | null {
+    const next = new URLSearchParams(search).get('next');
+    return next && next.startsWith('/app/') && !next.startsWith('/app//') ? next : null;
   }
 }

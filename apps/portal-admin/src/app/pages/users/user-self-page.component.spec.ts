@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
@@ -136,4 +136,67 @@ it('solo los administradores ven los datos técnicos del perfil', () => {
   perms.isSuperadmin.set(true);
   expect(component.isStaff()).toBe(true);
   fixture.destroy();
+});
+
+describe('vuelta a la aplicación de origen (P2.27)', () => {
+  function withQuery(query: Record<string, string>, target: unknown) {
+    const api = {
+      profile: () => of({ userId: 'owner', username: 'Owner', email: null, enabled: true }),
+      emailVerification: () => of({ verified: false }),
+      rolesByUser: () => of([]),
+      consents: () => of([]),
+      returnTarget: vi.fn(() => target),
+    };
+    const params = convertToParamMap(query);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AdminApiService, useValue: api },
+        { provide: AuthService, useValue: { userId: () => 'owner' } },
+        {
+          provide: PermissionsService,
+          useValue: { isAdmin: signal(false), isSuperadmin: signal(false) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: params }, queryParamMap: of(params) },
+        },
+      ],
+    });
+    TestBed.overrideComponent(UserSelfPageComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(UserSelfPageComponent);
+    return { component: fixture.componentInstance, api };
+  }
+
+  it('ofrece volver solo cuando el servidor reconoce la dirección', () => {
+    const { component, api } = withQuery(
+      { tab: 'security', client_id: 'tienda-web', return_to: 'https://tienda.test/perfil' },
+      of({
+        url: 'https://tienda.test/perfil',
+        clientId: 'tienda-web',
+        branding: { title: 'Tienda' },
+      }),
+    );
+    expect(api.returnTarget).toHaveBeenCalledWith(
+      'owner',
+      'tienda-web',
+      'https://tienda.test/perfil',
+    );
+    expect(component.returnTarget()?.url).toBe('https://tienda.test/perfil');
+    expect(component.returnName()).toBe('Tienda');
+  });
+
+  it('sin dirección válida no muestra el botón ni un error', () => {
+    const { component } = withQuery(
+      { client_id: 'tienda-web', return_to: 'https://evil.test/' },
+      throwError(() => ({ status: 404 })),
+    );
+    expect(component.returnTarget()).toBeNull();
+    expect(component.error()).toBeNull();
+  });
+
+  it('sin parámetros no pregunta al servidor', () => {
+    const { api } = withQuery({}, of(null));
+    expect(api.returnTarget).not.toHaveBeenCalled();
+  });
 });
