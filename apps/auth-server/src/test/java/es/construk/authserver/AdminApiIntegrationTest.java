@@ -563,15 +563,48 @@ class AdminApiIntegrationTest {
     assertTrue(json.readTree(call("GET", path + "/roles", null)).get(1).at("/own/minLevel").isNull());
     call("DELETE", path + scoped, null);
 
-    // Your own account: refused whatever is accepted.
+    // The old client fields tighten too: measured, and refused without the list to accept.
     states.save(UserAppState.builder().id(new UserAppKey(id, appId)).build());
+    mvc.perform(
+            put("/admin/clients/" + identityClientId)
+                .with(identity(id, "superadmin"))
+                .contentType("application/json")
+                .content("{\"requireMfa\":true,\"mfaMethod\":\"COORDINATE_CARD\"}"))
+        .andExpect(status().isConflict());
+    assertFalse(clients.findById(identityClientId).orElseThrow().isRequireMfa());
+    // A person's own «exigir MFA» counts as in a real sign-in: the mailed code going away
+    // leaves that account out although the client itself asks for nothing.
+    var demanding = users.findById(other).orElseThrow();
+    demanding.setRequireMfa(true);
+    users.save(demanding);
+    var personal =
+        json.readTree(
+            call("POST", path + "/impact" + scoped, Map.of("methods", Map.of("EMAIL_CODE", false))));
+    assertEquals(1, personal.get("affected").asInt());
+    assertEquals(other, personal.at("/accounts/0/userId").asText());
+    demanding.setRequireMfa(false);
+    users.save(demanding);
+
+    // Your own account in an application (not the portal) is listed and can be accepted…
+    String app = "?scope=app&code=" + code;
+    var listed = json.readTree(call("POST", path + "/impact" + app, Map.of("minLevel", 2)));
+    assertTrue(listed.get("includesYou").asBoolean());
+    assertFalse(listed.get("locksYouOut").asBoolean(), "the portal is out of this change's reach");
+    assertTrue(listed.at("/accounts/0/you").asBoolean(), "yourself first");
+    call("PUT", path + app + "&acceptAffected=2", Map.of("minLevel", 2));
+    call("DELETE", path + app, null);
+    // …but a role demand reaches every sign-in, the portal too: refused whatever is accepted.
+    var manager = new AppAdminUser();
+    var ownApp = apps.findByCode(code).orElseThrow();
+    manager.setId(new AppAdminUserId(ownApp.getId(), id));
+    manager.setApp(ownApp);
+    manager.setUser(users.findById(id).orElseThrow());
+    managers.save(manager);
     var self =
         json.readTree(
             mvc.perform(
-                    put(path)
-                        .param("scope", "app")
-                        .param("code", code)
-                        .param("acceptAffected", "100")
+                    put(path + "/roles/app-admin")
+                        .param("acceptAffected", "100000")
                         .with(identity(id, "superadmin"))
                         .contentType("application/json")
                         .content("{\"minLevel\":2}"))
@@ -580,13 +613,7 @@ class AdminApiIntegrationTest {
                 .getResponse()
                 .getContentAsString());
     assertEquals("mfa_policy_locks_you_out", self.get("error").asText());
-    assertTrue(self.at("/impact/accounts/0/you").asBoolean(), "yourself first");
-    assertEquals(2, self.at("/impact/affected").asInt());
-    assertEquals(
-        1,
-        json.readTree(call("GET", path + "?scope=app&code=" + code, null))
-            .at("/effective/minLevel")
-            .asInt());
+    assertTrue(json.readTree(call("GET", path + "/roles", null)).get(2).at("/own/minLevel").isNull());
   }
 
   @Test

@@ -23,6 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminSecurityPolicyController {
     private final AdminSecurityPolicyService adminSecurityPolicyService;
     private final es.construk.authserver.service.PrivilegedStepUp stepUp;
+    private final es.construk.authserver.service.MfaPolicyImpactService mfaImpact;
+
+    /** «Exigir MFA» of the limits tightens the MFA policy: measured like a change in the MFA view. */
+    private <T> T guarded(
+            Boolean requireMfa, String scope, String code, java.util.function.Supplier<T> change) {
+        return Boolean.TRUE.equals(requireMfa) ? mfaImpact.guarded(scope, code, change) : change.get();
+    }
 
     @GetMapping("/superadmin/security-policy")
     public GlobalSecurityPolicyResponse getGlobalPolicy() {
@@ -32,7 +39,13 @@ public class AdminSecurityPolicyController {
     @PutMapping("/superadmin/security-policy")
     public GlobalSecurityPolicyResponse updateGlobalPolicy(@Valid @RequestBody GlobalSecurityPolicyUpdateRequest request) {
         return stepUp.execute(
-                "SECURITY_POLICY_GLOBAL", () -> adminSecurityPolicyService.updateGlobalPolicy(request));
+                "SECURITY_POLICY_GLOBAL",
+                () ->
+                        guarded(
+                                request.guardRequireMfa(),
+                                "global",
+                                null,
+                                () -> adminSecurityPolicyService.updateGlobalPolicy(request)));
     }
 
     @GetMapping("/superadmin/apps/{appCode}/security-policy")
@@ -44,7 +57,13 @@ public class AdminSecurityPolicyController {
     public AppSecurityPolicyViewResponse upsertAppOverride(@PathVariable String appCode,
                                                            @Valid @RequestBody SecurityPolicyConfigRequest request) {
         return stepUp.execute(
-                "SECURITY_POLICY_APP", () -> adminSecurityPolicyService.upsertAppOverride(appCode, request));
+                "SECURITY_POLICY_APP",
+                () ->
+                        guarded(
+                                request.requireMfa(),
+                                "app",
+                                appCode,
+                                () -> adminSecurityPolicyService.upsertAppOverride(appCode, request)));
     }
 
     @DeleteMapping("/superadmin/apps/{appCode}/security-policy")
@@ -69,7 +88,12 @@ public class AdminSecurityPolicyController {
             @Valid @RequestBody es.construk.authserver.data.request.ClientSecurityPolicyRequest request) {
         return stepUp.execute(
                 "SECURITY_POLICY_CLIENT",
-                () -> adminSecurityPolicyService.upsertClientOverride(clientId, request));
+                () ->
+                        guarded(
+                                request.requireMfa(),
+                                "client",
+                                clientId,
+                                () -> adminSecurityPolicyService.upsertClientOverride(clientId, request)));
     }
 
     @DeleteMapping("/superadmin/clients/{clientId}/security-policy")

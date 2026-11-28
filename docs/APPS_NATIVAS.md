@@ -13,7 +13,7 @@ Nota de diseño (Residencia AR-2, 27-11-2026). Explica cómo una aplicación nat
 
 ## Diseño recomendado
 
-1. Un **cliente público nuevo** en la misma aplicación (`residencia-gestion-movil`), con la **misma audiencia** que la API (`RESIDENCIA`), scopes `openid profile email offline_access`, `accessTokenTtl` 300 s y refresh de 8–30 días según el riesgo que acepte el centro. Nunca reutilizar el cliente confidencial del backend: su secreto no puede ir en una app.
+1. Un **cliente público nuevo** en la misma aplicación (`residencia-gestion-movil`), con la **misma audiencia** que la API (`RESIDENCIA`), scopes `openid profile email offline_access`, el perfil de sesión **«Aplicación móvil»** (`MOBILE_APP`, [SESSION_SECURITY.md](SESSION_SECURITY.md)) u otro elegido expresamente. Ojo: desde los perfiles de sesión, un cliente creado sin duraciones hereda el perfil Equilibrado (acceso 5 min, refresco de 1 día como máximo y 30 min sin uso), que cerraría la sesión de una app nativa tras media hora inactiva. Nunca reutilizar el cliente confidencial del backend: su secreto no puede ir en una app.
 2. El backend del consumidor añade una **segunda cadena de seguridad** solo para `Authorization: Bearer` (servidor de recursos con el SDK `auth-rs-lib`: firma, `iss`, `aud`, caducidad y, si se activa, DPoP), separada de la cadena de sesión por cookie + CSRF de la web. Los permisos se deciden igual que hoy, por la identidad (`iss` + `sub`), no por el cliente.
 3. Los datos de salud siguen las mismas reglas de auditoría en las dos cadenas; la app no guarda datos en claro fuera del almacén seguro del sistema (Keychain / Keystore) y guarda allí solo el refresh token.
 

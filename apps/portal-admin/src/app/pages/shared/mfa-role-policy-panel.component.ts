@@ -132,9 +132,10 @@ interface Row {
       @if (pending(); as p) {
         <app-mfa-impact
           [impact]="p.impact"
+          [subject]="label(p.role).name"
           [busy]="busy()"
-          (confirm)="commit(p.role, p.setting, p.impact.affected)"
-          (cancel)="pending.set(null)"
+          (accepted)="commit(p.role, p.setting, p.impact.affected)"
+          (dismissed)="pending.set(null)"
         />
       }
     </section>

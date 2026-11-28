@@ -107,12 +107,12 @@ public class MfaPolicyImpactService {
   }
 
   /** The change was not saved; the body says why and who would be affected. */
-  public static class ImpactConflict extends RuntimeException {
+  public static class ImpactConflict extends org.springframework.web.server.ResponseStatusException {
     private final transient Impact impact;
     private final String code;
 
     ImpactConflict(String code, String message, Impact impact) {
-      super(message);
+      super(org.springframework.http.HttpStatus.CONFLICT, message);
       this.code = code;
       this.impact = impact;
     }
@@ -194,6 +194,18 @@ public class MfaPolicyImpactService {
     return out.get(0);
   }
 
+  /**
+   * Older endpoints that can still tighten MFA (the client's {@code requireMfa}/{@code mfaMethod},
+   * «Exigir MFA» of the limits) run through the same measurement. They carry no acceptance: a
+   * change that leaves accounts out is refused and belongs in the MFA view, which shows the list.
+   */
+  @Transactional
+  public <T> T guarded(String scope, String code, Supplier<T> change) {
+    List<T> out = new ArrayList<>(1);
+    enforce(scope, code, () -> out.add(change.get()), null, keyOf(scope, code));
+    return out.get(0);
+  }
+
   private void enforce(
       String scope, String code, Supplier<?> change, Integer acceptAffected, String target) {
     Impact impact = measure(scope, code, change);
@@ -213,7 +225,8 @@ public class MfaPolicyImpactService {
       throw new ImpactConflict(
           "mfa_policy_affects_accounts",
           impact.affected()
-              + " cuentas no podrían entrar con los métodos que tienen. Revisa la lista y confirma.",
+              + " cuentas no podrían entrar con los métodos que tienen. Revisa la lista en la"
+              + " vista de MFA y confirma allí.",
           impact);
     if (impact.affected() > 0)
       audit.record(
@@ -244,8 +257,13 @@ public class MfaPolicyImpactService {
       if (c.getApp() != null)
         byApp.computeIfAbsent(c.getApp().getCode(), k -> new ArrayList<>()).add(c);
     }
+    // The portal exists but this change cannot reach it (another application's scope).
+    boolean portalOutOfReach =
+        portalEntry == null
+            && portalClient != null
+            && !"global".equals(Objects.requireNonNullElse(scope, "").strip().toLowerCase(java.util.Locale.ROOT));
     Map<String, Account> accounts = new LinkedHashMap<>();
-    for (User u : users.findAll()) {
+    for (User u : candidates(byApp.keySet(), portalEntry != null)) {
       if (!u.isEnabled()) continue;
       var account = account(u, byApp, portalEntry);
       if (account != null) accounts.put(u.getUserId(), account);
@@ -263,10 +281,13 @@ public class MfaPolicyImpactService {
 
     String actor = actorUserId();
     boolean includesYou = actor != null && newly.containsKey(actor);
-    // Without a known portal client, losing any client counts as being locked out.
+    // Without a configured portal client, losing any client counts as being locked out; a
+    // change that cannot reach the portal never locks its administrator out of it.
     boolean locksYouOut =
         includesYou
-            && (portalEntry == null || newly.get(actor).contains(portalEntry.getClientId()));
+            && (portalEntry == null
+                ? !portalOutOfReach
+                : newly.get(actor).contains(portalEntry.getClientId()));
     boolean leavesNoSuperadmin = false;
     if (portalEntry != null) {
       final String pc = portalEntry.getClientId();
@@ -322,6 +343,22 @@ public class MfaPolicyImpactService {
       this.clients = clients;
       this.enrolled = enrolled;
     }
+  }
+
+  /**
+   * Accounts worth measuring: everyone when the portal is in reach (its administrators hold
+   * roles anywhere); otherwise only those with a role, administration or a sign-in in the
+   * applications the change reaches.
+   */
+  private List<User> candidates(Set<String> appCodes, boolean portalInReach) {
+    if (portalInReach) return users.findAll();
+    Set<String> ids = new LinkedHashSet<>();
+    for (String app : appCodes) {
+      users.findByAppCode(app).forEach(u -> ids.add(u.getUserId()));
+      appAdmins.findByAppCodeWithUser(app).forEach(a -> ids.add(a.getUser().getUserId()));
+      ids.addAll(appStates.findUserIdsByAppCode(app));
+    }
+    return users.findAllById(ids);
   }
 
   private Account account(User u, Map<String, List<Client>> byApp, Client portalEntry) {

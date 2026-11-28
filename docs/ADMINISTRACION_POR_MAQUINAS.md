@@ -82,7 +82,7 @@ GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → 
   grupos propiedad de la aplicación y cierra sus sesiones en ella. La cuenta global sigue activa.
 - La lista sin parámetros devuelve todo, como antes. Con `q` (usuario o correo), `limit` (1–500,
   100 por defecto) u `offset`, devuelve una página y el total en `X-Total-Count`.
-- `username` y `displayName` son propuestas opcionales e independientes de nombre de acceso y nombre completo. Se muestran al abrir la invitación; el nombre completo confirmado se guarda en el perfil. Un usuario propuesto ocupado da `409 {"error":"username_in_use"}`. El contrato anterior, solo con correo y rol, sigue funcionando.
+- `username` y `displayName` son propuestas opcionales e independientes de nombre de acceso y nombre completo. Se muestran al abrir la invitación; el nombre completo confirmado se guarda en el perfil. Un usuario propuesto ocupado da `409 {"error":"username_in_use"}`. En `/provision/apps/{app}/users`, un `username` fuera del patrón (3–64 caracteres: letras sin tildes, números, punto, guion y guion bajo; antes se aceptaba texto libre) da `400 {"error":"invalid_username"}`: quien aprovisionaba con el correo o con espacios como nombre de usuario debe adaptarlo. El contrato anterior, solo con correo y rol, sigue funcionando.
 - La invitación queda a nombre del cliente (`client:<id>`), con las reglas de siempre: un solo uso,
   7 días, correo no usado y 50 pendientes como máximo por invitador.
 - **Anular una invitación** (p. ej. un correo mal escrito, Residencia AR-6): la máquina ve y anula

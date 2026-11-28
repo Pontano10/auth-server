@@ -4,9 +4,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnDestroy,
   Output,
   ViewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MfaPolicyImpact } from '../../services/admin-api.service';
 import { MFA_METHOD_INFO } from './mfa-policy';
@@ -37,6 +39,7 @@ export function impactFromError(error: unknown): MfaPolicyImpact | null {
 @Component({
   standalone: true,
   selector: 'app-mfa-impact',
+  imports: [NgTemplateOutlet],
   template: `
     <section class="impact" aria-labelledby="mfa-impact-title">
       <h4 id="mfa-impact-title" tabindex="-1" #title>{{ headline() }}</h4>
@@ -52,34 +55,68 @@ export function impactFromError(error: unknown): MfaPolicyImpact | null {
         </p>
       } @else {
         <p>
-          No podrían entrar hasta configurar uno de los métodos aceptados. Pídeles que lo hagan
-          antes desde <strong>Mi cuenta › Seguridad</strong>, o guarda igualmente: al entrar verán
-          un aviso para configurarlo.
+          Pídeles que configuren antes uno de los métodos aceptados desde
+          <strong>Mi cuenta › Seguridad</strong>. Si guardas igualmente, no podrán entrar: la página
+          de acceso se lo explicará y tendrán que usar un código de respaldo, donde sirva, o pedir
+          ayuda a un administrador.
         </p>
       }
+      <div class="row gap">
+        @if (!refused()) {
+          <button
+            class="btn danger"
+            type="button"
+            aria-describedby="mfa-impact-title"
+            [disabled]="busy"
+            (click)="accepted.emit()"
+          >
+            Guardar igualmente ({{ impact.affected }}
+            {{ impact.affected === 1 ? 'cuenta' : 'cuentas' }})
+          </button>
+        }
+        <button class="btn" type="button" [disabled]="busy" (click)="dismissed.emit()">
+          {{ refused() ? 'Volver' : 'Cancelar' }}
+        </button>
+      </div>
       <ul class="accounts">
-        @for (a of impact.accounts; track a.userId) {
+        @for (a of first(); track a.userId) {
           <li>
-            <strong>{{ a.username }}</strong>
-            @if (a.you) {
-              <span class="badge warn">Tú</span>
-            }
-            @if (a.superadmin) {
-              <span class="badge">Superadministrador</span>
-            }
-            <span class="muted small hint">
-              En {{ a.clients.join(', ') }}. Necesita
-              {{ a.factors > 1 ? a.factors + ' métodos distintos entre' : 'uno de' }}:
-              {{ names(a.methods) }}.
-              {{
-                a.recoveryCode
-                  ? 'Un código de respaldo le sirve para entrar y configurarlo.'
-                  : 'Un código de respaldo no basta con esta política: debe configurarlo antes.'
-              }}
-            </span>
+            <ng-container *ngTemplateOutlet="account; context: { $implicit: a }" />
           </li>
         }
       </ul>
+      @if (rest().length) {
+        <details>
+          <summary>Ver las otras {{ rest().length }} cuentas</summary>
+          <ul class="accounts">
+            @for (a of rest(); track a.userId) {
+              <li>
+                <ng-container *ngTemplateOutlet="account; context: { $implicit: a }" />
+              </li>
+            }
+          </ul>
+        </details>
+      }
+      <ng-template #account let-a>
+        <strong>{{ a.username }}</strong>
+        @if (a.you) {
+          <span class="badge warn">Tú</span>
+        }
+        @if (a.superadmin) {
+          <span class="badge">Superadministrador</span>
+        }
+        <span class="sr-only">.</span>
+        <span class="muted small hint">
+          En {{ clients(a.clients) }}. Necesita
+          {{ a.factors > 1 ? a.factors + ' métodos distintos entre' : 'uno de' }}:
+          {{ names(a.methods) }}.
+          {{
+            a.recoveryCode
+              ? 'Con un código de respaldo puede entrar y configurarlo.'
+              : 'Con esta política el código de respaldo no sirve: debe configurar el método antes.'
+          }}
+        </span>
+      </ng-template>
       @if (impact.affected > impact.accounts.length) {
         <p class="muted small">Y {{ impact.affected - impact.accounts.length }} cuentas más.</p>
       }
@@ -90,17 +127,6 @@ export function impactFromError(error: unknown): MfaPolicyImpact | null {
           un método aceptado en algún cliente afectado, con o sin este cambio.
         </p>
       }
-      <div class="row gap">
-        @if (!refused()) {
-          <button class="btn danger" type="button" [disabled]="busy" (click)="confirm.emit()">
-            Guardar igualmente ({{ impact.affected }}
-            {{ impact.affected === 1 ? 'cuenta' : 'cuentas' }})
-          </button>
-        }
-        <button class="btn" type="button" [disabled]="busy" (click)="cancel.emit()">
-          {{ refused() ? 'Volver' : 'Cancelar' }}
-        </button>
-      </div>
     </section>
   `,
   styles: [
@@ -108,6 +134,7 @@ export function impactFromError(error: unknown): MfaPolicyImpact | null {
       .impact {
         border: 1px solid var(--warn, currentColor);
         border-radius: 8px;
+        background: var(--warn-soft, transparent);
         padding: 12px 16px;
         margin-top: 12px;
       }
@@ -130,15 +157,46 @@ export function impactFromError(error: unknown): MfaPolicyImpact | null {
     `,
   ],
 })
-export class MfaImpactComponent implements AfterViewInit {
+export class MfaImpactComponent implements AfterViewInit, OnDestroy {
+  /** Accounts shown without unfolding; the rest wait behind «Ver las otras». */
+  static readonly FIRST = 5;
+
   @Input({ required: true }) impact!: MfaPolicyImpact;
   @Input() busy = false;
-  @Output() readonly confirm = new EventEmitter<void>();
-  @Output() readonly cancel = new EventEmitter<void>();
+  /** What the change is about when the panel holds several (the role, for instance). */
+  @Input() subject = '';
+  @Output() readonly accepted = new EventEmitter<void>();
+  @Output() readonly dismissed = new EventEmitter<void>();
   @ViewChild('title') private title?: ElementRef<HTMLElement>;
 
+  private opener: HTMLElement | null = null;
+
   ngAfterViewInit(): void {
-    this.title?.nativeElement.focus();
+    // Remember the button that asked, so the keyboard returns to it when the notice goes away.
+    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const title = this.title?.nativeElement;
+    title?.scrollIntoView?.({ block: 'nearest' });
+    title?.focus();
+  }
+
+  ngOnDestroy(): void {
+    // Wait for the opener to be enabled again (it is disabled while the change is saved).
+    const opener = this.opener;
+    if (opener?.isConnected) setTimeout(() => opener.focus());
+  }
+
+  first() {
+    return this.impact.accounts.slice(0, MfaImpactComponent.FIRST);
+  }
+
+  rest() {
+    return this.impact.accounts.slice(MfaImpactComponent.FIRST);
+  }
+
+  clients(ids: string[]): string {
+    return ids.length > 3
+      ? `${ids.slice(0, 3).join(', ')} y ${ids.length - 3} más`
+      : ids.join(', ');
   }
 
   refused(): boolean {
@@ -146,11 +204,12 @@ export class MfaImpactComponent implements AfterViewInit {
   }
 
   headline(): string {
-    if (this.refused()) return 'Este cambio no se puede guardar';
+    const about = this.subject ? `${this.subject}: ` : '';
+    if (this.refused()) return `${about}este cambio no se puede guardar`;
     const n = this.impact.affected;
     return n === 1
-      ? '1 cuenta se quedaría sin un método aceptado'
-      : `${n} cuentas se quedarían sin un método aceptado`;
+      ? `${about}1 cuenta se quedaría sin un método aceptado`
+      : `${about}${n} cuentas se quedarían sin un método aceptado`;
   }
 
   names(ids: string[]): string {

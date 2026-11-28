@@ -143,7 +143,7 @@ describe('Política de MFA de un ámbito', () => {
     expect(text).toContain('1 cuenta se quedaría sin un método aceptado');
     expect(text).toContain('ana');
     expect(text).toContain('App autenticadora (TOTP)');
-    expect(text).toContain('código de respaldo le sirve');
+    expect(text).toContain('Con un código de respaldo puede entrar');
     expect(text).toContain('2 cuentas ya no tienen');
     expect(document.activeElement?.id).toBe('mfa-impact-title');
     // Cancelling keeps everything as it was.
@@ -169,7 +169,7 @@ describe('Política de MFA de un ámbito', () => {
     c.save(c.view()!);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Este cambio no se puede guardar');
+    expect(el.textContent).toContain('ste cambio no se puede guardar');
     expect(el.textContent).toContain('Tu propia cuenta');
     expect(el.querySelector('.impact button.danger')).toBeNull();
 
@@ -254,6 +254,7 @@ describe('Política de MFA de un ámbito', () => {
     expect(api.setMfaRolePolicy).not.toHaveBeenCalled();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('ana');
+    expect(f.nativeElement.textContent).toContain('Administradores: 1 cuenta');
     const p = f.componentInstance.pending()!;
     f.componentInstance.commit(p.role, p.setting, p.impact.affected);
     expect(api.setMfaRolePolicy).toHaveBeenCalledWith('admin', sent, 1);

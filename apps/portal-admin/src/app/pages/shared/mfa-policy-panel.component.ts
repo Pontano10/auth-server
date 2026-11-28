@@ -182,8 +182,8 @@ type Choice = 'inherit' | 'on' | 'off';
               <app-mfa-impact
                 [impact]="p.impact"
                 [busy]="busy()"
-                (confirm)="accept(p)"
-                (cancel)="pending.set(null)"
+                (accepted)="accept(p)"
+                (dismissed)="pending.set(null)"
               />
             }
             <div class="row gap">

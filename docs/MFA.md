@@ -54,7 +54,8 @@ Antes de guardar, el portal pregunta al servidor **qué cuentas no podrían entr
 - **Aviso accionable:** hasta 50 cuentas por nombre (tú y los superadministradores primero), los clientes donde se quedarían fuera, los métodos que les servirían, cuántos distintos necesitan y si un **código de respaldo** les basta para entrar y configurarlo ([FACTOR_RECOVERY.md](FACTOR_RECOVERY.md)); con nivel 3 o varios factores no basta y deben configurarlo antes o seguir la recuperación administrativa.
 - **Si nadie se queda fuera**, se guarda sin más preguntas. Si alguien se queda fuera, se guarda solo con «Guardar igualmente (N cuentas)»: la API exige `acceptAffected` ≥ N; si entre la vista previa y el guardado cambió la cifra, responde 409 con la lista nueva. Queda auditado como `MFA_POLICY_ACCOUNTS_AFFECTED` (solo el número, sin nombres).
 - **Nunca se guarda** (409 aunque se acepte) un cambio que deje **tu propia cuenta** sin entrar en el portal (`mfa_policy_locks_you_out`) ni uno que deje **a todos los superadministradores** sin poder entrar en el portal cuando antes alguno podía (`mfa_policy_locks_out_superadmins`).
-- Las API anteriores que todavía escriben «exigir MFA» (límites de aplicación o cliente, campos antiguos del cliente) no hacen esta comprobación; solo pueden pedir MFA, no subir nivel ni factores.
+- Las API anteriores que todavía endurecen el MFA (`requireMfa`/`mfaMethod` al actualizar un cliente, «Exigir MFA» de los límites global, de aplicación o de cliente) pasan por la misma medición, pero **sin aceptación**: si dejarían cuentas fuera responden 409 y el cambio se hace desde la vista de MFA, que enseña la lista. La importación de configuración todavía no pasa por ella (P2.26).
+- El «exigir MFA» propio de cada persona cuenta en la medición igual que en el inicio real. Un cambio que no alcanza al portal (el de otra aplicación) nunca cuenta como «dejarte fuera del portal»: tu cuenta aparece en la lista y se puede aceptar.
 
 ### Por rol
 

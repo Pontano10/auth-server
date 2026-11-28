@@ -153,7 +153,9 @@ public class MfaPolicyService {
       MfaScopePolicyService.Resolved scope,
       MfaScopePolicyService.RoleDemand demand,
       List<MfaFactor> enrolled) {
-    boolean required = clientRequired || scope.requireMfa() || demand.requireMfa();
+    // The person's own «exigir MFA» counts exactly as in a real sign-in.
+    boolean required =
+        user.isRequireMfa() || clientRequired || scope.requireMfa() || demand.requireMfa();
     int minLevel = Math.max(scope.minLevel(), demand.minLevel());
     int factors = Math.max(scope.factors(), demand.factors());
     final int floor = minLevel;
