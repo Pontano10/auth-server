@@ -376,6 +376,19 @@ for _ in $(seq 30); do
   sleep 1
 done
 $ready || { echo 'PostgreSQL did not recover within the 30-second staging objective.' >&2; exit 1; }
+# PostgreSQL answering inside its own container does not mean the nodes can reach it yet: the
+# container name must resolve again (the JVM caches failed lookups for ~10 s) and Hikari has to
+# reopen its pool. Wait for the service to answer through the proxy, inside the same 30 s budget.
+served=false
+while (( $(now_millis) - database_recovery_started_ms <= 30000 )); do
+  if curl --silent --fail --max-time 3 --cacert "$tls_dir/tls.crt" \
+    "$origin/auth-server/.well-known/openid-configuration" >/dev/null 2>&1; then
+    served=true
+    break
+  fi
+  sleep 1
+done
+$served || { echo 'The nodes did not serve again within the 30-second staging objective after PostgreSQL recovered.' >&2; exit 1; }
 run_cluster_spec cluster-recovery.spec.cjs "$state_file"
 database_recovery_ms=$(( $(now_millis) - database_recovery_started_ms ))
 echo "PostgreSQL restart and recovered session flow: ${database_recovery_ms} ms (limit 30000 ms)."
