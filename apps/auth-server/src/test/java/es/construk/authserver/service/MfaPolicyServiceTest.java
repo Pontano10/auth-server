@@ -291,4 +291,19 @@ class MfaPolicyServiceTest {
     withTotp();
     assertTrue(service.canStepUp("u", null, true));
   }
+
+  @Test
+  void aPlanIsSatisfiableOnlyWithEnoughDistinctMethodsSetUp() {
+    var none = List.<MfaFactor>of();
+    var totp = List.of(MfaFactor.TOTP);
+    assertTrue(MfaPolicyService.satisfiable(new MfaPolicyService.Plan(false, 1, 1, totp, none, List.of())));
+    assertFalse(MfaPolicyService.satisfiable(new MfaPolicyService.Plan(true, 2, 1, totp, none, List.of())));
+    assertTrue(MfaPolicyService.satisfiable(new MfaPolicyService.Plan(true, 2, 1, totp, totp, List.of())));
+    // Both kinds of passkey are one method: they never make two factors.
+    var passkeys = List.of(MfaFactor.WEBAUTHN_KEY, MfaFactor.WEBAUTHN_PLATFORM);
+    assertFalse(
+        MfaPolicyService.satisfiable(new MfaPolicyService.Plan(true, 3, 2, passkeys, passkeys, List.of())));
+    var mixed = List.of(MfaFactor.WEBAUTHN_KEY, MfaFactor.TOTP);
+    assertTrue(MfaPolicyService.satisfiable(new MfaPolicyService.Plan(true, 2, 2, mixed, mixed, List.of())));
+  }
 }

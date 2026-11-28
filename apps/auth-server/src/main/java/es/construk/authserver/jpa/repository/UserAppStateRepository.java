@@ -36,4 +36,14 @@ public interface UserAppStateRepository extends JpaRepository<UserAppState, User
       order by app.code
       """)
   List<UserAppStateResponse> findByUserIdWithAppCode(@Param("userId") String userId);
+
+  /** Accounts with a recorded sign-in state in an application (P2.25-B: who uses it). */
+  @Query(
+      """
+      select st.id.userId
+      from UserAppState st
+      join App app on app.id = st.id.appId
+      where app.code = :appCode
+      """)
+  List<String> findUserIdsByAppCode(@Param("appCode") String appCode);
 }

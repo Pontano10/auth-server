@@ -399,6 +399,7 @@ public class MfaScopePolicyService {
     }
     var view = view(normalized, code);
     requireUsable(view.effective());
+    requireClientsUsable(normalized, code);
     audit.record(
         "MFA_POLICY_SET", "MFA_POLICY", key(normalized, code), appCodeOf(normalized, code), describe(in));
     return view;
@@ -429,6 +430,7 @@ public class MfaScopePolicyService {
       default -> throw bad("Solo se borra la política de una aplicación o de un cliente");
     }
     requireUsable(view(normalized, code).effective());
+    requireClientsUsable(normalized, code);
     audit.record(
         "MFA_POLICY_CLEARED", "MFA_POLICY", key(normalized, code), appCodeOf(normalized, code), null);
   }
@@ -451,6 +453,8 @@ public class MfaScopePolicyService {
       row.setFactors(in.factors());
       row.setUpdatedAt(Instant.now());
       rows.save(row);
+      rows.flush();
+      requireRoleUsable(r);
       audit.record("MFA_ROLE_POLICY_SET", "MFA_POLICY", key, null, describe(in));
     }
     return roles();
@@ -581,15 +585,73 @@ public class MfaScopePolicyService {
 
   /** A policy nobody can meet would lock everyone out: at least as many methods as factors. */
   private static void requireUsable(Resolved r) {
-    if (r.allowed().isEmpty())
-      throw bad("Con estos ajustes no queda ningún método permitido. Baja el nivel mínimo o activa otro método.");
-    if (r.factors() > distinctKinds(r.allowed()))
+    requireUsable("", r.allowed(), r.factors());
+  }
+
+  private static void requireUsable(String where, List<String> allowed, int factors) {
+    if (allowed.isEmpty())
       throw bad(
-          "Se piden "
-              + r.factors()
+          where
+              + "Con estos ajustes no queda ningún método permitido. Baja el nivel mínimo o activa otro método.");
+    if (factors > distinctKinds(allowed))
+      throw bad(
+          where
+              + "Se piden "
+              + factors
               + " factores, pero solo hay "
-              + distinctKinds(r.allowed())
+              + distinctKinds(allowed)
               + " métodos distintos permitidos.");
+  }
+
+  /**
+   * P2.25-B: a change higher up must not leave a client below it with a policy nobody can meet
+   * (a client that switched methods off inherits a stricter level, for instance). Clients without
+   * people signing in (only {@code client_credentials}) never ask for a second factor.
+   */
+  private void requireClientsUsable(String scope, String code) {
+    for (Client c : interactiveClients(scope, code)) {
+      var r = forClient(c.getClientId());
+      requireUsable("El cliente " + c.getClientId() + " no podría cumplirse. ", r.allowed(), r.factors());
+    }
+  }
+
+  /** A role applies to every sign-in of its holders, so every client must still be reachable. */
+  private void requireRoleUsable(String role) {
+    var row = rows.findById(roleKey(role)).orElse(null);
+    if (row == null) return;
+    int level = row.getMinLevel() == null ? MfaFactor.MIN_LEVEL : row.getMinLevel();
+    int factors = row.getFactors() == null ? 1 : row.getFactors();
+    for (Client c : interactiveClients("global", null)) {
+      var r = forClient(c.getClientId());
+      int floor = Math.max(level, r.minLevel());
+      List<String> allowed =
+          r.allowed().stream()
+              .filter(id -> MfaFactor.parse(id).map(f -> f.level() >= floor).orElse(false))
+              .toList();
+      requireUsable(
+          "Con esta exigencia del rol, el cliente " + c.getClientId() + " no podría cumplirse. ",
+          allowed,
+          Math.max(factors, r.factors()));
+    }
+  }
+
+  /** Clients a person signs in to, below the given scope. */
+  public List<Client> interactiveClients(String scope, String code) {
+    List<Client> below =
+        switch (normalize(scope)) {
+          case "app" -> clients.findByApp_Code(code);
+          case "client" -> clients.findById(code).map(List::of).orElse(List.of());
+          default -> clients.findAll();
+        };
+    return below.stream().filter(MfaScopePolicyService::interactive).toList();
+  }
+
+  /** Without grant types the client is taken as interactive: the safe reading for this check. */
+  static boolean interactive(Client c) {
+    var grants = c.getAllowedGrantTypes();
+    return grants == null
+        || grants.isEmpty()
+        || grants.stream().anyMatch(g -> !"client_credentials".equals(g.getGrantType()));
   }
 
   /** Both kinds of passkey are one challenge (WebAuthn), so they count once. */

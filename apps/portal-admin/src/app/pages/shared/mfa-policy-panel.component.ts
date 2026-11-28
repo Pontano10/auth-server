@@ -5,12 +5,20 @@ import { Observable } from 'rxjs';
 import {
   AdminApiService,
   MfaFactorId,
+  MfaPolicyImpact,
   MfaPolicySetting,
   MfaPolicyView,
   MfaScope,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { MFA_LEVEL_LABEL, MFA_METHOD_INFO, mfaSourceLabel } from './mfa-policy';
+import { MfaImpactComponent, impactFromError, impactIsClear } from './mfa-impact.component';
+
+/** A change waiting for the administrator after its preview: a setting, or «inherit everything». */
+interface Pending {
+  setting: MfaPolicySetting | null;
+  impact: MfaPolicyImpact;
+}
 
 /** A tri-state choice in the form: inherit, yes or no. */
 type Choice = 'inherit' | 'on' | 'off';
@@ -23,7 +31,7 @@ type Choice = 'inherit' | 'on' | 'off';
 @Component({
   standalone: true,
   selector: 'app-mfa-policy-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, MfaImpactComponent],
   template: `
     <section class="stack mfa-policy">
       <div class="card-surface section-box">
@@ -167,9 +175,17 @@ type Choice = 'inherit' | 'on' | 'off';
 
             <p class="muted small">
               Métodos que cuentan ahora: <strong>{{ allowedNames(v) }}</strong
-              >. Quien deba usar MFA y no tenga ninguno configurado verá un aviso para configurarlo
-              desde su cuenta.
+              >. Antes de guardar se comprueba quién se quedaría sin un método aceptado, aquí y en
+              los clientes que heredan de este ámbito.
             </p>
+            @if (pending(); as p) {
+              <app-mfa-impact
+                [impact]="p.impact"
+                [busy]="busy()"
+                (accepted)="accept(p)"
+                (dismissed)="pending.set(null)"
+              />
+            }
             <div class="row gap">
               <button class="btn primary" type="submit" [disabled]="busy()">Guardar MFA</button>
               @if (scope !== 'global' && hasOwn(v)) {
@@ -218,6 +234,7 @@ export class MfaPolicyPanelComponent implements OnChanges {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly view = signal<MfaPolicyView | null>(null);
+  readonly pending = signal<Pending | null>(null);
   readonly levels = [1, 2, 3];
   readonly counts = [1, 2, 3];
 
@@ -243,6 +260,7 @@ export class MfaPolicyPanelComponent implements OnChanges {
     this.view.set(null);
     this.error.set(null);
     this.notice.set(null);
+    this.pending.set(null);
     if (this.scope === 'global' || this.code)
       this.run(this.api.getMfaPolicy(this.scope, this.code || undefined));
   }
@@ -282,38 +300,78 @@ export class MfaPolicyPanelComponent implements OnChanges {
     return names.length ? names.join(', ') : 'ninguno';
   }
 
+  /** First asks who would be left without an accepted method; saves directly if nobody. */
   save(v: MfaPolicyView): void {
-    const setting = this.setting(v);
-    const tightens =
-      (setting.minLevel ?? 0) > v.effective.minLevel ||
-      (setting.factors ?? 0) > v.effective.factors ||
-      Object.entries(setting.methods).some(
-        ([id, on]) => on === false && v.effective.methods[id as MfaFactorId],
-      );
-    const ask =
-      '¿Guardar una política de MFA más estricta? Quien no tenga configurado un método ' +
-      'aceptado no podrá entrar hasta configurarlo desde su cuenta.';
-    if (tightens && !window.confirm(ask)) return;
-    this.run(
-      this.api.setMfaPolicy(this.scope, this.code || undefined, setting),
-      'Política de MFA guardada.',
-    );
+    this.check(this.setting(v));
   }
 
   inheritAll(): void {
     if (this.scope === 'global' || !this.code) return;
+    this.check(null);
+  }
+
+  /** The administrator saw the list and saves anyway, accepting that many accounts. */
+  accept(p: Pending): void {
+    this.commit(p.setting, p.impact.affected);
+  }
+
+  private check(setting: MfaPolicySetting | null): void {
     this.busy.set(true);
     this.error.set(null);
+    this.notice.set(null);
+    this.pending.set(null);
     this.api
-      .clearMfaPolicy(this.scope, this.code)
+      .previewMfaPolicy(this.scope, this.code || undefined, setting)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () =>
-          this.run(this.api.getMfaPolicy(this.scope, this.code), 'Vuelve a heredar todo.'),
+        next: (impact) => {
+          if (impactIsClear(impact)) {
+            this.commit(setting);
+            return;
+          }
+          this.pending.set({ setting, impact });
+          this.busy.set(false);
+        },
         error: (err) => {
           this.error.set(humanizeError(err));
           this.busy.set(false);
         },
+      });
+  }
+
+  private commit(setting: MfaPolicySetting | null, acceptAffected?: number): void {
+    const conflict = (err: unknown) => {
+      const impact = impactFromError(err);
+      // The data changed since the preview: show the new list instead of a bare error.
+      if (impact) this.pending.set({ setting, impact });
+      else this.error.set(humanizeError(err));
+      this.busy.set(false);
+    };
+    this.busy.set(true);
+    this.error.set(null);
+    this.pending.set(null);
+    if (setting === null) {
+      this.api
+        .clearMfaPolicy(this.scope as 'app' | 'client', this.code, acceptAffected)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () =>
+            this.run(this.api.getMfaPolicy(this.scope, this.code), 'Vuelve a heredar todo.'),
+          error: conflict,
+        });
+      return;
+    }
+    this.api
+      .setMfaPolicy(this.scope, this.code || undefined, setting, acceptAffected)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.view.set(res);
+          this.fill(res);
+          this.notice.set('Política de MFA guardada.');
+          this.busy.set(false);
+        },
+        error: conflict,
       });
   }
 

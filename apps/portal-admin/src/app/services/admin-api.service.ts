@@ -464,6 +464,29 @@ export interface MfaPolicyView {
   catalog: MfaCatalogEntry[];
 }
 
+/** One account a stricter MFA policy would leave without a way in (P2.25-B). */
+export interface MfaAffectedAccount {
+  userId: string;
+  username: string;
+  you: boolean;
+  superadmin: boolean;
+  clients: string[];
+  methods: MfaFactorId[];
+  factors: number;
+  recoveryCode: boolean;
+}
+
+/** What saving an MFA change would cause; `refused` changes are never saved. */
+export interface MfaPolicyImpact {
+  affected: number;
+  alreadyBlocked: number;
+  includesYou: boolean;
+  locksYouOut: boolean;
+  leavesNoSuperadmin: boolean;
+  checkedAccounts: number;
+  accounts: MfaAffectedAccount[];
+}
+
 export interface MfaRolePolicy {
   role: 'superadmin' | 'admin' | 'app-admin';
   own: MfaPolicySetting;
@@ -1473,10 +1496,34 @@ export class AdminApiService {
     scope: MfaScope,
     code: string | undefined,
     setting: MfaPolicySetting,
+    acceptAffected?: number,
   ): Observable<MfaPolicyView> {
     return this.http.put<MfaPolicyView>('/superadmin/mfa-policy', setting, {
-      params: code ? { scope, code } : { scope },
+      params: mfaParams(scope, code, acceptAffected),
     });
+  }
+
+  /** Who a change would leave without an accepted method; nothing is saved. */
+  previewMfaPolicy(
+    scope: MfaScope,
+    code: string | undefined,
+    setting: MfaPolicySetting | null,
+  ): Observable<MfaPolicyImpact> {
+    const params: Record<string, string> = code ? { scope, code } : { scope };
+    if (setting === null) params['clear'] = 'true';
+    return this.http.post<MfaPolicyImpact>('/superadmin/mfa-policy/impact', setting ?? {}, {
+      params,
+    });
+  }
+
+  previewMfaRolePolicy(
+    role: MfaRolePolicy['role'],
+    setting: MfaPolicySetting,
+  ): Observable<MfaPolicyImpact> {
+    return this.http.post<MfaPolicyImpact>(
+      `/superadmin/mfa-policy/roles/${encodeURIComponent(role)}/impact`,
+      setting,
+    );
   }
 
   getLoginMethods(scope: MfaScope, code?: string): Observable<LoginMethodsView> {
@@ -1499,8 +1546,10 @@ export class AdminApiService {
     return this.http.delete<void>('/superadmin/login-methods', { params: { scope, code } });
   }
 
-  clearMfaPolicy(scope: 'app' | 'client', code: string): Observable<void> {
-    return this.http.delete<void>('/superadmin/mfa-policy', { params: { scope, code } });
+  clearMfaPolicy(scope: 'app' | 'client', code: string, acceptAffected?: number): Observable<void> {
+    return this.http.delete<void>('/superadmin/mfa-policy', {
+      params: mfaParams(scope, code, acceptAffected),
+    });
   }
 
   getMfaRolePolicies(): Observable<MfaRolePolicy[]> {
@@ -1510,10 +1559,12 @@ export class AdminApiService {
   setMfaRolePolicy(
     role: MfaRolePolicy['role'],
     setting: MfaPolicySetting,
+    acceptAffected?: number,
   ): Observable<MfaRolePolicy[]> {
     return this.http.put<MfaRolePolicy[]>(
       `/superadmin/mfa-policy/roles/${encodeURIComponent(role)}`,
       setting,
+      acceptAffected === undefined ? {} : { params: { acceptAffected: String(acceptAffected) } },
     );
   }
 
@@ -1962,4 +2013,15 @@ export class AdminApiService {
       `/user/${encodeURIComponent(userId)}/consents/${encodeURIComponent(clientId)}`,
     );
   }
+}
+
+/** Scope, code and, once the administrator accepted it, the number of affected accounts. */
+function mfaParams(
+  scope: MfaScope,
+  code: string | undefined,
+  acceptAffected?: number,
+): Record<string, string> {
+  const params: Record<string, string> = code ? { scope, code } : { scope };
+  if (acceptAffected !== undefined) params['acceptAffected'] = String(acceptAffected);
+  return params;
 }

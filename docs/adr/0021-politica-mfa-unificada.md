@@ -37,7 +37,8 @@ el MFA de un proveedor externo.
 - El portal tiene una vista de MFA por ámbito y la pestaña Autenticación del cliente y los paneles
   de bloqueos ya no muestran MFA.
 - Activar un nivel mínimo, apagar métodos o pedir más factores puede dejar fuera a quien no tenga
-  un método aceptado: el portal pide confirmación y el servidor rechaza combinaciones teóricamente
-  imposibles. Detectar las cuentas afectadas y validar todos los ámbitos hijos sigue pendiente
-  (P2.25-B); esa protección no se da por implementada.
+  un método aceptado: el servidor rechaza combinaciones teóricamente imposibles, también en los
+  clientes hijos y con las exigencias por rol, y (P2.25-B) mide antes de guardar qué cuentas
+  quedarían fuera; guardarlo exige aceptar ese número y nunca se acepta dejar fuera del portal a
+  quien hace el cambio ni a todos los superadministradores. Véase DA-32.
 - Push y SMS necesitan una decisión de proveedor (hoja de ruta) antes de poder activarse.

@@ -25,7 +25,7 @@ API: `GET|PUT|DELETE /admin/superadmin/login-methods?scope=global|app|client&cod
 
 ## Valores por defecto
 
-Sin configuración, el comportamiento es el de siempre: contraseña y llave de acceso (si el servidor la ofrece) activadas; el código por correo sigue el interruptor global de siempre; los proveedores externos, solo en las aplicaciones a las que se habían asignado en **Proveedores**.
+Sin configuración, el comportamiento es el de siempre: contraseña y llave de acceso (si el servidor la ofrece) activadas; el código por correo sigue el interruptor global de siempre; los proveedores externos, solo en las aplicaciones a las que se habían asignado en **Proveedores**. Un cambio sí se nota aun sin configuración (hito del 28-11): una sesión abierta con un método que la segunda aplicación no acepta (un proveedor asignado solo a otra aplicación, o el código por correo activado solo en otra) ya no se reutiliza en ella; una renovación silenciosa (`prompt=none`) recibe entonces `login_required` y la aplicación debe iniciar el login normal.
 
 ## Reglas que aplica el servidor
 

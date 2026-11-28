@@ -359,6 +359,8 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaPolicyServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaPolicyImpactServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/MfaScopePolicyServiceTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/service/PasskeyEvidenceTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/web/MfaEvidenceUnitTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/PasskeyFlowTest.java",
@@ -1504,6 +1506,18 @@
     {
       "method": "PUT",
       "path": "/admin/superadmin/mfa-policy/roles/{role}",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/superadmin/mfa-policy/impact",
+      "controller": "AdminMfaPolicyController",
+      "capability": "mfa-policy"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/superadmin/mfa-policy/roles/{role}/impact",
       "controller": "AdminMfaPolicyController",
       "capability": "mfa-policy"
     },

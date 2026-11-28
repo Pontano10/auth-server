@@ -27,6 +27,7 @@ public class AdminClientController {
     private final AdminAppService adminAppService;
 
     private final es.construk.authserver.service.PrivilegedStepUp stepUp;
+    private final es.construk.authserver.service.MfaPolicyImpactService mfaImpact;
 
     @GetMapping("/apps/{appCode}/clients")
     public List<ClientResponse> listClients(@PathVariable String appCode) {
@@ -47,7 +48,15 @@ public class AdminClientController {
     @PutMapping("/clients/{clientId}")
     public ClientResponse updateClient(@PathVariable String clientId,
                                        @Valid @RequestBody ClientUpdateRequest request) {
-        return stepUp.execute("CLIENT_UPDATE", () -> adminAppService.updateClient(clientId, request));
+        // The old MFA fields can tighten the policy: measured like a change in the MFA view.
+        boolean mfa = request.requireMfa() != null || request.mfaMethod() != null;
+        return stepUp.execute(
+            "CLIENT_UPDATE",
+            () ->
+                mfa
+                    ? mfaImpact.guarded(
+                        "client", clientId, () -> adminAppService.updateClient(clientId, request))
+                    : adminAppService.updateClient(clientId, request));
     }
 
     public record FirstPartyRequest(@jakarta.validation.constraints.NotNull Boolean firstParty) {}

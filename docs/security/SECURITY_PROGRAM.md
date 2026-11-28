@@ -393,3 +393,34 @@ distinto, otro paquete, una versión mayor o una fecha vencida siguen haciendo f
 | Aviso | Paquete | Hasta | Decisión | Motivo |
 |---|---|---|---|---|
 | GHSA-fc5q-39xc-vjpf | `picomatch` ≤ 4.0.7 | 17-12-2026 | SUP-01, Cons, 17-11-2026 | ReDoS sin versión corregida publicada; solo dependencia de desarrollo (vite, vitest, eslint, Angular CLI), no llega a la imagen ni al portal servido. |
+
+## Hito de estabilización del 28-11-2026 (evidencia **local** y **CI**)
+
+Rama `claude/project-thread-77vy7d` sobre `main` en `5d79573` (cambios #222–#232: MFA unificado y
+evidencia por factor, métodos de inicio por ámbito, perfiles de sesión y tiempos del BFF, registro
+de nombres, API de máquina de invitaciones y roles, API de cuenta y P2.25-B), revisada por los
+revisores de seguridad, técnico, contratos y UX, y con `modern-web-guidance` (`legacy-scan`: 0
+hallazgos en 36 archivos de las páginas alojadas; 1 en el portal, `js/copying-array-methods`,
+descartado como en el hito anterior porque compila a ES2022; guía `accessibility` aplicada al aviso).
+
+- **Local** (sesión en la nube, JDK 21 con la edición temporal de `BffHttp`, H2, sin Docker):
+  pruebas afectadas del servidor en verde (política e impacto de MFA, API de administración,
+  API de máquina, aprovisionamiento, transferencia, recuperación de factores, recorridos MFA);
+  portal con formato, tipos, lint, 285 pruebas, build, contratos (169 endpoints) y catálogo
+  (61 controladores, 296 mappings, 34 capacidades). No es evidencia de cobertura global.
+- **CI:** suite completa con cobertura, PostgreSQL, e2e de navegador e imagen en el PR #232; el
+  resultado queda en el PR. Sin cambios de protocolo OIDC desde #229: la conformidad no se relanza.
+  Sin k6: P2.25-B no toca el camino caliente del login.
+- Hallazgo **grave** corregido (P2.25-B, antes de integrarse): la medición de cuentas afectadas
+  ignoraba el «exigir MFA» propio de la persona y podía dejar fuera del portal a un
+  superadministrador sin avisar. **Medios** corregidos: las rutas antiguas que endurecen el MFA
+  (campos del cliente y «Exigir MFA» de los límites) no pasaban por la medición; un cambio en otra
+  aplicación se tomaba por «dejarte fuera del portal»; la medición recorría todas las cuentas aunque
+  el cambio fuese de una aplicación; el aviso del portal perdía el foco al cerrarse, no nombraba el
+  rol, decía que la persona podría entrar y dejaba el botón tras una lista de 50 cuentas; el error
+  de nombre de usuario de la API de máquina no tenía código estable. Contradicciones guía↔código
+  corregidas en MFA, métodos de inicio, apps nativas y administración por máquinas. Detalle en DA-33.
+- **Pendiente de Cons** (DA-33): el perfil de la API de cuenta devuelve correo y teléfono con solo
+  el scope `account` (también a clientes con identificador por pares); la sesión del portal toma los
+  tiempos del perfil del cliente aunque superen los de entorno (decisión de DA-28). Lo menor, en
+  P2.28 de la hoja.

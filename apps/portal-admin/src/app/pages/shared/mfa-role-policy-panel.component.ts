@@ -2,15 +2,27 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { AdminApiService, MfaRolePolicy } from '../../services/admin-api.service';
+import {
+  AdminApiService,
+  MfaPolicyImpact,
+  MfaPolicySetting,
+  MfaRolePolicy,
+} from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { MFA_LEVEL_LABEL } from './mfa-policy';
+import { MfaImpactComponent, impactFromError, impactIsClear } from './mfa-impact.component';
 
 const ROLE_LABEL: Record<MfaRolePolicy['role'], { name: string; help: string }> = {
   superadmin: { name: 'Superadministradores', help: 'Administran todo el sistema.' },
   admin: { name: 'Administradores', help: 'Administran usuarios y aplicaciones.' },
   'app-admin': { name: 'Administradores de aplicación', help: 'Administran una aplicación.' },
 };
+
+interface Pending {
+  role: MfaRolePolicy['role'];
+  setting: MfaPolicySetting;
+  impact: MfaPolicyImpact;
+}
 
 interface Row {
   role: MfaRolePolicy['role'];
@@ -27,14 +39,15 @@ interface Row {
 @Component({
   standalone: true,
   selector: 'app-mfa-role-policy-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, MfaImpactComponent],
   template: `
     <section class="card-surface section-box">
       <h3>Exigencias por rol</h3>
       <p class="muted small" id="mfa-role-help">
         Un rol solo endurece: pide MFA aunque la aplicación no lo pida, sube el nivel mínimo y el
         número de factores. Se aplica a cada inicio de sesión de una cuenta con ese rol, en
-        cualquier aplicación.
+        cualquier aplicación. Antes de guardar se comprueba quién con ese rol se quedaría sin un
+        método aceptado, incluida tu propia cuenta.
       </p>
       @if (error()) {
         <p class="alert" role="alert">{{ error() }}</p>
@@ -116,6 +129,15 @@ interface Row {
           </tbody>
         </table>
       </div>
+      @if (pending(); as p) {
+        <app-mfa-impact
+          [impact]="p.impact"
+          [subject]="label(p.role).name"
+          [busy]="busy()"
+          (accepted)="commit(p.role, p.setting, p.impact.affected)"
+          (dismissed)="pending.set(null)"
+        />
+      }
     </section>
   `,
   styles: [
@@ -135,6 +157,7 @@ export class MfaRolePolicyPanelComponent {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly rows = signal<Row[]>([]);
+  readonly pending = signal<Pending | null>(null);
   readonly levels = [1, 2, 3];
 
   constructor() {
@@ -149,22 +172,51 @@ export class MfaRolePolicyPanelComponent {
     return MFA_LEVEL_LABEL[level] ?? String(level);
   }
 
+  /** First asks who with this role would be left without a method; saves directly if nobody. */
   save(r: Row): void {
-    const setting = {
+    const setting: MfaPolicySetting = {
       requireMfa: r.require === 'on' ? true : null,
       methods: {},
       minLevel: r.minLevel === 'inherit' ? null : Number(r.minLevel),
       factors: r.factors === 'inherit' ? null : Number(r.factors),
     };
-    const ask =
-      `¿Endurecer el MFA de ${this.label(r.role).name}? Quien tenga ese rol y no tenga un ` +
-      'método aceptado configurado no podrá entrar hasta configurarlo. Comprueba antes que tu ' +
-      'propia cuenta lo cumple.';
-    if ((setting.requireMfa || setting.minLevel || setting.factors) && !window.confirm(ask)) return;
-    this.run(this.api.setMfaRolePolicy(r.role, setting), 'Exigencias del rol guardadas.');
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    this.pending.set(null);
+    this.api
+      .previewMfaRolePolicy(r.role, setting)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (impact) => {
+          if (impactIsClear(impact)) {
+            this.commit(r.role, setting);
+            return;
+          }
+          this.pending.set({ role: r.role, setting, impact });
+          this.busy.set(false);
+        },
+        error: (err) => {
+          this.error.set(humanizeError(err));
+          this.busy.set(false);
+        },
+      });
   }
 
-  private run(call: Observable<MfaRolePolicy[]>, done?: string): void {
+  commit(role: MfaRolePolicy['role'], setting: MfaPolicySetting, acceptAffected?: number): void {
+    this.pending.set(null);
+    this.run(
+      this.api.setMfaRolePolicy(role, setting, acceptAffected),
+      'Exigencias del rol guardadas.',
+      (impact) => this.pending.set({ role, setting, impact }),
+    );
+  }
+
+  private run(
+    call: Observable<MfaRolePolicy[]>,
+    done?: string,
+    onConflict?: (impact: MfaPolicyImpact) => void,
+  ): void {
     this.busy.set(true);
     this.error.set(null);
     this.notice.set(null);
@@ -182,7 +234,9 @@ export class MfaRolePolicyPanelComponent {
         this.busy.set(false);
       },
       error: (err) => {
-        this.error.set(humanizeError(err));
+        const impact = onConflict ? impactFromError(err) : null;
+        if (impact && onConflict) onConflict(impact);
+        else this.error.set(humanizeError(err));
         this.busy.set(false);
       },
     });

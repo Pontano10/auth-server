@@ -197,7 +197,7 @@ public class ProvisioningService {
     User u = new User();
     // user_id es generado por Hibernate (UUID). No usar "sub" en altas nuevas:
     // con id no nulo, Spring Data ejecuta merge y puede fallar con StaleObjectStateException.
-    u.setUsername(es.construk.authserver.security.UsernamePolicy.require(req.username()));
+    u.setUsername(machineUsername(req.username()));
     u.setEmail(req.email());
     u.setEnabled(true);
     u.setRequireMfa(Boolean.TRUE.equals(req.requireMfa()));
@@ -230,7 +230,7 @@ public class ProvisioningService {
   private void applyUserChanges(User user, ProvisionUserRequest req) {
     String username = req.username();
     if (!username.equals(user.getUsername()))
-      username = es.construk.authserver.security.UsernamePolicy.require(username);
+      username = machineUsername(username);
     user.setUsername(username);
     if (req.email() != null && (user.getEmail() == null
         || !req.email().trim().equalsIgnoreCase(user.getEmail()))) {
@@ -261,5 +261,13 @@ public class ProvisioningService {
         .map(ur -> ur.getRole().getName())
         .sorted()
         .toList();
+  }
+
+  /** The machine API answers with stable codes: a name outside the pattern is {@code invalid_username}. */
+  private static String machineUsername(String value) {
+    if (!es.construk.authserver.security.UsernamePolicy.valid(value == null ? "" : value.strip()))
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.BAD_REQUEST, "invalid_username");
+    return value.strip();
   }
 }
