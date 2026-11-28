@@ -83,13 +83,13 @@ class InteractiveFlowCoverageTest {
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
     assertTrue(PreAuthContext.get(r).isMfaOk());
     when(mfaPolicy.isMfaRequired("user", "client", false)).thenReturn(true);
-    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection())).thenReturn(MfaMethod.NONE);
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection(), eq(false))).thenReturn(MfaMethod.NONE);
     assertTrue(controller.mfaPage(r).startsWith("redirect:/authorize"));
-    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection())).thenReturn(MfaMethod.EMAIL_CODE);
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection(), eq(false))).thenReturn(MfaMethod.EMAIL_CODE);
     when(mfaPolicy.getEmail("user")).thenReturn("alice@example.test");
     assertEquals("forward:/mfa.html", controller.mfaPage(r));
     // ASVS 6.3.6: no mailed code here and nothing stronger enrolled: the page explains it.
-    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection()))
+    when(mfaPolicy.methodFor(eq("user"), eq("client"), eq(false), eq(false), nullable(String.class), anyCollection(), eq(false)))
         .thenThrow(new MfaPolicyService.StrongFactorRequiredException())
         .thenReturn(MfaMethod.EMAIL_CODE);
     assertTrue(controller.mfaPage(r).endsWith("&nofactor=1"));
@@ -277,6 +277,7 @@ class InteractiveFlowCoverageTest {
     when(mfaPolicy.isMfaRequired("user", "client", true)).thenReturn(true);
     when(consent.isConsentSatisfied("user", "client", scope)).thenReturn(true);
     when(events.requireRiskStepUp(eq("user"), any(), any())).thenReturn(true);
+    when(mfaPolicy.canStepUp("user", "client", false)).thenReturn(true);
     assertTrue(
         authorize(c, new MockHttpServletRequest(), null)
             .getHeaders()

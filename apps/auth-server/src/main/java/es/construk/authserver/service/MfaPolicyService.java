@@ -277,8 +277,21 @@ public class MfaPolicyService {
 
   /** As {@link #canStepUp(String)}, with the methods this client accepts. */
   public boolean canStepUp(String userId, String clientId) {
-    if (clientId == null) return canStepUp(userId);
-    return !plan(userId, clientId).usable().isEmpty();
+    return canStepUp(userId, clientId, false);
+  }
+
+  public boolean canStepUp(String userId, String clientId, boolean emailPrimary) {
+    if (clientId == null)
+      return enrolled(userId).stream().anyMatch(f -> !emailPrimary || f != MfaFactor.EMAIL_CODE);
+    return !pending(plan(userId, clientId), List.of(), emailPrimary).isEmpty();
+  }
+
+  /** A mailed sign-in must leave enough distinct, enrolled non-mail factors for the policy. */
+  public boolean emailSignInAllowed(String userId, String clientId) {
+    var plan = plan(userId, clientId);
+    return !plan.required() || (!pending(plan, List.of(), true).isEmpty()
+        && plan.extraUsable().stream().filter(f -> f != MfaFactor.EMAIL_CODE)
+            .map(MfaFactor::method).distinct().count() >= plan.factors());
   }
 
   /** Policy decides when it requires MFA; a bare risk step-up uses the best accepted method. */
@@ -306,9 +319,15 @@ public class MfaPolicyService {
       boolean strongRequested,
       String choice,
       Collection<String> done) {
+    return methodFor(userId, clientId, riskStepUp, strongRequested, choice, done, false);
+  }
+
+  public MfaMethod methodFor(
+      String userId, String clientId, boolean riskStepUp, boolean strongRequested,
+      String choice, Collection<String> done, boolean emailPrimary) {
     var plan = plan(userId, clientId);
     if (!plan.required() && !riskStepUp) return MfaMethod.NONE;
-    var pending = pending(plan, done);
+    var pending = pending(plan, done, emailPrimary);
     if (strongRequested && pending.stream().anyMatch(f -> f != MfaFactor.EMAIL_CODE))
       pending = pending.stream().filter(f -> f != MfaFactor.EMAIL_CODE).toList();
     if (pending.isEmpty()) {
@@ -321,11 +340,18 @@ public class MfaPolicyService {
 
   /** Accepted, set-up methods not yet proven in this sign-in. */
   public List<MfaFactor> pending(Plan plan, Collection<String> done) {
+    return pending(plan, done, false);
+  }
+
+  /** Primary e-mail is unavailable here; it never meets the floor of a second factor. */
+  public List<MfaFactor> pending(Plan plan, Collection<String> done, boolean emailPrimary) {
     Set<String> proven = done == null ? Set.of() : Set.copyOf(done);
     // Once a factor the first step accepts is proven, the further ones may be any the scope takes.
     boolean floorMet = plan.allowed().stream().anyMatch(f -> proven.contains(f.amr()));
     var candidates = floorMet ? plan.extraUsable() : plan.usable();
-    return candidates.stream().filter(f -> !proven.contains(f.amr())).toList();
+    return candidates.stream()
+        .filter(f -> !proven.contains(f.amr()))
+        .filter(f -> !emailPrimary || f != MfaFactor.EMAIL_CODE).toList();
   }
 
   /** Whether the person can prove the strong class with a factor this page asks for. */
@@ -381,7 +407,7 @@ public class MfaPolicyService {
   /**
    * How many of the factors proven in this sign-in the plan accepts: distinct methods, each once.
    * Both kinds of passkey share one {@code amr}; {@code passkeyKind} is the kind of the passkey
-   * behind the latest proof (null when unknown), needed only when the plan accepts just one kind.
+   * behind its retained proof (null when unknown), needed only when the plan accepts just one kind.
    * A recovery code stands in for one factor when the plan accepts level 2.
    */
   public static int satisfied(

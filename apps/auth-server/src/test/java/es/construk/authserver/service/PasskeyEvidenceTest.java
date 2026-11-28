@@ -178,10 +178,78 @@ class PasskeyEvidenceTest {
                 List.of()));
     assertFalse(service.reusable("user", "client", evidence()), "one passkey is one factor");
     methods = List.of("pwd", "mfa", FactorProviderRegistry.TOTP_AMR, method);
-    assertTrue(service.reusable("user", "client", evidence()));
+    assertFalse(service.reusable("user", "client", evidence()), "old AMR has no TOTP proof");
+    assertEquals(List.of(method), service.completedFactors("user", "client", evidence(), "transaction"));
     // The same factor twice is still one.
     methods = List.of("pwd", "mfa", method, method);
     assertFalse(service.reusable("user", "client", evidence()));
+  }
+
+  @Test
+  void cumulativeProofsWorkInEitherOrderAndRetainThePasskeyKind() {
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 2,
+            List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_KEY), List.of(), List.of()));
+    credential.setTransports("[\"usb\"]");
+    var web = evidence().factorProof();
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, verified, null, false,
+        FactorProviderRegistry.TOTP_AMR, "transaction");
+    for (boolean webFirst : List.of(true, false)) {
+      var session = new org.springframework.mock.web.MockHttpSession();
+      session.setAttribute(AuthenticationEvidence.class.getName(),
+          new AuthenticationEvidence(primary, List.of("pwd"), epoch));
+      var first = webFirst ? web : totp;
+      var last = webFirst ? totp : web;
+      AuthenticationEvidence.secondFactor(session, first.getMethod(), first);
+      AuthenticationEvidence.secondFactor(session, last.getMethod(), last);
+      var e = AuthenticationEvidence.get(session);
+      assertTrue(service.satisfies("user", "client", e, "transaction"));
+      assertTrue(service.reusable("user", "client", e));
+      assertEquals(2, service.completedFactors("user", "client", e, "transaction").size());
+      credential.setTransports("[\"internal\"]");
+      assertFalse(service.reusable("user", "client", e), "device passkey is not a physical key");
+      assertFalse(service.completedFactors("user", "client", e, "transaction").contains(method));
+      credential.setTransports("[\"usb\"]");
+      credential.setRevokedAt(Instant.now());
+      assertFalse(service.reusable("user", "client", e), "revocation applies even with TOTP last");
+      credential.setRevokedAt(null);
+    }
+  }
+
+  @Test
+  void everyProofMustBeFreshAndBoundToTheSignInAndPolicy() {
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 2,
+            List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_PLATFORM), List.of(), List.of()));
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, verified, null, false,
+        FactorProviderRegistry.TOTP_AMR, "transaction");
+    for (String defect : List.of("missing", "expired", "future", "before-primary", "policy", "method")) {
+      var web = new FactorProof(method,
+          switch (defect) {
+            case "expired" -> Instant.now().minusSeconds(301);
+            case "future" -> Instant.now().plusSeconds(60);
+            case "before-primary" -> primary.minusSeconds(1);
+            default -> verified;
+          }, credentialId, uv, defect.equals("policy") ? "old" : fingerprint, "transaction");
+      var proofs = new HashMap<String, FactorProof>();
+      proofs.put(totp.getMethod(), totp);
+      if (!defect.equals("missing")) proofs.put(defect.equals("method") ? "wrong" : method, web);
+      var e = new AuthenticationEvidence(primary,
+          List.of("pwd", "mfa", method, totp.getMethod()), epoch, totp, "client", proofs);
+      assertFalse(service.satisfies("user", "client", e, "transaction"), defect);
+      assertEquals(List.of(totp.getMethod()),
+          service.completedFactors("user", "client", e, "transaction"), defect);
+    }
+  }
+
+  @Test
+  void primaryMailCannotBeCountedEvenWithAMailProofInTheSession() {
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.EMAIL_CODE));
+    method = FactorProviderRegistry.EMAIL_AMR;
+    fingerprint = method;
+    methods = List.of("otp", "mfa", "otp");
+    assertFalse(service.reusable("user", "client", evidence()));
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
   }
 
   @Test

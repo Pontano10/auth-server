@@ -8,6 +8,7 @@ import es.construk.authserver.config.PasskeyProperties;
 import es.construk.authserver.jpa.entity.*;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.FactorProviderRegistry;
+import es.construk.authserver.security.MfaFactor;
 import es.construk.authserver.security.webauthn.*;
 import es.construk.authserver.service.mail.IdentityMailService;
 import es.construk.authserver.web.AuthenticationEvidence;
@@ -449,7 +450,7 @@ public class PasskeyService {
   /** A passkey sign-in already stands for password plus second factor while its proof is fresh. */
   public boolean signInSatisfies(String userId, AuthenticationEvidence evidence, String transaction) {
     if (evidence == null || !evidence.passkeySignIn() || !passwordless()) return false;
-    var p = evidence.factorProof();
+    var p = evidence.factorProofs().get(FactorProviderRegistry.WEBAUTHN_AMR);
     var now = Instant.now();
     boolean current = transaction != null && transaction.equals(p.getTransactionId());
     if (!FactorProviderRegistry.WEBAUTHN_AMR.equals(p.getMethod())
@@ -469,10 +470,12 @@ public class PasskeyService {
    * (a client may take only security keys, or no passkey at all).
    */
   public boolean signInAccepted(String userId, String clientId, AuthenticationEvidence evidence) {
-    if (evidence == null || evidence.factorProof() == null) return false;
+    if (evidence == null) return false;
+    var proof = evidence.factorProofs().get(FactorProviderRegistry.WEBAUTHN_AMR);
+    if (proof == null) return false;
     var u = users.findById(userId).orElse(null);
     if (u == null) return false;
-    String credential = evidence.factorProof().getCredentialId();
+    String credential = proof.getCredentialId();
     return active(u).stream()
         .filter(c -> c.getId().equals(credential))
         .anyMatch(c -> mfaPolicy.acceptsPasskey(userId, clientId, c.getTransports()));
@@ -484,50 +487,89 @@ public class PasskeyService {
 
   /**
    * Whether the factors proven in this sign-in cover what the client asks for now: as many
-   * distinct accepted methods as the policy demands (cumulative MFA), the latest one fresh (this
+   * distinct accepted methods as the policy demands (cumulative MFA), each one fresh (this
    * transaction, or the single sign-on lifetime) and, for a passkey, still registered and of an
    * accepted kind. A policy that changed since (other methods, higher level) asks again.
    */
   public boolean satisfies(
       String userId, String clientId, AuthenticationEvidence evidence, String transaction) {
+    var proven = provenFactors(userId, evidence, transaction);
+    if (proven.methods().isEmpty()) return false;
+    var plan = mfaPolicy.plan(userId, clientId);
+    return MfaPolicyService.satisfied(plan, proven.methods(), proven.kind(), proven.recoveryCurrent())
+        >= plan.factors();
+  }
+
+  /** Valid proofs usable by this client's next challenge, including older session payloads. */
+  public List<String> completedFactors(
+      String userId, String clientId, AuthenticationEvidence evidence, String transaction) {
+    var proven = provenFactors(userId, evidence, transaction);
+    if (proven.methods().isEmpty()) return List.of();
+    var plan = mfaPolicy.plan(userId, clientId);
+    // An unaccepted kind must be offered again, even though both kinds share one AMR.
+    boolean floor = MfaPolicyService.satisfied(plan, proven.methods(), proven.kind(),
+        proven.recoveryCurrent()) > 0;
+    return proven.methods().stream().filter(method -> {
+      if (FactorProviderRegistry.WEBAUTHN_AMR.equals(method))
+        return proven.kind() != null && plan.allowsExtra(proven.kind())
+            && (floor || plan.allows(proven.kind()));
+      return Arrays.stream(MfaFactor.values())
+          .anyMatch(f -> f.available() && !f.webauthn() && method.equals(f.amr())
+              && plan.allowsExtra(f));
+    }).toList();
+  }
+
+  private record ProvenFactors(List<String> methods,
+      MfaFactor kind, boolean recoveryCurrent) {
+    private static final ProvenFactors EMPTY = new ProvenFactors(List.of(), null, false);
+  }
+
+  private ProvenFactors provenFactors(
+      String userId, AuthenticationEvidence evidence, String transaction) {
     if (evidence == null || evidence.authenticatedAt() == null || evidence.factorProof() == null)
-      return false;
+      return ProvenFactors.EMPTY;
     var u = users.findById(userId).orElse(null);
     if (u == null || !u.isEnabled() || u.getSecurityEpoch() != evidence.securityEpoch())
-      return false;
+      return ProvenFactors.EMPTY;
     var p = evidence.factorProof();
     boolean current = transaction != null && transaction.equals(p.getTransactionId());
     var now = Instant.now();
-    if (!evidence.hasPrimaryFactor()
-        || !evidence.methods().contains("mfa")
-        || p.getMethod() == null
-        || !evidence.methods().contains(p.getMethod())
-        || p.getVerifiedAt() == null
-        || p.getVerifiedAt().isAfter(now)
-        || p.getVerifiedAt().isBefore(evidence.authenticatedAt())
-        || (!current && settings.getSsoLifetimeSeconds() == 0)
-        || p.getVerifiedAt()
-            .isBefore(now.minusSeconds(current ? 300 : settings.getSsoLifetimeSeconds()))
-        || !Objects.equals(policy(p.getMethod()), p.getPolicy())) return false;
-    es.construk.authserver.security.MfaFactor kind = null;
-    if (FactorProviderRegistry.WEBAUTHN_AMR.equals(p.getMethod())) {
-      if (!settings.isEnabled() || (settings.isLoginRequiresUv() && !Boolean.TRUE.equals(p.getUv())))
-        return false;
-      var credential =
-          credentials
-              .findById(p.getCredentialId() == null ? "" : p.getCredentialId())
-              .filter(
-                  c ->
-                      c.getRevokedAt() == null
-                          && userId.equals(c.getUserId())
-                          && settings.getRpId().equals(c.getRpId()));
-      if (credential.isEmpty()) return false;
-      kind = es.construk.authserver.security.MfaFactor.passkeyKind(credential.get().getTransports());
+    if (!evidence.hasPrimaryFactor() || !evidence.methods().contains("mfa")
+        || !currentProof(evidence, p, transaction, now)) return ProvenFactors.EMPTY;
+    MfaFactor kind = null;
+    var proven = new ArrayList<String>();
+    for (var entry : evidence.factorProofs().entrySet()) {
+      var proof = entry.getValue();
+      if (!entry.getKey().equals(proof.getMethod())
+          || !currentProof(evidence, proof, transaction, now)) continue;
+      if (FactorProviderRegistry.WEBAUTHN_AMR.equals(proof.getMethod())) {
+        if (!settings.isEnabled()
+            || (settings.isLoginRequiresUv() && !Boolean.TRUE.equals(proof.getUv()))) continue;
+        var credential = credentials
+            .findById(proof.getCredentialId() == null ? "" : proof.getCredentialId())
+            .filter(c -> c.getRevokedAt() == null && userId.equals(c.getUserId())
+                && settings.getRpId().equals(c.getRpId()));
+        if (credential.isEmpty()) continue;
+        kind = MfaFactor.passkeyKind(credential.get().getTransports());
+      }
+      proven.add(proof.getMethod());
     }
-    var plan = mfaPolicy.plan(userId, clientId);
     boolean recoveryCurrent = current && FactorProviderRegistry.RECOVERY_AMR.equals(p.getMethod());
-    return MfaPolicyService.satisfied(plan, evidence.secondFactors(), kind, recoveryCurrent)
-        >= plan.factors();
+    return new ProvenFactors(List.copyOf(proven), kind, recoveryCurrent);
+  }
+
+  private boolean currentProof(
+      AuthenticationEvidence evidence, FactorProof proof, String transaction, Instant now) {
+    boolean current = transaction != null && transaction.equals(proof.getTransactionId());
+    return proof.getMethod() != null
+        && evidence.secondFactors().contains(proof.getMethod())
+        && proof.getVerifiedAt() != null
+        && !proof.getVerifiedAt().isAfter(now)
+        && !proof.getVerifiedAt().isBefore(evidence.authenticatedAt())
+        && (current || settings.getSsoLifetimeSeconds() != 0)
+        && !proof.getVerifiedAt().isBefore(
+            now.minusSeconds(current ? 300 : settings.getSsoLifetimeSeconds()))
+        && Objects.equals(policy(proof.getMethod()), proof.getPolicy());
   }
 
   public FactorProof legacyProof(
@@ -575,7 +617,8 @@ public class PasskeyService {
         || e.authenticatedAt() == null
         || e.authenticatedAt().isAfter(Instant.now())
         || e.securityEpoch() != u.getSecurityEpoch()
-        || !e.methods().contains("pwd")) throw rejected();
+        || (ctx.clientId() != null && !ctx.limitedRecovery()
+            ? !e.hasPrimaryFactor() : !e.methods().contains("pwd"))) throw rejected();
     sessions.requireActive(ctx.opId(), ctx.userId());
     return u;
   }

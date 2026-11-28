@@ -1,7 +1,7 @@
 # Hoja de ruta de Auth Server
 
-- Reconciliada: **27 de noviembre de 2026**, tras MFA unificado (#222), métodos de inicio y perfiles de sesión (#224), registro (#225) y la revisión documental pedida por Cons.
-- Base integrada comprobada: `origin/main`, `78059c8` (#226). El [PR #227](https://github.com/construk/auth-server/pull/227), rama `codex/perfiles-sesion-bff-transferencia`, añade tiempos del BFF y transferencia de sesiones: **abierto, sin integrar ni desplegar al comprobarlo**.
+- Reconciliada: **28 de noviembre de 2026**, tras MFA unificado (#222), métodos de inicio y perfiles de sesión (#224), registro (#225) y la revisión documental pedida por Cons.
+- Base integrada comprobada: `origin/main`, `a4f9605` ([PR #227](https://github.com/construk/auth-server/pull/227), integrado). Incluye tiempos del BFF por HTTP y transferencia de sesiones; este chat no lo ha desplegado. P2.25-A está implementado en `codex/mfa-evidencia-factores`, pendiente de CI e integración.
 - Función: lista única de **trabajo pendiente**, prioridades y dependencias. Lo entregado se consulta en [Capacidades implementadas](CAPACIDADES_IMPLEMENTADAS.md), las guías y los registros de [entradas](plan/entradas/README.md).
 
 ## Rumbo y decisiones vigentes
@@ -18,18 +18,17 @@
 
 | Orden | Unidad pendiente | Hecho cuando |
 | --- | --- | --- |
-| 1 | **P2.25-A — Corrección de recorridos MFA** | La clase de cada passkey se conserva con su evidencia; factores distintos funcionan en cualquier orden; el correo usado para entrar no se ofrece ni se cuenta otra vez como factor adicional; pruebas de política, SSO y flujo. |
-| 2 | **P2.25-B — Evitar dejar cuentas sin método** | Antes de endurecer políticas globales o por rol se detectan cuentas afectadas, incluido el superadmin, y se comprueban ámbitos hijos; aviso accionable, recuperación y validación acordes con la política. No basta con que exista una combinación teórica de métodos. |
-| 3 | **P1.4-A — Estimación ASVS con configuración efectiva** | Usa política MFA nueva, exigencias por rol cuando hay contexto de persona, métodos de inicio por ámbito y las tres capas de sesión con sus límites efectivos. Pruebas de herencia y de casos que antes podían sobreestimar el nivel. |
-| 4 | **P2.26 — Transferencia de configuración por ámbito** | Exporta/importa política MFA (incluidos roles) y métodos de inicio, preservando valores propios e herencia; vista previa, auditoría, compatibilidad, aislamiento y reimportación estable. La parte de sesiones de #227 necesita CI e integración. |
-| 5 | **Verificación y adopción** | Cerrar las pruebas aplazadas de los recorridos anteriores y P1.6 con consumidores; atender matriz P1.4, remates P2.21/P2.24 y medición P2.12 según sus dependencias. Las acciones en el VPS requieren orden de Cons. |
+| 1 | **P2.25-B — Evitar dejar cuentas sin método** | Antes de endurecer políticas globales o por rol se detectan cuentas afectadas, incluido el superadmin, y se comprueban ámbitos hijos; aviso accionable, recuperación y validación acordes con la política. No basta con que exista una combinación teórica de métodos. |
+| 2 | **P1.4-A — Estimación ASVS con configuración efectiva** | Usa política MFA nueva, exigencias por rol cuando hay contexto de persona, métodos de inicio por ámbito y las tres capas de sesión con sus límites efectivos. Pruebas de herencia y de casos que antes podían sobreestimar el nivel. |
+| 3 | **P2.26 — Transferencia de configuración por ámbito** | Exporta/importa política MFA (incluidos roles) y métodos de inicio, preservando valores propios e herencia; vista previa, auditoría, compatibilidad, aislamiento y reimportación estable. La parte de sesiones está integrada en #227. |
+| 4 | **Verificación y adopción** | Cerrar las pruebas aplazadas de los recorridos anteriores y P1.6 con consumidores; atender matriz P1.4, remates P2.21/P2.24 y medición P2.12 según sus dependencias. Las acciones en el VPS requieren orden de Cons. |
 
-Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo demostrado. Cada unidad puede agrupar cambios relacionados en un único PR. Las nuevas decisiones estructurales se documentan antes de implementar; los pendientes de proveedor no bloquean las cuatro primeras unidades.
+Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo demostrado. Cada unidad puede agrupar cambios relacionados en un único PR. Las nuevas decisiones estructurales se documentan antes de implementar; los pendientes de proveedor no bloquean las tres primeras unidades.
 
 ## Estado de entrega y evidencia
 
 - **Implementado en rama** no significa integrado; **integrado en main** no significa desplegado; **desplegado** no significa aceptado por el consumidor. Cada cierre identifica PR/commit y entorno de las pruebas.
-- Los tiempos del BFF y la transferencia de sesiones están en #227 (DA-28), no se dan por integrados en esta hoja. El registro del VPS sigue en [OPERATIONS.md](OPERATIONS.md#registro-del-despliegue-del-27-11-2026).
+- Los tiempos del BFF y la transferencia de sesiones están integrados en #227 (DA-28). P2.25-A está implementado en rama: pruebas por método, llave + TOTP en ambos órdenes y exclusión del correo inicial; faltan CI e integración. El registro del VPS sigue en [OPERATIONS.md](OPERATIONS.md#registro-del-despliegue-del-27-11-2026).
 - La [deuda de pruebas](plan/deuda-pruebas.md) conserva lo que falta por ejecutar. Una suite parcial no acredita cobertura global ni sustituye PostgreSQL real, navegador, conformidad o carga.
 
 ## Necesidades de consumidores activos
@@ -133,11 +132,10 @@ Los identificadores se conservan para trazabilidad; los números ausentes corres
 | P2.22 — Adopción multigrupo | Ejemplo del SDK y prueba de navegador del selector. | [MULTIGRUPO.md](MULTIGRUPO.md); modos ya implementados. |
 | P2.23 — Cliente de administración por máquina en el SDK | Añadir cliente del SDK para la API de personas y grupos existente y comprobar aislamiento/scopes. | [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md). |
 | P2.24 — Remates del hito del 27-11 | DPoP en `/provision/**`; consultas N+1 de grupos; limpieza de ajustes de correo al borrar ámbitos; documentar `null` en DPoP/PAR/`groupMode` y rollback de `dpop_jkt`; scope `group:` en intercambio; traducción de `422 photo_image`, ajustes del correo como factor y accesibilidad del selector de grupo. | La prevención de dejar personas sin método se aborda en P2.25-B; replay compartido de DPoP en P3.2. |
-| P2.25-A — Recorridos MFA | Conservar la clase de cada passkey en la evidencia, contar métodos distintos en cualquier orden y evitar reutilizar el correo del inicio como factor adicional. | Orden 1; regresiones de flujo y SSO. [MFA.md](MFA.md). |
-| P2.25-B — Endurecimiento MFA sin dejar cuentas sin método | Detectar cuentas afectadas y validar ámbitos hijos antes de endurecer global o roles, incluido el propio superadmin; ofrecer aviso y recuperación accionables. La validación de combinaciones teóricas no cubre las cuentas existentes. | Orden 2; pruebas de administración, herencia, roles y recuperación. |
+| P2.25-B — Endurecimiento MFA sin dejar cuentas sin método | Detectar cuentas afectadas y validar ámbitos hijos antes de endurecer global o roles, incluido el propio superadmin; ofrecer aviso y recuperación accionables. La validación de combinaciones teóricas no cubre las cuentas existentes. | Orden 1; pruebas de administración, herencia, roles y recuperación. |
 | P2.25-C — Preparación de factores por la persona | Asistente paso a paso en el perfil; hoy hay resumen y enlaces a las pantallas existentes. | Teclado, lector de pantalla, ES/EN y recorrido de recuperación. |
 | P2.25-D — Push y SMS | Mantenerlos como no disponibles mientras no haya petición y proveedor aprobados; elegir e integrar proveedor solo cuando Cons lo decida. | MFA-01; no bloquea el resto del MFA. |
-| P2.26 — Transferencia coherente de configuración | Política MFA completa por ámbito y rol, métodos de inicio con elección predeterminada y comprobación de destinos; herencia y compatibilidad sin debilitar políticas. Sesiones y BFF implementados en #227, pendientes de CI/integración al contrastar esta hoja. | Orden 4; vista previa sin persistir, auditoría, aislamiento y reimportación estable. [TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md). |
+| P2.26 — Transferencia coherente de configuración | Política MFA completa por ámbito y rol, métodos de inicio con elección predeterminada y comprobación de destinos; herencia y compatibilidad sin debilitar políticas. Sesiones y BFF integrados en #227. | Orden 3; vista previa sin persistir, auditoría, aislamiento y reimportación estable. [TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md). |
 
 ## P3 — Capacidades avanzadas y de mayor riesgo
 

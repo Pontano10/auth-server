@@ -236,11 +236,13 @@ public class AuthController {
       if (ctx == null) ctx = PreAuthContext.start(session, req, userId);
 
       // 4) Decidir si hace falta MFA y/o consentimiento
+      boolean emailPrimary = evidence != null && evidence.emailCodeSignIn();
       boolean passkeySignIn =
           passkeys.signInSatisfies(userId, evidence, ctx.getTransactionId());
       if (!ctx.isMfaOk()
           && !ctx.isRiskStepUp()
           && !passkeySignIn
+          && mfaPolicyService.canStepUp(userId, clientId, emailPrimary)
           && authLoginEventService.requireRiskStepUp(userId, ip(httpReq), ua(httpReq)))
         ctx.setRiskStepUp(true);
       // `acr_values` asks for a second factor the way a risk signal does: on top of policy, never
@@ -255,7 +257,7 @@ public class AuthController {
               < (requestedAcr == 3 && mfaPolicyService.hasStrongFactor(userId)
                   ? 3
                   : Math.min(requestedAcr, 2))
-          && mfaPolicyService.canStepUp(userId, ctx.getClientId())) ctx.setRiskStepUp(true);
+          && mfaPolicyService.canStepUp(userId, ctx.getClientId(), emailPrimary)) ctx.setRiskStepUp(true);
       // An external provider's second factor never counts: when this server asks for MFA, the
       // person always proves it here (FEDERACION.md). A passkey sign-in is itself one factor; a
       // policy that asks for more than one goes on to /mfa for the rest.

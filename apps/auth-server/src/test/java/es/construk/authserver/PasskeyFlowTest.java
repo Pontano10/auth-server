@@ -30,6 +30,9 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
   @Autowired PasskeyChallengeRepository ceremonies;
   @Autowired ObjectMapper json;
   @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
+  @Autowired UserTotpRepository totps;
+  @Autowired MfaPolicyRepository mfaPolicies;
+  @Autowired es.construk.authserver.security.SecretEnvelope envelope;
 
   record Setup(Fixture f, MockHttpSession browser, PasskeyTestAuthenticator authenticator) {}
 
@@ -182,6 +185,120 @@ class PasskeyFlowTest extends BrowserSessionTestSupport {
             .getFirst("code");
     assertNotNull(code, location);
     return redeem(s.f(), code);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"otp", "fed"})
+  @SuppressWarnings("unchecked")
+  void aNonPasswordPrimaryCanProvePasskeyMfaButCannotManageCredentials(String primary)
+      throws Exception {
+    var s = enrolled(true);
+    String tx = startLogin(s);
+    // Simulate the primary event; the assertion, policy and HTTP access checks stay real.
+    var previous = AuthenticationEvidence.get(s.browser());
+    if (primary.equals("otp"))
+      AuthenticationEvidence.emailCode(s.browser(), previous.securityEpoch(), previous.primaryClientId());
+    else AuthenticationEvidence.federated(s.browser(), previous.securityEpoch(), previous.primaryClientId());
+    var options = httpOptions(s, tx);
+    String wire = s.authenticator().assertion((Map<String, Object>) options.get("publicKey"), 1);
+    var result = mvc.perform(post("/auth-server/mfa/passkey/verify").contextPath("/auth-server")
+            .session(s.browser()).with(csrf()).param("transaction_id", tx)
+            .contentType("application/json")
+            .content(json.writeValueAsString(Map.of("ceremonyId", options.get("ceremonyId"),
+                "credential", wire))))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    String location = json.readTree(result).path("continue").asString();
+    mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(s.browser()))
+        .andExpect(redirectedUrlPattern("https://client.test/cb?code=*"));
+    assertEquals(List.of("urn:construk:amr:webauthn"), AuthenticationEvidence.get(s.browser()).secondFactors());
+    long before = ceremonies.count();
+    mvc.perform(post("/auth-server/passkeys/register/options").contextPath("/auth-server")
+            .session(s.browser()).with(csrf()).contentType("application/json")
+            .content("{\"label\":\"Otra llave\",\"enforce\":false}"))
+        .andExpect(status().isBadRequest());
+    assertEquals(before, ceremonies.count(), "no management ceremony is created without password");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  @SuppressWarnings("unchecked")
+  void physicalKeyAndTotpFinishInEitherOrderAndCanBeReusedForSso(boolean webFirst)
+      throws Exception {
+    var s = enrolled(false);
+    String uid = s.f().user().getUserId();
+    var key = credentials.findByUserIdAndRevokedAtIsNull(uid).getFirst();
+    key.setTransports("[\"usb\"]");
+    credentials.save(key);
+    String secret = es.construk.authserver.security.Totp.newSecret();
+    var totp = new UserTotp();
+    totp.setUserId(uid);
+    totp.setSecret(envelope.seal(secret, "totp:" + uid));
+    totp.setCreatedAt(Instant.now());
+    totp.setConfirmedAt(Instant.now());
+    totps.save(totp);
+    var policy = new MfaPolicyEntity();
+    policy.setScopeKey("client:" + s.f().client().getClientId());
+    policy.setRequireMfa(true);
+    policy.setFactors(2);
+    policy.setMethodsOff("COORDINATE_CARD,WEBAUTHN_PLATFORM");
+    mfaPolicies.save(policy);
+    String tx = startLogin(s);
+    for (boolean web : List.of(webFirst, !webFirst)) {
+      mvc.perform(post("/auth-server/mfa/choose").contextPath("/auth-server")
+              .session(s.browser()).with(csrf()).param("transaction_id", tx)
+              .contentType("application/x-www-form-urlencoded")
+              .param("method", web ? "WEBAUTHN_KEY" : "TOTP"))
+          .andExpect(status().isFound());
+      String location;
+      if (web) {
+        var options = httpOptions(s, tx);
+        var wire = s.authenticator().assertion((Map<String, Object>) options.get("publicKey"), 1);
+        var response = mvc.perform(post("/auth-server/mfa/passkey/verify")
+                .contextPath("/auth-server").session(s.browser()).with(csrf())
+                .param("transaction_id", tx).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("ceremonyId", options.get("ceremonyId"),
+                    "credential", wire))))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        location = json.readTree(response).path("continue").asString();
+      } else {
+        mvc.perform(get("/auth-server/mfa").contextPath("/auth-server")
+                .session(s.browser()).param("transaction_id", tx)).andExpect(status().isOk());
+        location = mvc.perform(post("/auth-server/mfa/verify").contextPath("/auth-server")
+                .session(s.browser()).with(csrf()).param("transaction_id", tx)
+                .param("code", es.construk.authserver.security.Totp.codeAt(secret,
+                    Instant.now().getEpochSecond())))
+            .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+      }
+      String next = mvc.perform(get(URI.create(location)).contextPath("/auth-server")
+              .session(s.browser())).andExpect(status().isFound())
+          .andReturn().getResponse().getRedirectedUrl();
+      if (web == webFirst) assertTrue(next.contains("/mfa"), next);
+      else assertTrue(next.contains("code="), next);
+    }
+    var evidence = AuthenticationEvidence.get(s.browser());
+    assertEquals(2, evidence.factorProofs().size());
+    mvc.perform(authorize(s.f(), s.browser(), "none"))
+        .andExpect(redirectedUrlPattern("https://client.test/cb?code=*"));
+    // A pre-upgrade session retains only its latest proof: the missing one must be offered again.
+    s.browser().setAttribute(AuthenticationEvidence.class.getName(),
+        new AuthenticationEvidence(evidence.authenticatedAt(), evidence.methods(),
+            evidence.securityEpoch(), evidence.factorProof(), evidence.primaryClientId()));
+    mvc.perform(authorize(s.f(), s.browser(), "none"))
+        .andExpect(redirectedUrlPattern("https://client.test/cb?error=interaction_required*"));
+    var next = mvc.perform(authorize(s.f(), s.browser(), null))
+        .andReturn().getResponse().getRedirectedUrl();
+    mvc.perform(get("/auth-server/mfa/options").contextPath("/auth-server")
+            .session(s.browser()).param("transaction_id", transactionId(next)))
+        .andExpect(jsonPath("$.step").value(2))
+        .andExpect(jsonPath("$.methods[*].id", org.hamcrest.Matchers.hasItem(webFirst ? "WEBAUTHN" : "TOTP")))
+        .andExpect(jsonPath("$.methods[*].id", org.hamcrest.Matchers.not(
+            org.hamcrest.Matchers.hasItem(webFirst ? "TOTP" : "WEBAUTHN"))));
+    s.browser().setAttribute(AuthenticationEvidence.class.getName(), evidence);
+    key = credentials.findById(key.getId()).orElseThrow();
+    key.setRevokedAt(Instant.now());
+    credentials.save(key);
+    mvc.perform(authorize(s.f(), s.browser(), "none"))
+        .andExpect(redirectedUrlPattern("https://client.test/cb?error=interaction_required*"));
   }
 
   @ParameterizedTest
