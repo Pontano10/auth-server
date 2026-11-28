@@ -1,0 +1,362 @@
+{
+ "ensayo": "2026-11-28-humo-x2",
+ "fecha": "2026-11-28T12:44:59.882Z",
+ "duracionS": 18,
+ "perfil": "humo",
+ "modo": "capacidad",
+ "escala": 1,
+ "generadores": [
+  {
+   "nombre": "srv1643448",
+   "sistema": "linux",
+   "cpus": 8,
+   "memoriaGb": 31,
+   "k6": "k6 v1.4.2+dirty (commit/5b725e8a6a-dirty, go1.25.3, linux/amd64)"
+  }
+ ],
+ "servidor": {
+  "imagen": "auth-server:carga",
+  "idImagen": "7e166cec2329",
+  "commit": "a4f9605",
+  "cpus": "2.0",
+  "memoria": "2g",
+  "formatoToken": "JWT",
+  "instancias": 2,
+  "usuarios": 4000,
+  "fraccionMfa": 0.3,
+  "clientes": 20,
+  "host": "srv1643448",
+  "vcpuHost": 8,
+  "levantado": "2026-11-28T12:44:52Z"
+ },
+ "nota": "VPS, 2 instancias, pool 20, cerrojos 9",
+ "totales": {
+  "peticiones": 40,
+  "porSegundo": 2.2,
+  "fallosPct": 0,
+  "respuestas429": 0
+ },
+ "veredicto": "no cumple",
+ "objetivosSuperados": [
+  "authorize",
+  "introspeccion",
+  "login",
+  "mfa_inicio",
+  "token_codigo",
+  "token_refresco",
+  "userinfo"
+ ],
+ "recorridosFallidos": [],
+ "saturacion": {
+  "minuto": 1,
+  "motivo": "login p95 1764.3 ms, token_codigo p95 711.4 ms, token_refresco p95 546.1 ms, introspeccion p95 330 ms, userinfo p95 541.8 ms"
+ },
+ "pasos": {
+  "admin_apps": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 32.1,
+   "p95": 32.1,
+   "p99": 32.1,
+   "max": 32.1,
+   "objetivoP95": 500,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_auditoria": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 46.7,
+   "p95": 46.7,
+   "p99": 46.7,
+   "max": 46.7,
+   "objetivoP95": 1000,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_buscar": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 128.9,
+   "p95": 128.9,
+   "p99": 128.9,
+   "max": 128.9,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_usuarios": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 86.9,
+   "p95": 86.9,
+   "p99": 86.9,
+   "max": 86.9,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "authorize": {
+   "n": 13,
+   "porSegundo": 0.7,
+   "fallos": 0,
+   "p50": 130.2,
+   "p95": 714.6,
+   "p99": 714.6,
+   "max": 714.6,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 13
+   }
+  },
+  "consent": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 25.4,
+   "p95": 78.1,
+   "p99": 78.1,
+   "max": 78.1,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 4
+   }
+  },
+  "descubrimiento": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 7.7,
+   "p95": 7.7,
+   "p99": 7.7,
+   "max": 7.7,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "introspeccion": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 330,
+   "p95": 330,
+   "p99": 330,
+   "max": 330,
+   "objetivoP95": 100,
+   "estados": {
+    "200": 1
+   }
+  },
+  "jwks": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 7.2,
+   "p95": 7.2,
+   "p99": 7.2,
+   "max": 7.2,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "login": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 315.2,
+   "p95": 1764.3,
+   "p99": 1764.3,
+   "max": 1764.3,
+   "objetivoP95": 800,
+   "estados": {
+    "302": 4
+   }
+  },
+  "mfa": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 82.5,
+   "p95": 82.5,
+   "p99": 82.5,
+   "max": 82.5,
+   "objetivoP95": 500,
+   "estados": {
+    "302": 1
+   }
+  },
+  "mfa_inicio": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 441.5,
+   "p95": 441.5,
+   "p99": 441.5,
+   "max": 441.5,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_perfil": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 59.5,
+   "p95": 59.5,
+   "p99": 59.5,
+   "max": 59.5,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_sesiones": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 86,
+   "p95": 86,
+   "p99": 86,
+   "max": 86,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "token_codigo": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 133.7,
+   "p95": 711.4,
+   "p99": 711.4,
+   "max": 711.4,
+   "objetivoP95": 400,
+   "estados": {
+    "200": 4
+   }
+  },
+  "token_refresco": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 546.1,
+   "p95": 546.1,
+   "p99": 546.1,
+   "max": 546.1,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "userinfo": {
+   "n": 3,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 67.3,
+   "p95": 541.8,
+   "p99": 541.8,
+   "max": 541.8,
+   "objetivoP95": 150,
+   "estados": {
+    "200": 3
+   }
+  }
+ },
+ "recorridos": {
+  "administracion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 999
+  },
+  "introspeccion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 332
+  },
+  "login": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 2000
+  },
+  "login_mfa": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 4856
+  },
+  "portal": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 856
+  },
+  "publico": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 16
+  },
+  "refresco": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 546
+  }
+ },
+ "recursos": {
+  "muestras": 5,
+  "cpuAuthMedia": 105.4,
+  "cpuAuthMax": 192.8,
+  "memAuthMaxMb": 1289,
+  "cpuBdMax": 14,
+  "memBdMaxMb": 197,
+  "cargaMax": 3.3,
+  "stealMax": 39,
+  "conexionesBdMax": 41,
+  "cpuInstanciaMax": 115.7,
+  "instancias": 2
+ },
+ "evolucion": [
+  {
+   "minuto": 0,
+   "porSegundo": 0,
+   "fallosPct": 0,
+   "p95": {},
+   "cpuAuth": 192.8,
+   "memAuthMb": 1267,
+   "conexionesBd": 41
+  },
+  {
+   "minuto": 1,
+   "porSegundo": 0.7,
+   "fallosPct": 0,
+   "p95": {
+    "login": 1764.3,
+    "mfa": 82.5,
+    "token_codigo": 711.4,
+    "token_refresco": 546.1,
+    "introspeccion": 330,
+    "userinfo": 541.8,
+    "admin_usuarios": 86.9
+   },
+   "cpuAuth": 78.3,
+   "memAuthMb": 1289,
+   "conexionesBd": 41
+  }
+ ]
+}

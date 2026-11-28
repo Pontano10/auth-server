@@ -323,22 +323,51 @@ controlada; no se devolvieron `429`.
    - k6 ocupa además 1 CPU del mismo host.
    - Por eso estos números son el techo de **este** VPS, no la capacidad del servidor.
 
+### Segundo ensayo (28-11-2026): caché de P2.20, pool 20 y 9 cerrojos
+
+Mismo VPS y mismo método (servicios parados y VPS reiniciado antes; k6 en el propio VPS). Cambios:
+commit `a4f9605` con la caché de secretos de cliente ya verificados (P2.20, TTL 5 min), pool de
+**20** conexiones y **9** cerrojos de sesión por instancia. Datos en
+[el historial](../tests/carga/historial/README.md).
+
+| Escalón | Instancias | Pet./s | Fallos | `503` | Recorridos OK | p95 login | p95 token (código) | p95 renovación | Steal máx. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 personas | 1 | 1,2 | 0 % | 0 | 100 % | 703 ms | 424 ms (626) | 231 ms (622) | 30 % |
+| 2 500 personas | 1 | 21,4 (8,1) | 1,6 % (28) | 415 (2 746) | 84–100 % | 7,8 s | 599 ms (1,8 s) | 495 ms (2,9 s) | 52 % |
+| 2 500 personas | 2 | 23,7 (11,9) | 0,7 % (19) | 127 (2 739) | 94–98 % | 6,1 s | 394 ms (2,4 s) | 824 ms (2,9 s) | 64 % |
+| 2 500 personas | 3 | 25,5 (16,3) | **0 %** (14) | **0** (2 713) | **100 %** | 2,0 s (6,9) | 247 ms (2,6 s) | 303 ms (4,3 s) | 56 % |
+
+Entre paréntesis, el valor del 25-11.
+
+- **La caché de P2.20 quita el cuello de botella del token.** Con 3 instancias, el canje del código
+  baja de 2,6 s a 247 ms de p95 y la renovación de 4,3 s a 303 ms. Con 80 personas, la renovación
+  ya cumple su objetivo (231 ms frente a 300).
+- **Pool y cerrojos más grandes eliminan casi todos los `503`.** Con 3 instancias no hubo ni un
+  fallo y salieron bien los 12 498 recorridos. El caudal sube en todos los escalones.
+- **Con 2 instancias el pool de 20 todavía se agotó en dos picos** (minutos 5 y 15-16): hubo ~146
+  peticiones esperando conexión, `500` sueltos y respuestas cortadas a 60 s en el balanceador.
+  Coincidieron con la CPU al máximo y un steal del 64 %.
+- **Lo que falta es el login.** Su p95 sigue entre 2 y 8 s. El coste está en verificar la
+  contraseña del usuario con Argon2, que **no** se cachea ni se debilita (decisión de Cons). En este
+  VPS el proveedor retira entre el 50 y el 64 % de la CPU bajo carga. El veredicto formal sigue
+  siendo «no cumple», pero solo por latencia, no por errores.
+- El p95 de introspección del humo (382 ms) es una sola petición; no es significativo.
+
 **Recomendación de dimensionamiento:**
 
-- **E1 (hasta ~80 personas simultáneas):** 1 instancia de 2 CPU y 2 GB y la base actual. Los
-  objetivos de token dependían de abaratar la autenticación del cliente; con más instancias no se
-  arregla, porque la latencia venía de Argon2 y no de la cola. Desde P2.20 hay una caché de
-  secretos ya verificados ([OPERATIONS.md](OPERATIONS.md#capacidad-por-instancia-p220)), pendiente
-  de medir en el VPS.
+- **E1 (hasta ~80 personas simultáneas):** 1 instancia de 2 CPU y 2 GB, pool 20 y 9 cerrojos
+  (valores por defecto desde el 28-11) y la base actual. Sin fallos; solo el canje del código queda
+  ligeramente por encima de su objetivo (424 ms frente a 400) en los picos.
 - **E2 (2 500 personas):**
-  - Hay que repetir el ensayo con la caché de P2.20, con generadores fuera del VPS y con CPU
-    dedicada. El pool y los cerrojos se pasan al entorno de carga con `CARGA_POOL`,
-    `CARGA_CERROJOS` y `CARGA_CACHE_SECRETOS`; conviene anotarlos con `--nota`.
-  - Como orientación: 3 o más instancias, un pool de 20-30 conexiones por instancia (sin pasar de
-    `max_connections` de PostgreSQL, con PgBouncer si hace falta) y 2 CPU para la base de datos.
-- **Sin la caché de P2.20, la estimación bruta no salía viable.** Si cada login cuesta ~0,5 s de CPU (contraseña,
-  cliente, firma) y llegan 2 500 en 10 minutos (~4,2/s, más las renovaciones), hacen falta unos
-  4-5 núcleos libres de steal solo para eso.
+  - **3 instancias** con pool 20 y 9 cerrojos cada una: sin errores en este VPS. Son 60
+    conexiones más las de reserva; caben en `max_connections = 100` de `infra-db` junto a Gestión y
+    Residencia, pero con 4 o más instancias hay que subirlo o poner PgBouncer.
+  - Para cumplir la latencia del login hace falta **CPU sin steal**: en un host dedicado o con
+    generadores fuera del VPS. El siguiente ensayo útil es ese, no otro en este VPS.
+  - 2 CPU para la base de datos (llegó al 180-267 %).
+- **Ensayo anterior (25-11), sin la caché:** la estimación bruta no salía viable. Si cada login
+  costaba ~0,5 s de CPU (contraseña, cliente, firma) y llegaban 2 500 en 10 minutos (~4,2/s, más
+  las renovaciones), hacían falta unos 4-5 núcleos libres de steal solo para eso.
 
 ## Cómo leer los resultados
 
