@@ -55,8 +55,8 @@ services:
       # límites por IP se comporten como con usuarios reales. Nunca se publica fuera de loopback.
       AUTH_TRUSTED_PROXIES: '172\.31\.250\.1'
       # Capacidad por instancia (P2.20, docs/OPERATIONS.md): por defecto, los valores del servidor.
-      AUTH_DB_POOL_MAX_SIZE: ${CARGA_POOL:-10}
-      AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT: ${CARGA_CERROJOS:-4}
+      AUTH_DB_POOL_MAX_SIZE: ${CARGA_POOL:-20}
+      AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT: ${CARGA_CERROJOS:-9}
       AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL: ${CARGA_CACHE_SECRETOS:-5m}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"

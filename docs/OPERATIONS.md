@@ -218,8 +218,8 @@ El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el
 | `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE` | `60` | Escrituras por minuto que admite la API de máquina de cada aplicación (bloqueos, altas, roles, atributos, grupos…); al pasarlo, `429` con `Retry-After`. Ver [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md). |
 | `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES` | `1000` | Tamaño máximo de esa caché. Si se llena, primero se descartan las entradas caducadas y, si sigue llena, se vacía. |
 | `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` | Verificaciones Argon2 de secretos de cliente a la vez; el resto recibe `503` con reintento. |
-| `AUTH_DB_POOL_MAX_SIZE` | `10` | Conexiones a PostgreSQL por instancia. |
-| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `4` | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
+| `AUTH_DB_POOL_MAX_SIZE` | `20` (antes `10`) | Conexiones a PostgreSQL por instancia. |
+| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `9` (antes `4`) | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
 | `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `5s` | Espera máxima por ese cerrojo antes de responder `503`. |
 
 **Caché de secretos verificados:**
@@ -229,13 +229,17 @@ El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el
 - Las comprobaciones de método registrado, cliente confidencial y límites por cliente se siguen haciendo en cada petición.
 
 **Regla para subir el cerrojo de sesión:** cada petición con cerrojo usa dos conexiones, la del cerrojo y la de sus consultas. Por eso conviene `cerrojos ≤ (pool − reservadas) / 2`:
-- con el pool por defecto (10), 4 cerrojos;
-- con un pool de 20, hasta 9;
+- con un pool de 10, 4 cerrojos;
+- con el pool por defecto (20), 9 cerrojos;
 - con un pool de 30, hasta 14.
 
 Antes de subir el pool, comprobar `max_connections` de PostgreSQL: el `infra-db` del VPS lo comparte con Gestión. La suma de los pools de todas las instancias y consumidores debe quedar por debajo. Si no cabe, poner PgBouncer delante.
 
-Los valores por defecto no cambian con P2.20, porque son seguros para una instancia en el VPS compartido. Cada aumento se valida con el perfil `marketplace` de [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
+**Desde el 28-11-2026, por decisión de Cons**, los valores por defecto son pool 20 y 9 cerrojos (antes, 10 y 4). Con 4 cerrojos por instancia, las esperas de 5 s y los timeouts de Hikari se repetían en el ensayo de carga.
+
+En el VPS, `infra-db` usa el `max_connections` por defecto de PostgreSQL, que es 100. Una instancia de auth-server usa 20, y Gestión y el resto de consumidores usan sus propios pools: la suma debe quedar por debajo de 100, con margen para mantenimiento. Para varias instancias hay que hacer de nuevo la cuenta: con 3 instancias de 20 ya son 60.
+
+Quien necesite el comportamiento anterior puede fijar `AUTH_DB_POOL_MAX_SIZE=10` y `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT=4`. Cada cambio se valida con el perfil `marketplace` de [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
 
 ### Restauración de la base de autenticación
 
