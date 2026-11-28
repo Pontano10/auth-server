@@ -283,4 +283,15 @@ class MfaPolicyServiceTest {
     assertEquals(MfaMethod.TOTP, legacy.preferredMethod("u", "c"));
     assertEquals("u@test.local", legacy.getEmail("u"));
   }
+
+  @Test
+  void withoutAClientTheStepUpLooksAtEnrolledMethodsLeavingOutThePrimaryMail() {
+    assertTrue(service.canStepUp("u", null, false));
+    assertFalse(service.canStepUp("u", null, true), "the mail used to sign in is not a step-up");
+    withTotp();
+    assertTrue(service.canStepUp("u", null, true));
+    assertEquals(
+        service.pending(service.plan("u", "c"), List.of(), false),
+        service.pending(service.plan("u", "c"), List.of()));
+  }
 }

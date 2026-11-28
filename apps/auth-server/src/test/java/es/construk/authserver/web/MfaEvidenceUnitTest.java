@@ -112,4 +112,25 @@ class MfaEvidenceUnitTest {
   private static AuthenticationEvidence evidence(String... methods) {
     return new AuthenticationEvidence(Instant.now(), List.of(methods), 0);
   }
+
+  @Test
+  void evidenceEdgesNeverInventAProofOrASignInKind() {
+    var now = Instant.now();
+    var unnamed = new AuthenticationEvidence(now, List.of("pwd"), 0,
+        new FactorProof(null, now, null, false, null));
+    assertTrue(unnamed.factorProofs().isEmpty(), "a proof without a method is not retained");
+    assertFalse(new AuthenticationEvidence(now, List.of(), 0).emailCodeSignIn());
+    var key = new FactorProof(FactorProviderRegistry.WEBAUTHN_AMR, now, "key", true, "policy");
+    assertFalse(
+        new AuthenticationEvidence(null, List.of(AuthenticationEvidence.PASSKEY), 0, key)
+            .passkeySignIn(),
+        "no sign-in time, no passkey sign-in");
+    var session = new MockHttpSession();
+    AuthenticationEvidence.password(session, 0, "client");
+    AuthenticationEvidence.secondFactor(session, "legacy-method");
+    var after = AuthenticationEvidence.get(session);
+    assertTrue(after.methods().contains("legacy-method"));
+    assertFalse(after.factorProofs().containsKey("legacy-method"),
+        "only current interactive methods keep a per-method proof");
+  }
 }

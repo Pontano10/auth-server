@@ -437,4 +437,82 @@ class PasskeyEvidenceTest {
     assertThrows(
         UnsupportedOperationException.class, () -> options.publicKey().put("challenge", "altered"));
   }
+
+  @Test
+  void aPasskeySignInIsAcceptedOnlyForAnActiveCredentialOfAnAcceptedKind() {
+    credential.setId("key");
+    credential.setTransports("usb");
+    when(credentials.findByUserIdAndRpIdAndRevokedAtIsNullOrderByCreatedAt("user", "id.test"))
+        .thenReturn(List.of(credential));
+    when(policy.acceptsPasskey("user", "client", "usb")).thenReturn(true);
+    assertTrue(service.signInAccepted("user", "client", evidence()));
+    assertFalse(service.signInAccepted("user", "client", null));
+    method = FactorProviderRegistry.TOTP_AMR;
+    assertFalse(service.signInAccepted("user", "client", evidence()), "no passkey proof");
+    method = FactorProviderRegistry.WEBAUTHN_AMR;
+    credentialId = "other";
+    assertFalse(service.signInAccepted("user", "client", evidence()), "not an active credential");
+    credentialId = "key";
+    when(policy.acceptsPasskey("user", "client", "usb")).thenReturn(false);
+    assertFalse(service.signInAccepted("user", "client", evidence()), "kind not accepted");
+    when(users.findById("user")).thenReturn(Optional.empty());
+    assertFalse(service.signInAccepted("user", "client", evidence()), "missing account");
+  }
+
+  @Test
+  void proofsOutsideThePolicyOrTheSessionAreNeverCounted() {
+    // A passkey proof is not offered as done when the client only takes TOTP.
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.TOTP));
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
+    // Neither is a mailed code the client does not accept, nor an unknown method.
+    method = FactorProviderRegistry.EMAIL_AMR;
+    fingerprint = method;
+    credentialId = null;
+    uv = false;
+    methods = List.of("pwd", "mfa", method);
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
+    method = "unknown";
+    fingerprint = method;
+    methods = List.of("pwd", "mfa", method);
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
+  }
+
+  @Test
+  void aProofNeedsANamedMethodAPrimaryFactorAndTheSingleSignOnWindow() {
+    var unnamed = new AuthenticationEvidence(primary, methods, epoch,
+        new FactorProof(null, verified, credentialId, uv, fingerprint, "transaction"));
+    assertFalse(service.reusable("user", "client", unnamed));
+    methods = List.of("mfa", method);
+    assertFalse(service.reusable("user", "client", evidence()), "no primary factor");
+    methods = List.of("pwd", "mfa", method);
+    settings.setSsoLifetimeSeconds(5);
+    fingerprint = settings.fingerprint();
+    primary = Instant.now().minusSeconds(30);
+    verified = Instant.now().minusSeconds(20);
+    assertFalse(service.satisfies("user", "client", evidence(), "another-transaction"),
+        "older than the single sign-on lifetime");
+    verified = Instant.now().minusSeconds(1);
+    assertTrue(service.satisfies("user", "client", evidence(), "another-transaction"));
+  }
+
+  @Test
+  void aPasskeyOnlyAllowedAsAFurtherFactorIsNotOfferedAsDoneBeforeTheFloor() {
+    var extra = List.of(MfaFactor.WEBAUTHN_PLATFORM, MfaFactor.WEBAUTHN_KEY, MfaFactor.TOTP);
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 2, List.of(MfaFactor.TOTP),
+            List.of(MfaFactor.TOTP), List.of(), extra, extra));
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"),
+        "the first proven factor must meet the floor before a passkey counts as a further one");
+    assertFalse(service.satisfies("user", "client", evidence(), "transaction"));
+  }
+
+  @Test
+  void aClientCeremonyNeedsAPrimaryFactorInTheSignIn() {
+    var e = new AuthenticationEvidence(primary, List.of("mfa", method), 0);
+    var ctx = new PasskeyService.Context("user", "op", "browser", "tx", "client", e);
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> service.beginRegistration(ctx, "Key", false));
+    verifyNoInteractions(challenges);
+  }
 }
