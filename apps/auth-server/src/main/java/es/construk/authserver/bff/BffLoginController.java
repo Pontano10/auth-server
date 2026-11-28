@@ -185,9 +185,13 @@ public class BffLoginController {
                   InMemoryBffSessionStore.newId(),
                   now,
                   now,
+                  // DA-33: the shorter of the client's session profile and the environment cap.
                   now.plusSeconds(tokens.refreshExpiresIn() == null
-                      ? properties.getAbsoluteTimeoutSeconds() : tokens.refreshExpiresIn()),
-                  tokens.refreshIdleTimeout()));
+                      ? properties.getAbsoluteTimeoutSeconds()
+                      : Math.min(tokens.refreshExpiresIn(), properties.getAbsoluteTimeoutSeconds())),
+                  tokens.refreshIdleTimeout() == null
+                      ? null
+                      : Math.min(tokens.refreshIdleTimeout(), properties.getIdleTimeoutSeconds())));
       BffCookies.writeSession(response, rawId);
       return redirect(properties.getOrigin() + tx.returnTo());
     } catch (BffOidcClient.OidcException | java.text.ParseException ex) {

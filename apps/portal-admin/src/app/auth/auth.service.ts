@@ -11,6 +11,20 @@ export interface BffSessionState {
   authTime?: number | null;
   expiresAt: number;
   csrfToken: string;
+  limits?: BffSessionLimits | null;
+}
+
+/**
+ * Times this portal session runs under: the shorter of the portal client's session profile and
+ * the environment cap, with where each one comes from.
+ */
+export interface BffSessionLimits {
+  idleSeconds: number;
+  idleSource: 'client_profile' | 'environment';
+  absoluteSeconds: number;
+  absoluteSource: 'client_profile' | 'environment';
+  environmentIdleSeconds: number;
+  environmentAbsoluteSeconds: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +44,11 @@ export class AuthService {
     return typeof value === 'string' && value ? value : null;
   });
   readonly csrfToken = computed(() => this.state()?.csrfToken ?? null);
+  readonly sessionLimits = computed(() => this.state()?.limits ?? null);
+  readonly sessionExpiresAt = computed(() => {
+    const at = this.state()?.expiresAt;
+    return typeof at === 'number' ? new Date(at * 1000) : null;
+  });
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   /** Set when the server asks for fresh authentication before a privileged operation. */

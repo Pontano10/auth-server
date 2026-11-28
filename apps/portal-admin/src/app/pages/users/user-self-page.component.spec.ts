@@ -36,7 +36,20 @@ function setup() {
     changeEmail: vi.fn(() => of({ currentSessionRevoked: true })),
   };
   const perms = { isAdmin: signal(false), isSuperadmin: signal(false) };
-  const auth = { userId: () => 'owner', sessionRevoked: vi.fn(), login: vi.fn() };
+  const auth = {
+    userId: () => 'owner',
+    sessionRevoked: vi.fn(),
+    login: vi.fn(),
+    sessionExpiresAt: () => new Date('2026-01-01T10:00:00Z'),
+    sessionLimits: () => ({
+      idleSeconds: 900,
+      idleSource: 'client_profile',
+      absoluteSeconds: 28800,
+      absoluteSource: 'environment',
+      environmentIdleSeconds: 1800,
+      environmentAbsoluteSeconds: 28800,
+    }),
+  };
   TestBed.configureTestingModule({
     providers: [
       { provide: AdminApiService, useValue: api },
@@ -95,6 +108,16 @@ it('un rechazo de autenticación reciente conserva el perfil y muestra el error'
   expect(component.error()).toBeTruthy();
   expect(component.busy()).toBe(false);
   expect(auth.sessionRevoked).not.toHaveBeenCalled();
+  fixture.destroy();
+});
+
+it('explica qué tiempos de sesión se aplican y de dónde sale cada uno', () => {
+  const { fixture, component } = setup();
+  expect(component.duration(900)).toBe('15 min');
+  expect(component.duration(28800)).toBe('8 h');
+  expect(component.duration(5400)).toBe('1 h 30 min');
+  expect(component.limitSource('environment')).toContain('tope del servidor');
+  expect(component.limitSource('client_profile')).toContain('perfil de sesión');
   fixture.destroy();
 });
 

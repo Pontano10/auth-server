@@ -53,6 +53,19 @@ DELETE /account/v1/consents/{clientId}        → 204; de otra aplicación, 404
 Authorization: Bearer <token de cuenta>
 ```
 
+**Cada dato de contacto, con su permiso** (decisión de Cons del 28-11-2026, DA-33): `account` da
+acceso al perfil, pero el correo y el teléfono solo salen si el token lleva además su scope.
+
+| Dato | Scope necesario además de `account` | Sin él |
+|---|---|---|
+| `email`, `emailVerified` | `email` | llegan a `null` |
+| `phone` (leer y cambiar) | `phone` | llega a `null`; enviarlo en el `PUT` da `403 insufficient_scope`; omitirlo **conserva** el número guardado |
+| Resto (`username`, nombre, cargo, idioma, zona, foto) | ninguno | — |
+
+El cliente debe tener esos scopes permitidos y pedirlos al iniciar sesión, igual que para los
+claims del token de identidad. Una aplicación que ya leía correo o teléfono con solo `account`
+debe añadir `email`/`phone` a su petición.
+
 Garantías:
 
 - **Solo el token de una persona**, con scope `account`, audiencia de cuenta de la aplicación de

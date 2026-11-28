@@ -42,7 +42,28 @@ public class BffSessionController {
       body.put("authTime", s.authTime() == null ? null : s.authTime().getEpochSecond());
       body.put("expiresAt", s.expiresAt().getEpochSecond());
       body.put("csrfToken", s.csrfToken());
+      body.put("limits", limits(s));
     }
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
+  }
+
+  /**
+   * Which times this session runs under and where each one comes from (DA-33): the shorter of the
+   * portal client's session profile ({@code client_profile}) and the environment cap ({@code
+   * environment}). No secrets: only durations.
+   */
+  private Map<String, Object> limits(BffSession s) {
+    long idleCap = properties.getIdleTimeoutSeconds();
+    long absoluteCap = properties.getAbsoluteTimeoutSeconds();
+    long idle = s.idleSeconds(idleCap);
+    long absolute = java.time.Duration.between(s.createdAt(), s.expiresAt()).getSeconds();
+    Map<String, Object> limits = new LinkedHashMap<>();
+    limits.put("idleSeconds", idle);
+    limits.put("idleSource", idle < idleCap ? "client_profile" : "environment");
+    limits.put("absoluteSeconds", absolute);
+    limits.put("absoluteSource", absolute < absoluteCap ? "client_profile" : "environment");
+    limits.put("environmentIdleSeconds", idleCap);
+    limits.put("environmentAbsoluteSeconds", absoluteCap);
+    return limits;
   }
 }

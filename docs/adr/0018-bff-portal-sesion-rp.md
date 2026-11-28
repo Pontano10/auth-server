@@ -108,7 +108,7 @@ Bajo `/auth-server/bff/portal-admin`:
 | --- | --- |
 | GET `/login?returnTo=&prompt=login&max_age=0` | Crea transacción y redirige a `/authorize`. `returnTo` solo admite rutas relativas bajo `/auth-server/portal-admin/`; `prompt`/`max_age` solo esos valores (step-up) |
 | GET `/callback` | Valida transacción, `state`, `iss` (RFC 9207 si está), canjea el código con PKCE y secreto, valida ID token (firma, `iss`, `aud`, `azp`, `nonce`, `exp`, `auth_time`), crea/rota la sesión y redirige a `returnTo`. Errores: redirige al login del portal sin detalle |
-| GET `/session` | `{authenticated, sub, preferred_username, name, amr, authTime, expiresAt, csrfToken}`; nunca tokens. 200 con `authenticated:false` si no hay sesión |
+| GET `/session` | `{authenticated, sub, preferred_username, name, amr, authTime, expiresAt, csrfToken, limits}` (`limits`: tiempos aplicados y su origen, DA-33); nunca tokens. 200 con `authenticated:false` si no hay sesión |
 | POST `/logout` | CSRF. Revoca el refresh en `/revoke`, destruye la sesión, borra cookie y devuelve la URL de `end_session_endpoint` con `id_token_hint` y `post_logout_redirect_uri` registrada |
 | POST `/backchannel-logout` | Sin cookie ni CSRF (llamada del OP). Valida el logout token y destruye las sesiones con ese `sid` (o `sub` si no hay `sid`) |
 | `*` `/api/{ruta}` | Proxy acotado (abajo) |

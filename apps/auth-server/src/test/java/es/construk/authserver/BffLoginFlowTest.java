@@ -205,8 +205,18 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
         .filter(c -> c.startsWith(BffCookies.SESSION + "=")).findFirst().orElseThrow();
     String rawId = cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'));
     var session = store.find(rawId).orElseThrow();
-    assertEquals(86400, java.time.Duration.between(session.createdAt(), session.expiresAt()).getSeconds());
+    // DA-33: the shorter of the client's profile and the environment cap (8 h / 30 min here).
+    assertEquals(28800, java.time.Duration.between(session.createdAt(), session.expiresAt()).getSeconds());
     assertEquals(900L, session.idleTimeoutSeconds());
+    mvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/bff/portal-admin/session")
+                .cookie(new jakarta.servlet.http.Cookie(BffCookies.SESSION, rawId)))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limits.idleSeconds").value(900))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limits.idleSource").value("client_profile"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limits.absoluteSeconds").value(28800))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limits.absoluteSource").value("environment"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limits.environmentIdleSeconds").value(1800));
   }
 
   BffSession loginSession() throws Exception {

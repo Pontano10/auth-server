@@ -60,6 +60,11 @@ class BffSessionEndpointTest extends SecurityFlowTestSupport {
             .andExpect(jsonPath("$.preferred_username").value("alice"))
             .andExpect(jsonPath("$.amr[1]").value("otp"))
             .andExpect(jsonPath("$.csrfToken").value("csrf-1"))
+            // A session without its own times runs under the environment's.
+            .andExpect(jsonPath("$.limits.idleSeconds").value(1800))
+            .andExpect(jsonPath("$.limits.idleSource").value("environment"))
+            .andExpect(jsonPath("$.limits.absoluteSeconds").value(3600))
+            .andExpect(jsonPath("$.limits.absoluteSource").value("client_profile"))
             .andReturn()
             .getResponse()
             .getContentAsString();
