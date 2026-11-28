@@ -55,8 +55,15 @@ public record BffSession(
         lastSeenAt, expiresAt, idleTimeoutSeconds);
   }
 
-  Instant idleExpiresAt(java.time.Duration fallback) {
-    return lastSeenAt.plus(idleTimeoutSeconds == null
-        ? fallback : java.time.Duration.ofSeconds(idleTimeoutSeconds));
+  /**
+   * The environment's idle timeout is a cap (DA-33): a session opened with a longer one, or before
+   * the cap was lowered, is cut to it too.
+   */
+  Instant idleExpiresAt(java.time.Duration cap) {
+    return lastSeenAt.plus(java.time.Duration.ofSeconds(idleSeconds(cap.toSeconds())));
+  }
+
+  long idleSeconds(long capSeconds) {
+    return idleTimeoutSeconds == null ? capSeconds : Math.min(idleTimeoutSeconds, capSeconds);
   }
 }

@@ -90,6 +90,47 @@ class AccountApiTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void contactDataNeedsItsOwnScope() throws Exception {
+    String aud = "auth-server-account:" + appA.getCode();
+    tokens.put("full", claims(aud, clientA.getClientId(), person.getUserId(), "account email phone"));
+    tokens.put("mail", claims(aud, clientA.getClientId(), person.getUserId(), "account email"));
+    mvc.perform(
+            api(put("/auth-server/account/v1/profile"), "full")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Ana\",\"phone\":\"+34600000000\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.phone").value("+34600000000"))
+        .andExpect(jsonPath("$.email").value(person.getEmail()));
+    // Only `account`: neither the address nor the phone number leaves.
+    mvc.perform(api(get("/auth-server/account/v1/profile"), "good"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value(person.getUsername()))
+        .andExpect(jsonPath("$.displayName").value("Ana"))
+        .andExpect(jsonPath("$.email").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.emailVerified").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.phone").value(org.hamcrest.Matchers.nullValue()));
+    mvc.perform(api(get("/auth-server/account/v1/profile"), "mail"))
+        .andExpect(jsonPath("$.email").value(person.getEmail()))
+        .andExpect(jsonPath("$.emailVerified").isBoolean())
+        .andExpect(jsonPath("$.phone").value(org.hamcrest.Matchers.nullValue()));
+    // Without `phone` the number can be neither changed nor wiped by leaving it out.
+    mvc.perform(
+            api(put("/auth-server/account/v1/profile"), "good")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Ana\",\"phone\":\"+34611111111\"}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            api(put("/auth-server/account/v1/profile"), "good")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Ana Prueba\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.phone").value(org.hamcrest.Matchers.nullValue()));
+    mvc.perform(api(get("/auth-server/account/v1/profile"), "full"))
+        .andExpect(jsonPath("$.displayName").value("Ana Prueba"))
+        .andExpect(jsonPath("$.phone").value("+34600000000"));
+  }
+
+  @Test
   void onlyAPersonsAccountTokenForItsOwnAppIsAccepted() throws Exception {
     mvc.perform(api(get("/auth-server/account/v1/profile"), "noScope")).andExpect(status().isForbidden());
     mvc.perform(api(get("/auth-server/account/v1/profile"), "otherApp")).andExpect(status().isForbidden());

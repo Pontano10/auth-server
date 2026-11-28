@@ -35,11 +35,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/account/v1")
 @RequiredArgsConstructor
 public class AccountApiController {
-  /** Lo que la aplicación puede mostrar y editar en su pantalla de perfil. */
+  /**
+   * Lo que la aplicación puede mostrar y editar en su pantalla de perfil. Cada dato de contacto
+   * necesita su propio permiso (DA-33): el correo y su verificación solo van con el scope {@code
+   * email}, y el teléfono solo con {@code phone}; sin él, el campo llega a {@code null}.
+   */
   public record Profile(
       String username,
       String email,
-      boolean emailVerified,
+      Boolean emailVerified,
       String displayName,
       String phone,
       String jobTitle,
@@ -58,14 +62,28 @@ public class AccountApiController {
   @GetMapping("/profile")
   public Profile profile(Authentication auth) {
     String userId = user(auth);
-    return profile(userId, personalData.get(userId));
+    return profile(auth, userId, personalData.get(userId));
   }
 
-  /** Campos opcionales; un valor vacío lo borra. Las mismas reglas que en el portal. */
+  /**
+   * Campos opcionales; un valor vacío lo borra. Las mismas reglas que en el portal. Sin el scope
+   * {@code phone} el teléfono ni se lee ni se cambia: enviarlo se rechaza y omitirlo lo conserva.
+   */
   @PutMapping("/profile")
   public Profile updateProfile(@RequestBody PersonalDataRequest request, Authentication auth) {
     String userId = user(auth);
-    return profile(userId, personalData.update(userId, request));
+    if (!has(auth, "phone")) {
+      if (request.phone() != null)
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "insufficient_scope");
+      request =
+          new PersonalDataRequest(
+              request.displayName(),
+              personalData.get(userId).phone(),
+              request.jobTitle(),
+              request.locale(),
+              request.timeZone());
+    }
+    return profile(auth, userId, personalData.update(userId, request));
   }
 
   @GetMapping("/photo")
@@ -85,14 +103,14 @@ public class AccountApiController {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_photo");
     }
     personalData.setPhoto(userId, data);
-    return profile(userId, personalData.get(userId));
+    return profile(auth, userId, personalData.get(userId));
   }
 
   @DeleteMapping("/photo")
   public Profile deletePhoto(Authentication auth) {
     String userId = user(auth);
     personalData.deletePhoto(userId);
-    return profile(userId, personalData.get(userId));
+    return profile(auth, userId, personalData.get(userId));
   }
 
   /** Sesiones de navegador de la persona en Auth Server (todas las aplicaciones). */
@@ -147,14 +165,19 @@ public class AccountApiController {
         auth instanceof BearerTokenAuthentication bearer ? bearer.getToken().getTokenValue() : null);
   }
 
-  private Profile profile(String userId, PersonalDataResponse data) {
+  private static boolean has(Authentication auth, String scope) {
+    return auth.getAuthorities().stream().anyMatch(a -> ("SCOPE_" + scope).equals(a.getAuthority()));
+  }
+
+  private Profile profile(Authentication auth, String userId, PersonalDataResponse data) {
     var p = users.profile(userId);
+    boolean email = has(auth, "email");
     return new Profile(
         p.username(),
-        p.email(),
-        p.emailVerified(),
+        email ? p.email() : null,
+        email ? p.emailVerified() : null,
         data.displayName(),
-        data.phone(),
+        has(auth, "phone") ? data.phone() : null,
         data.jobTitle(),
         data.locale(),
         data.timeZone(),

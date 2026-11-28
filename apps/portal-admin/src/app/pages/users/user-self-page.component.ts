@@ -347,6 +347,36 @@ type SelfTab =
       }
 
       @if (tab() === 'sessions' && auth.userId(); as userId) {
+        @if (auth.sessionLimits(); as limits) {
+          <div class="card">
+            <h3>Tu sesión en este portal</h3>
+            <p class="muted">
+              Se aplica siempre el tiempo más corto entre el perfil de sesión del portal y el tope
+              del servidor.
+            </p>
+            <dl class="facts">
+              <dt>Se cierra sin actividad tras</dt>
+              <dd>
+                {{ duration(limits.idleSeconds) }}
+                <span class="muted">({{ limitSource(limits.idleSource) }})</span>
+              </dd>
+              <dt>Duración máxima</dt>
+              <dd>
+                {{ duration(limits.absoluteSeconds) }}
+                <span class="muted">({{ limitSource(limits.absoluteSource) }})</span>
+              </dd>
+              <dt>Tope del servidor</dt>
+              <dd>
+                {{ duration(limits.environmentIdleSeconds) }} sin actividad,
+                {{ duration(limits.environmentAbsoluteSeconds) }} como máximo
+              </dd>
+              @if (auth.sessionExpiresAt(); as expires) {
+                <dt>Esta sesión termina</dt>
+                <dd>{{ expires | date: 'dd/MM/yyyy HH:mm' }}</dd>
+              }
+            </dl>
+          </div>
+        }
         <div class="card"><app-user-sessions [userId]="userId" [simple]="!isStaff()" /></div>
       }
 
@@ -690,6 +720,20 @@ export class UserSelfPageComponent {
   readonly auth = inject(AuthService);
   private readonly perms = inject(PermissionsService);
   /** Ids, roles and technical details are for administrators; everyone else gets the plain view. */
+  /** «45 min», «8 h», «1 h 30 min». */
+  duration(seconds: number): string {
+    const minutes = Math.max(1, Math.round(seconds / 60));
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+  }
+
+  limitSource(source: 'client_profile' | 'environment'): string {
+    return source === 'environment'
+      ? 'manda el tope del servidor'
+      : 'manda el perfil de sesión del portal';
+  }
+
   readonly isStaff = computed(() => this.perms.isAdmin() || this.perms.isSuperadmin());
   readonly initial = computed(() =>
     (this.profile()?.username || this.auth.username() || '?').charAt(0).toUpperCase(),

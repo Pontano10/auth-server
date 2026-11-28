@@ -420,7 +420,9 @@ descartado como en el hito anterior porque compila a ES2022; guía `accessibilit
   rol, decía que la persona podría entrar y dejaba el botón tras una lista de 50 cuentas; el error
   de nombre de usuario de la API de máquina no tenía código estable. Contradicciones guía↔código
   corregidas en MFA, métodos de inicio, apps nativas y administración por máquinas. Detalle en DA-33.
-- **Pendiente de Cons** (DA-33): el perfil de la API de cuenta devuelve correo y teléfono con solo
-  el scope `account` (también a clientes con identificador por pares); la sesión del portal toma los
-  tiempos del perfil del cliente aunque superen los de entorno (decisión de DA-28). Lo menor, en
-  P2.28 de la hoja.
+- **Decidido por Cons el 28-11 y corregido** (DA-33, DA-34): el perfil de la API de cuenta solo da
+  correo con el scope `email` y teléfono con `phone` (minimización, también para clientes con
+  identificador por pares); la sesión del portal aplica el menor entre el perfil del cliente y el
+  tope de entorno y lo muestra en «Mi perfil → Sesiones». Evidencia local: `AccountApiTest`,
+  `BffLoginFlowTest`, `BffSessionEndpointTest`, `InMemoryBffSessionStoreTest`,
+  `SharedStateJdbcTest`; la suite completa, en la CI del PR. Lo menor, en P2.28 de la hoja.

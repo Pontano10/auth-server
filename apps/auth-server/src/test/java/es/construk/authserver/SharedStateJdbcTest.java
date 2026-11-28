@@ -518,21 +518,26 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
   }
 
   @Test
-  void jdbcBffPurgesByEachSessionsIdleDeadlineAndPreservesLongerProfiles() {
+  void jdbcBffPurgesByEachSessionsIdleDeadlineCappedByTheEnvironment() {
     Instant now = loginTransactions.now();
     String longId = bffSessions.create(new BffSession("profile-long", "sid", null, null,
-        List.of(), null, null, "csrf", now.minusSeconds(7200), now.minusSeconds(3600),
-        now.plusSeconds(7200), 7200L));
+        List.of(), null, null, "csrf", now.minusSeconds(7200), now.minusSeconds(600),
+        now.plusSeconds(7200), 1200L));
     String shortId = bffSessions.create(new BffSession("profile-short", "sid", null, null,
         List.of(), null, null, "csrf", now.minusSeconds(120), now.minusSeconds(60),
         now.plusSeconds(7200), 60L));
+    // DA-33: a profile longer than the environment's 30 minutes is cut to them.
+    String cappedId = bffSessions.create(new BffSession("profile-capped", "sid", null, null,
+        List.of(), null, null, "csrf", now.minusSeconds(7200), now.minusSeconds(3600),
+        now.plusSeconds(7200), 7200L));
     ((es.construk.authserver.bff.JdbcBffSessionStore)
         org.springframework.test.util.AopTestUtils.getTargetObject(bffSessions)).purgeExpired();
     assertTrue(bffSessions.find(shortId).isEmpty());
+    assertTrue(bffSessions.find(cappedId).isEmpty());
     var longSession = bffSessions.find(longId).orElseThrow();
-    assertEquals(7200L, longSession.idleTimeoutSeconds());
+    assertEquals(1200L, longSession.idleTimeoutSeconds());
     String rotated = bffSessions.rotate(longId).orElseThrow();
-    assertEquals(7200L, bffSessions.find(rotated).orElseThrow().idleTimeoutSeconds());
+    assertEquals(1200L, bffSessions.find(rotated).orElseThrow().idleTimeoutSeconds());
     assertTrue(bffSessions.find(longId).isEmpty());
     bffSessions.delete(rotated);
   }

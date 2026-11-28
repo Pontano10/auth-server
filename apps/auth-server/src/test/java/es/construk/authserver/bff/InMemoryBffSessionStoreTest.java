@@ -99,9 +99,12 @@ class InMemoryBffSessionStoreTest {
     assertEquals(original.expiresAt(), updated.expiresAt());
     clock.advance(Duration.ofSeconds(60));
     assertTrue(store.find(shortId).isEmpty(), "expires exactly at the configured idle limit");
+    clock.advance(Duration.ofMinutes(28));
+    assertTrue(store.find(longId).isPresent());
+    // DA-33: the environment's 30 minutes cap a longer profile.
     clock.advance(Duration.ofMinutes(31));
     store.purgeExpired();
-    assertTrue(store.find(longId).isPresent(), "profile can exceed the environment's 30 minutes");
+    assertTrue(store.find(longId).isEmpty(), "a profile cannot exceed the environment's 30 minutes");
   }
 
   @Test
