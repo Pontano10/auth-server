@@ -43,8 +43,8 @@ public class JdbcAuthorizationSessionLockManager implements AuthorizationSession
       DataSource dataSource,
       SharedStateKeyHasher keyHasher,
       @Value("${app.shared-state.session-lock.wait-timeout:5s}") Duration waitTimeout,
-      @Value("${spring.datasource.hikari.maximum-pool-size:10}") int maximumPoolSize,
-      @Value("${app.shared-state.session-lock.max-concurrent-locks:4}") int maxConcurrentLocks,
+      @Value("${spring.datasource.hikari.maximum-pool-size:20}") int maximumPoolSize,
+      @Value("${app.shared-state.session-lock.max-concurrent-locks:9}") int maxConcurrentLocks,
       @Value("${app.shared-state.session-lock.reserved-connections:2}") int reservedConnections) {
     if (waitTimeout == null
         || waitTimeout.isNegative()

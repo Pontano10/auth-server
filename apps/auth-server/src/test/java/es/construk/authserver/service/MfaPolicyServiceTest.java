@@ -179,6 +179,37 @@ class MfaPolicyServiceTest {
   }
 
   @Test
+  void primaryMailIsNeverASecondFactorOrAPersonalFloor() {
+    scope(true, 1, 1, Map.of());
+    assertFalse(service.emailSignInAllowed("u", "c"));
+    assertFalse(service.canStepUp("u", "c", true));
+    withTotp();
+    assertTrue(service.emailSignInAllowed("u", "c"));
+    assertEquals(MfaMethod.TOTP,
+        service.methodFor("u", "c", false, false, "EMAIL_CODE", List.of(), true));
+    assertFalse(service.pending(service.plan("u", "c"), List.of(), true)
+        .contains(MfaFactor.EMAIL_CODE));
+    scope(true, 1, 2, Map.of());
+    assertFalse(service.emailSignInAllowed("u", "c"), "mail cannot complete two factors with TOTP");
+    withPasskey("[\"usb\"]");
+    assertTrue(service.emailSignInAllowed("u", "c"));
+    // An e-mail-only personal floor must still be met by an actual second factor.
+    scope(true, 1, 1, Map.of(MfaFactor.TOTP, false,
+        MfaFactor.WEBAUTHN_KEY, false, MfaFactor.WEBAUTHN_PLATFORM, false));
+    assertFalse(service.emailSignInAllowed("u", "c"));
+    scope(false, 1, 1, Map.of());
+    assertTrue(service.emailSignInAllowed("u", "c"));
+  }
+
+  @Test
+  void aMailOnlyRiskStepUpIsSkippedAfterMailSignIn() {
+    assertTrue(service.canStepUp("u", "c", false));
+    assertFalse(service.canStepUp("u", "c", true));
+    assertEquals(MfaMethod.NONE,
+        service.methodFor("u", "c", true, false, "EMAIL_CODE", List.of(), true));
+  }
+
+  @Test
   void aRiskStepUpNeverBlocks() {
     scope(false, 1, 1, Map.of(MfaFactor.EMAIL_CODE, false));
     assertEquals(MfaMethod.NONE, service.methodFor("u", "c", true));
@@ -251,5 +282,13 @@ class MfaPolicyServiceTest {
     client.setMfaMethod(null);
     assertEquals(MfaMethod.TOTP, legacy.preferredMethod("u", "c"));
     assertEquals("u@test.local", legacy.getEmail("u"));
+  }
+
+  @Test
+  void withoutAClientAStepUpNeedsAFactorOtherThanTheMailThatSignedIn() {
+    assertTrue(service.canStepUp("u", null, false), "the mailed code is a factor after a password");
+    assertFalse(service.canStepUp("u", null, true), "but not again after a mailed sign-in");
+    withTotp();
+    assertTrue(service.canStepUp("u", null, true));
   }
 }

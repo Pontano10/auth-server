@@ -16,6 +16,7 @@ import es.construk.authserver.service.mail.IdentityMailService;
 import es.construk.authserver.web.AuthenticationEvidence;
 import es.construk.sendmail.EmailResult;
 import java.time.Instant;
+import java.net.URI;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.*;
@@ -29,6 +30,8 @@ class EmailLoginTest extends BrowserSessionTestSupport {
   @Autowired IdentityNotificationRepository records;
   @Autowired SecretEnvelope envelope;
   @Autowired es.construk.authserver.security.AccountSecurityService accountSecurity;
+  @Autowired UserTotpRepository totps;
+  @Autowired MfaPolicyRepository mfaPolicies;
 
   @BeforeEach
   void on() {
@@ -201,6 +204,94 @@ class EmailLoginTest extends BrowserSessionTestSupport {
     // The code is single use.
     call(browser, "verify", tx, "{\"code\":\"" + code + "\"}")
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void mailPrimaryNeverOffersMailAgainAndTotpFinishesTheRequiredMfa() throws Exception {
+    var f = verified();
+    String uid = f.user().getUserId();
+    String secret = es.construk.authserver.security.Totp.newSecret();
+    var totp = new es.construk.authserver.jpa.entity.UserTotp();
+    totp.setUserId(uid);
+    totp.setSecret(envelope.seal(secret, "totp:" + uid));
+    totp.setCreatedAt(Instant.now());
+    totp.setConfirmedAt(Instant.now());
+    totps.save(totp);
+    var policy = new es.construk.authserver.jpa.entity.MfaPolicyEntity();
+    policy.setScopeKey("client:" + f.client().getClientId());
+    policy.setRequireMfa(true);
+    mfaPolicies.save(policy);
+    var browser = new MockHttpSession();
+    String tx = page(f, browser);
+    call(browser, "request", tx, "{\"identifier\":\"" + f.user().getEmail() + "\"}")
+        .andExpect(status().isOk());
+    var result = call(browser, "verify", tx, "{\"code\":\"" + sentCode() + "\"}")
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    String location = new tools.jackson.databind.ObjectMapper().readTree(result).path("continue").asString();
+    location = mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+        .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+    assertTrue(location.contains("/mfa"), location);
+    mvc.perform(get("/auth-server/mfa/options").contextPath("/auth-server").session(browser)
+            .param("transaction_id", tx))
+        .andExpect(jsonPath("$.step").value(1))
+        .andExpect(jsonPath("$.methods.length()").value(1))
+        .andExpect(jsonPath("$.methods[0].id").value("TOTP"));
+    events.deleteAll();
+    mvc.perform(post("/auth-server/mfa/choose").contextPath("/auth-server").session(browser)
+            .contentType("application/x-www-form-urlencoded")
+            .with(csrf()).param("transaction_id", tx).param("method", "EMAIL_CODE"))
+        .andExpect(status().isFound());
+    mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+        .andExpect(status().isOk());
+    mvc.perform(get("/auth-server/mfa/status").contextPath("/auth-server").session(browser)
+            .param("transaction_id", tx)).andExpect(jsonPath("$.method").value("TOTP"));
+    assertTrue(events.findAll().isEmpty(), "no second code is mailed");
+    location = mvc.perform(post("/auth-server/mfa/verify").contextPath("/auth-server")
+            .session(browser).with(csrf()).param("transaction_id", tx)
+            .param("code", es.construk.authserver.security.Totp.codeAt(secret,
+                Instant.now().getEpochSecond())))
+        .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+    location = mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+        .andReturn().getResponse().getRedirectedUrl();
+    if (location.contains("/consent")) {
+      location = mvc.perform(post("/auth-server/consent/decide").contextPath("/auth-server")
+              .session(browser).with(csrf()).param("transaction_id", tx).param("decision", "accept"))
+          .andReturn().getResponse().getRedirectedUrl();
+    }
+    if (!location.startsWith("https://client.test/")) {
+      location = mvc.perform(get(URI.create(location)).contextPath("/auth-server").session(browser))
+          .andReturn().getResponse().getRedirectedUrl();
+    }
+    assertTrue(location.contains("code="), location);
+    assertEquals(List.of("urn:construk:amr:totp"), AuthenticationEvidence.get(browser).secondFactors());
+    mvc.perform(authorize(f, browser, "none"))
+        .andExpect(redirectedUrlPattern("https://client.test/cb?code=*"));
+    policy.setFactors(2);
+    mfaPolicies.save(policy);
+    // Reusing the primary mail would wrongly turn this into a satisfiable two-factor policy.
+    events.deleteAll();
+    browser = new MockHttpSession();
+    tx = page(f, browser);
+    call(browser, "request", tx, "{\"identifier\":\"" + f.user().getEmail() + "\"}")
+        .andExpect(status().isOk()).andExpect(content().json("{\"sent\":true}"));
+    assertTrue(events.findAll().isEmpty());
+  }
+
+  @Test
+  void riskCannotAskForTheSameMailboxAfterAMailSignIn() throws Exception {
+    var f = verified();
+    var browser = new MockHttpSession();
+    String tx = page(f, browser);
+    call(browser, "request", tx, "{\"identifier\":\"" + f.user().getEmail() + "\"}")
+        .andExpect(status().isOk());
+    var result = call(browser, "verify", tx, "{\"code\":\"" + sentCode() + "\"}")
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    String location = new tools.jackson.databind.ObjectMapper().readTree(result).path("continue").asString();
+    location = mvc.perform(get(URI.create(location)).contextPath("/auth-server")
+            .session(browser).header("User-Agent", "HeadlessChrome"))
+        .andReturn().getResponse().getRedirectedUrl();
+    assertFalse(location.contains("/mfa"), location);
+    assertEquals(List.of("otp"), AuthenticationEvidence.get(browser).methods());
   }
 
   @Test

@@ -1,0 +1,547 @@
+{
+ "ensayo": "2026-11-28-mkt2500-x1",
+ "fecha": "2026-11-28T12:24:13.838Z",
+ "duracionS": 1201,
+ "perfil": "marketplace",
+ "modo": "capacidad",
+ "escala": 1,
+ "simultaneos": 2500,
+ "llegada": 10,
+ "generadores": [
+  {
+   "nombre": "srv1643448",
+   "sistema": "linux",
+   "cpus": 8,
+   "memoriaGb": 31,
+   "k6": "k6 v1.4.2+dirty (commit/5b725e8a6a-dirty, go1.25.3, linux/amd64)"
+  }
+ ],
+ "servidor": {
+  "imagen": "auth-server:carga",
+  "idImagen": "7e166cec2329",
+  "commit": "a4f9605",
+  "cpus": "2.0",
+  "memoria": "2g",
+  "formatoToken": "JWT",
+  "instancias": 1,
+  "usuarios": 4000,
+  "fraccionMfa": 0.3,
+  "clientes": 20,
+  "host": "srv1643448",
+  "vcpuHost": 8,
+  "levantado": "2026-11-28T12:03:28Z"
+ },
+ "nota": "VPS, 1 instancia, pool 20, cerrojos 9",
+ "totales": {
+  "peticiones": 25705,
+  "porSegundo": 21.4,
+  "fallosPct": 1.6,
+  "respuestas429": 0
+ },
+ "veredicto": "no cumple",
+ "objetivosSuperados": [
+  "authorize",
+  "consent",
+  "descubrimiento",
+  "jwks",
+  "login",
+  "mfa",
+  "mfa_inicio",
+  "token_codigo",
+  "token_refresco",
+  "userinfo"
+ ],
+ "recorridosFallidos": [
+  "login",
+  "login_mfa"
+ ],
+ "saturacion": {
+  "minuto": 0,
+  "motivo": "login p95 6781.9 ms, mfa p95 4705.3 ms, token_codigo p95 3677.4 ms, token_refresco p95 605.9 ms, userinfo p95 264.7 ms"
+ },
+ "pasos": {
+  "authorize": {
+   "n": 6978,
+   "porSegundo": 5.8,
+   "fallos": 177,
+   "p50": 1491.2,
+   "p95": 4971.9,
+   "p99": 5213.5,
+   "max": 9860.5,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 6801,
+    "503": 177
+   }
+  },
+  "consent": {
+   "n": 2172,
+   "porSegundo": 1.8,
+   "fallos": 81,
+   "p50": 2685.8,
+   "p95": 5002,
+   "p99": 5115.7,
+   "max": 6004.1,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 2091,
+    "503": 81
+   }
+  },
+  "descubrimiento": {
+   "n": 201,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 8.9,
+   "p95": 240.4,
+   "p99": 606,
+   "max": 1202.5,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 201
+   }
+  },
+  "jwks": {
+   "n": 201,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 3.1,
+   "p95": 88.6,
+   "p99": 283.2,
+   "max": 689.8,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 201
+   }
+  },
+  "login": {
+   "n": 2459,
+   "porSegundo": 2,
+   "fallos": 134,
+   "p50": 4884.9,
+   "p95": 7787.5,
+   "p99": 9901.9,
+   "max": 13078.5,
+   "objetivoP95": 800,
+   "estados": {
+    "302": 2325,
+    "503": 134
+   }
+  },
+  "mfa": {
+   "n": 109,
+   "porSegundo": 0.1,
+   "fallos": 6,
+   "p50": 2976.8,
+   "p95": 5107.9,
+   "p99": 5319.7,
+   "max": 5405.6,
+   "objetivoP95": 500,
+   "estados": {
+    "302": 103,
+    "503": 6
+   }
+  },
+  "mfa_inicio": {
+   "n": 115,
+   "porSegundo": 0.1,
+   "fallos": 6,
+   "p50": 2895.7,
+   "p95": 5078.7,
+   "p99": 5127.6,
+   "max": 5257.9,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 109,
+    "503": 6
+   }
+  },
+  "token_codigo": {
+   "n": 2055,
+   "porSegundo": 1.7,
+   "fallos": 5,
+   "p50": 180.9,
+   "p95": 598.8,
+   "p99": 2561,
+   "max": 4995.1,
+   "objetivoP95": 400,
+   "estados": {
+    "200": 2050,
+    "503": 5
+   }
+  },
+  "token_refresco": {
+   "n": 9365,
+   "porSegundo": 7.8,
+   "fallos": 6,
+   "p50": 39,
+   "p95": 494.8,
+   "p99": 1437.4,
+   "max": 4833.6,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 9359,
+    "503": 6
+   }
+  },
+  "userinfo": {
+   "n": 2050,
+   "porSegundo": 1.7,
+   "fallos": 0,
+   "p50": 13.6,
+   "p95": 191.1,
+   "p99": 399.1,
+   "max": 2917.7,
+   "objetivoP95": 150,
+   "estados": {
+    "200": 2050
+   }
+  }
+ },
+ "recorridos": {
+  "login": {
+   "total": 2331,
+   "correctos": 1962,
+   "porcentaje": 84.2,
+   "p95": 20028
+  },
+  "login_mfa": {
+   "total": 128,
+   "correctos": 88,
+   "porcentaje": 68.8,
+   "p95": 30756
+  },
+  "publico": {
+   "total": 201,
+   "correctos": 201,
+   "porcentaje": 100,
+   "p95": 325
+  },
+  "refresco": {
+   "total": 9379,
+   "correctos": 9359,
+   "porcentaje": 99.8,
+   "p95": 496
+  }
+ },
+ "recursos": {
+  "muestras": 222,
+  "cpuAuthMedia": 140.9,
+  "cpuAuthMax": 356.5,
+  "memAuthMaxMb": 1597,
+  "cpuBdMax": 177.3,
+  "memBdMaxMb": 450,
+  "cargaMax": 7.1,
+  "stealMax": 51.5,
+  "conexionesBdMax": 22,
+  "cpuInstanciaMax": 356.5,
+  "instancias": 1
+ },
+ "evolucion": [
+  {
+   "minuto": 0,
+   "porSegundo": 12.9,
+   "fallosPct": 0.5,
+   "p95": {
+    "login": 6781.9,
+    "mfa": 4705.3,
+    "token_codigo": 3677.4,
+    "token_refresco": 605.9,
+    "userinfo": 264.7
+   },
+   "cpuAuth": 233,
+   "memAuthMb": 1575,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 1,
+   "porSegundo": 23.2,
+   "fallosPct": 3.5,
+   "p95": {
+    "login": 7906.7,
+    "mfa": 4398.7,
+    "token_codigo": 605.1,
+    "token_refresco": 503.2,
+    "userinfo": 298.6
+   },
+   "cpuAuth": 356.5,
+   "memAuthMb": 1578,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 2,
+   "porSegundo": 26.3,
+   "fallosPct": 1.3,
+   "p95": {
+    "login": 7122.5,
+    "mfa": 4410.4,
+    "token_codigo": 580,
+    "token_refresco": 645.1,
+    "userinfo": 153.9
+   },
+   "cpuAuth": 251.3,
+   "memAuthMb": 1590,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 3,
+   "porSegundo": 28.3,
+   "fallosPct": 1.4,
+   "p95": {
+    "login": 7206,
+    "mfa": 5197.4,
+    "token_codigo": 604.9,
+    "token_refresco": 604.4,
+    "userinfo": 225.5
+   },
+   "cpuAuth": 266.2,
+   "memAuthMb": 1588,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 4,
+   "porSegundo": 29.4,
+   "fallosPct": 0.7,
+   "p95": {
+    "login": 7108.6,
+    "mfa": 5163.6,
+    "token_codigo": 507.5,
+    "token_refresco": 460.8,
+    "userinfo": 113.4
+   },
+   "cpuAuth": 239.2,
+   "memAuthMb": 1590,
+   "conexionesBd": 22
+  },
+  {
+   "minuto": 5,
+   "porSegundo": 25.8,
+   "fallosPct": 2.2,
+   "p95": {
+    "login": 8256.8,
+    "mfa": 5405.6,
+    "token_codigo": 2379.7,
+    "token_refresco": 792.2,
+    "userinfo": 190.8
+   },
+   "cpuAuth": 253.1,
+   "memAuthMb": 1595,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 6,
+   "porSegundo": 21.6,
+   "fallosPct": 11.6,
+   "p95": {
+    "login": 11012.5,
+    "mfa": 5111.9,
+    "token_codigo": 472.3,
+    "token_refresco": 1785.1,
+    "userinfo": 204.6
+   },
+   "cpuAuth": 268.5,
+   "memAuthMb": 1592,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 7,
+   "porSegundo": 30.2,
+   "fallosPct": 2.6,
+   "p95": {
+    "login": 7986,
+    "mfa": 5103.4,
+    "token_codigo": 570.3,
+    "token_refresco": 728.4,
+    "userinfo": 196
+   },
+   "cpuAuth": 268.6,
+   "memAuthMb": 1597,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 8,
+   "porSegundo": 31.2,
+   "fallosPct": 1.4,
+   "p95": {
+    "login": 7511.7,
+    "mfa": 5031.7,
+    "token_codigo": 598.8,
+    "token_refresco": 630.7,
+    "userinfo": 200.3
+   },
+   "cpuAuth": 216,
+   "memAuthMb": 1593,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 9,
+   "porSegundo": 33.1,
+   "fallosPct": 1.5,
+   "p95": {
+    "login": 7298.2,
+    "mfa": 5107.9,
+    "token_codigo": 587.6,
+    "token_refresco": 1061.1,
+    "userinfo": 262.6
+   },
+   "cpuAuth": 221.4,
+   "memAuthMb": 1594,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 10,
+   "porSegundo": 22.6,
+   "fallosPct": 1.3,
+   "p95": {
+    "login": 7700.4,
+    "mfa": 5074.9,
+    "token_codigo": 801.9,
+    "token_refresco": 729.8,
+    "userinfo": 236.9
+   },
+   "cpuAuth": 221.7,
+   "memAuthMb": 1595,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 11,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 1467.2,
+    "token_codigo": 119.1,
+    "token_refresco": 444.6,
+    "userinfo": 51
+   },
+   "cpuAuth": 339.8,
+   "memAuthMb": 906,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 12,
+   "porSegundo": 15.7,
+   "fallosPct": 0,
+   "p95": {
+    "login": 574.4,
+    "token_codigo": 43,
+    "token_refresco": 101.8,
+    "userinfo": 18.1
+   },
+   "cpuAuth": 206.9,
+   "memAuthMb": 732,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 13,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 489.9,
+    "token_codigo": 60.9,
+    "token_refresco": 85.8,
+    "userinfo": 18.8
+   },
+   "cpuAuth": 72,
+   "memAuthMb": 729,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 14,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 422.8,
+    "token_codigo": 66.5,
+    "token_refresco": 88.4,
+    "userinfo": 18.7
+   },
+   "cpuAuth": 73.8,
+   "memAuthMb": 729,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 15,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 661.7,
+    "token_codigo": 94.9,
+    "token_refresco": 101.7,
+    "userinfo": 26.3
+   },
+   "cpuAuth": 96.7,
+   "memAuthMb": 901,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 16,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 856.6,
+    "token_codigo": 147.5,
+    "token_refresco": 188.9,
+    "userinfo": 43.9
+   },
+   "cpuAuth": 283.3,
+   "memAuthMb": 801,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 17,
+   "porSegundo": 15.7,
+   "fallosPct": 0,
+   "p95": {
+    "login": 451.9,
+    "token_codigo": 55,
+    "token_refresco": 92.3,
+    "userinfo": 22.5
+   },
+   "cpuAuth": 99.7,
+   "memAuthMb": 801,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 18,
+   "porSegundo": 15.6,
+   "fallosPct": 0,
+   "p95": {
+    "login": 1135.4,
+    "token_codigo": 87.4,
+    "token_refresco": 381.6,
+    "userinfo": 42.4
+   },
+   "cpuAuth": 120.5,
+   "memAuthMb": 936,
+   "conexionesBd": 22
+  },
+  {
+   "minuto": 19,
+   "porSegundo": 15.5,
+   "fallosPct": 0,
+   "p95": {
+    "login": 398.4,
+    "token_codigo": 66.7,
+    "token_refresco": 75,
+    "userinfo": 25.8
+   },
+   "cpuAuth": 68.4,
+   "memAuthMb": 702,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 20,
+   "porSegundo": 3.7,
+   "fallosPct": 0,
+   "p95": {
+    "login": 964.3,
+    "token_codigo": 70.4,
+    "token_refresco": 298.2,
+    "userinfo": 61.2
+   },
+   "cpuAuth": 88,
+   "memAuthMb": 698,
+   "conexionesBd": 21
+  }
+ ]
+}

@@ -16,7 +16,7 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
-      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:10}
+      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:20}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -80,7 +80,7 @@ app:
     mode: ${AUTH_SHARED_STATE_MODE:jdbc}
     session-lock:
       wait-timeout: ${AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT:5s}
-      max-concurrent-locks: ${AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT:4}
+      max-concurrent-locks: ${AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT:9}
       reserved-connections: ${AUTH_SHARED_STATE_SESSION_LOCK_RESERVED_CONNECTIONS:2}
     rate-limit:
       max-keys: ${AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS:100000}

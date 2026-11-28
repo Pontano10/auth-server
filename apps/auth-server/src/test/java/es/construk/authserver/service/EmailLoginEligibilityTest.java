@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.User;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.security.AccountSecurityService;
@@ -42,6 +41,7 @@ class EmailLoginEligibilityTest {
     when(user.isEmailVerified()).thenReturn(true);
     when(user.getEmail()).thenReturn("a@example.org");
     when(accounts.isMfaAllowed("u1", "c1")).thenReturn(true);
+    when(policy.emailSignInAllowed("u1", "c1")).thenReturn(true);
     when(appAdmins.findAppsManagedByUserId(any())).thenReturn(List.of());
   }
 
@@ -132,12 +132,11 @@ class EmailLoginEligibilityTest {
 
   @Test
   void whenTheOnlySecondFactorIsTheSameMailboxItIsNot() {
-    when(policy.isMfaRequired("u1", "c1")).thenReturn(true);
-    when(policy.preferredMethod("u1", "c1")).thenReturn(MfaMethod.EMAIL_CODE);
+    when(policy.emailSignInAllowed("u1", "c1")).thenReturn(false);
     assertFalse(service.eligible(user, "c1"));
-    when(policy.preferredMethod("u1", "c1")).thenReturn(MfaMethod.TOTP);
+    when(policy.emailSignInAllowed("u1", "c1")).thenReturn(true);
     assertTrue(service.eligible(user, "c1"));
-    when(policy.isMfaRequired("u1", "c1")).thenThrow(new IllegalStateException());
+    when(policy.emailSignInAllowed("u1", "c1")).thenThrow(new IllegalStateException());
     assertFalse(service.eligible(user, "c1"));
   }
 }

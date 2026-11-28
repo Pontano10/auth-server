@@ -24,3 +24,5 @@ Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importa
 - COOP `same-origin` — sin prueba con Gestión (ventanas emergentes); comprobar antes de desplegar.
 
 - DA-28, perfiles de sesión — pendiente verificar la migración aditiva `2026-12-04_inactividad_bff_por_sesion.sql` en PostgreSQL real y el vencimiento del portal en navegador con tiempos del cliente. La integración cubre HTTP simulado, rechazo de respuestas inválidas, caducidad en memoria/JDBC sobre H2, payloads anteriores y transferencia transaccional; los casos PostgreSQL de `SharedStateJdbcTest` los ejecuta la CI. Sin pruebas de carga ni conformidad OIDC completas en esta tanda.
+
+- P2.25-A, evidencia por factor — 188 casos locales aprobados en 11 clases (184 en la tanda y 4 repetidos tras corregir fixtures), de servicio, serialización y HTTP con MockMvc/H2; las assertions WebAuthn se firman con JCA, sin simular el verificador. Pendiente navegador con autenticador virtual y sesión JDBC sobre PostgreSQL real al actualizar de versión; sin suite completa, conformidad ni carga en esta tanda. No cambian los claims ni el esquema SQL.

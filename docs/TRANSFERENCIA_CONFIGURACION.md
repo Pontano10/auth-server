@@ -37,7 +37,7 @@ La exportación todavía transporta los campos anteriores `requireMfa`, `mfaMeth
 
 ## Perfiles de sesión
 
-Estado al 27-11-2026: esta sección describe el código del [PR #227](https://github.com/construk/auth-server/pull/227), todavía sin integrar ni desplegar al contrastarlo; el formato anterior de main no incluye estos campos.
+Estado al 28-11-2026: esta sección está integrada en `main` `a4f9605` ([PR #227](https://github.com/construk/auth-server/pull/227)); este chat no la ha desplegado. Los documentos anteriores siguen siendo compatibles.
 
 Sin cambiar la versión 1, `sessionSecurity` lleva los cinco valores propios de sesión en la raíz (global, **solo en una exportación completa**), en cada aplicación y en cada cliente. Tiene el mismo formato que el PUT de [seguridad de sesión](SESSION_SECURITY.md): `{maxSeconds, idleSeconds, appMaxSeconds, appIdleSeconds, accessSeconds}` o `{profile: "HIGH_SECURITY"}` (también `BALANCED`, `REMEMBER_ME`, `MOBILE_APP`). La exportación escribe los valores, con `null` para heredar y `0` para seguir el inicio único; no sustituye la herencia por duraciones efectivas del origen. Si no existe fila global se exportan los valores por defecto de Equilibrado.
 

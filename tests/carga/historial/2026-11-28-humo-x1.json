@@ -1,0 +1,361 @@
+{
+ "ensayo": "2026-11-28-humo-x1",
+ "fecha": "2026-11-28T12:03:51.473Z",
+ "duracionS": 18,
+ "perfil": "humo",
+ "modo": "capacidad",
+ "escala": 1,
+ "generadores": [
+  {
+   "nombre": "srv1643448",
+   "sistema": "linux",
+   "cpus": 8,
+   "memoriaGb": 31,
+   "k6": "k6 v1.4.2+dirty (commit/5b725e8a6a-dirty, go1.25.3, linux/amd64)"
+  }
+ ],
+ "servidor": {
+  "imagen": "auth-server:carga",
+  "idImagen": "7e166cec2329",
+  "commit": "a4f9605",
+  "cpus": "2.0",
+  "memoria": "2g",
+  "formatoToken": "JWT",
+  "instancias": 1,
+  "usuarios": 4000,
+  "fraccionMfa": 0.3,
+  "clientes": 20,
+  "host": "srv1643448",
+  "vcpuHost": 8,
+  "levantado": "2026-11-28T12:03:28Z"
+ },
+ "nota": "VPS, 1 instancia, pool 20, cerrojos 9",
+ "totales": {
+  "peticiones": 40,
+  "porSegundo": 2.2,
+  "fallosPct": 0,
+  "respuestas429": 0
+ },
+ "veredicto": "no cumple",
+ "objetivosSuperados": [
+  "authorize",
+  "introspeccion"
+ ],
+ "recorridosFallidos": [],
+ "saturacion": {
+  "minuto": 1,
+  "motivo": "introspeccion p95 382.4 ms"
+ },
+ "pasos": {
+  "admin_apps": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 40.3,
+   "p95": 40.3,
+   "p99": 40.3,
+   "max": 40.3,
+   "objetivoP95": 500,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_auditoria": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 101.7,
+   "p95": 101.7,
+   "p99": 101.7,
+   "max": 101.7,
+   "objetivoP95": 1000,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_buscar": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 115.6,
+   "p95": 115.6,
+   "p99": 115.6,
+   "max": 115.6,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "admin_usuarios": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 56.2,
+   "p95": 56.2,
+   "p99": 56.2,
+   "max": 56.2,
+   "objetivoP95": 800,
+   "estados": {
+    "200": 1
+   }
+  },
+  "authorize": {
+   "n": 13,
+   "porSegundo": 0.7,
+   "fallos": 0,
+   "p50": 78,
+   "p95": 340.8,
+   "p99": 340.8,
+   "max": 340.8,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 13
+   }
+  },
+  "consent": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 27.5,
+   "p95": 45.1,
+   "p99": 45.1,
+   "max": 45.1,
+   "objetivoP95": 300,
+   "estados": {
+    "302": 4
+   }
+  },
+  "descubrimiento": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 12.2,
+   "p95": 12.2,
+   "p99": 12.2,
+   "max": 12.2,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "introspeccion": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 382.4,
+   "p95": 382.4,
+   "p99": 382.4,
+   "max": 382.4,
+   "objetivoP95": 100,
+   "estados": {
+    "200": 1
+   }
+  },
+  "jwks": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 17.8,
+   "p95": 17.8,
+   "p99": 17.8,
+   "max": 17.8,
+   "objetivoP95": 50,
+   "estados": {
+    "200": 1
+   }
+  },
+  "login": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 436.9,
+   "p95": 462.8,
+   "p99": 462.8,
+   "max": 462.8,
+   "objetivoP95": 800,
+   "estados": {
+    "302": 4
+   }
+  },
+  "mfa": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 51.2,
+   "p95": 51.2,
+   "p99": 51.2,
+   "max": 51.2,
+   "objetivoP95": 500,
+   "estados": {
+    "302": 1
+   }
+  },
+  "mfa_inicio": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 58.6,
+   "p95": 58.6,
+   "p99": 58.6,
+   "max": 58.6,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_perfil": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 52.3,
+   "p95": 52.3,
+   "p99": 52.3,
+   "max": 52.3,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "portal_sesiones": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 99.7,
+   "p95": 99.7,
+   "p99": 99.7,
+   "max": 99.7,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "token_codigo": {
+   "n": 4,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 70.7,
+   "p95": 190.5,
+   "p99": 190.5,
+   "max": 190.5,
+   "objetivoP95": 400,
+   "estados": {
+    "200": 4
+   }
+  },
+  "token_refresco": {
+   "n": 1,
+   "porSegundo": 0.1,
+   "fallos": 0,
+   "p50": 79,
+   "p95": 79,
+   "p99": 79,
+   "max": 79,
+   "objetivoP95": 300,
+   "estados": {
+    "200": 1
+   }
+  },
+  "userinfo": {
+   "n": 3,
+   "porSegundo": 0.2,
+   "fallos": 0,
+   "p50": 28.5,
+   "p95": 57.1,
+   "p99": 57.1,
+   "max": 57.1,
+   "objetivoP95": 150,
+   "estados": {
+    "200": 3
+   }
+  }
+ },
+ "recorridos": {
+  "administracion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 1361
+  },
+  "introspeccion": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 384
+  },
+  "login": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 810
+  },
+  "login_mfa": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 831
+  },
+  "portal": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 1202
+  },
+  "publico": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 33
+  },
+  "refresco": {
+   "total": 1,
+   "correctos": 1,
+   "porcentaje": 100,
+   "p95": 80
+  }
+ },
+ "recursos": {
+  "muestras": 5,
+  "cpuAuthMedia": 104.5,
+  "cpuAuthMax": 167.2,
+  "memAuthMaxMb": 591,
+  "cpuBdMax": 18.3,
+  "memBdMaxMb": 157,
+  "cargaMax": 1.6,
+  "stealMax": 16.7,
+  "conexionesBdMax": 21,
+  "cpuInstanciaMax": 167.2,
+  "instancias": 1
+ },
+ "evolucion": [
+  {
+   "minuto": 0,
+   "porSegundo": 0.3,
+   "fallosPct": 0,
+   "p95": {
+    "login": 456.3,
+    "mfa": 51.2,
+    "token_codigo": 70.7,
+    "token_refresco": 79,
+    "userinfo": 57.1
+   },
+   "cpuAuth": 167.2,
+   "memAuthMb": 587,
+   "conexionesBd": 21
+  },
+  {
+   "minuto": 1,
+   "porSegundo": 0.4,
+   "fallosPct": 0,
+   "p95": {
+    "login": 462.8,
+    "token_codigo": 190.5,
+    "introspeccion": 382.4,
+    "userinfo": 24.3,
+    "admin_usuarios": 56.2
+   },
+   "cpuAuth": 146.1,
+   "memAuthMb": 591,
+   "conexionesBd": 21
+  }
+ ]
+}

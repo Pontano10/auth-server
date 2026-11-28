@@ -178,10 +178,78 @@ class PasskeyEvidenceTest {
                 List.of()));
     assertFalse(service.reusable("user", "client", evidence()), "one passkey is one factor");
     methods = List.of("pwd", "mfa", FactorProviderRegistry.TOTP_AMR, method);
-    assertTrue(service.reusable("user", "client", evidence()));
+    assertFalse(service.reusable("user", "client", evidence()), "old AMR has no TOTP proof");
+    assertEquals(List.of(method), service.completedFactors("user", "client", evidence(), "transaction"));
     // The same factor twice is still one.
     methods = List.of("pwd", "mfa", method, method);
     assertFalse(service.reusable("user", "client", evidence()));
+  }
+
+  @Test
+  void cumulativeProofsWorkInEitherOrderAndRetainThePasskeyKind() {
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 2,
+            List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_KEY), List.of(), List.of()));
+    credential.setTransports("[\"usb\"]");
+    var web = evidence().factorProof();
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, verified, null, false,
+        FactorProviderRegistry.TOTP_AMR, "transaction");
+    for (boolean webFirst : List.of(true, false)) {
+      var session = new org.springframework.mock.web.MockHttpSession();
+      session.setAttribute(AuthenticationEvidence.class.getName(),
+          new AuthenticationEvidence(primary, List.of("pwd"), epoch));
+      var first = webFirst ? web : totp;
+      var last = webFirst ? totp : web;
+      AuthenticationEvidence.secondFactor(session, first.getMethod(), first);
+      AuthenticationEvidence.secondFactor(session, last.getMethod(), last);
+      var e = AuthenticationEvidence.get(session);
+      assertTrue(service.satisfies("user", "client", e, "transaction"));
+      assertTrue(service.reusable("user", "client", e));
+      assertEquals(2, service.completedFactors("user", "client", e, "transaction").size());
+      credential.setTransports("[\"internal\"]");
+      assertFalse(service.reusable("user", "client", e), "device passkey is not a physical key");
+      assertFalse(service.completedFactors("user", "client", e, "transaction").contains(method));
+      credential.setTransports("[\"usb\"]");
+      credential.setRevokedAt(Instant.now());
+      assertFalse(service.reusable("user", "client", e), "revocation applies even with TOTP last");
+      credential.setRevokedAt(null);
+    }
+  }
+
+  @Test
+  void everyProofMustBeFreshAndBoundToTheSignInAndPolicy() {
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 2,
+            List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_PLATFORM), List.of(), List.of()));
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, verified, null, false,
+        FactorProviderRegistry.TOTP_AMR, "transaction");
+    for (String defect : List.of("missing", "expired", "future", "before-primary", "policy", "method")) {
+      var web = new FactorProof(method,
+          switch (defect) {
+            case "expired" -> Instant.now().minusSeconds(301);
+            case "future" -> Instant.now().plusSeconds(60);
+            case "before-primary" -> primary.minusSeconds(1);
+            default -> verified;
+          }, credentialId, uv, defect.equals("policy") ? "old" : fingerprint, "transaction");
+      var proofs = new HashMap<String, FactorProof>();
+      proofs.put(totp.getMethod(), totp);
+      if (!defect.equals("missing")) proofs.put(defect.equals("method") ? "wrong" : method, web);
+      var e = new AuthenticationEvidence(primary,
+          List.of("pwd", "mfa", method, totp.getMethod()), epoch, totp, "client", proofs);
+      assertFalse(service.satisfies("user", "client", e, "transaction"), defect);
+      assertEquals(List.of(totp.getMethod()),
+          service.completedFactors("user", "client", e, "transaction"), defect);
+    }
+  }
+
+  @Test
+  void primaryMailCannotBeCountedEvenWithAMailProofInTheSession() {
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.EMAIL_CODE));
+    method = FactorProviderRegistry.EMAIL_AMR;
+    fingerprint = method;
+    methods = List.of("otp", "mfa", "otp");
+    assertFalse(service.reusable("user", "client", evidence()));
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
   }
 
   @Test
@@ -368,5 +436,96 @@ class PasskeyEvidenceTest {
     assertEquals("value", options.publicKey().get("challenge"));
     assertThrows(
         UnsupportedOperationException.class, () -> options.publicKey().put("challenge", "altered"));
+  }
+
+  @Test
+  void aPasskeySignInIsAcceptedOnlyForARegisteredKindTheClientTakes() {
+    credential.setId("key");
+    credential.setTransports("[\"usb\"]");
+    when(credentials.findByUserIdAndRpIdAndRevokedAtIsNullOrderByCreatedAt("user", "id.test"))
+        .thenReturn(List.of(credential));
+    when(policy.acceptsPasskey("user", "client", "[\"usb\"]")).thenReturn(true);
+    assertFalse(service.signInAccepted("user", "client", null));
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, verified, null, false,
+        FactorProviderRegistry.TOTP_AMR, "transaction");
+    assertFalse(
+        service.signInAccepted(
+            "user", "client", new AuthenticationEvidence(primary, methods, epoch, totp)),
+        "no passkey proof in the sign-in");
+    assertTrue(service.signInAccepted("user", "client", evidence()));
+    when(policy.acceptsPasskey("user", "client", "[\"usb\"]")).thenReturn(false);
+    assertFalse(service.signInAccepted("user", "client", evidence()), "kind not taken");
+    credentialId = "other";
+    assertFalse(service.signInAccepted("user", "client", evidence()), "not a registered passkey");
+    when(users.findById("user")).thenReturn(Optional.empty());
+    assertFalse(service.signInAccepted("user", "client", evidence()), "account gone");
+  }
+
+  @Test
+  void aPasskeyOnlyAcceptedAsAFurtherFactorIsOfferedAgainWithoutTheFloor() {
+    credential.setTransports("[\"usb\"]");
+    // The person's floor takes only TOTP; a key alone counts as nothing yet.
+    when(policy.plan("user", "client"))
+        .thenReturn(new MfaPolicyService.Plan(true, 1, 1,
+            List.of(MfaFactor.TOTP), List.of(MfaFactor.TOTP), List.of(),
+            List.of(MfaFactor.TOTP, MfaFactor.WEBAUTHN_KEY), List.of()));
+    assertFalse(service.satisfies("user", "client", evidence(), "transaction"));
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
+  }
+
+  @Test
+  void aFactorTheClientDoesNotTakeIsNeverCompleted() {
+    when(policy.plan("user", "client")).thenReturn(plan(MfaFactor.WEBAUTHN_PLATFORM));
+    method = FactorProviderRegistry.TOTP_AMR;
+    methods = List.of("pwd", "mfa", method);
+    fingerprint = method;
+    credentialId = null;
+    uv = false;
+    assertEquals(List.of(), service.completedFactors("user", "client", evidence(), "transaction"));
+    assertFalse(service.satisfies("user", "client", evidence(), "transaction"));
+  }
+
+  @Test
+  void evidenceWithoutAFirstFactorOrANamedProofProvesNothing() {
+    methods = List.of("mfa", method);
+    assertFalse(service.satisfies("user", "client", evidence(), "transaction"), "no first factor");
+    methods = List.of("pwd", "mfa", method);
+    var unnamed =
+        new AuthenticationEvidence(
+            primary, methods, epoch, new FactorProof(null, verified, "key", true, fingerprint));
+    assertTrue(unnamed.factorProofs().isEmpty());
+    assertFalse(service.satisfies("user", "client", unnamed, "transaction"), "proof without method");
+    assertEquals(List.of(), service.completedFactors("user", "client", unnamed, null));
+  }
+
+  @Test
+  void aProofFromAnEarlierTransactionLivesForTheSingleSignOnLifetime() {
+    settings.setSsoLifetimeSeconds(600);
+    fingerprint = settings.fingerprint();
+    primary = Instant.now().minusSeconds(500);
+    verified = Instant.now().minusSeconds(400);
+    assertTrue(service.reusable("user", "client", evidence()), "within the SSO lifetime");
+    assertFalse(
+        service.satisfies("user", "client", evidence(), "transaction"),
+        "the current transaction only trusts a proof of the last five minutes");
+    verified = Instant.now().minusSeconds(601);
+    assertFalse(service.reusable("user", "client", evidence()), "beyond the SSO lifetime");
+  }
+
+  @Test
+  void aClientSignInWithoutAFirstFactorCannotManagePasskeys() {
+    var noFirst = new AuthenticationEvidence(primary, List.of("mfa", method), epoch);
+    var ctx = new PasskeyService.Context("user", "op", "browser", "tx", "client", noFirst, false);
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> service.beginRegistration(ctx, "Key", false));
+    var mailed =
+        new AuthenticationEvidence(primary, List.of(AuthenticationEvidence.EMAIL_CODE), epoch);
+    var recovery = new PasskeyService.Context("user", "op", "browser", "tx", "client", mailed, true);
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> service.beginRegistration(recovery, "Key", false),
+        "a limited recovery still needs the password");
+    verifyNoInteractions(challenges);
   }
 }
