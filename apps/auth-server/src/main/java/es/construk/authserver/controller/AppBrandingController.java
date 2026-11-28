@@ -87,7 +87,7 @@ public class AppBrandingController {
     return apps.findByCode(code).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
 
-  static Map<String, Object> publicView(App app) {
+  public static Map<String, Object> publicView(App app) {
     Map<String, Object> view = new LinkedHashMap<>();
     if (app.getBrandingTitle() != null) view.put("title", app.getBrandingTitle());
     if (app.getBrandingColor() != null) view.put("color", app.getBrandingColor());

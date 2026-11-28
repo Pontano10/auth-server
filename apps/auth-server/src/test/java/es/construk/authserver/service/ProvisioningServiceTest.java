@@ -41,6 +41,7 @@ class ProvisioningServiceTest {
   @Mock private PasswordStrengthService passwordStrengthService;
   @Mock private PasswordHistoryService passwordHistoryService;
   @Mock private AuthorizationRevocationService credentialRevocationService;
+  @Mock private UserLifecycleEvents lifecycleEvents;
 
   @InjectMocks private ProvisioningService service;
 

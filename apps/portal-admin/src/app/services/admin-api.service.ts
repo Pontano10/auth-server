@@ -378,6 +378,8 @@ export interface AppWebhookResponse {
   url: string | null;
   hasSecret: boolean;
   secretRotatedAt: string | null;
+  /** P2.27: role events (catalog, person and group roles) are also sent. */
+  roleEvents?: boolean;
   /** Only in the response that creates the first secret; shown once. */
   secret?: string | null;
 }
@@ -387,6 +389,13 @@ export interface AppSelfRegistrationResponse {
   defaultRole: string | null;
   termsVersion: string | null;
   termsUrl: string | null;
+}
+
+/** P2.27: where to go back to and the public branding of that app. */
+export interface ReturnTarget {
+  url: string;
+  clientId: string;
+  branding: { title?: string; color?: string; logo?: string };
 }
 
 export interface AppWebhookRotation {
@@ -1408,10 +1417,16 @@ export class AdminApiService {
     return this.http.get<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`);
   }
 
-  setAppWebhook(appCode: string, enabled: boolean, url: string): Observable<AppWebhookResponse> {
+  setAppWebhook(
+    appCode: string,
+    enabled: boolean,
+    url: string,
+    roleEvents?: boolean,
+  ): Observable<AppWebhookResponse> {
     return this.http.put<AppWebhookResponse>(`/apps/${encodeURIComponent(appCode)}/webhook`, {
       enabled,
       url,
+      ...(roleEvents === undefined ? {} : { roleEvents }),
     });
   }
 
@@ -1885,6 +1900,16 @@ export class AdminApiService {
   }
 
   // Self-service
+  /**
+   * P2.27: checks the address of the app that sent the person to their profile before the portal
+   * offers to go back there (404 when it is not one of that app's addresses).
+   */
+  returnTarget(userId: string, clientId: string, returnTo: string): Observable<ReturnTarget> {
+    return this.http.get<ReturnTarget>(`/user/${encodeURIComponent(userId)}/return-target`, {
+      params: { client_id: clientId, return_to: returnTo },
+    });
+  }
+
   profile(userId: string): Observable<UserProfileResponse> {
     return this.http.get<UserProfileResponse>(`/user/${encodeURIComponent(userId)}/profile`);
   }

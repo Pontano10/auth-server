@@ -27,8 +27,9 @@ import { humanizeError } from '../../utils/humanize-error';
         <h3>Eventos de usuario (webhook)</h3>
         <p class="muted small">
           Avisa a la aplicación, con un POST firmado, cuando una persona vinculada se bloquea,
-          desbloquea, se elimina o cambia o verifica su correo. El cuerpo no lleva datos personales.
-          Está apagado por defecto y el destino debe estar permitido por el operador.
+          desbloquea, se elimina o cambia o verifica su correo y, si lo activas, cuando cambian sus
+          roles. El cuerpo no lleva datos personales. Está apagado por defecto y el destino debe
+          estar permitido por el operador.
         </p>
         @if (error()) {
           <p class="alert" role="alert">{{ error() }}</p>
@@ -54,6 +55,22 @@ import { humanizeError } from '../../utils/humanize-error';
               [disabled]="busy()"
             />
           </label>
+          <label class="remember">
+            <input
+              type="checkbox"
+              name="webhook-role-events"
+              data-testid="webhook-role-events"
+              aria-describedby="webhook-role-events-hint"
+              [ngModel]="roleEvents()"
+              (ngModelChange)="roleEvents.set($event)"
+              [disabled]="busy()"
+            />
+            <span>Avisar también de cambios de roles</span>
+          </label>
+          <p class="muted small" id="webhook-role-events-hint">
+            Añade los eventos de roles: alta, cambio o baja de un rol, roles de una persona y roles
+            que da un grupo. Actívalo solo si la aplicación sabe recibirlos. Se aplica al guardar.
+          </p>
           <div class="row gap" style="flex-wrap: wrap">
             <button
               class="btn primary"
@@ -129,6 +146,7 @@ export class AppWebhookPanelComponent implements OnChanges {
   readonly error = signal<string | null>(null);
   readonly state = signal<AppWebhookResponse | null>(null);
   readonly url = signal('');
+  readonly roleEvents = signal(false);
   readonly secret = signal<string | null>(null);
   readonly previousUntil = signal<string | null>(null);
   readonly copied = signal(false);
@@ -152,7 +170,7 @@ export class AppWebhookPanelComponent implements OnChanges {
     this.busy.set(true);
     this.error.set(null);
     this.api
-      .setAppWebhook(this.appCode, enabled, this.url().trim())
+      .setAppWebhook(this.appCode, enabled, this.url().trim(), this.roleEvents())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -217,5 +235,6 @@ export class AppWebhookPanelComponent implements OnChanges {
   private apply(res: AppWebhookResponse): void {
     this.state.set({ ...res, secret: null });
     this.url.set(res.url ?? '');
+    this.roleEvents.set(res.roleEvents ?? false);
   }
 }

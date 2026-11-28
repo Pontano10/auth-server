@@ -29,10 +29,31 @@ Solo se avisa a las aplicaciones a las que la persona estaba vinculada (rol dire
   (`enabled` y `appBlocked`).
 - Solo se avisa cuando el estado **cambia**: bloquear dos veces no envía dos eventos.
 - Ambos campos son aditivos (17-11-2026): un receptor que ignore los campos desconocidos sigue
-  funcionando. Los demás eventos no llevan `scope`.
+  funcionando. Los demás eventos no llevan `scope`. **Corrección (28-11-2026):** hasta P2.27 la
+  entrega omitía `timeMs` y `scope` aunque se guardaban; ahora el cuerpo enviado es el evento
+  completo (campos nulos omitidos).
 
 `sub` es el identificador interno (el mismo de la API de máquina), no el subject *pairwise*
 (DA-09). Nombres y forma pensados para mapearse a CAEP (P3.7).
+
+## Eventos de roles (P2.27)
+
+Opción aparte del webhook, **apagada por defecto** («Avisar también de cambios de roles» en el
+portal, o `"roleEvents": true` en `PUT /admin/apps/{app}/webhook`; si no se envía, se conserva),
+para que un receptor que no los conoce no los reciba.
+
+| `type` | Cuándo | Campos |
+|---|---|---|
+| `role.created` / `role.deleted` | Alta o baja de un rol de la aplicación | `role` |
+| `role.updated` | Cambio de nombre o descripción | `role`; `previousRole` si se renombró |
+| `user.roles_changed` | Cambian los roles directos de una persona en la aplicación, o entra o sale de un grupo que le da roles de ella | `sub` |
+| `group.roles_changed` | Cambian los roles de la aplicación que da un grupo (afecta a todos sus miembros) | `group` (slug) |
+
+Llegan tanto si el cambio lo hace un administrador en el portal como si lo hace la propia
+aplicación por la API de máquina. No dicen qué roles tiene ahora la persona: el receptor los
+consulta (`GET /provision/apps/{app}/users/{id}/roles`, `GET …/groups/{slug}/members` o el
+próximo token). Los eventos de catálogo y de grupo no llevan `sub`. Si se apaga la opción, lo que
+ya estaba en cola se descarta al entregar.
 
 ## Firma y repetición
 

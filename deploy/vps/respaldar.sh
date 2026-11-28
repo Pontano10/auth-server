@@ -15,8 +15,9 @@
 # Ficheros de Residencia (escaneados del expediente: datos personales y de salud). Si existe
 # ~/residencia-gestion/despliegue/ficheros, `db` escribe en copias/ su inventario SHA-256
 # (ficheros-residencia.sha256) y un resumen con cuántos ficheros hay y cuánto ocupan
-# (ficheros-residencia.resumen), y el manifiesto lista la carpeta entera más esos dos ficheros: la
-# copia externa (Restic, cifrada e incremental) la sube con la misma retención que el resto. Como
+# (ficheros-residencia.resumen), y el manifiesto lista cada fichero (no la carpeta: la copia externa
+# solo admite ficheros regulares no vacíos) más esos dos: la copia externa (Restic, cifrada e
+# incremental) los sube con la misma retención que el resto. Los ficheros vacíos no se copian. Como
 # esos ficheros solo se añaden, cada noche solo viaja lo nuevo. Si la carpeta existe pero no se puede
 # leer entera, `db` falla en rojo (después de dejar bien los volcados).
 set -euo pipefail
@@ -62,7 +63,7 @@ inventariar() {
   [ -d "$ficheros" ] || return 0
   local inventario="$db_home/copias/ficheros-residencia.sha256"
   local resumen="$db_home/copias/ficheros-residencia.resumen"
-  if ! (cd "$ficheros" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --) \
+  if ! (cd "$ficheros" && find . -type f -size +0c -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --) \
       >"$inventario.parcial"; then
     rm -f "$inventario.parcial"
     echo "No se pudieron leer todos los ficheros de $ficheros: no están en la copia." >&2
@@ -71,7 +72,7 @@ inventariar() {
   mv "$inventario.parcial" "$inventario"
   local cuantos bytes
   cuantos="$(wc -l <"$inventario" | tr -d ' ')"
-  bytes="$(cd "$ficheros" && find . -type f -printf '%s\n' | awk '{s += $1} END {print s + 0}')"
+  bytes="$(cd "$ficheros" && find . -type f -size +0c -printf '%s\n' | awk '{s += $1} END {print s + 0}')"
   printf 'fecha=%s\nficheros=%s\nbytes=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$cuantos" "$bytes" >"$resumen"
   echo "Ficheros de Residencia inventariados: $cuantos ($bytes bytes)."
 }
@@ -85,7 +86,7 @@ verificar_ficheros() {
   (cd "$carpeta" && sha256sum --quiet --strict -c "$inventario") || { echo "La copia restaurada NO coincide con el inventario." >&2; exit 1; }
   local esperados reales
   esperados="$(wc -l <"$inventario" | tr -d ' ')"
-  reales="$(cd "$carpeta" && find . -type f | wc -l | tr -d ' ')"
+  reales="$(cd "$carpeta" && find . -type f -size +0c | wc -l | tr -d ' ')"
   [ "$esperados" = "$reales" ] || echo "Aviso: la carpeta tiene $reales ficheros y el inventario $esperados (los nuevos aún no estaban inventariados)." >&2
   echo "Copia restaurada correcta: $esperados ficheros con el mismo SHA-256."
 }
@@ -111,12 +112,13 @@ manifiesto() {
   for f in .env compose.yaml; do
     [ -e "$residencia/despliegue/$f" ] && echo "$residencia/despliegue/$f"
   done
-  # Residencia: escaneados del expediente (la carpeta entera) y su inventario.
-  if [ -d "$ficheros" ]; then
-    echo "$ficheros"
-    for f in ficheros-residencia.sha256 ficheros-residencia.resumen; do
-      [ -e "$db_home/copias/$f" ] && echo "$db_home/copias/$f"
-    done
+  # Residencia: escaneados del expediente, uno por línea, y su inventario. La copia externa solo
+  # acepta ficheros regulares no vacíos (no carpetas): una carpeta o un inventario vacío abortan
+  # toda la copia nocturna (incidente del 28-11-2026). Mientras no haya escaneados no se lista nada.
+  if [ -d "$ficheros" ] && [ -s "$db_home/copias/ficheros-residencia.sha256" ]; then
+    find "$ficheros" -type f -size +0c | LC_ALL=C sort
+    echo "$db_home/copias/ficheros-residencia.sha256"
+    [ -s "$db_home/copias/ficheros-residencia.resumen" ] && echo "$db_home/copias/ficheros-residencia.resumen"
   fi
   return 0
 }

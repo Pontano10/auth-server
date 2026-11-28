@@ -20,6 +20,10 @@ public class Role {
     @Column(nullable = false, length = 100)
     private String name;
 
+    /** Texto opcional para quien administra (P2.27); no viaja en los tokens. */
+    @Column(length = 255)
+    private String description;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

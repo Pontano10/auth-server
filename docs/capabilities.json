@@ -889,7 +889,7 @@
     },
     {
       "id": "machine-admin-api",
-      "title": "API de administración por máquina: personas, roles, atributos, invitaciones y grupos propios (P2.23)",
+      "title": "API de administración por máquina: personas, roles, catálogo de roles, atributos, invitaciones y grupos propios (P2.23, P2.27)",
       "controllers": [
         "MachineAdminController"
       ],
@@ -898,10 +898,32 @@
       "roles": [],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminGeneralApiTest.java",
-        "apps/auth-server/src/test/java/es/construk/authserver/controller/MachineApiErrorHandlerTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/controller/MachineApiErrorHandlerTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineRoleCatalogApiTest.java"
       ],
       "documents": [
         "docs/ADMINISTRACION_POR_MAQUINAS.md",
+        "docs/HOJA_DE_RUTA.md"
+      ]
+    },
+    {
+      "id": "account-api",
+      "title": "API de cuenta y acciones de cuenta iniciadas por la aplicación (P2.27)",
+      "controllers": [
+        "AccountApiController",
+        "AccountActionController"
+      ],
+      "portalCoverage": "api-only",
+      "apiOnlyReason": "La llama el backend de una aplicación con el token de la persona (scope account); las acciones de cuenta redirigen a /app/self del portal.",
+      "roles": [],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/AccountApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/AccountApiFlowTest.java",
+        "apps/portal-admin/src/app/pages/users/user-self-page.component.spec.ts",
+        "apps/portal-admin/src/app/pages/auth/login-next.spec.ts"
+      ],
+      "documents": [
+        "docs/PERFIL_DESDE_LA_APLICACION.md",
         "docs/HOJA_DE_RUTA.md"
       ]
     },
@@ -2807,6 +2829,102 @@
       "path": "/login/methods",
       "controller": "LoginMethodsController",
       "capability": "login-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/account/v1/profile",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/account/v1/profile",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "GET",
+      "path": "/account/v1/photo",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/account/v1/photo",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/account/v1/photo",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "GET",
+      "path": "/account/v1/sessions",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "POST",
+      "path": "/account/v1/sessions/{sessionId}/revoke",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "GET",
+      "path": "/account/v1/consents",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/account/v1/consents/{clientId}",
+      "controller": "AccountApiController",
+      "capability": "account-api"
+    },
+    {
+      "method": "GET",
+      "path": "/account/actions/{action}",
+      "controller": "AccountActionController",
+      "capability": "account-api"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/user/{userId}/return-target",
+      "controller": "AdminUserSelfController",
+      "capability": "user-profile-and-sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/roles/catalog",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/roles",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PATCH",
+      "path": "/provision/apps/{appCode}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/roles/sync",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
     }
   ]
 }

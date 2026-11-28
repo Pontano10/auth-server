@@ -136,6 +136,7 @@ Los identificadores se conservan para trazabilidad; los números ausentes corres
 | P2.25-C — Preparación de factores por la persona | Asistente paso a paso en el perfil; hoy hay resumen y enlaces a las pantallas existentes. | Teclado, lector de pantalla, ES/EN y recorrido de recuperación. |
 | P2.25-D — Push y SMS | Mantenerlos como no disponibles mientras no haya petición y proveedor aprobados; elegir e integrar proveedor solo cuando Cons lo decida. | MFA-01; no bloquea el resto del MFA. |
 | P2.26 — Transferencia coherente de configuración | Política MFA completa por ámbito y rol, métodos de inicio con elección predeterminada y comprobación de destinos; herencia y compatibilidad sin debilitar políticas. Sesiones y BFF integrados en #227. | Orden 3; vista previa sin persistir, auditoría, aislamiento y reimportación estable. [TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md). |
+| P2.27 — Adopción de roles y perfil desde la aplicación | Catálogo de roles por máquina, eventos de roles, API de cuenta y acciones con vuelta están en la rama de este hilo (DA-31). Falta: ayudante del SDK para el intercambio de tokens y las llamadas; prueba de navegador acción → login → sección → «Volver a…»; DPoP en `/account/v1/**`. | [PERFIL_DESDE_LA_APLICACION.md](PERFIL_DESDE_LA_APLICACION.md), [catálogo de roles](ADMINISTRACION_POR_MAQUINAS.md#catálogo-de-roles-p227); adopción por cada consumidor. |
 
 ## P3 — Capacidades avanzadas y de mayor riesgo
 

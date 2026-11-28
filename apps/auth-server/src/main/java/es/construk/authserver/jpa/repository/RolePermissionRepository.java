@@ -10,4 +10,6 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     List<RolePermission> findByEndpointPolicy_Id(Long endpointPolicyId);
 
     void deleteByEndpointPolicy_Id(Long endpointPolicyId);
+
+    boolean existsByRole_Id(Long roleId);
 }

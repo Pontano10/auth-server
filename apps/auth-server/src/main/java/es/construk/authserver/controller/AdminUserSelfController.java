@@ -33,6 +33,25 @@ public class AdminUserSelfController {
   private final AuthorizationRevocationService revocations;
   private final AdminConsentService adminConsentService;
   private final AdminUserQueryService adminUserQueryService;
+  private final es.construk.authserver.service.AccountActionService accountActions;
+
+  /**
+   * P2.27: el portal comprueba la vuelta a la aplicación que abrió el perfil antes de mostrar el
+   * botón «Volver a…». Solo la propia persona; una dirección no registrada da 404.
+   */
+  @GetMapping("/user/{userId}/return-target")
+  @PreAuthorize("@userIdentityAccess.isOwner(authentication, #userId)")
+  public es.construk.authserver.service.AccountActionService.ReturnTarget returnTarget(
+      @PathVariable String userId,
+      @RequestParam("client_id") String clientId,
+      @RequestParam("return_to") String returnTo) {
+    return accountActions
+        .returnTarget(clientId, returnTo)
+        .orElseThrow(
+            () ->
+                new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "not_found"));
+  }
 
   private static final String OWNER_OR_ADMIN =
       "hasAuthority('ROLE_GLOBAL_superadmin')"

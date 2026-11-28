@@ -23,6 +23,11 @@ public class OidcProperties {
   private List<String> provisioningClients = List.of();
   /** Prefijo de la audiencia de máquina (P2.15): cada aplicación usa «prefijo:CÓDIGO» (las audiencias son únicas). */
   private String machineAudience = "auth-server-machine";
+  /**
+   * Prefijo de la audiencia de la API de cuenta (P2.27): cada aplicación usa «prefijo:CÓDIGO» para
+   * que su backend gestione el perfil de la persona con el token de esa persona.
+   */
+  private String accountAudience = "auth-server-account";
   private long opSessionMaxLifetimeSeconds = 2_592_000;
   private long jwtAccessTokenMaxLifetimeSeconds = 300;
   /** HMAC key used only to create new stable pairwise-subject mappings; blank disables pairwise. */
@@ -50,6 +55,12 @@ public class OidcProperties {
       throw new IllegalArgumentException("oidc.machine-audience is required and differs from admin");
     if (adminAudience == null || adminAudience.isBlank())
       throw new IllegalArgumentException("oidc.admin-audience is required");
+    if (accountAudience == null
+        || accountAudience.isBlank()
+        || accountAudience.equals(adminAudience)
+        || accountAudience.equals(machineAudience))
+      throw new IllegalArgumentException(
+          "oidc.account-audience is required and differs from admin and machine");
     var metadataUrls = clientIdMetadataDocumentUrlSet();
     for (String url : metadataUrls) {
       if (!es.construk.authserver.util.OAuthClientIdMetadataUrls.isValid(url))

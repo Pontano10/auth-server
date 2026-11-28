@@ -46,13 +46,45 @@ describe('Webhook de eventos de usuario', () => {
     f.detectChanges();
     q(f, 'webhook-save')!.click();
     f.detectChanges();
-    expect(api.setAppWebhook).toHaveBeenCalledWith('MARKETPLACE', true, 'https://h.example/in');
+    expect(api.setAppWebhook).toHaveBeenCalledWith(
+      'MARKETPLACE',
+      true,
+      'https://h.example/in',
+      false,
+    );
     expect(q(f, 'webhook-secret')?.textContent).toContain('whsec_abc');
     expect(q(f, 'webhook-state')?.textContent).toContain('activo');
     (f.nativeElement.querySelector('[data-testid=webhook-secret-dismiss]') as HTMLElement).click();
     f.detectChanges();
     expect(q(f, 'webhook-secret')).toBeNull();
     expect(f.componentInstance.state()?.secret).toBeNull();
+  });
+
+  it('conserva y envía la opción de eventos de roles', () => {
+    const on = {
+      enabled: true,
+      url: 'https://h.example/in',
+      hasSecret: true,
+      secretRotatedAt: 'x',
+      roleEvents: true,
+    };
+    api.getAppWebhook.mockReturnValue(of(on));
+    api.setAppWebhook.mockReturnValue(of({ ...on, roleEvents: false }));
+    const f = setup();
+    f.detectChanges();
+    const box = q(f, 'webhook-role-events') as HTMLInputElement;
+    expect(f.componentInstance.roleEvents()).toBe(true);
+    expect(box.getAttribute('aria-describedby')).toBe('webhook-role-events-hint');
+    f.componentInstance.roleEvents.set(false);
+    q(f, 'webhook-save')!.click();
+    f.detectChanges();
+    expect(api.setAppWebhook).toHaveBeenCalledWith(
+      'MARKETPLACE',
+      true,
+      'https://h.example/in',
+      false,
+    );
+    expect(f.componentInstance.roleEvents()).toBe(false);
   });
 
   it('rotar muestra el secreto nuevo y la vigencia del anterior', () => {

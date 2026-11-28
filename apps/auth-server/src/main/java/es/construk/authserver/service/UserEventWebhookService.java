@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -45,14 +44,13 @@ public class UserEventWebhookService implements OutboxHandler {
     if (hook == null || !hook.isEnabled() || hook.getUrl() == null)
       return OutboxStore.Result.suppressed("WEBHOOK_DISABLED");
 
+    if (UserLifecycleEvents.isRoleEvent(event.type()) && !hook.isRoleEvents())
+      return OutboxStore.Result.suppressed("ROLE_EVENTS_DISABLED");
+
     Instant now = Instant.now();
-    var body = new LinkedHashMap<String, Object>();
-    body.put("id", event.id());
-    body.put("type", event.type());
-    body.put("time", event.time());
-    body.put("sub", event.sub());
-    body.put("app", event.app());
-    String payload = json.writeValueAsString(body);
+    // The queued payload as is (null fields omitted): timeMs and scope are documented additive
+    // fields and used to be dropped here; role events add role, previousRole and group.
+    String payload = json.writeValueAsString(event);
     long t = now.getEpochSecond();
 
     StringBuilder signature = new StringBuilder("t=" + t);

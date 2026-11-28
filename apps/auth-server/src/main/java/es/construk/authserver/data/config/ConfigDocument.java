@@ -180,7 +180,12 @@ public record ConfigDocument(
    * User-event webhook of the app (P2.14/P2.18): switch and destination only. The signing secret
    * never travels; absent from the document means "leave as it is".
    */
-  public record WebhookConfig(boolean enabled, String url) {}
+  /** {@code roleEvents} is optional: absent (older documents) keeps the current value. */
+  public record WebhookConfig(boolean enabled, String url, Boolean roleEvents) {
+    public WebhookConfig(boolean enabled, String url) {
+      this(enabled, url, null);
+    }
+  }
 
   /**
    * A custom attribute of the app: key, label and type, the app-level default and the values per

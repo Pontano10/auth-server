@@ -51,6 +51,7 @@ public class AdminUsersService {
   private final AuthorizationRevocationService credentialRevocationService;
   private final EmailIdentityService emailIdentity;
   private final PrivilegeChangeNotice privilegeNotice;
+  private final UserLifecycleEvents lifecycleEvents;
 
   @Transactional(readOnly = true)
   public List<UserProfileResponse> listUsers() {
@@ -183,10 +184,12 @@ public class AdminUsersService {
     List<UserRole> current = userRoleRepository.findByIdUserId(userId);
 
     Set<String> requestedNames = new HashSet<>(requested);
+    boolean changed = false;
     for (UserRole ur : current) {
       if (ur.getRole().getApp().getCode().equals(appCode)
           && !requestedNames.contains(ur.getRole().getName())) {
         userRoleRepository.delete(ur);
+        changed = true;
       }
     }
 
@@ -199,7 +202,10 @@ public class AdminUsersService {
       ur.setUser(user);
       ur.setRole(role);
       userRoleRepository.save(ur);
+      changed = true;
     }
+    // P2.27: the app's webhook learns about it if it asked for role events.
+    if (changed) lifecycleEvents.publishRolesChanged(userId, appCode);
 
     List<String> assigned =
         userRoleRepository.findByIdUserId(userId).stream()

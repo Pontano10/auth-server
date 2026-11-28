@@ -42,6 +42,7 @@ public class ProvisioningService {
   private final PasswordStrengthService passwordStrengthService;
   private final PasswordHistoryService passwordHistoryService;
   private final AuthorizationRevocationService credentialRevocationService;
+  private final UserLifecycleEvents lifecycleEvents;
 
   @Transactional
   public ProvisionUserResponse provisionUser(String appCode, ProvisionUserRequest req) {
@@ -73,10 +74,12 @@ public class ProvisioningService {
 
     // eliminar roles de esta app que no estén en la nueva lista
     var current = userRoleRepository.findByIdUserId(user.getUserId());
+    boolean rolesChanged = false;
     for (UserRole ur : current) {
       if (ur.getRole().getApp().getCode().equals(appCode)
           && !roleNames.contains(ur.getRole().getName())) {
         userRoleRepository.delete(ur);
+        rolesChanged = true;
       }
     }
     // Asignar roles faltantes
@@ -89,7 +92,9 @@ public class ProvisioningService {
       ur.setUser(user);
       ur.setRole(role);
       userRoleRepository.save(ur);
+      rolesChanged = true;
     }
+    if (rolesChanged) lifecycleEvents.publishRolesChanged(user.getUserId(), appCode);
 
     // Refrescar lista de roles del usuario
     List<UserRole> currentRoles = userRoleRepository.findByIdUserId(user.getUserId());

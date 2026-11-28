@@ -674,7 +674,14 @@ class ConfigTransferApiTest {
   @Test
   void noAppCanCreateOrRenameAnAudienceIntoAnotherAppsMachineAudience() throws Exception {
     String path = "/admin/superadmin/apps/" + code + "/audiences";
-    for (String aud : new String[] {"auth-server-machine:OTHER", "AUTH-SERVER-MACHINE:" + code + "X"}) {
+    for (String aud :
+        new String[] {
+          "auth-server-machine:OTHER",
+          "AUTH-SERVER-MACHINE:" + code + "X",
+          // P2.27: the account API audience is reserved the same way.
+          "auth-server-account:OTHER",
+          "Auth-Server-Account:" + code + "X"
+        }) {
       var request =
           post(path)
               .with(identity("superadmin"))
@@ -684,6 +691,9 @@ class ConfigTransferApiTest {
     }
     long own =
         json.readTree(call("POST", path, Map.of("aud", "auth-server-machine:" + code))).get("id").asLong();
+    assertTrue(
+        json.readTree(call("POST", path, Map.of("aud", "auth-server-account:" + code))).get("id").asLong()
+            > 0);
     long plain = json.readTree(call("POST", path, Map.of("aud", code + "-other"))).get("id").asLong();
     mvc.perform(
             put(path + "/" + plain)
@@ -814,13 +824,16 @@ class ConfigTransferApiTest {
     var plain = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
     assertNull(m(l(plain.get("apps")).get(0)).get("webhook"), "never configured: nothing travels");
 
-    String secret = webhookAdmin.configure(code, true, "https://hooks.example.test/in").secret();
+    String secret =
+        webhookAdmin.configure(code, true, "https://hooks.example.test/in", true).secret();
     assertNotNull(secret);
     String exported = call("GET", "/admin/superadmin/config/export?app=" + code, null);
     assertFalse(exported.contains(secret), "the signing secret never travels");
     Map<String, Object> doc = tree(exported);
     Map<String, Object> app = m(l(doc.get("apps")).get(0));
-    assertEquals(Map.of("enabled", true, "url", "https://hooks.example.test/in"), app.get("webhook"));
+    assertEquals(
+        Map.of("enabled", true, "url", "https://hooks.example.test/in", "roleEvents", true),
+        app.get("webhook"));
     var same = json.readTree(importCall(Map.of("documento", doc), false));
     for (var action : same.get("acciones"))
       assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
@@ -836,6 +849,12 @@ class ConfigTransferApiTest {
     assertFalse(copied.enabled());
     assertFalse(copied.hasSecret());
     assertEquals("https://hooks.example.test/in", copied.url());
+    assertTrue(copied.roleEvents(), "role events travel with the webhook (P2.27)");
+
+    // An older document without roleEvents keeps the current value.
+    m(app.get("webhook")).remove("roleEvents");
+    json.readTree(importCall(Map.of("documento", doc), true));
+    assertTrue(webhookAdmin.get(copy).roleEvents());
   }
 
   @Test

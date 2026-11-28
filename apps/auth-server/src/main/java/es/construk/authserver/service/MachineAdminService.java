@@ -66,6 +66,7 @@ public class MachineAdminService {
   private final PasswordRecoveryRequests recovery;
   private final InvitationService invitations;
   private final AuditLogService audit;
+  private final UserLifecycleEvents events;
 
   // === Personas ===
 
@@ -101,6 +102,7 @@ public class MachineAdminService {
         groups.save(g);
       }
     audit.record("MACHINE_REMOVE_USER_FROM_APP", "USER", user.getUserId(), appCode, null);
+    events.publishRolesChanged(user.getUserId(), app(appCode));
   }
 
   @Transactional
@@ -117,6 +119,7 @@ public class MachineAdminService {
     ur.setRole(role);
     userRoles.save(ur);
     audit.record("ADD_USER_ROLE", "USER", user.getUserId(), appCode, roleName);
+    events.publishRolesChanged(user.getUserId(), role.getApp());
   }
 
   @Transactional
@@ -126,6 +129,7 @@ public class MachineAdminService {
       if (appCode.equals(ur.getRole().getApp().getCode()) && ur.getRole().getName().equals(roleName)) {
         userRoles.delete(ur);
         audit.record("REMOVE_USER_ROLE", "USER", user.getUserId(), appCode, roleName);
+        events.publishRolesChanged(user.getUserId(), ur.getRole().getApp());
       }
   }
 
@@ -315,6 +319,7 @@ public class MachineAdminService {
     if (g.getRoles().add(role)) {
       groups.save(g);
       audit.record("ADD_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
+      events.publishGroupRoles(role.getApp(), g.getSlug());
     }
   }
 
@@ -325,6 +330,7 @@ public class MachineAdminService {
         .removeIf(r -> r.getApp().getCode().equals(appCode) && r.getName().equals(roleName))) {
       groups.save(g);
       audit.record("REMOVE_GROUP_ROLE", "GROUP", g.getSlug(), appCode, roleName);
+      events.publishGroupRoles(app(appCode), g.getSlug());
     }
   }
 
@@ -343,6 +349,7 @@ public class MachineAdminService {
     if (g.getMembers().add(user.getUserId())) {
       groups.save(g);
       audit.record("ADD_GROUP_MEMBER", "GROUP", g.getSlug(), appCode, user.getUserId());
+      events.publishMembershipChanged(g, user.getUserId());
     }
   }
 
@@ -356,6 +363,7 @@ public class MachineAdminService {
       g.getAdmins().remove(userId);
       groups.save(g);
       audit.record("REMOVE_GROUP_MEMBER", "GROUP", g.getSlug(), appCode, userId);
+      events.publishMembershipChanged(g, userId);
     }
   }
 
