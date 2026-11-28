@@ -1,10 +1,11 @@
 <FindBugsFilter>
-    <!-- CSRF remains enabled for session flows. These three chains require explicit bearer or Basic credentials.
+    <!-- CSRF remains enabled for session flows. These chains require explicit bearer or Basic credentials;
+         accountApi (P2.27) accepts only a person's bearer token with the account audience, is stateless and never reads cookies.
          BasicApiRequestFilter rejects cross-site requests and form writes, including browsers that cache Basic credentials.
          Keep this exception scoped to these methods; do not exclude the web/session chain. -->
     <Match>
         <Class name="es.construk.authserver.config.SecurityConfig"/>
-        <Method name="~lambda\$(adminApi|audiencePolicies|userinfo)\$[0-9]+"/>
+        <Method name="~lambda\$(adminApi|audiencePolicies|userinfo|accountApi)\$[0-9]+"/>
         <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
     </Match>
     <!-- The portal-admin BFF (ADR 0018) has no Spring session for Spring's CSRF token to live in.
