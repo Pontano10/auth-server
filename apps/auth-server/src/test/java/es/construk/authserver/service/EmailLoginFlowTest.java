@@ -50,6 +50,7 @@ class EmailLoginFlowTest {
     when(users.findByEmail("a@example.org")).thenReturn(Optional.of(user));
     when(users.findByUsername("alice")).thenReturn(Optional.of(user));
     when(accounts.isMfaAllowed("u1", "c1")).thenReturn(true);
+    when(policy.emailSignInAllowed("u1", "c1")).thenReturn(true);
     when(mail.createLoginCode(any(), any(), any(), any())).thenReturn("n1");
   }
 

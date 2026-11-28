@@ -1,6 +1,5 @@
 package es.construk.authserver.service;
 
-import es.construk.authserver.data.internal.MfaMethod;
 import es.construk.authserver.jpa.entity.User;
 import es.construk.authserver.jpa.repository.GlobalSecurityPolicyRepository;
 import es.construk.authserver.jpa.repository.UserRepository;
@@ -133,8 +132,7 @@ public class EmailLoginService {
         || !accounts.isMfaAllowed(userId, clientId)) return false;
     try {
       // The mailbox must not be asked again as the second factor of this very sign-in.
-      return !mfaPolicy.isMfaRequired(userId, clientId)
-          || mfaPolicy.preferredMethod(userId, clientId) != MfaMethod.EMAIL_CODE;
+      return mfaPolicy.emailSignInAllowed(userId, clientId);
     } catch (RuntimeException ex) {
       return false;
     }

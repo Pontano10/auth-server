@@ -359,6 +359,10 @@
       ],
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/service/MfaPolicyServiceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/service/PasskeyEvidenceTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/web/MfaEvidenceUnitTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/PasskeyFlowTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/EmailLoginTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/CumulativeMfaFlowTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/AdminApiIntegrationTest.java",
         "apps/portal-admin/src/app/pages/shared/mfa-policy-panel.component.spec.ts",

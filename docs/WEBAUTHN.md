@@ -91,6 +91,11 @@ La evidencia de factor (método, momento, credencial, UV, política y transacci�
 sesión OP, código y concesión. UP es obligatorio en todas las verificaciones. El refresh conserva
 la prueba original; no rejuvenece `auth_time`. La reutilización SSO contrasta época, política,
 credencial activa y recencia, y `prompt=none` devuelve error si falta alguna garantía.
+La sesión compartida retiene una prueba por método; completar después un TOTP conserva la
+credencial WebAuthn y su clase. Se comprueba cada prueba por separado, sin reconstruir pruebas
+desde `amr`. P2.25-A está implementado en `codex/mfa-evidencia-factores`, pendiente de CI e
+integración. El MFA WebAuthn admite un primer acceso por correo o federación; la gestión de
+credenciales sigue exigiendo contraseña reciente.
 
 ## Dos clases de passkey
 

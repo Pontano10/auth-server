@@ -13,7 +13,7 @@ Alternativa al formulario de contraseña (P2.6). Apagada por defecto. Un superad
 - El código caduca a los 10 minutos, vale una sola vez y admite 5 intentos; los fallos cuentan en el contador global de fallos de segundo factor.
 - Un nuevo envío en la misma pantalla espera 30 s (se ignora sin avisar). Límites por IP: 10 envíos y 30 verificaciones por minuto.
 - Solo cuentas activas con correo verificado. Nunca para administradores (rol global `admin` o `superadmin`, o administrador de alguna aplicación).
-- Es un factor único y débil: la evidencia de autenticación lleva `amr` = `otp` y nunca `mfa`. Si la política exige MFA, se sigue pidiendo el segundo factor. La comprobación actual excluye este inicio cuando el método preferido sería el correo; **no cubre aún todas las combinaciones de varios factores**. Evitar ofrecer o contar de nuevo el mismo correo después de entrar está pendiente en P2.25-A ([MFA.md](MFA.md)).
+- Es un factor único y débil: la evidencia de autenticación lleva `amr` = `otp` y nunca `mfa`. Si la política exige MFA, se sigue pidiendo el segundo factor. Antes de enviar y al verificar se comprueba que haya suficientes métodos distintos del correo, inscritos y aceptados, para completar todos los factores obligatorios y el mínimo personal. El correo usado para entrar no aparece ni se acepta de nuevo como factor adicional; tampoco activa un step-up por riesgo o `acr_values` si no hay otro método disponible. Véase [MFA.md](MFA.md) (P2.25-A en rama, pendiente de CI e integración).
 - Las operaciones sensibles siguen pidiendo la contraseña, porque esta sesión no lleva `pwd`.
 - Auditoría: `EMAIL_LOGIN`.
 
@@ -35,7 +35,7 @@ Aparte del inicio por correo, el código por correo es el segundo factor por def
 - En la copia completa de configuración viaja como `emailMfa` (mismo formato que `emailLogin`, acción `CORREO_SEGUNDO_FACTOR`).
 - Migración aditiva `2026-11-28_dpop_y_correo_segundo_factor.sql` (`oidc_global_security_policy.email_mfa_enabled`, `true` por defecto, y la tabla de excepciones).
 
-Pruebas: `MfaPolicyServiceTest`, `AdminEmailMfaServiceTest`, `AdminApiIntegrationTest` e `InteractiveFlowCoverageTest`.
+Pruebas: `EmailLoginTest`, `EmailLoginEligibilityTest`, `MfaPolicyServiceTest`, `AdminEmailMfaServiceTest`, `AdminApiIntegrationTest` e `InteractiveFlowCoverageTest`.
 
 ## Copia de configuración
 

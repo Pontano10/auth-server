@@ -240,14 +240,14 @@ public class MfaController {
       var ctx = PreAuthContext.authenticated(req);
       if (ctx == null) return ResponseEntity.status(401).build();
       var plan = mfaPolicy.plan(ctx.getUserId(), ctx.getClientId());
-      var done = done(session);
+      var done = done(ctx, session);
       MfaMethod current;
       try {
         current = next(ctx, session);
       } catch (MfaPolicyService.StrongFactorRequiredException e) {
         current = MfaMethod.NONE;
       }
-      var pending = mfaPolicy.pending(plan, done);
+      var pending = mfaPolicy.pending(plan, done, emailPrimary(session));
       var seen = new java.util.HashSet<MfaMethod>();
       var list = new java.util.ArrayList<Option>();
       for (var f : pending) {
@@ -277,7 +277,7 @@ public class MfaController {
       if (ctx == null) return "redirect:/login.html?error=session";
       var plan = mfaPolicy.plan(ctx.getUserId(), ctx.getClientId());
       var wanted =
-          mfaPolicy.pending(plan, done(session)).stream()
+          mfaPolicy.pending(plan, done(ctx, session), emailPrimary(session)).stream()
               .filter(f -> f.method().name().equalsIgnoreCase(method))
               .findFirst();
       if (wanted.isPresent()) {
@@ -296,13 +296,20 @@ public class MfaController {
         ctx.isRiskStepUp(),
         strongRequested(ctx),
         ctx.getMfaChoice(),
-        done(session));
+        done(ctx, session),
+        emailPrimary(session));
+  }
+
+  private static boolean emailPrimary(jakarta.servlet.http.HttpSession session) {
+    var evidence = es.construk.authserver.web.AuthenticationEvidence.get(session);
+    return evidence != null && evidence.emailCodeSignIn();
   }
 
   /** Second factors already proven in this sign-in (cumulative MFA never asks one twice). */
-  private static java.util.List<String> done(jakarta.servlet.http.HttpSession session) {
+  private java.util.List<String> done(PreAuthContext ctx, jakarta.servlet.http.HttpSession session) {
     var evidence = es.construk.authserver.web.AuthenticationEvidence.get(session);
-    return evidence == null ? java.util.List.of() : evidence.secondFactors();
+    return passkeys.completedFactors(
+        ctx.getUserId(), ctx.getClientId(), evidence, ctx.getTransactionId());
   }
 
   private String backToAuthorize(PreAuthContext ctx) {

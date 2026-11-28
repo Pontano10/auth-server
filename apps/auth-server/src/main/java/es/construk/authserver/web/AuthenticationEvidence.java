@@ -2,10 +2,12 @@ package es.construk.authserver.web;
 
 import es.construk.authserver.config.SecurityUser;
 import es.construk.authserver.jpa.entity.FactorProof;
+import es.construk.authserver.security.FactorProviderRegistry;
 import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /** Evidence of actual authentication events; refreshing tokens never changes it. */
@@ -14,8 +16,15 @@ public record AuthenticationEvidence(
     List<String> methods,
     long securityEpoch,
     FactorProof factorProof,
-    String primaryClientId)
+    String primaryClientId,
+    Map<String, FactorProof> factorProofs)
     implements Serializable {
+  /** Previous session payloads retain only the last proof they actually recorded. */
+  public AuthenticationEvidence(
+      Instant authenticatedAt, List<String> methods, long securityEpoch, FactorProof proof,
+      String primaryClientId) {
+    this(authenticatedAt, methods, securityEpoch, proof, primaryClientId, null);
+  }
   public AuthenticationEvidence(Instant authenticatedAt, List<String> methods, long securityEpoch) {
     this(authenticatedAt, methods, securityEpoch, null, null);
   }
@@ -27,6 +36,10 @@ public record AuthenticationEvidence(
 
   public AuthenticationEvidence {
     methods = List.copyOf(methods);
+    factorProofs = factorProofs == null
+        ? factorProof == null || factorProof.getMethod() == null
+            ? Map.of() : Map.of(factorProof.getMethod(), factorProof)
+        : Map.copyOf(factorProofs);
   }
 
   private static final String ATTRIBUTE = AuthenticationEvidence.class.getName();
@@ -122,16 +135,22 @@ public record AuthenticationEvidence(
    */
   public List<String> secondFactors() {
     int marker = methods.indexOf("mfa");
-    return marker < 0 ? List.of() : List.copyOf(methods.subList(marker + 1, methods.size()));
+    return marker < 0 ? List.of() : methods.subList(marker + 1, methods.size()).stream()
+        .filter(method -> !emailCodeSignIn() || !EMAIL_CODE.equals(method)).toList();
   }
 
-  /** True when the sign-in itself was a user-verified passkey that is still the current proof. */
+  public boolean emailCodeSignIn() {
+    return !methods.isEmpty() && EMAIL_CODE.equals(methods.get(0));
+  }
+
+  /** True when the sign-in itself has a retained user-verified passkey proof. */
   public boolean passkeySignIn() {
-    return methods.contains(PASSKEY)
-        && factorProof != null
-        && Boolean.TRUE.equals(factorProof.getUv())
-        && factorProof.getVerifiedAt() != null
-        && !factorProof.getVerifiedAt().isBefore(authenticatedAt);
+    FactorProof proof = factorProofs.get(FactorProviderRegistry.WEBAUTHN_AMR);
+    return authenticatedAt != null && methods.contains(PASSKEY)
+        && proof != null
+        && Boolean.TRUE.equals(proof.getUv())
+        && proof.getVerifiedAt() != null
+        && !proof.getVerifiedAt().isBefore(authenticatedAt);
   }
 
   public static void secondFactor(HttpSession session, String method) {
@@ -144,6 +163,9 @@ public record AuthenticationEvidence(
     var methods = new java.util.LinkedHashSet<>(previous.methods());
     methods.add("mfa");
     methods.add(method);
+    var proofs = new java.util.LinkedHashMap<>(previous.factorProofs());
+    if (FactorProviderRegistry.currentMfaMethod(method))
+      proofs.put(method, proof);
     session.setAttribute(
         ATTRIBUTE,
         new AuthenticationEvidence(
@@ -151,6 +173,7 @@ public record AuthenticationEvidence(
             List.copyOf(methods),
             previous.securityEpoch(),
             proof,
-            previous.primaryClientId()));
+            previous.primaryClientId(),
+            proofs));
   }
 }

@@ -7,6 +7,8 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- P2.25-A, recorridos MFA: la sesión conserva una prueba por método y valida cada una al reutilizarla; llave física + TOTP funciona en cualquier orden, también en SSO, sin aceptar credenciales revocadas ni reconstruir pruebas desde `amr`. Las sesiones anteriores vuelven a pedir la evidencia que les falta. El correo del inicio nunca se ofrece ni cuenta como otro factor; solo se envía el código de acceso si los demás métodos inscritos pueden cubrir el MFA obligatorio. WebAuthn permite completar MFA tras correo o federación; la gestión de credenciales conserva la contraseña reciente. Sin migración SQL ni cambios de claims. DA-30.
+
 - Documentación y planificación reconciliadas tras MFA y perfiles (DA-29): SAML fuera del alcance inicial por decisión de seguridad, MFA externo nunca aceptado, pendientes concretos de MFA/ASVS/transferencia y orden de continuación; recuentos ASVS contrastados con el CSV y distinción entre rama, main, despliegue y aceptación. Sin cambios de runtime.
 
 - Perfiles de sesión: el BFF del portal recibe por HTTP la duración máxima y la inactividad de su cliente; la rotación no alarga el máximo y las sesiones antiguas conservan los tiempos de entorno. Exportar/importar conserva los cinco valores propios por ámbito, la herencia y los TTL de los clientes antiguos, con vista previa transaccional y auditoría. Migración aditiva `2026-12-04_inactividad_bff_por_sesion.sql`; DA-28.

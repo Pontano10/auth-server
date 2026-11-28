@@ -3,6 +3,8 @@ package es.construk.authserver.web;
 import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.authserver.security.MfaFactor;
+import es.construk.authserver.security.FactorProviderRegistry;
+import es.construk.authserver.jpa.entity.FactorProof;
 import java.time.Instant;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -45,6 +47,50 @@ class MfaEvidenceUnitTest {
     assertFalse(evidence("mfa", "pwd").hasPrimaryFactor());
     assertNull(AuthenticationEvidence.get(null));
     assertDoesNotThrow(() -> AuthenticationEvidence.clear(null));
+  }
+
+  @Test
+  void retainedProofsSurviveSharedSessionSerializationAndAReauthenticationClearsThem()
+      throws Exception {
+    var session = new MockHttpSession();
+    AuthenticationEvidence.password(session, 3, "client");
+    var web = new FactorProof(FactorProviderRegistry.WEBAUTHN_AMR, Instant.now(), "key", true, "policy");
+    var totp = new FactorProof(FactorProviderRegistry.TOTP_AMR, Instant.now(), null, false,
+        FactorProviderRegistry.TOTP_AMR);
+    AuthenticationEvidence.secondFactor(session, web.getMethod(), web);
+    AuthenticationEvidence.secondFactor(session, totp.getMethod(), totp);
+    var original = AuthenticationEvidence.get(session);
+    assertEquals(totp, original.factorProof(), "last proof remains compatible with grant storage");
+    assertThrows(UnsupportedOperationException.class, () -> original.factorProofs().clear());
+    var bytes = new java.io.ByteArrayOutputStream();
+    try (var out = new java.io.ObjectOutputStream(bytes)) {
+      out.writeObject(original);
+    }
+    try (var in = new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))) {
+      var restored = (AuthenticationEvidence) in.readObject();
+      assertEquals(2, restored.factorProofs().size());
+      assertEquals("key", restored.factorProofs().get(web.getMethod()).getCredentialId());
+      assertEquals(3, restored.securityEpoch());
+      assertEquals("client", restored.primaryClientId());
+    }
+    var legacy = new AuthenticationEvidence(original.authenticatedAt(), original.methods(),
+        3, totp, "client", null);
+    assertEquals(java.util.Set.of(totp.getMethod()), legacy.factorProofs().keySet());
+    AuthenticationEvidence.password(session, 4, "other");
+    assertTrue(AuthenticationEvidence.get(session).factorProofs().isEmpty());
+    AuthenticationEvidence.emailCode(session, 4, "client");
+    AuthenticationEvidence.secondFactor(session, FactorProviderRegistry.EMAIL_AMR);
+    assertTrue(AuthenticationEvidence.get(session).secondFactors().isEmpty());
+  }
+
+  @Test
+  void addingTotpKeepsThePasskeySignInIdentity() {
+    var session = new MockHttpSession();
+    var web = new FactorProof(FactorProviderRegistry.WEBAUTHN_AMR, Instant.now(), "key", true, "policy");
+    AuthenticationEvidence.passkey(session, 0, "client", web);
+    AuthenticationEvidence.secondFactor(session, FactorProviderRegistry.TOTP_AMR);
+    assertTrue(AuthenticationEvidence.get(session).passkeySignIn());
+    assertEquals("key", AuthenticationEvidence.get(session).factorProofs().get(web.getMethod()).getCredentialId());
   }
 
   @Test

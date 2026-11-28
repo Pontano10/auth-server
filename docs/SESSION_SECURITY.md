@@ -31,7 +31,7 @@ Los clientes creados antes de los perfiles (y los que se crean o actualizan con 
 
 ## BFF del portal y transferencia
 
-Estado al 27-11-2026: los perfiles están integrados en #224; los cambios del BFF y la transferencia descritos aquí están implementados en el [PR #227](https://github.com/construk/auth-server/pull/227), abierto y sin desplegar al contrastarlo.
+Estado al 28-11-2026: los perfiles están integrados en #224; los cambios del BFF y la transferencia descritos aquí están integrados en `main` `a4f9605` ([PR #227](https://github.com/construk/auth-server/pull/227)). Este chat no los ha desplegado.
 
 El BFF toma la duración máxima y la inactividad de la **sesión de la aplicación** del cliente `portal-admin-bff`, resueltas con la misma precedencia. El OP envía al canjear el código y al renovar dos campos opcionales de `/token`: `refresh_expires_in` (segundos que quedan hasta la caducidad original del refresco) y `refresh_idle_timeout` (inactividad configurada). Son extensiones privadas y aditivas, admitidas por [RFC 6749 §5.1](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), no campos estándar. Solo se emiten si el cliente usa perfiles y recibe refresco. No se añaden a la respuesta de credenciales de máquina.
 
