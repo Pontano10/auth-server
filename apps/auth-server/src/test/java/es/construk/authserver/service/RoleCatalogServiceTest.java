@@ -50,9 +50,11 @@ class RoleCatalogServiceTest {
     app = new App();
     app.setCode("SHOP");
     when(apps.findByCode("SHOP")).thenReturn(Optional.of(app));
+    when(apps.findByCodeForUpdate("SHOP")).thenReturn(Optional.of(app));
     App global = new App();
     global.setCode("GLOBAL");
     when(apps.findByCode("GLOBAL")).thenReturn(Optional.of(global));
+    when(apps.findByCodeForUpdate("GLOBAL")).thenReturn(Optional.of(global));
     when(roles.findByAppCode(eq("SHOP"), any(Sort.class))).thenAnswer(i -> List.copyOf(stored));
     when(roles.findByAppCode("SHOP")).thenAnswer(i -> List.copyOf(stored));
     when(roles.findByAppCodeAndName(eq("SHOP"), anyString()))

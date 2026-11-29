@@ -61,6 +61,7 @@ public class AdminAppService {
   private final BackchannelDestinationPolicy backchannelPolicy;
   private final PairwiseSubjectService pairwiseSubjects;
   private final IdTokenSigningAlgorithms idTokenSigningAlgorithms;
+  private final ScopeSettingsCleanup scopeSettings;
 
   /** Keeps the MFA policy in step with the old per-client fields; absent in hand-built tests. */
   @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -126,6 +127,7 @@ public class AdminAppService {
   public void deleteApp(String code) {
     App app = findApp(code);
     appRepository.delete(app);
+    scopeSettings.app(app.getCode());
     auditLogService.record("DELETE_APP", "APP", app.getCode(), app.getCode(), null);
   }
 
@@ -530,6 +532,7 @@ public class AdminAppService {
     clientAudienceRepository.deleteByIdClientId(clientId);
     clientAttributes.deleteByClientId(clientId);
     clientRepository.deleteById(clientId);
+    scopeSettings.client(clientId);
     auditLogService.record("DELETE_CLIENT", "CLIENT", clientId, null, null);
   }
 

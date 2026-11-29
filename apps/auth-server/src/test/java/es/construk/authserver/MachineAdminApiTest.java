@@ -190,7 +190,10 @@ class MachineAdminApiTest extends SecurityFlowTestSupport {
           .andExpect(status().isNoContent());
     mvc.perform(call(a.app().getCode(), user.getUserId(), "unblock", token))
         .andExpect(status().isTooManyRequests())
-        .andExpect(header().exists("Retry-After"));
+        .andExpect(header().exists("Retry-After"))
+        // Same shape as the other business errors of /provision/**: a stable code (P2.21).
+        .andExpect(jsonPath("$.error").value("too_many_requests"))
+        .andExpect(jsonPath("$.retry_after").isNumber());
     // Another client keeps its own budget.
     Side b = side("users.block");
     User other = member(b);

@@ -21,6 +21,8 @@ Cada fila muestra el valor elegido en ese nivel (heredar, activar o no ofrecer),
 
 Solo un superadministrador puede cambiarlo, y cada cambio pide verificación reciente (step-up) y queda auditado (`LOGIN_METHODS_SET`, `LOGIN_METHODS_CLEARED`).
 
+Al borrar un cliente o una aplicación se borran también sus ajustes propios de métodos de inicio, política MFA, correo (como inicio y como segundo paso) y sesión (`SCOPE_SETTINGS_CLEARED` en la auditoría): un cliente nuevo con el mismo identificador empieza heredando.
+
 API: `GET|PUT|DELETE /admin/superadmin/login-methods?scope=global|app|client&code=…`, con cuerpo `{"methods": {"EMAIL_CODE": true, "PASSWORD": false}, "defaultMethod": "EMAIL_CODE"}`. Un método que no aparece en `methods` se hereda.
 
 ## Valores por defecto

@@ -42,6 +42,7 @@ class ConfigTransferApiTest {
   @MockitoBean es.construk.authserver.service.PrivilegedStepUp stepUp;
   @MockitoBean es.construk.authserver.service.BackchannelDestinationPolicy destinationPolicy;
   @Autowired es.construk.authserver.service.AdminAppWebhookService webhookAdmin;
+  @Autowired es.construk.authserver.service.AdminAppService adminApps;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AppRepository apps;
@@ -923,6 +924,72 @@ class ConfigTransferApiTest {
       if (!Boolean.TRUE.equals(m(c).get("confidential"))) m(c).put("firstParty", true);
     var bad = json.readTree(importCall(Map.of("documento", doc), false));
     assertFalse(bad.get("ok").asBoolean(), "a public client cannot be first-party");
+    String reason = bad.get("error").asText();
+    assertTrue(reason.contains("firstParty") && reason.contains("público"), reason);
+    assertTrue(
+        l(app.get("clients")).stream()
+            .filter(c -> !Boolean.TRUE.equals(m(c).get("confidential")))
+            .anyMatch(c -> reason.contains((String) m(c).get("clientId"))),
+        "the error names the client: " + reason);
+  }
+
+  /** P2.21: a hand-edited document says what is wrong instead of "Aplicación no encontrada". */
+  @Test
+  void theAdministrationAppRefusesAWebhookOrOpenRegistrationWithAClearError() throws Exception {
+    for (var extra :
+        List.of(
+            Map.entry("webhook", Map.of("enabled", false, "url", "https://hooks.example.test/in")),
+            Map.entry("selfRegistration", Map.of("enabled", false)))) {
+      Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+      Map<String, Object> global = new java.util.LinkedHashMap<>();
+      global.put("code", "GLOBAL");
+      global.put("name", "Administración");
+      global.put(extra.getKey(), extra.getValue());
+      doc.put("apps", List.of(global));
+      var bad = json.readTree(importCall(Map.of("documento", doc), false));
+      assertFalse(bad.get("ok").asBoolean());
+      String reason = bad.get("error").asText();
+      assertTrue(reason.contains("GLOBAL") && reason.contains(extra.getKey()), reason);
+    }
+  }
+
+  /** P2.24: settings kept by scope key go with their client or app; nothing is left to inherit. */
+  @Test
+  void deletingAClientOrAnAppRemovesTheSettingsKeptByScopeKey() throws Exception {
+    String clientId = clients.findByApp_Code(code).get(0).getClientId();
+    for (String key : List.of("client:" + clientId, "app:" + code)) {
+      var login = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+      login.setScopeKey(key);
+      login.setEnabled(true);
+      emailLoginOverrides.save(login);
+      var mfa = new es.construk.authserver.jpa.entity.EmailMfaOverride();
+      mfa.setScopeKey(key);
+      mfa.setEnabled(true);
+      emailMfaOverrides.save(mfa);
+    }
+    String other = "client:" + clients.findByApp_Code(code).get(1).getClientId();
+    var kept = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+    kept.setScopeKey(other);
+    kept.setEnabled(true);
+    emailLoginOverrides.save(kept);
+
+    adminApps.deleteClient(clientId);
+    assertFalse(emailLoginOverrides.existsById("client:" + clientId));
+    assertFalse(emailMfaOverrides.existsById("client:" + clientId));
+    assertTrue(emailLoginOverrides.existsById(other), "another client keeps its own");
+    assertTrue(emailLoginOverrides.existsById("app:" + code), "the app keeps its own");
+
+    for (var c : clients.findByApp_Code(code)) adminApps.deleteClient(c.getClientId());
+    assertFalse(emailLoginOverrides.existsById(other));
+    // An app can only be deleted while it is empty.
+    String empty = "CT" + UUID.randomUUID().toString().substring(0, 8);
+    call("POST", "/admin/superadmin/apps", Map.of("code", empty, "name", "Empty app"));
+    var ofApp = new es.construk.authserver.jpa.entity.EmailLoginOverride();
+    ofApp.setScopeKey("app:" + empty);
+    ofApp.setEnabled(true);
+    emailLoginOverrides.save(ofApp);
+    adminApps.deleteApp(empty);
+    assertFalse(emailLoginOverrides.existsById("app:" + empty));
   }
 
   @Test

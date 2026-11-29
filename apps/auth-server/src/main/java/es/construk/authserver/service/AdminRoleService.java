@@ -67,6 +67,7 @@ public class AdminRoleService {
 
     @Transactional
     public RoleResponse updateRole(String appCode, String roleName, RoleCreateRequest req) {
+        findApp(appCode);
         Role role = roleRepository.findByAppCodeAndName(appCode, roleName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
 
@@ -91,8 +92,9 @@ public class AdminRoleService {
         return new RoleResponse(saved.getId(), appCode, saved.getName());
     }
 
+    /** Locked like the machine catalog (P2.28): concurrent writes to one app's roles queue up. */
     private App findApp(String code) {
-        return appRepository.findByCode(code)
+        return appRepository.findByCodeForUpdate(code)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aplicación no encontrada"));
     }
 }

@@ -303,6 +303,42 @@ class MachineRoleCatalogApiTest extends SecurityFlowTestSupport {
     assertTrue(roles.findByAppCodeAndName(a.app().getCode(), "nuevo").isEmpty());
   }
 
+  /** P2.28: simultaneous syncs of the same list queue up; none fails on the unique key. */
+  @Test
+  void concurrentSyncsOfTheSameRolesAllSucceedAndCreateEachRoleOnce() throws Exception {
+    Side a = side("roles.write");
+    String write = token(a, "roles.write");
+    String body = "{\"roles\":[{\"name\":\"uno\"},{\"name\":\"dos\"},{\"name\":\"tres\"}]}";
+    int callers = 6;
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(callers);
+    var start = new java.util.concurrent.CountDownLatch(1);
+    try {
+      List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+      for (int i = 0; i < callers; i++)
+        results.add(
+            pool.submit(
+                () -> {
+                  start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                  return mvc.perform(call(HttpMethod.POST, base(a) + "/sync", write, body))
+                      .andReturn()
+                      .getResponse()
+                      .getStatus();
+                }));
+      start.countDown();
+      for (var result : results)
+        assertEquals(200, result.get(120, java.util.concurrent.TimeUnit.SECONDS));
+    } finally {
+      start.countDown();
+      pool.shutdownNow();
+    }
+    for (String name : List.of("uno", "dos", "tres"))
+      assertTrue(roles.findByAppCodeAndName(a.app().getCode(), name).isPresent(), name);
+    // A create that arrives after the role exists answers the stable code, never a server error.
+    mvc.perform(call(HttpMethod.POST, base(a), write, "{\"name\":\"uno\"}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error").value("role_exists"));
+  }
+
   @Test
   void anAppCannotHaveMoreThanTheRoleCap() throws Exception {
     Side a = side("roles.write");
