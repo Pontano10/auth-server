@@ -1,8 +1,12 @@
 import {
   ClientResponse,
-  EmailLoginScope,
   GlobalSecurityPolicyResponse,
+  LoginMethodsView,
+  MfaFactorId,
+  MfaPolicySetting,
+  MfaPolicyView,
   SecurityPolicyConfigResponse,
+  SessionSecurityResponse,
 } from '../../services/admin-api.service';
 
 export type AsvsScope = 'global' | 'app' | 'client';
@@ -10,7 +14,8 @@ export type AsvsScope = 'global' | 'app' | 'client';
 /**
  * Effective settings the evaluation reads for one scope (global, application or client).
  * Mirrors docs/security/asvs-ajustes.csv. Password strength is always global (one password
- * per user); limits, MFA, session and e-mail login resolve client > app > global.
+ * per user); limits, MFA, sign-in methods and session resolve client > app > global, as the
+ * server resolves them for a sign-in (P1.4-A, DA-35).
  */
 export type AsvsInput = {
   password: Pick<
@@ -26,31 +31,40 @@ export type AsvsInput = {
     SecurityPolicyConfigResponse,
     'maxPwdAttempts' | 'maxMfaAttempts' | 'lockMfaMinutes' | 'pwdMaxAgeDays'
   >;
+  /**
+   * False for a client that only uses client_credentials: nobody signs in through it, so the
+   * rules about people (password, MFA, session, e-mail) do not apply. Absent means true.
+   */
+  person?: boolean;
   /** MFA required for this scope, global caps included. */
   requireMfa: boolean;
-  /** One-time e-mail code login usable in this scope. */
+  /** Second-factor methods a sign-in may use (policy methods at or above the minimum level). */
+  mfaMethods?: MfaFactorId[];
+  /** Every accepted second factor is phishing-resistant and hardware-bound (level 3). */
+  mfaPhishingResistant?: boolean;
+  /** One-time e-mail code offered as a sign-in method in this scope. */
   emailLogin: boolean;
-  /**
-   * The mailed code can be the second factor: MFA is required, the scope accepts the e-mail
-   * factor (client > app > global switch) and no stronger method is fixed (the server falls
-   * back to EMAIL_CODE, MfaPolicyService.preferredMethod).
-   */
+  /** MFA is required and the e-mail code is one of the accepted second factors. */
   emailMfa: boolean;
   /** Only for the client scope: access tokens bound to the client's key with DPoP (RFC 9449). */
   dpop?: boolean;
   /** Only for the client scope: authorization requests only through PAR (RFC 9126). */
   par?: boolean;
+  /**
+   * How long a person can stay signed in: the longer of the single sign-on session (after the
+   * server ceiling) and the application session kept by refresh tokens.
+   */
   sessionMaxSeconds: number;
   sessionIdleSeconds: number;
+  /** Which layer sets the value above, when the two differ («sesión de la aplicación»). */
+  sessionMaxLayer?: string;
+  sessionIdleLayer?: string;
+  /** Absolute lifetime of the refresh token (application session); client scope only. */
+  refreshMaxSeconds?: number;
   /** Only for the client scope: OAuth settings of that client. */
   client?: Pick<
     ClientResponse,
-    | 'confidential'
-    | 'requirePkce'
-    | 'grantTypes'
-    | 'refreshTokenTtl'
-    | 'tokenEndpointAuthMethod'
-    | 'mfaMethod'
+    'confidential' | 'requirePkce' | 'grantTypes' | 'refreshTokenTtl' | 'tokenEndpointAuthMethod'
   > | null;
 };
 
@@ -69,7 +83,12 @@ export type AsvsRule = {
   actual: (i: AsvsInput) => string;
 };
 
-const hours = (s: number) => (s % 3600 === 0 ? `${s / 3600} h` : `${Math.round(s / 60)} min`);
+const hours = (s: number) =>
+  s >= 2 * 86400 && s % 86400 === 0
+    ? `${s / 86400} días`
+    : s % 3600 === 0
+      ? `${s / 3600} h`
+      : `${Math.round(s / 60)} min`;
 const composition = (i: AsvsInput) =>
   [
     i.password.pwdRequireUpper && 'mayúscula',
@@ -77,12 +96,24 @@ const composition = (i: AsvsInput) =>
     i.password.pwdRequireDigit && 'número',
     i.password.pwdRequireSymbol && 'símbolo',
   ].filter((x): x is string => !!x);
-const minutes = (s: number) => `${Math.round(s / 60)} min`;
 const isClient = (i: AsvsInput) => !!i.client;
+/** Rules about how a person signs in; a machine-only client has none. */
+const forPerson = (i: AsvsInput) => i.person !== false;
+const layer = (name?: string) => (name ? ` (${name})` : '');
+const MFA_SHORT: Record<MfaFactorId, string> = {
+  EMAIL_CODE: 'correo',
+  SMS_CODE: 'SMS',
+  COORDINATE_CARD: 'tarjeta de coordenadas',
+  TOTP: 'app autenticadora',
+  PUSH: 'push',
+  WEBAUTHN_PLATFORM: 'passkey del dispositivo',
+  WEBAUTHN_KEY: 'llave de seguridad',
+};
 const grants = (i: AsvsInput) => i.client?.grantTypes ?? [];
 const has = (i: AsvsInput, g: string) => grants(i).includes(g);
 /** The server enforces PKCE S256 for public clients even if the flag is off. */
 const pkce = (i: AsvsInput) => !!i.client && (i.client.requirePkce || !i.client.confidential);
+const refreshMax = (i: AsvsInput) => i.refreshMaxSeconds ?? i.client?.refreshTokenTtl ?? 0;
 const LEGACY_GRANTS = ['implicit', 'password'];
 const AUTH_METHODS: Record<string, string> = {
   client_secret_basic: 'secreto (Basic)',
@@ -97,6 +128,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.2.1',
     level: 1,
     title: 'Longitud mínima de contraseña',
+    applies: forPerson,
     setting: 'Contraseñas (global) · longitud mínima',
     target: '8 caracteres o más',
     why: 'La longitud es lo que más protege una contraseña. ASVS pide 8 como mínimo; si no hay MFA obligatorio conviene 15.',
@@ -107,6 +139,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.2.9',
     level: 1,
     title: 'Contraseñas largas admitidas',
+    applies: forPerson,
     setting: 'Contraseñas (global) · longitud máxima',
     target: '64 caracteres o más',
     why: 'Permite frases de contraseña y gestores de contraseñas sin recortarlas.',
@@ -117,6 +150,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.2.5',
     level: 1,
     title: 'Contraseñas sin reglas de composición',
+    applies: forPerson,
     setting: 'Contraseñas (global) · exigir mayúscula, minúscula, número y símbolo',
     target: 'Todas desactivadas',
     why: 'ASVS prohíbe obligar a usar mayúsculas, números o símbolos: la gente acaba con patrones previsibles (Verano2026!) que no son más seguros. Lo que protege es la longitud y rechazar contraseñas filtradas.',
@@ -127,6 +161,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.3.1',
     level: 1,
     title: 'Límite de intentos de contraseña',
+    applies: forPerson,
     setting: 'Límites · intentos de contraseña antes de bloquear',
     target: '10 intentos o menos',
     met: (i) => i.limits.maxPwdAttempts > 0 && i.limits.maxPwdAttempts <= 10,
@@ -147,7 +182,8 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.3.3',
     level: 2,
     title: 'Segundo factor obligatorio',
-    setting: 'Límites · MFA obligatorio (o topes globales)',
+    applies: forPerson,
+    setting: 'MFA · exigir segundo factor (o topes globales)',
     target: 'Activado',
     met: (i) => i.requireMfa,
     actual: (i) => (i.requireMfa ? 'Activado' : 'Desactivado'),
@@ -156,6 +192,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.2.10',
     level: 2,
     title: 'Contraseña sin caducidad periódica',
+    applies: forPerson,
     setting: 'Límites · caducidad de la contraseña (días)',
     target: '0 (no caduca)',
     met: (i) => i.limits.pwdMaxAgeDays === 0,
@@ -165,6 +202,7 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-6.6.3',
     level: 2,
     title: 'Límite de intentos de códigos de segundo factor',
+    applies: forPerson,
     setting: 'Límites · intentos de MFA y bloqueo de MFA',
     target: '10 intentos o menos y bloqueo mayor que 0 min',
     met: (i) =>
@@ -175,19 +213,22 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-7.3.2',
     level: 2,
     title: 'Duración máxima de la sesión',
-    setting: 'Sesión · duración máxima',
+    setting: 'Sesión · duración máxima del inicio único y de la sesión de la aplicación',
     target: '24 h o menos (L3: 12 h)',
+    why: 'Cuenta la más larga de las dos: mientras la aplicación pueda renovar sus tokens, la persona sigue dentro sin volver a identificarse.',
+    applies: forPerson,
     met: (i) => i.sessionMaxSeconds <= 24 * 3600,
-    actual: (i) => hours(i.sessionMaxSeconds),
+    actual: (i) => hours(i.sessionMaxSeconds) + layer(i.sessionMaxLayer),
   },
   {
     id: 'v5.0.0-7.3.1',
     level: 2,
     title: 'Inactividad de la sesión',
-    setting: 'Sesión · inactividad',
+    setting: 'Sesión · inactividad del inicio único y de la sesión de la aplicación',
     target: '30 min o menos (L3: 15 min)',
+    applies: forPerson,
     met: (i) => i.sessionIdleSeconds <= 30 * 60,
-    actual: (i) => minutes(i.sessionIdleSeconds),
+    actual: (i) => hours(i.sessionIdleSeconds) + layer(i.sessionIdleLayer),
   },
   {
     id: 'v5.0.0-10.4.6',
@@ -203,36 +244,53 @@ export const ASVS_RULES: readonly AsvsRule[] = [
     id: 'v5.0.0-10.4.8',
     level: 2,
     title: 'Caducidad absoluta del token de renovación (refresh token)',
-    setting: 'Cliente · vida del token de renovación',
+    setting: 'Sesión · duración máxima de la sesión de la aplicación',
     target: 'Mayor que 0 (la rotación no la alarga)',
     applies: (i) => isClient(i) && has(i, 'refresh_token'),
-    met: (i) => (i.client?.refreshTokenTtl ?? 0) > 0,
-    actual: (i) => hours(i.client?.refreshTokenTtl ?? 0),
+    met: (i) => refreshMax(i) > 0,
+    actual: (i) => (refreshMax(i) > 0 ? hours(refreshMax(i)) : 'Sin caducidad'),
   },
   {
     id: 'v5.0.0-7.3.2-l3',
     level: 3,
     title: 'Duración máxima de la sesión (alta garantía)',
-    setting: 'Sesión · duración máxima',
+    setting: 'Sesión · duración máxima del inicio único y de la sesión de la aplicación',
     target: '12 h o menos',
+    applies: forPerson,
     met: (i) => i.sessionMaxSeconds <= 12 * 3600,
-    actual: (i) => hours(i.sessionMaxSeconds),
+    actual: (i) => hours(i.sessionMaxSeconds) + layer(i.sessionMaxLayer),
   },
   {
     id: 'v5.0.0-7.3.1-l3',
     level: 3,
     title: 'Inactividad de la sesión (alta garantía)',
-    setting: 'Sesión · inactividad',
+    setting: 'Sesión · inactividad del inicio único y de la sesión de la aplicación',
     target: '15 min o menos',
+    applies: forPerson,
     met: (i) => i.sessionIdleSeconds <= 15 * 60,
-    actual: (i) => minutes(i.sessionIdleSeconds),
+    actual: (i) => hours(i.sessionIdleSeconds) + layer(i.sessionIdleLayer),
+  },
+  {
+    id: 'v5.0.0-6.3.3-l3',
+    level: 3,
+    title: 'Segundo factor resistente al phishing (alta garantía)',
+    setting: 'MFA · métodos aceptados y nivel mínimo',
+    target: 'MFA obligatorio y solo llaves de seguridad o passkeys (nivel mínimo Alto)',
+    why: 'En el nivel 3 uno de los factores debe ser un dispositivo que no se deja engañar por una web falsa. Si se acepta también otro método, quien entra puede elegir el más débil.',
+    applies: forPerson,
+    met: (i) => i.requireMfa && !!i.mfaPhishingResistant,
+    actual: (i) =>
+      !i.requireMfa
+        ? 'MFA no obligatorio'
+        : (i.mfaMethods ?? []).map((m) => MFA_SHORT[m] ?? m).join(', ') || 'Sin métodos',
   },
   {
     id: 'v5.0.0-6.3.6',
     level: 3,
     title: 'El correo no es un factor de autenticación',
-    setting: 'Entrar con un código por correo y aceptar el correo como segundo paso',
-    target: 'Los dos apagados (o un segundo factor fijado que no sea el correo)',
+    applies: forPerson,
+    setting: 'Métodos de inicio · código por correo, y MFA · métodos aceptados',
+    target: 'Ni inicio por correo ni el correo como segundo factor',
     met: (i) => !i.emailLogin && !i.emailMfa,
     actual: (i) =>
       [
@@ -313,10 +371,24 @@ export type AsvsSources = {
   global: GlobalSecurityPolicyResponse;
   /** Effective limits of the app or client (absent for the global scope). */
   effective?: SecurityPolicyConfigResponse | null;
-  session: { effectiveMaxSeconds: number; effectiveIdleSeconds: number };
-  emailOverrides?: EmailLoginScope[];
-  /** Exceptions to the global "e-mail code as second factor" switch. */
-  emailMfaOverrides?: EmailLoginScope[];
+  session: Pick<
+    SessionSecurityResponse,
+    | 'enforcedMaxSeconds'
+    | 'effectiveIdleSeconds'
+    | 'effectiveAppMaxSeconds'
+    | 'effectiveAppIdleSeconds'
+    | 'machine'
+  >;
+  /** Unified MFA policy of the scope (P2.25): methods, minimum level and factors. */
+  mfa: Pick<MfaPolicyView, 'effective' | 'catalog' | 'guardrailRequireMfa'>;
+  /** Sign-in methods of the scope. */
+  loginMethods: Pick<LoginMethodsView, 'effective'>;
+  /**
+   * Only with a person in context: the MFA policies of the roles that person holds. They only
+   * harden (DA-25); the scope panels have no person, so they leave it out and measure someone
+   * without an administration role.
+   */
+  roles?: MfaPolicySetting[];
   appCode?: string;
   client?: ClientResponse | null;
   /** Client scope: DPoP requirement of the client. */
@@ -326,43 +398,67 @@ export type AsvsSources = {
 };
 
 /**
- * Builds the input for one scope. E-mail login: the global switch is the master; a client
- * override beats its application's one (docs/EMAIL_LOGIN.md). E-mail as second factor resolves
- * client > app > global.
+ * Builds the input for one scope from the values the server applies to a sign-in
+ * (MfaPolicyService.plan): MFA is required when the scope, the limits, the client, a global
+ * cap or a role asks for it, or when the policy asks for more than one factor or a minimum
+ * level above 1. Sessions use the longer of the single sign-on session, after the server
+ * ceiling, and the application session (refresh tokens), when the client can refresh.
  */
 export function asvsInput(scope: AsvsScope, s: AsvsSources): AsvsInput {
   const limits = scope === 'global' || !s.effective ? s.global : s.effective;
-  const scopedIn = (list?: EmailLoginScope[]) => {
-    const find = (kind: 'app' | 'client', code?: string) =>
-      code ? list?.find((o) => o.scope === kind && o.code === code) : undefined;
-    return (
-      (scope === 'client' ? find('client', s.client?.clientId) : undefined) ??
-      (scope !== 'global' ? find('app', s.client?.appCode ?? s.appCode) : undefined)
-    );
-  };
-  const scoped = scopedIn(s.emailOverrides);
-  // E-mail as second factor: the most specific exception wins over the global switch.
-  const mfaScoped = scopedIn(s.emailMfaOverrides);
-  const emailFactor = mfaScoped ? mfaScoped.enabled : s.global.emailMfaEnabled !== false;
-  const emailLogin = !!s.global.emailLoginEnabled && (scoped ? scoped.enabled : true);
+  const isClientScope = scope === 'client';
+  const client = isClientScope ? (s.client ?? null) : null;
+  const person = !(isClientScope && s.session.machine);
+  const roles = s.roles ?? [];
+  const mfa = s.mfa.effective;
+  const minLevel = Math.max(mfa.minLevel, ...roles.map((r) => r.minLevel ?? 1));
+  const factors = Math.max(mfa.factors, ...roles.map((r) => r.factors ?? 1));
+  const catalog = new Map(s.mfa.catalog.map((c) => [c.id, c]));
+  const mfaMethods = mfa.allowed.filter((id) => {
+    const entry = catalog.get(id);
+    return !!entry && entry.available && entry.level >= minLevel;
+  });
   const requireMfa =
+    mfa.requireMfa ||
+    s.mfa.guardrailRequireMfa ||
     !!s.global.guardrails?.requireMfa ||
     !!(scope !== 'global' && s.effective?.requireMfa) ||
-    !!(scope === 'client' && s.client?.requireMfa);
-  // Only a client fixes its MFA method; elsewhere the e-mail fallback is assumed.
-  const method = scope === 'client' ? (s.client?.mfaMethod ?? null) : null;
-  const emailMfa =
-    requireMfa && emailFactor && (!method || method === 'NONE' || method === 'EMAIL_CODE');
+    !!client?.requireMfa ||
+    roles.some((r) => r.requireMfa === true) ||
+    factors > 1 ||
+    minLevel > 1;
+  const mfaPhishingResistant =
+    mfaMethods.length > 0 &&
+    mfaMethods.every((id) => {
+      const entry = catalog.get(id);
+      return !!entry?.phishingResistant && entry.level >= 3;
+    });
+  // Without refresh tokens the application session never outlives single sign-on.
+  const refreshes = !client || (client.grantTypes ?? []).includes('refresh_token');
+  const sso = { max: s.session.enforcedMaxSeconds, idle: s.session.effectiveIdleSeconds };
+  const app = { max: s.session.effectiveAppMaxSeconds, idle: s.session.effectiveAppIdleSeconds };
+  const longer = (k: 'max' | 'idle') => {
+    if (!refreshes || app[k] <= sso[k]) return { seconds: sso[k], layer: undefined };
+    return { seconds: app[k], layer: 'sesión de la aplicación' };
+  };
+  const max = longer('max');
+  const idle = longer('idle');
   return {
     password: s.global,
     limits,
+    person,
     requireMfa,
-    emailLogin,
-    emailMfa,
-    sessionMaxSeconds: s.session.effectiveMaxSeconds,
-    sessionIdleSeconds: s.session.effectiveIdleSeconds,
-    client: scope === 'client' ? (s.client ?? null) : null,
-    dpop: scope === 'client' ? !!s.dpop?.dpopBoundAccessTokens : undefined,
-    par: scope === 'client' ? !!s.par?.requirePushedAuthorizationRequests : undefined,
+    mfaMethods,
+    mfaPhishingResistant,
+    emailLogin: s.loginMethods.effective.allowed.includes('EMAIL_CODE'),
+    emailMfa: requireMfa && mfaMethods.includes('EMAIL_CODE'),
+    sessionMaxSeconds: max.seconds,
+    sessionIdleSeconds: idle.seconds,
+    sessionMaxLayer: max.layer,
+    sessionIdleLayer: idle.layer,
+    refreshMaxSeconds: isClientScope ? s.session.effectiveAppMaxSeconds : undefined,
+    client,
+    dpop: isClientScope ? !!s.dpop?.dpopBoundAccessTokens : undefined,
+    par: isClientScope ? !!s.par?.requirePushedAuthorizationRequests : undefined,
   };
 }

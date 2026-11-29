@@ -51,7 +51,7 @@ Sin fila global, `SessionSecurityService` aplica el perfil **Equilibrado** (24 h
 
 ## Nivel L0 a L3
 
-Es una estimación **de los tiempos de sesión**, distinta del nivel interno de fiabilidad de un factor y de la evaluación ASVS completa. El panel ASVS general todavía necesita adaptarse a las capas nuevas y sus límites efectivos (P1.4-A); elegir «Alta seguridad» no acredita por sí solo L3.
+Es una estimación **de los tiempos de sesión**, distinta del nivel interno de fiabilidad de un factor y de la evaluación ASVS completa. El panel ASVS general (P1.4-A) toma la más larga entre el inicio único con el techo del servidor y la sesión de la aplicación, igual que este nivel; elegir «Alta seguridad» no acredita por sí solo L3.
 
 El nivel se calcula sobre los valores efectivos del cliente: el menor entre el del inicio único y el de la sesión de la aplicación (que admite hasta 90 días en L1). Los umbrales siguen los niveles de garantía de NIST SP 800-63B, en los que se apoya ASVS, y son **orientativos**: no hay certificación y conviene contrastarlos con ASVS cuando se verifique L2.
 

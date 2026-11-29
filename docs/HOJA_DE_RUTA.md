@@ -18,9 +18,8 @@
 
 | Orden | Unidad pendiente | Hecho cuando |
 | --- | --- | --- |
-| 1 | **P1.4-A — Estimación ASVS con configuración efectiva** | Usa política MFA nueva, exigencias por rol cuando hay contexto de persona, métodos de inicio por ámbito y las tres capas de sesión con sus límites efectivos. Pruebas de herencia y de casos que antes podían sobreestimar el nivel. |
-| 2 | **P2.26 — Transferencia de configuración por ámbito** | Exporta/importa política MFA (incluidos roles) y métodos de inicio, preservando valores propios e herencia; vista previa, auditoría, compatibilidad, aislamiento y reimportación estable. La parte de sesiones está integrada en #227. |
-| 3 | **Verificación y adopción** | Cerrar las pruebas aplazadas de los recorridos anteriores y P1.6 con consumidores; atender matriz P1.4, remates P2.21/P2.24 y medición P2.12 según sus dependencias. Las acciones en el VPS requieren orden de Cons. |
+| 1 | **P2.26 — Transferencia de configuración por ámbito** | Exporta/importa política MFA (incluidos roles) y métodos de inicio, preservando valores propios e herencia; vista previa, auditoría, compatibilidad, aislamiento y reimportación estable. La parte de sesiones está integrada en #227. |
+| 2 | **Verificación y adopción** | Cerrar las pruebas aplazadas de los recorridos anteriores y P1.6 con consumidores; atender matriz P1.4, remates P2.21/P2.24 y medición P2.12 según sus dependencias. Las acciones en el VPS requieren orden de Cons. |
 
 Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo demostrado. Cada unidad puede agrupar cambios relacionados en un único PR. Las nuevas decisiones estructurales se documentan antes de implementar; los pendientes de proveedor no bloquean las tres primeras unidades.
 
@@ -54,13 +53,13 @@ Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo 
 
 ### P1.4. SEC-01 — Alinear la estimación ASVS y completar la matriz
 
-**P1.4-A, configuración efectiva (orden 3):** el panel ya existe en global, aplicación y cliente, pero su cálculo sigue leyendo `mfaMethod`, la resolución anterior del correo y solo los tiempos del inicio único (`asvs-controls.ts`). Adaptarlo a la política MFA unificada (métodos, nivel mínimo, factores y roles), métodos de inicio y sesiones de inicio único, aplicación y acceso, incluidos techos del servidor y TTL antiguos. No dar por resuelto este trabajo por la mera existencia de los paneles o de DPoP/PAR.
+**P1.4-A, configuración efectiva:** hecho en rama (DA-35): el panel lee la vista de MFA (métodos, nivel mínimo, factores; roles solo con persona en contexto), los métodos de inicio y las tres capas de sesión con el techo del servidor; añade 6.3.3 de nivel 3 (solo factores resistentes al phishing) y no mide a personas en clientes de máquina. Queda de DA-17: nivel de la aplicación como mínimo de sus clientes (7b) y recorte con topes en el global (7c).
 
 Sin contexto de persona, el panel de un ámbito no puede suponer que todos sus usuarios tienen un rol o un factor configurado: debe explicar qué estima, qué excepciones no agrega y qué evidencia falta. Distinguir nivel de fiabilidad de método, perfil de sesión y estimación ASVS; el propietario no declara un nivel a mano.
 
 **P1.4-B, evaluación de controles:** la matriz [asvs-controls.csv](security/asvs-controls.csv) contiene 345 controles: **229** con aplicabilidad por determinar, **18** exclusiones propuestas y **98** aplicables al contrastarla el 27-11. Son clasificaciones, no controles verificados completos. La revisión fechada de los 92 controles L3 y el inventario V16 conservan sus resultados en [REVISION_ASVS_L3.md](security/REVISION_ASVS_L3.md) e [INVENTARIO_DE_REGISTROS.md](security/INVENTARIO_DE_REGISTROS.md).
 
-**Pendiente:** adaptar los 16 mapeos de [asvs-ajustes.csv](security/asvs-ajustes.csv), todavía `PROPUESTO_SIN_EVIDENCIA`, al modelo efectivo; relacionar controles de tokens que no dependen de un ajuste; revisar los 229 controles por determinar y las 18 exclusiones; aportar evidencia reproducible y responsable/tratamiento de cada brecha. Priorizar los «Siguientes pasos sin Cons» de la revisión L3. Las decisiones de infraestructura de Cons permanecen en esa revisión y no bloquean lo independiente. P2.5 recoge la presentación de la matriz, sin duplicar el cálculo P1.4-A.
+**Pendiente:** los 16 mapeos de [asvs-ajustes.csv](security/asvs-ajustes.csv) ya siguen el modelo efectivo (P1.4-A) pero siguen `PROPUESTO_SIN_EVIDENCIA`; relacionar controles de tokens que no dependen de un ajuste; revisar los 229 controles por determinar y las 18 exclusiones; aportar evidencia reproducible y responsable/tratamiento de cada brecha. Priorizar los «Siguientes pasos sin Cons» de la revisión L3. Las decisiones de infraestructura de Cons permanecen en esa revisión y no bloquean lo independiente. P2.5 recoge la presentación de la matriz, sin duplicar el cálculo P1.4-A.
 
 **Cierre:** cálculo coherente con lo que aplica el servidor, límites visibles y pruebas; cada control y exclusión revisado y cada afirmación con evidencia localizada. No declarar conformidad L2 ni L3 por la puntuación del portal.
 
