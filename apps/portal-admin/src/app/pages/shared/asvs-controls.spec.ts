@@ -1,9 +1,11 @@
 import {
   ClientResponse,
   GlobalSecurityPolicyResponse,
+  MfaCatalogEntry,
+  MfaPolicyResolved,
   SecurityPolicyConfigResponse,
 } from '../../services/admin-api.service';
-import { AsvsInput, asvsInput, controlId, evaluateAsvs } from './asvs-controls';
+import { AsvsInput, AsvsSources, asvsInput, controlId, evaluateAsvs } from './asvs-controls';
 
 const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
   password: {
@@ -16,6 +18,8 @@ const base = (over: Partial<AsvsInput> = {}): AsvsInput => ({
   },
   limits: { maxPwdAttempts: 5, maxMfaAttempts: 5, lockMfaMinutes: 15, pwdMaxAgeDays: 0 },
   requireMfa: true,
+  mfaMethods: ['WEBAUTHN_KEY'],
+  mfaPhishingResistant: true,
   emailLogin: false,
   emailMfa: false,
   sessionMaxSeconds: 12 * 3600,
@@ -175,102 +179,6 @@ describe('evaluateAsvs en un cliente', () => {
   });
 });
 
-describe('asvsInput', () => {
-  const global = {
-    pwdMinLength: 12,
-    pwdMaxLength: 128,
-    pwdRequireUpper: false,
-    pwdRequireLower: false,
-    pwdRequireDigit: false,
-    pwdRequireSymbol: false,
-    pwdAllowedSymbols: '',
-    maxPwdAttempts: 5,
-    maxMfaAttempts: 5,
-    lockPwdMinutes: 15,
-    lockMfaMinutes: 15,
-    pwdHistorySize: 5,
-    pwdMaxAgeDays: 0,
-    emailLoginEnabled: true,
-    guardrails: {
-      attemptsMin: 1,
-      attemptsMax: 10,
-      lockMinutesMin: 1,
-      lockMinutesMax: 60,
-      maxAgeDaysCap: 0,
-      requireMfa: false,
-    },
-  } as GlobalSecurityPolicyResponse;
-  const effective: SecurityPolicyConfigResponse = {
-    maxPwdAttempts: 3,
-    maxMfaAttempts: 3,
-    pwdHistorySize: 5,
-    pwdMaxAgeDays: 90,
-    lockPwdMinutes: 30,
-    lockMfaMinutes: 30,
-    requireMfa: true,
-  };
-  const session = { effectiveMaxSeconds: 3600, effectiveIdleSeconds: 600 };
-
-  it('el ámbito global usa los ajustes globales y el interruptor global del correo', () => {
-    const i = asvsInput('global', { global, session, effective });
-    expect(i.limits.maxPwdAttempts).toBe(5);
-    expect(i.requireMfa).toBe(false);
-    expect(i.emailLogin).toBe(true);
-    expect(i.client).toBeNull();
-  });
-
-  it('la aplicación usa sus límites efectivos y su excepción de correo', () => {
-    const i = asvsInput('app', {
-      global,
-      session,
-      effective,
-      appCode: 'shop',
-      emailOverrides: [{ scope: 'app', code: 'shop', enabled: false }],
-    });
-    expect(i.limits.maxPwdAttempts).toBe(3);
-    expect(i.limits.pwdMaxAgeDays).toBe(90);
-    expect(i.requireMfa).toBe(true);
-    expect(i.emailLogin).toBe(false);
-    expect(i.password.pwdMinLength).toBe(12);
-  });
-
-  it('la excepción del cliente prevalece sobre la de su aplicación; ninguna enciende el correo si el global está apagado', () => {
-    const overrides = [
-      { scope: 'app' as const, code: 'shop', enabled: false },
-      { scope: 'client' as const, code: 'web', enabled: true },
-    ];
-    const c = client();
-    expect(
-      asvsInput('client', { global, session, effective, client: c, emailOverrides: overrides })
-        .emailLogin,
-    ).toBe(true);
-    const off = { ...global, emailLoginEnabled: false };
-    expect(
-      asvsInput('client', { global: off, session, effective, client: c, emailOverrides: overrides })
-        .emailLogin,
-    ).toBe(false);
-  });
-
-  it('el MFA del cliente o de los topes globales cuenta como obligatorio', () => {
-    const noMfa = { ...effective, requireMfa: false };
-    expect(
-      asvsInput('client', { global, session, effective: noMfa, client: client() }).requireMfa,
-    ).toBe(false);
-    expect(
-      asvsInput('client', {
-        global,
-        session,
-        effective: noMfa,
-        client: client({ requireMfa: true }),
-      }).requireMfa,
-    ).toBe(true);
-    const capped = { ...global, guardrails: { ...global.guardrails, requireMfa: true } };
-    expect(
-      asvsInput('app', { global: capped, session, effective: noMfa, appCode: 'shop' }).requireMfa,
-    ).toBe(true);
-  });
-});
-
 describe('controlId', () => {
   it('muestra el identificador de ASVS sin prefijo ni sufijo interno', () => {
     const r = evaluateAsvs(base());
@@ -279,8 +187,8 @@ describe('controlId', () => {
   });
 });
 
-describe('asvsInput: el correo como segundo factor', () => {
-  const g = {
+describe('asvsInput con la configuración efectiva (P1.4-A)', () => {
+  const global = {
     pwdMinLength: 12,
     pwdMaxLength: 128,
     pwdRequireUpper: false,
@@ -301,68 +209,215 @@ describe('asvsInput: el correo como segundo factor', () => {
       lockMinutesMin: 1,
       lockMinutesMax: 60,
       maxAgeDaysCap: 0,
-      requireMfa: true,
+      requireMfa: false,
     },
   } as GlobalSecurityPolicyResponse;
-  const session = { effectiveMaxSeconds: 3600, effectiveIdleSeconds: 600 };
+  const effective: SecurityPolicyConfigResponse = {
+    maxPwdAttempts: 3,
+    maxMfaAttempts: 3,
+    pwdHistorySize: 5,
+    pwdMaxAgeDays: 90,
+    lockPwdMinutes: 30,
+    lockMfaMinutes: 30,
+    requireMfa: false,
+  };
+  const catalog: MfaCatalogEntry[] = [
+    { id: 'EMAIL_CODE', level: 1, available: true, phishingResistant: false },
+    { id: 'SMS_CODE', level: 1, available: false, phishingResistant: false },
+    { id: 'COORDINATE_CARD', level: 1, available: true, phishingResistant: false },
+    { id: 'TOTP', level: 2, available: true, phishingResistant: false },
+    { id: 'PUSH', level: 2, available: false, phishingResistant: false },
+    { id: 'WEBAUTHN_PLATFORM', level: 3, available: true, phishingResistant: true },
+    { id: 'WEBAUTHN_KEY', level: 3, available: true, phishingResistant: true },
+  ];
+  const resolved = (over: Partial<MfaPolicyResolved> = {}): MfaPolicyResolved => ({
+    requireMfa: false,
+    requireSource: 'DEFAULT',
+    minLevel: 1,
+    minLevelSource: 'DEFAULT',
+    factors: 1,
+    factorsSource: 'DEFAULT',
+    methods: {},
+    methodSources: {},
+    allowed: ['EMAIL_CODE', 'COORDINATE_CARD', 'TOTP', 'WEBAUTHN_PLATFORM', 'WEBAUTHN_KEY'],
+    ...over,
+  });
+  const mfa = (over: Partial<MfaPolicyResolved> = {}, guardrailRequireMfa = false) => ({
+    effective: resolved(over),
+    catalog,
+    guardrailRequireMfa,
+  });
+  const login = (allowed: string[] = ['PASSWORD', 'PASSKEY']) => ({
+    effective: {
+      methods: {},
+      methodSources: {},
+      allowed,
+      defaultMethod: null,
+      defaultSource: 'DEFAULT',
+    },
+  });
+  const session = (over: Partial<AsvsSources['session']> = {}): AsvsSources['session'] => ({
+    enforcedMaxSeconds: 12 * 3600,
+    effectiveIdleSeconds: 15 * 60,
+    effectiveAppMaxSeconds: 12 * 3600,
+    effectiveAppIdleSeconds: 15 * 60,
+    machine: false,
+    ...over,
+  });
+  const src = (over: Partial<AsvsSources> = {}): AsvsSources => ({
+    global,
+    session: session(),
+    mfa: mfa(),
+    loginMethods: login(),
+    ...over,
+  });
+  const levelOf = (scope: 'global' | 'app' | 'client', s: AsvsSources) =>
+    evaluateAsvs(asvsInput(scope, s)).level;
 
-  it('con MFA obligatorio y sin método fijado se cuenta el código por correo', () => {
-    expect(asvsInput('global', { global: g, session }).emailMfa).toBe(true);
-    expect(asvsInput('client', { global: g, session, client: client() }).emailMfa).toBe(true);
-    expect(
-      asvsInput('client', { global: g, session, client: client({ mfaMethod: 'EMAIL_CODE' }) })
-        .emailMfa,
-    ).toBe(true);
+  it('el global usa sus límites; la aplicación y el cliente, los efectivos', () => {
+    expect(asvsInput('global', src({ effective })).limits.maxPwdAttempts).toBe(5);
+    const app = asvsInput('app', src({ effective, appCode: 'shop' }));
+    expect(app.limits.maxPwdAttempts).toBe(3);
+    expect(app.limits.pwdMaxAgeDays).toBe(90);
+    expect(app.password.pwdMinLength).toBe(12);
+    expect(app.client).toBeNull();
   });
 
-  it('un cliente con TOTP fijado no usa el correo como factor', () => {
+  it('el MFA es obligatorio si lo pide la política, el tope, los límites, el cliente o el plan', () => {
+    expect(asvsInput('client', src({ client: client() })).requireMfa).toBe(false);
+    expect(asvsInput('app', src({ mfa: mfa({ requireMfa: true }) })).requireMfa).toBe(true);
+    expect(asvsInput('app', src({ mfa: mfa({}, true) })).requireMfa).toBe(true);
+    const capped = { ...global, guardrails: { ...global.guardrails, requireMfa: true } };
+    expect(asvsInput('app', src({ global: capped })).requireMfa).toBe(true);
     expect(
-      asvsInput('client', { global: g, session, client: client({ mfaMethod: 'TOTP' }) }).emailMfa,
-    ).toBe(false);
+      asvsInput('client', src({ effective: { ...effective, requireMfa: true }, client: client() }))
+        .requireMfa,
+    ).toBe(true);
+    expect(asvsInput('client', src({ client: client({ requireMfa: true }) })).requireMfa).toBe(
+      true,
+    );
+    // Two factors or a minimum level above «Bajo» make the server ask for MFA too.
+    expect(asvsInput('app', src({ mfa: mfa({ factors: 2 }) })).requireMfa).toBe(true);
+    expect(asvsInput('app', src({ mfa: mfa({ minLevel: 2, allowed: ['TOTP'] }) })).requireMfa).toBe(
+      true,
+    );
   });
 
-  it('el interruptor del correo como segundo paso se resuelve cliente > aplicación > global', () => {
-    const off = { ...g, emailMfaEnabled: false };
-    expect(asvsInput('global', { global: off, session }).emailMfa).toBe(false);
-    const appOn = [{ scope: 'app', code: 'shop', enabled: true }] as const;
-    expect(
-      asvsInput('client', {
-        global: off,
-        session,
-        client: client(),
-        emailMfaOverrides: [...appOn],
-      }).emailMfa,
-    ).toBe(true);
-    expect(
-      asvsInput('client', {
-        global: off,
-        session,
-        client: client(),
-        emailMfaOverrides: [...appOn, { scope: 'client', code: 'web', enabled: false }],
-      }).emailMfa,
-    ).toBe(false);
-    expect(
-      asvsInput('app', { global: off, session, appCode: 'shop', emailMfaOverrides: [...appOn] })
-        .emailMfa,
-    ).toBe(true);
+  it('el correo como segundo factor solo cuenta si la política lo acepta y el MFA es obligatorio', () => {
+    expect(asvsInput('global', src({ mfa: mfa({ requireMfa: true }) })).emailMfa).toBe(true);
+    expect(asvsInput('global', src()).emailMfa).toBe(false);
+    const noEmail = mfa({ requireMfa: true, allowed: ['TOTP', 'WEBAUTHN_KEY'] });
+    expect(asvsInput('client', src({ mfa: noEmail, client: client() })).emailMfa).toBe(false);
   });
 
-  it('el estado DPoP solo cuenta en el ámbito de cliente', () => {
+  it('un nivel mínimo Medio quita el correo aunque la lista lo traiga', () => {
+    const i = asvsInput('app', src({ mfa: mfa({ requireMfa: true, minLevel: 2 }) }));
+    expect(i.mfaMethods).toEqual(['TOTP', 'WEBAUTHN_PLATFORM', 'WEBAUTHN_KEY']);
+    expect(i.emailMfa).toBe(false);
+    expect(i.mfaPhishingResistant).toBe(false);
+  });
+
+  it('el inicio por correo se lee de los métodos de inicio efectivos', () => {
+    expect(asvsInput('client', src({ client: client() })).emailLogin).toBe(false);
+    // Turned on in one scope even with the old global switch off (DA-26).
+    const on = src({ client: client(), loginMethods: login(['PASSWORD', 'EMAIL_CODE']) });
+    expect(asvsInput('client', on).emailLogin).toBe(true);
+  });
+
+  it('antes sobreestimaba: MFA con TOTP no llega a L3 (6.3.3 pide un factor resistente al phishing)', () => {
+    const totp = mfa({ requireMfa: true, minLevel: 2, allowed: ['TOTP', 'WEBAUTHN_KEY'] });
+    const r = evaluateAsvs(asvsInput('global', src({ mfa: totp })));
+    expect(r.level).toBe(2);
+    expect(r.missing.map((m) => m.rule.id)).toEqual(['v5.0.0-6.3.3-l3']);
+    expect(r.missing[0].actual).toBe('app autenticadora, llave de seguridad');
+    const keys = mfa({
+      requireMfa: true,
+      minLevel: 3,
+      allowed: ['WEBAUTHN_PLATFORM', 'WEBAUTHN_KEY'],
+    });
+    expect(levelOf('global', src({ mfa: keys }))).toBe(3);
+  });
+
+  it('las exigencias de rol solo endurecen y se aplican cuando hay una persona', () => {
+    const scope = mfa({ requireMfa: false });
+    expect(asvsInput('app', src({ mfa: scope })).requireMfa).toBe(false);
+    const admin = { requireMfa: true, methods: {}, minLevel: 3, factors: null };
+    const withRole = asvsInput('app', src({ mfa: scope, roles: [admin] }));
+    expect(withRole.requireMfa).toBe(true);
+    expect(withRole.mfaMethods).toEqual(['WEBAUTHN_PLATFORM', 'WEBAUTHN_KEY']);
+    expect(withRole.mfaPhishingResistant).toBe(true);
+    // A role never loosens a stricter scope.
+    const strict = mfa({ requireMfa: true, minLevel: 3, allowed: ['WEBAUTHN_KEY'] });
+    const lax = { requireMfa: false, methods: {}, minLevel: 1, factors: 1 };
+    const i = asvsInput('app', src({ mfa: strict, roles: [lax] }));
+    expect(i.requireMfa).toBe(true);
+    expect(i.mfaMethods).toEqual(['WEBAUTHN_KEY']);
+  });
+
+  it('antes sobreestimaba: la sesión de la aplicación más larga que el inicio único manda', () => {
+    const mobile = session({
+      effectiveAppMaxSeconds: 90 * 86400,
+      effectiveAppIdleSeconds: 30 * 86400,
+    });
+    const i = asvsInput('client', src({ session: mobile, client: client() }));
+    expect(i.sessionMaxSeconds).toBe(90 * 86400);
+    expect(i.sessionIdleSeconds).toBe(30 * 86400);
+    const r = evaluateAsvs({ ...i, requireMfa: true });
+    expect(r.rows.find((row) => row.rule.id === 'v5.0.0-7.3.2')?.actual).toBe(
+      '90 días (sesión de la aplicación)',
+    );
+    // Without refresh tokens the application session does not outlive single sign-on.
+    const noRefresh = client({ grantTypes: ['authorization_code'] });
+    expect(asvsInput('client', src({ session: mobile, client: noRefresh })).sessionMaxSeconds).toBe(
+      12 * 3600,
+    );
+    // Global and application scopes always count the application session.
+    expect(asvsInput('app', src({ session: mobile })).sessionMaxSeconds).toBe(90 * 86400);
+  });
+
+  it('usa la duración con el techo del servidor y la vida del refresco efectiva', () => {
+    const capped = session({
+      enforcedMaxSeconds: 8 * 3600,
+      effectiveAppMaxSeconds: 8 * 3600,
+    });
+    const i = asvsInput('client', src({ session: capped, client: client({ refreshTokenTtl: 0 }) }));
+    expect(i.sessionMaxSeconds).toBe(8 * 3600);
+    expect(i.refreshMaxSeconds).toBe(8 * 3600);
+    expect(evaluateAsvs(i).rows.find((r) => r.rule.id === 'v5.0.0-10.4.8')?.met).toBe(true);
+  });
+
+  it('un cliente con duraciones antiguas y refresco sin inactividad no llega a L2', () => {
+    // Legacy clients: the refresh token has no idle limit, so idle equals its lifetime.
+    const legacy = session({
+      effectiveAppMaxSeconds: 30 * 86400,
+      effectiveAppIdleSeconds: 30 * 86400,
+    });
+    const s = src({ session: legacy, client: client(), mfa: mfa({ requireMfa: true }) });
+    expect(levelOf('client', s)).toBe(1);
+  });
+
+  it('un cliente de máquina solo se mide por sus controles de OAuth', () => {
+    const m2m = client({ grantTypes: ['client_credentials'], requirePkce: false });
+    const i = asvsInput('client', src({ client: m2m, session: session({ machine: true }) }));
+    expect(i.person).toBe(false);
+    const r = evaluateAsvs(i);
+    expect(r.rows.map((row) => row.rule.id)).toEqual([
+      'v5.0.0-10.4.4',
+      'v5.0.0-10.4.16',
+      'v5.0.0-10.4.14',
+    ]);
+    expect(r.level).toBe(2);
+    // The machine flag only matters for a client.
+    expect(asvsInput('app', src({ session: session({ machine: true }) })).person).toBe(true);
+  });
+
+  it('DPoP y PAR solo cuentan en el ámbito de cliente', () => {
     const dpop = { dpopBoundAccessTokens: true };
-    expect(asvsInput('client', { global: g, session, client: client(), dpop }).dpop).toBe(true);
-    expect(asvsInput('client', { global: g, session, client: client() }).dpop).toBe(false);
-    expect(asvsInput('global', { global: g, session, dpop }).dpop).toBeUndefined();
-  });
-
-  it('el estado PAR solo cuenta en el ámbito de cliente', () => {
     const par = { requirePushedAuthorizationRequests: true };
-    expect(asvsInput('client', { global: g, session, client: client(), par }).par).toBe(true);
-    expect(asvsInput('client', { global: g, session, client: client() }).par).toBe(false);
-    expect(asvsInput('global', { global: g, session, par }).par).toBeUndefined();
-  });
-
-  it('sin MFA obligatorio el correo no es segundo factor', () => {
-    const noMfa = { ...g, guardrails: { ...g.guardrails, requireMfa: false } };
-    expect(asvsInput('global', { global: noMfa, session }).emailMfa).toBe(false);
+    const c = asvsInput('client', src({ client: client(), dpop, par }));
+    expect([c.dpop, c.par]).toEqual([true, true]);
+    expect(asvsInput('client', src({ client: client() })).dpop).toBe(false);
+    const g = asvsInput('global', src({ dpop, par }));
+    expect([g.dpop, g.par]).toEqual([undefined, undefined]);
   });
 });

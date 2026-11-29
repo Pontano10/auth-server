@@ -41,12 +41,35 @@ const client = (clientId: string, over: Partial<ClientResponse> = {}) =>
     ...over,
   }) as ClientResponse;
 
+const session = (over: Record<string, unknown> = {}) => ({
+  enforcedMaxSeconds: 3600,
+  effectiveIdleSeconds: 600,
+  effectiveAppMaxSeconds: 3600,
+  effectiveAppIdleSeconds: 600,
+  machine: false,
+  ...over,
+});
+const mfaView = {
+  effective: {
+    requireMfa: false,
+    minLevel: 1,
+    factors: 1,
+    allowed: ['EMAIL_CODE', 'TOTP', 'WEBAUTHN_KEY'],
+  },
+  catalog: [
+    { id: 'EMAIL_CODE', level: 1, available: true, phishingResistant: false },
+    { id: 'TOTP', level: 2, available: true, phishingResistant: false },
+    { id: 'WEBAUTHN_KEY', level: 3, available: true, phishingResistant: true },
+  ],
+  guardrailRequireMfa: false,
+};
+
 describe('Panel de nivel ASVS', () => {
   const api = {
     getGlobalSecurityPolicy: vi.fn(),
     getSessionSecurity: vi.fn(),
-    emailLoginScopes: vi.fn(),
-    emailMfaScopes: vi.fn(),
+    getMfaPolicy: vi.fn(),
+    getLoginMethods: vi.fn(),
     getClientDpop: vi.fn(),
     getClientPar: vi.fn(),
     getAppSecurityPolicy: vi.fn(),
@@ -56,11 +79,11 @@ describe('Panel de nivel ASVS', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     api.getGlobalSecurityPolicy.mockReturnValue(of(global));
-    api.getSessionSecurity.mockReturnValue(
-      of({ effectiveMaxSeconds: 3600, effectiveIdleSeconds: 600 }),
+    api.getSessionSecurity.mockReturnValue(of(session()));
+    api.getMfaPolicy.mockReturnValue(of(mfaView));
+    api.getLoginMethods.mockReturnValue(
+      of({ effective: { allowed: ['PASSWORD'], methods: {}, methodSources: {} } }),
     );
-    api.emailLoginScopes.mockReturnValue(of([]));
-    api.emailMfaScopes.mockReturnValue(of([]));
     api.getClientDpop.mockReturnValue(of({ clientId: 'web', dpopBoundAccessTokens: false }));
     api.getClientPar.mockReturnValue(
       of({ clientId: 'web', requirePushedAuthorizationRequests: false }),
@@ -98,6 +121,25 @@ describe('Panel de nivel ASVS', () => {
     expect(f.nativeElement.textContent).toContain('Cliente · Exigir DPoP');
     expect(api.getClientDpop).toHaveBeenCalledWith('web');
     expect(api.getClientPar).toHaveBeenCalledWith('web');
+    expect(api.getMfaPolicy).toHaveBeenCalledWith('client', 'web');
+    expect(api.getLoginMethods).toHaveBeenCalledWith('client', 'web');
+    expect(api.getSessionSecurity).toHaveBeenCalledWith('client', 'web');
+  });
+
+  it('lee la política MFA y los métodos de inicio del global sin código', () => {
+    setup('global');
+    expect(api.getMfaPolicy).toHaveBeenCalledWith('global', undefined);
+    expect(api.getLoginMethods).toHaveBeenCalledWith('global', undefined);
+  });
+
+  it('un cliente de máquina explica que solo se miden los controles de OAuth', () => {
+    api.getSessionSecurity.mockReturnValue(of(session({ machine: true })));
+    api.getClient.mockReturnValue(
+      of(client('m2m', { grantTypes: ['client_credentials'], requirePkce: false })),
+    );
+    const f = setup('client', 'm2m');
+    expect(f.nativeElement.textContent).toContain('Es un cliente de máquina');
+    expect(f.nativeElement.textContent).not.toContain('Longitud mínima de contraseña');
   });
 
   it('al cambiar de cliente no muestra el nivel del anterior ni una respuesta atrasada', () => {

@@ -69,6 +69,17 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
           } @else if (r.level === 3) {
             <p class="muted">Cumple todos los requisitos que dependen de un ajuste.</p>
           }
+          @if (input()?.person === false) {
+            <p class="muted small">
+              Es un cliente de máquina: nadie inicia sesión con él, así que solo se miden sus
+              controles de OAuth.
+            </p>
+          } @else {
+            <p class="muted small">
+              Se mide a una persona sin rol de administración. Las exigencias de MFA por rol solo
+              endurecen y no cambian este nivel.
+            </p>
+          }
           @if (scope === 'app') {
             <p class="muted small">
               Son los valores de la aplicación. Cada cliente puede cambiarlos (por ejemplo, quitar
@@ -247,37 +258,28 @@ export class AsvsPanelComponent implements OnChanges {
   }
 
   private sources(scope: AsvsScope, key: string): Observable<AsvsInput> {
-    const global = this.api.getGlobalSecurityPolicy();
-    const session = this.api.getSessionSecurity(scope, key);
+    const code = scope === 'global' ? undefined : key;
+    const common = {
+      global: this.api.getGlobalSecurityPolicy(),
+      session: this.api.getSessionSecurity(scope, key),
+      mfa: this.api.getMfaPolicy(scope, code),
+      loginMethods: this.api.getLoginMethods(scope, code),
+    };
     if (scope === 'global') {
-      return forkJoin({ global, session }).pipe(map((s) => asvsInput('global', s)));
+      return forkJoin(common).pipe(map((s) => asvsInput('global', s)));
     }
-    const emailOverrides = this.api.emailLoginScopes();
-    const emailMfaOverrides = this.api.emailMfaScopes();
     if (scope === 'app') {
       const effective = this.api.getAppSecurityPolicy(key).pipe(map((v) => v.effective));
-      return forkJoin({
-        global,
-        session,
-        emailOverrides,
-        emailMfaOverrides,
-        effective,
-        appCode: of(key),
-      }).pipe(map((s) => asvsInput('app', s)));
+      return forkJoin({ ...common, effective, appCode: of(key) }).pipe(
+        map((s) => asvsInput('app', s)),
+      );
     }
-    const effective = this.api.getClientSecurityPolicy(key).pipe(map((v) => v.effective));
-    const client = this.api.getClient(key);
-    const dpop = this.api.getClientDpop(key);
-    const par = this.api.getClientPar(key);
     return forkJoin({
-      global,
-      session,
-      emailOverrides,
-      emailMfaOverrides,
-      effective,
-      client,
-      dpop,
-      par,
+      ...common,
+      effective: this.api.getClientSecurityPolicy(key).pipe(map((v) => v.effective)),
+      client: this.api.getClient(key),
+      dpop: this.api.getClientDpop(key),
+      par: this.api.getClientPar(key),
     }).pipe(map((s) => asvsInput('client', s)));
   }
 }
