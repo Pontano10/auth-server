@@ -50,6 +50,7 @@ abstract class AdminServiceFixture {
   @Mock PasswordHistoryService history;
   @Mock AuthorizationRevocationService revocation;
   @Mock GrantLifecycleService grants;
+  @Mock ScopeSettingsCleanup scopeSettings;
   AutoCloseable mocks;
   App app;
   Client client;
@@ -71,6 +72,7 @@ abstract class AdminServiceFixture {
     user.setUsername("alice");
     user.setEmail("alice@example.test");
     when(apps.findByCode("APP")).thenReturn(Optional.of(app));
+    when(apps.findByCodeForUpdate("APP")).thenReturn(Optional.of(app));
     when(clients.findById("client")).thenReturn(Optional.of(client));
     when(clients.findByClientIdForUpdate("client")).thenReturn(Optional.of(client));
     when(audiences.findById(2L)).thenReturn(Optional.of(audience));
