@@ -109,6 +109,10 @@ describe('Importar y exportar configuración', () => {
       b.textContent?.includes('Aplicar cambios'),
     ) as HTMLButtonElement;
     expect(apply.disabled).toBe(true);
+    // The warning is announced and the disabled button says what is missing.
+    expect(root.querySelector('#mfa-affected-title')?.getAttribute('role')).toBe('alert');
+    expect(apply.getAttribute('aria-describedby')).toBe('apply-help');
+    expect(root.querySelector('#apply-help')?.textContent).toContain('Importar igualmente');
 
     const accept = root.querySelector('#mfa-accept') as HTMLInputElement;
     expect(root.querySelector('label[for="mfa-accept"]')?.textContent).toContain('(2)');
@@ -117,8 +121,19 @@ describe('Importar y exportar configuración', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(apply.disabled).toBe(false);
+    expect(apply.getAttribute('aria-describedby')).toBeNull();
+    // A new preview clears the acceptance and says so.
+    fixture.componentInstance.preview();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.accepted()).toBe(false);
+    expect(root.querySelector('.affected [role="status"]')?.textContent).toContain(
+      'vuelve a marcar',
+    );
+    fixture.componentInstance.accept(true);
+    fixture.detectChanges();
+    expect(root.querySelector('.affected [role="status"]')).toBeNull();
     apply.click();
-    const call = (importConfig.mock.calls as unknown[][])[1];
+    const call = (importConfig.mock.calls as unknown[][])[2];
     expect(call[2]).toBe(true);
     expect(call[3]).toBe(2);
   });

@@ -77,7 +77,7 @@ const ACTION_LABELS: Record<string, string> = {
           }
           @if (affected(); as mfa) {
             <div class="affected" role="region" aria-labelledby="mfa-affected-title">
-              <p id="mfa-affected-title" class="problem">
+              <p id="mfa-affected-title" class="problem" role="alert">
                 <strong
                   >{{ mfa.afectadas }}
                   {{ mfa.afectadas === 1 ? 'cuenta no podrá entrar' : 'cuentas no podrán entrar' }}
@@ -92,7 +92,7 @@ const ACTION_LABELS: Record<string, string> = {
                 }
               </p>
               @if (mfa.cuentas.length) {
-                <ul class="accounts">
+                <ul class="accounts" tabindex="0" role="group" aria-label="Cuentas afectadas">
                   @for (name of mfa.cuentas; track name) {
                     <li>{{ name }}</li>
                   }
@@ -107,11 +107,16 @@ const ACTION_LABELS: Record<string, string> = {
                   type="checkbox"
                   aria-describedby="mfa-affected-help"
                   [ngModel]="accepted()"
-                  (ngModelChange)="accepted.set($event)"
+                  (ngModelChange)="accept($event)"
                   name="mfa-accept"
                 />
                 <label for="mfa-accept">Importar igualmente ({{ mfa.afectadas }})</label>
               </p>
+              @if (acceptanceReset()) {
+                <p class="muted small" role="status">
+                  Se ha revisado de nuevo el documento: vuelve a marcar la casilla para confirmar.
+                </p>
+              }
             </div>
           }
           @if (changes().length) {
@@ -147,6 +152,11 @@ const ACTION_LABELS: Record<string, string> = {
               }
             </div>
           }
+          @if (affected() && !accepted()) {
+            <p id="apply-help" class="muted small">
+              Para aplicar, marca antes «Importar igualmente».
+            </p>
+          }
           <div class="row gap">
             <button class="btn secondary" type="button" (click)="preview()" [disabled]="busy()">
               Revisar de nuevo
@@ -155,6 +165,7 @@ const ACTION_LABELS: Record<string, string> = {
               class="btn primary"
               type="button"
               (click)="apply()"
+              [attr.aria-describedby]="affected() && !accepted() ? 'apply-help' : null"
               [disabled]="
                 busy() ||
                 !result.ok ||
@@ -238,6 +249,12 @@ const ACTION_LABELS: Record<string, string> = {
         align-items: center;
         gap: 8px;
         margin: 8px 0 0;
+        min-height: 24px;
+      }
+      .confirm input {
+        width: 24px;
+        height: 24px;
+        margin: 0;
       }
       .secrets label {
         display: flex;
@@ -264,6 +281,8 @@ export class ConfigTransferComponent {
   readonly secrets = signal<Record<string, string>>({});
   /** The administrator accepts the accounts the preview lists (P2.26). */
   readonly accepted = signal(false);
+  /** A new preview cleared an acceptance already given: say so instead of unticking in silence. */
+  readonly acceptanceReset = signal(false);
   private readonly document = signal<ConfigDocument | null>(null);
 
   readonly counts = computed(() => {
@@ -296,6 +315,11 @@ export class ConfigTransferComponent {
 
   actionLabel(action: string): string {
     return ACTION_LABELS[action] ?? action;
+  }
+
+  accept(value: boolean): void {
+    this.accepted.set(value);
+    this.acceptanceReset.set(false);
   }
 
   setSecret(clientId: string, value: string): void {
@@ -361,6 +385,7 @@ export class ConfigTransferComponent {
     this.document.set(null);
     this.secrets.set({});
     this.accepted.set(false);
+    this.acceptanceReset.set(false);
   }
 
   private send(apply: boolean): void {
@@ -383,8 +408,10 @@ export class ConfigTransferComponent {
             this.cancel();
             this.applied.emit();
           } else {
+            const hadAccepted = this.accepted();
             this.accepted.set(false);
             this.plan.set(result);
+            this.acceptanceReset.set(hadAccepted && (result.mfa?.afectadas ?? 0) > 0);
           }
         },
         error: (err) => {

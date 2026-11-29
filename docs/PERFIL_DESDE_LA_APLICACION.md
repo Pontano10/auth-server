@@ -42,7 +42,7 @@ responde `invalid_target`. Una aplicación sin API propia puede pedir directamen
 
 ```http
 GET    /account/v1/profile                    → {username, email, emailVerified, displayName, phone, jobTitle, locale, timeZone, hasPhoto, updatedAt}
-PUT    /account/v1/profile                    {displayName?, phone?, jobTitle?, locale?, timeZone?}  (vacío = borrar)
+PUT    /account/v1/profile                    {displayName?, phone?, jobTitle?, locale?, timeZone?}  (sustituye el perfil: omitido o vacío = borrar; sin el scope `phone`, el teléfono se conserva)
 GET    /account/v1/photo                      → {contentType, data(base64)}
 PUT    /account/v1/photo                      {data(base64)}  PNG, JPEG o WebP hasta 40 KiB
 DELETE /account/v1/photo
