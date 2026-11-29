@@ -56,7 +56,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Accesos, bloqueos, auditoría legible, gestión de claves y notificaciones** desde el portal, sujetos a los permisos del usuario administrador.
 - **Catálogo automático de capacidades y contratos** para detectar relaciones entre endpoints del servidor y pantallas; véase [capabilities.json](capabilities.json) y sus validadores.
 - **Rewrap de claves con step-up**, visor de auditoría y herramientas de navegación del portal para las áreas administrativas y de autoservicio. El detalle operativo del rewrap está en [Operación](OPERATIONS.md).
-- **Importación y exportación de configuración de aplicaciones** con vista previa, transacción, step-up y secretos separados. El alcance y los límites están en [Transferencia de configuración](TRANSFERENCIA_CONFIGURACION.md).
+- **Importación y exportación de configuración de aplicaciones** con vista previa, transacción, step-up y secretos separados. Desde P2.26 (en rama) lleva la política MFA por ámbito y rol y los métodos de inicio, y avisa de las cuentas que se quedarían sin entrar. El alcance y los límites están en [Transferencia de configuración](TRANSFERENCIA_CONFIGURACION.md).
 
 ## Operación, seguridad y calidad
 

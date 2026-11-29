@@ -51,6 +51,7 @@ class ConfigTransferApiTest {
   @Autowired EmailLoginOverrideRepository emailLoginOverrides;
   @Autowired es.construk.authserver.jpa.repository.EmailMfaOverrideRepository emailMfaOverrides;
   @Autowired es.construk.authserver.service.AdminKeyService signingKeyService;
+  @Autowired UserAppStateRepository appStates;
   String code;
 
   /** The document shipped for the marketplace must stay importable as the format evolves. */
@@ -338,6 +339,189 @@ class ConfigTransferApiTest {
       assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
     var full = tree(call("GET", "/admin/superadmin/config/export", null));
     assertNotNull(full.get("sessionSecurity"), "only a full export includes global settings");
+  }
+
+  @Test
+  void mfaPolicyAndSignInMethodsTravelPerScopeAndReimportIsStable() throws Exception {
+    String spa = code + "-spa";
+    call("PUT", "/admin/superadmin/mfa-policy?scope=app&code=" + code,
+        Map.of("methods", Map.of("COORDINATE_CARD", false), "factors", 1));
+    call("PUT", "/admin/superadmin/login-methods?scope=client&code=" + spa,
+        Map.of("methods", Map.of("EMAIL_CODE", true), "defaultMethod", "EMAIL_CODE"));
+
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    assertNull(doc.get("mfaPolicy"), "a single-app export never carries global MFA");
+    assertNull(doc.get("mfaRoles"));
+    assertNull(doc.get("loginMethods"));
+    var app = m(l(doc.get("apps")).getFirst());
+    assertEquals(false, m(m(app.get("mfaPolicy")).get("methods")).get("COORDINATE_CARD"));
+    assertEquals(1, m(app.get("mfaPolicy")).get("factors"));
+    var client = l(app.get("clients")).stream().map(ConfigTransferApiTest::m)
+        .filter(c -> spa.equals(c.get("clientId"))).findFirst().orElseThrow();
+    assertEquals("EMAIL_CODE", m(client.get("loginMethods")).get("defaultMethod"));
+    assertEquals(Map.of(), m(client.get("mfaPolicy")).get("methods"), "nothing set: inherits");
+
+    // Reimporting the export changes nothing and measures nobody.
+    var same = tree(importCall(Map.of("documento", doc), true));
+    for (Object action : l(same.get("acciones")))
+      assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+    assertEquals(0, m(same.get("mfa")) == null ? 0 : m(same.get("mfa")).get("afectadas"));
+
+    // An empty object restores inheritance; the preview persists nothing.
+    app.put("mfaPolicy", Map.of());
+    client.put("loginMethods", Map.of());
+    var plan = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, plan.get("ok"), plan.toString());
+    assertTrue(l(plan.get("acciones")).contains(Map.of("tipo", "MFA", "clave", "app:" + code, "accion", "ACTUALIZAR")), plan.toString());
+    assertTrue(l(plan.get("acciones")).contains(Map.of("tipo", "METODOS_INICIO", "clave", "client:" + spa, "accion", "ACTUALIZAR")), plan.toString());
+    assertEquals(1, m(m(tree(call("GET", "/admin/superadmin/mfa-policy?scope=app&code=" + code, null)).get("own"))).get("factors"));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("aplicado"));
+    assertNull(m(tree(call("GET", "/admin/superadmin/mfa-policy?scope=app&code=" + code, null)).get("own")).get("factors"));
+    assertNull(m(tree(call("GET", "/admin/superadmin/login-methods?scope=client&code=" + spa, null)).get("own")).get("defaultMethod"));
+
+    // A document from before P2.26 (no MFA policy nor sign-in methods) leaves them as they are.
+    call("PUT", "/admin/superadmin/mfa-policy?scope=app&code=" + code, Map.of("minLevel", 2));
+    app.remove("mfaPolicy");
+    client.remove("loginMethods");
+    client.remove("mfaPolicy");
+    var older = tree(importCall(Map.of("documento", doc), true));
+    assertTrue(
+        l(older.get("acciones")).stream()
+            .noneMatch(a -> "MFA".equals(m(a).get("tipo")) && ("app:" + code).equals(m(a).get("clave"))),
+        older.toString());
+    assertEquals(2, m(tree(call("GET", "/admin/superadmin/mfa-policy?scope=app&code=" + code, null)).get("own")).get("minLevel"));
+  }
+
+  @Test
+  void mfaAndSignInMethodsCopyToANewApplicationWithoutTouchingTheSourceOrOtherApps() throws Exception {
+    String spa = code + "-spa";
+    // A client with the older fixed method, then tightened in the MFA view of its application.
+    call("PUT", "/admin/superadmin/mfa-policy?scope=app&code=" + code,
+        Map.of("requireMfa", true, "minLevel", 2, "factors", 1));
+    call("PUT", "/admin/superadmin/mfa-policy?scope=client&code=" + spa,
+        Map.of("methods", Map.of("TOTP", true, "COORDINATE_CARD", false)));
+    call("PUT", "/admin/superadmin/login-methods?scope=app&code=" + code,
+        Map.of("methods", Map.of("PASSKEY", false)));
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var app = m(l(doc.get("apps")).getFirst());
+    var client = l(app.get("clients")).stream().map(ConfigTransferApiTest::m)
+        .filter(c -> spa.equals(c.get("clientId"))).findFirst().orElseThrow();
+    String newCode = code + "MFA", newId = newCode + "-web";
+    app.put("code", newCode);
+    app.put("audiences", List.of());
+    app.put("clients", List.of(client));
+    client.put("clientId", newId);
+    client.put("audiences", List.of());
+
+    assertEquals(true, tree(importCall(Map.of("documento", doc), false)).get("ok"));
+    assertTrue(apps.findByCode(newCode).isEmpty(), "a dry run writes nothing");
+    assertEquals(true, tree(importCall(Map.of("documento", doc), true)).get("aplicado"));
+
+    var copied = tree(call("GET", "/admin/superadmin/mfa-policy?scope=client&code=" + newId, null));
+    assertEquals(true, m(copied.get("effective")).get("requireMfa"));
+    assertEquals("APP", m(copied.get("effective")).get("requireSource"), "inherited, not flattened");
+    assertEquals(2, m(copied.get("effective")).get("minLevel"));
+    assertNull(m(copied.get("own")).get("minLevel"));
+    assertEquals(false, m(m(copied.get("own")).get("methods")).get("COORDINATE_CARD"));
+    var login = tree(call("GET", "/admin/superadmin/login-methods?scope=app&code=" + newCode, null));
+    assertEquals(false, m(m(login.get("own")).get("methods")).get("PASSKEY"));
+    var loginClient = tree(call("GET", "/admin/superadmin/login-methods?scope=client&code=" + newId, null));
+    assertEquals(Map.of(), m(loginClient.get("own")).get("methods"), "the client keeps inheriting");
+
+    // The copy exports what was imported and importing it again changes nothing.
+    var exported = m(l(tree(call("GET", "/admin/superadmin/config/export?app=" + newCode, null)).get("apps")).getFirst());
+    assertEquals(app.get("mfaPolicy"), exported.get("mfaPolicy"));
+    assertEquals(app.get("loginMethods"), exported.get("loginMethods"));
+    assertEquals(client.get("mfaPolicy"), m(l(exported.get("clients")).getFirst()).get("mfaPolicy"));
+    var again = tree(importCall(Map.of("documento", doc), true));
+    for (Object action : l(again.get("acciones")))
+      assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+
+    // A document of one application cannot reach a client of another one.
+    client.put("clientId", spa);
+    var foreign = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(false, foreign.get("ok"));
+    assertTrue(((String) foreign.get("error")).contains("pertenece a otra aplicación"), foreign.toString());
+  }
+
+  @Test
+  void aFullExportCarriesGlobalMfaRolesAndSignInMethods() throws Exception {
+    Map<String, Object> full = tree(call("GET", "/admin/superadmin/config/export", null));
+    assertNotNull(full.get("mfaPolicy"));
+    assertNotNull(full.get("loginMethods"));
+    assertEquals(Set.of("admin", "app-admin", "superadmin"), m(full.get("mfaRoles")).keySet());
+    // The current role settings import as they are; an unknown role invalidates the document.
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    doc.put("mfaRoles", full.get("mfaRoles"));
+    var plan = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, plan.get("ok"), plan.toString());
+    for (Object action : l(plan.get("acciones")))
+      if ("MFA".equals(m(action).get("tipo")))
+        assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
+    doc.put("mfaRoles", Map.of("owner", Map.of()));
+    var bad = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(false, bad.get("ok"));
+    assertTrue(((String) bad.get("error")).contains("Rol de MFA desconocido"), bad.toString());
+  }
+
+  @Test
+  void aProviderMissingInTheDestinationIsNamedAndSwitchingItOffIsHarmless() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var client = m(l(m(l(doc.get("apps")).getFirst()).get("clients")).getFirst());
+    client.put("loginMethods", Map.of("methods", Map.of("IDP:no-existe", true)));
+    var bad = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(false, bad.get("ok"));
+    assertTrue(((String) bad.get("error")).contains("no-existe no existe en este entorno"), bad.toString());
+    client.put("loginMethods", Map.of("methods", Map.of("IDP:no-existe", false)));
+    assertEquals(true, tree(importCall(Map.of("documento", doc), false)).get("ok"));
+    client.put("loginMethods", Map.of("defaultMethod", "IDP:no-existe"));
+    var noDefault = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(false, noDefault.get("ok"));
+    assertTrue(((String) noDefault.get("error")).contains("método por defecto"), noDefault.toString());
+  }
+
+  @Test
+  void anImportThatLeavesAccountsWithoutAWayInIsShownAndNeedsTheirNumber() throws Exception {
+    String spa = code + "-spa";
+    String user =
+        json.readTree(
+                call("POST", "/admin/users",
+                    Map.of("username", code.toLowerCase(Locale.ROOT) + "-mail",
+                        "email", code.toLowerCase(Locale.ROOT) + "@example.test",
+                        "requireMfa", false, "tempPassword", "Integration123!")))
+            .get("userId")
+            .asText();
+    long appId = apps.findByCode(code).orElseThrow().getId();
+    appStates.save(
+        es.construk.authserver.jpa.entity.UserAppState.builder()
+            .id(new es.construk.authserver.jpa.entity.UserAppKey(user, appId))
+            .build());
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    var client = l(m(l(doc.get("apps")).getFirst()).get("clients")).stream()
+        .map(ConfigTransferApiTest::m).filter(c -> spa.equals(c.get("clientId"))).findFirst().orElseThrow();
+    // Only the mailed code is set up: requiring MFA without it leaves the account out.
+    client.put("mfaPolicy", Map.of("requireMfa", true, "methods", Map.of("EMAIL_CODE", false)));
+
+    var plan = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, plan.get("ok"), plan.toString());
+    assertEquals(1, m(plan.get("mfa")).get("afectadas"));
+    assertEquals(List.of(code.toLowerCase(Locale.ROOT) + "-mail"), m(plan.get("mfa")).get("cuentas"));
+    assertFalse(plan.toString().contains("@example.test"), "never e-mail addresses");
+
+    var refused =
+        mvc.perform(post("/admin/superadmin/config/import?aplicar=true&aceptarAfectadas=0")
+                .with(identity("superadmin")).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("documento", doc))))
+            .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString();
+    assertEquals("mfa_policy_affects_accounts", tree(refused).get("error"));
+    assertEquals(1, m(tree(refused).get("mfa")).get("afectadas"));
+    assertEquals(false, clients.findById(spa).orElseThrow().isRequireMfa(), "nothing was imported");
+    assertEquals(409, importStatus(Map.of("documento", doc), true), "without acceptance either");
+
+    var applied = tree(call("POST", "/admin/superadmin/config/import?aplicar=true&aceptarAfectadas=1",
+        Map.of("documento", doc)));
+    assertEquals(true, applied.get("aplicado"));
+    assertEquals(true, clients.findById(spa).orElseThrow().isRequireMfa());
   }
 
   @Test

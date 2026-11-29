@@ -31,9 +31,22 @@ El formato actual es la versión 1 e incluye la fecha de generación y una lista
 
 La exportación ordena los elementos para producir documentos comparables y excluye explícitamente secretos y hashes de secretos, usuarios, claves privadas de firma, tokens y sesiones. El campo clientJwks forma parte de la configuración del cliente y puede contener claves públicas. El servidor limita la importación a 200 aplicaciones por documento.
 
-## Alcance respecto a MFA y métodos de inicio
+## Política MFA y métodos de inicio (P2.26)
 
-La exportación todavía transporta los campos anteriores `requireMfa`, `mfaMethod`, `emailMfa` y `emailLogin`; **no reproduce la política MFA completa** (métodos aceptados, nivel mínimo, factores y exigencias por rol), ni toda la selección y el método predeterminado de inicio por ámbito. Ese trabajo pendiente es P2.26 en [la hoja de ruta](HOJA_DE_RUTA.md), con compatibilidad, herencia, auditoría y pruebas de aislamiento. No se debe considerar este JSON una réplica completa de esos ajustes hasta cerrar esa tarea.
+Sin cambiar la versión 1, el documento lleva lo que **cada ámbito fija por sí mismo** (no los valores efectivos, para conservar la herencia):
+
+- `mfaPolicy` en la raíz (global, solo en la copia completa), en cada aplicación y en cada cliente, con el mismo cuerpo que la [vista de MFA](MFA.md): `{requireMfa, methods, minLevel, factors}`. Un valor `null` o un método ausente hereda.
+- `mfaRoles` en la raíz (solo en la copia completa): `{"superadmin": {...}, "admin": {...}, "app-admin": {...}}` con `requireMfa`, `minLevel` y `factors`. Un rol desconocido invalida el documento.
+- `loginMethods` en la raíz, en cada aplicación y en cada cliente, con el cuerpo de [métodos de inicio](METODOS_DE_INICIO.md): `{methods, defaultMethod}`.
+
+Reglas de importación:
+
+- **Ausente = no se toca.** Los documentos anteriores a P2.26 siguen importándose igual. Un objeto vacío `{}` en una aplicación o un cliente **restaura la herencia**.
+- Se aplican con los mismos servicios que las vistas (validación, combinaciones imposibles en clientes hijos, cliente del portal siempre con contraseña o passkey) y quedan auditados (`MFA_POLICY_SET`, `MFA_ROLE_POLICY_SET`, `LOGIN_METHODS_SET`…). La vista previa los muestra como `MFA` y `METODOS_INICIO` con la clave `global`, `role:<rol>`, `app:<código>` o `client:<client_id>`. Reimportar el mismo documento no escribe nada.
+- Orden: global y roles, después cada aplicación y luego sus clientes. Cuando el documento trae `mfaPolicy` de un cliente, sus campos antiguos `requireMfa`/`mfaMethod` no deciden nada (se conservan los del destino). Las listas antiguas `emailLogin`/`emailMfa` siguen viajando por compatibilidad y, si nombran un ámbito, deciden allí el código por correo.
+- **Proveedores externos:** un método `IDP:<slug>` activado (o elegido por defecto) cuyo proveedor no existe en el destino invalida la vista previa y dice cuál falta; hay que crearlo antes en «Proveedores» (los proveedores y sus secretos no viajan). Si el documento solo lo apaga, se ignora.
+- **Cuentas que se quedarían sin entrar:** si el documento toca el MFA (también con los campos antiguos), toda la importación se mide como un cambio en la vista de MFA. La vista previa devuelve `mfa` (`afectadas`, `yaBloqueadas`, `incluyeTuCuenta`, `teDejaFuera`, `dejaSinSuperadmin`, `cuentasRevisadas` y hasta 50 nombres de usuario en `cuentas`, nunca correos). Aplicar exige `?aceptarAfectadas=N` con N ≥ afectadas; si no, responde **409** `mfa_policy_affects_accounts` con ese mismo resumen y no importa nada. Una importación que te deje fuera del portal o deje fuera a todos los superadministradores se rechaza siempre. El portal enseña la lista y pide marcar «Importar igualmente».
+- Una exportación de una sola aplicación no lleva ni modifica el global ni los roles. Un cliente que pertenece a otra aplicación invalida la operación completa.
 
 ## Perfiles de sesión
 

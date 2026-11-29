@@ -4,6 +4,12 @@ import es.construk.authserver.data.config.ConfigDocument;
 import es.construk.authserver.data.config.ConfigImportRequest;
 import es.construk.authserver.data.config.ConfigImportResult;
 import es.construk.authserver.service.ConfigTransferService;
+import es.construk.authserver.service.MfaPolicyImpactService;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import es.construk.authserver.service.PrivilegedStepUp;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,11 +41,33 @@ public class AdminConfigTransferController {
   @PostMapping("/import")
   public ConfigImportResult importConfig(
       @Valid @RequestBody ConfigImportRequest request,
-      @RequestParam(name = "aplicar", defaultValue = "false") boolean aplicar) {
+      @RequestParam(name = "aplicar", defaultValue = "false") boolean aplicar,
+      @RequestParam(name = "aceptarAfectadas", required = false) Integer aceptarAfectadas) {
     if (!aplicar)
       return configTransfer.importConfig(request.documento(), request.secretos(), false);
     return stepUp.execute(
         "CONFIG_IMPORT",
-        () -> configTransfer.importConfig(request.documento(), request.secretos(), true));
+        () ->
+            configTransfer.importConfig(
+                request.documento(), request.secretos(), true, aceptarAfectadas));
+  }
+
+  /**
+   * Nothing was imported: the MFA part would leave accounts without a way in (P2.26). The body
+   * carries the same summary as the dry run so the portal can ask for confirmation.
+   */
+  @ExceptionHandler(MfaPolicyImpactService.ImpactConflict.class)
+  public ResponseEntity<Map<String, Object>> conflict(MfaPolicyImpactService.ImpactConflict ex) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("error", ex.code());
+    body.put(
+        "message",
+        "mfa_policy_affects_accounts".equals(ex.code())
+            ? ex.impact().affected()
+                + " cuentas no podrían entrar con los métodos que tienen. Revisa la vista previa"
+                + " de la importación y confirma ese número."
+            : ex.getReason());
+    body.put("mfa", ConfigTransferService.mfaSummary(ex.impact()));
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
   }
 }
