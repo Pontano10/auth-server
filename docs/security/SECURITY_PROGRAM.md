@@ -426,3 +426,30 @@ descartado como en el hito anterior porque compila a ES2022; guía `accessibilit
   tope de entorno y lo muestra en «Mi perfil → Sesiones». Evidencia local: `AccountApiTest`,
   `BffLoginFlowTest`, `BffSessionEndpointTest`, `InMemoryBffSessionStoreTest`,
   `SharedStateJdbcTest`; la suite completa, en la CI del PR. Lo menor, en P2.28 de la hoja.
+
+## Hito de estabilización del 29-11-2026 (evidencia **local** y **CI**)
+
+Rama `claude/project-thread-08odhw` sobre `main` en `db6c0dc` (cambios #233–#236: perfil de cuenta
+por scope y sesión del portal, nivel ASVS con la configuración efectiva, transferencia de MFA y
+métodos de inicio, remates DA-37), revisada por los revisores de seguridad, técnico, contratos y
+UX, y con `modern-web-guidance` (`legacy-scan`: 0 hallazgos en el portal y 0 en las páginas
+alojadas).
+
+- **CI:** la suite completa del PR #236 (mismo contenido que `main` `db6c0dc`) pasó entera:
+  `verify` con cobertura (1 550 pruebas), `postgresql`, `browser` (flujos, correo, passkeys y
+  clúster), `portal`, `consumer`, `security` e `image`. Incluye en PostgreSQL real la prueba de 6
+  sincronizaciones simultáneas del catálogo de roles. Las correcciones del hito se validan en la CI
+  de su propio PR.
+- **Local** (sesión en la nube, JDK 21 con la edición temporal de `BffHttp`, H2, sin Docker): 80
+  pruebas del servidor afectadas por las correcciones (transferencia, catálogo de roles, API de
+  administración, impacto de MFA) y 15 del portal, con formato y lint. No es evidencia de
+  cobertura global.
+- Sin cambios de protocolo OIDC ni del camino caliente del login desde el hito anterior: la
+  conformidad y k6 no se relanzan.
+- **Sin hallazgos graves.** **Medios** corregidos: cualquier reimportación de configuración
+  recorría todas las cuentas (toda exportación lleva `mfaPolicy`), ahora solo si el MFA cambia; la
+  vista previa de importación no anunciaba las cuentas afectadas ni explicaba el botón
+  desactivado; la confirmación se desmarcaba en silencio. Menor corregido: el borrado de roles
+  del portal no tomaba el cerrojo de la aplicación. Guías alineadas con el código (perfil,
+  operaciones, catálogo, transferencia). Detalle en DA-38; lo menor, en P2.28 de la hoja.
+- Sin evidencia de **staging** de estos cambios: el VPS de pruebas sigue en `a9be569`.

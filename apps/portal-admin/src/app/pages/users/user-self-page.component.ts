@@ -730,8 +730,8 @@ export class UserSelfPageComponent {
 
   limitSource(source: 'client_profile' | 'environment'): string {
     return source === 'environment'
-      ? 'manda el tope del servidor'
-      : 'manda el perfil de sesión del portal';
+      ? 'se aplica el tope del servidor'
+      : 'se aplica el perfil de sesión del portal';
   }
 
   readonly isStaff = computed(() => this.perms.isAdmin() || this.perms.isSuperadmin());

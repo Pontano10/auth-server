@@ -151,7 +151,9 @@ public class ConfigTransferService {
     Map<String, String> secretMap = secrets == null ? Map.of() : secrets;
     List<Action> actions = new ArrayList<>();
     TransactionTemplate tx = new TransactionTemplate(transactions);
-    boolean measured = touchesMfa(document);
+    // Re-importing what is already in place changes no MFA setting: nothing to measure, so the
+    // accounts are not walked (and no row stays locked meanwhile) for an unchanged document.
+    boolean measured = touchesMfa(document) && !mfaAlreadyInPlace(document);
     java.util.function.Supplier<Object> work =
         () -> {
           run(document, secretMap, actions);
@@ -221,6 +223,52 @@ public class ConfigTransferService {
           return true;
     }
     return false;
+  }
+
+  /**
+   * True only when every MFA setting of the document equals what each scope already holds, so the
+   * import cannot change who gets in. Anything unknown, new or different answers false and the
+   * import is measured as usual.
+   */
+  private boolean mfaAlreadyInPlace(ConfigDocument d) {
+    if (d.mfaPolicy() != null
+        && !d.mfaPolicy().equals(mfaConfig(mfaScopes.view("global", null).own()))) return false;
+    if (d.mfaRoles() != null && !d.mfaRoles().isEmpty()) {
+      var current = exportMfaRoles();
+      for (var e : d.mfaRoles().entrySet())
+        if (!Objects.equals(e.getValue(), current.get(e.getKey()))) return false;
+    }
+    if (!nullToEmpty(d.emailMfa()).isEmpty()) {
+      var current =
+          emailMfa.list().stream()
+              .map(o -> new ConfigDocument.EmailLoginConfig(o.scope(), o.code(), o.enabled()))
+              .collect(java.util.stream.Collectors.toSet());
+      if (!current.equals(new HashSet<>(d.emailMfa()))) return false;
+    }
+    for (AppConfig app : nullToEmpty(d.apps())) {
+      if (app == null) continue;
+      // Existence is checked first: a lookup that throws would mark the caller's transaction.
+      boolean appExists = app.code() != null && appRepository.findByCode(app.code()).isPresent();
+      if (app.mfaPolicy() != null && !appExists) return false;
+      if (app.mfaPolicy() != null
+          && !app.mfaPolicy().equals(mfaConfig(mfaScopes.view("app", app.code()).own())))
+        return false;
+      for (ClientConfig c : nullToEmpty(app.clients())) {
+        if (c == null) continue;
+        boolean carriesMfa = c.mfaPolicy() != null || c.requireMfa() || !blank(c.mfaMethod());
+        if (carriesMfa && (c.clientId() == null || !clientRepository.existsById(c.clientId())))
+          return false;
+        if (c.mfaPolicy() != null) {
+          if (!c.mfaPolicy().equals(mfaConfig(mfaScopes.view("client", c.clientId()).own())))
+            return false;
+        } else if (c.requireMfa() || !blank(c.mfaMethod())) {
+          ClientConfig now = exportClient(apps.getClient(c.clientId()), app.code(), false);
+          if (now.requireMfa() != c.requireMfa() || !Objects.equals(now.mfaMethod(), c.mfaMethod()))
+            return false;
+        }
+      }
+    }
+    return true;
   }
 
   // === Export ===

@@ -367,6 +367,12 @@ class ConfigTransferApiTest {
     for (Object action : l(same.get("acciones")))
       assertEquals("SIN_CAMBIOS", m(action).get("accion"), action.toString());
     assertEquals(0, m(same.get("mfa")) == null ? 0 : m(same.get("mfa")).get("afectadas"));
+    // Hito del 29-11: a document equal to what is in place is not measured at all (no walk over
+    // the accounts), so its preview carries no MFA summary; a real change is measured again.
+    assertNull(tree(importCall(Map.of("documento", doc), false)).get("mfa"));
+    Map<String, Object> changed = tree(json.writeValueAsString(doc));
+    m(l(changed.get("apps")).getFirst()).put("mfaPolicy", Map.of("factors", 2));
+    assertNotNull(tree(importCall(Map.of("documento", changed), false)).get("mfa"));
 
     // An empty object restores inheritance; the preview persists nothing.
     app.put("mfaPolicy", Map.of());

@@ -52,6 +52,7 @@ public class AdminRoleService {
 
     @Transactional
     public void deleteRole(String appCode, String roleName) {
+        findApp(appCode);
         Role role = roleRepository.findByAppCodeAndName(appCode, roleName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado"));
 

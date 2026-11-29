@@ -90,7 +90,7 @@ Solo para superadmin, en **Aplicaciones** del portal (o por API: `GET /admin/sup
 
 - **Qué incluye:** aplicaciones, roles, audiencias con sus endpoints y roles, y clientes (URIs, scopes, grants, TTL, MFA, formato de token, claves públicas) con las audiencias asignadas.
 - **Qué no incluye:** secretos de clientes, usuarios, claves de firma, tokens ni sesiones.
-- **Vista previa:** importar sin `aplicar=true` ejecuta todo con las mismas validaciones y lo deshace; devuelve qué se crearía o actualizaría. Importar de nuevo una exportación no cambia nada.
+- **Vista previa:** importar sin `aplicar=true` ejecuta todo con las mismas validaciones y lo deshace; devuelve qué se crearía o actualizaría. Importar de nuevo una exportación no cambia nada. Si el documento endurece el MFA y deja cuentas sin entrar, aplicar responde `409 mfa_policy_affects_accounts` hasta pasar `aceptarAfectadas` (ver [TRANSFERENCIA_CONFIGURACION.md](TRANSFERENCIA_CONFIGURACION.md)). Tras una vuelta atrás (`volver`), la versión anterior ignora sin avisar `mfaPolicy` y `loginMethods` de un documento exportado después.
 - **Aplicar:** crea y actualiza, nunca borra (un rol o cliente que falte en el documento se conserva). Requiere autenticación reciente y queda en la auditoría como `IMPORT_CONFIG`, además de las acciones normales de cada cambio. Si algo falla, no se aplica nada.
 - **Secretos:** un cliente confidencial nuevo necesita su secreto en `secretos` (`{"client_id": "..."}`); los clientes que ya existen conservan el suyo.
 - **Uso típico:** copiar la configuración de pruebas a otra instalación, o guardar una copia legible antes de un cambio grande. No sustituye a la copia de la base de datos.
