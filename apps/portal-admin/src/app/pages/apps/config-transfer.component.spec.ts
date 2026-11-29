@@ -79,6 +79,50 @@ describe('Importar y exportar configuración', () => {
     expect(apply.disabled).toBe(true);
   });
 
+  it('enseña las cuentas que se quedarían fuera y solo aplica aceptando ese número', async () => {
+    const importConfig = vi.fn((...args: unknown[]) =>
+      of({
+        aplicado: !!args[2],
+        ok: true,
+        acciones: [{ tipo: 'MFA', clave: 'client:billing-spa', accion: 'ACTUALIZAR' }],
+        mfa: {
+          afectadas: 2,
+          yaBloqueadas: 0,
+          incluyeTuCuenta: false,
+          teDejaFuera: false,
+          dejaSinSuperadmin: false,
+          cuentasRevisadas: 5,
+          cuentas: ['ana', 'luis'],
+        },
+      }),
+    );
+    const { fixture, file } = setup(importConfig as never);
+    await choose(fixture, file);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('2 cuentas no podrán entrar');
+    expect(root.textContent).toContain('Verificación en dos pasos');
+    expect(Array.from(root.querySelectorAll('.accounts li')).map((li) => li.textContent)).toEqual([
+      'ana',
+      'luis',
+    ]);
+    const apply = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Aplicar cambios'),
+    ) as HTMLButtonElement;
+    expect(apply.disabled).toBe(true);
+
+    const accept = root.querySelector('#mfa-accept') as HTMLInputElement;
+    expect(root.querySelector('label[for="mfa-accept"]')?.textContent).toContain('(2)');
+    accept.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    const call = (importConfig.mock.calls as unknown[][])[1];
+    expect(call[2]).toBe(true);
+    expect(call[3]).toBe(2);
+  });
+
   it('rechaza un fichero que no es una exportación', async () => {
     const importConfig = vi.fn(() => of());
     const { fixture } = setup(importConfig);

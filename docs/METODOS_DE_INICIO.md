@@ -43,4 +43,4 @@ Sin configuración, el comportamiento es el de siempre: contraseña y llave de a
 
 ## Integración con ASVS y transferencia
 
-Los métodos de inicio por ámbito están integrados en #224. El cálculo ASVS los lee desde P1.4-A (el código por correo como método de inicio incumple 6.3.6). Queda transferir la selección completa y el método predeterminado al exportar/importar (P2.26). Exportar el interruptor anterior `emailLogin` no reproduce toda esta configuración. El rechazo del MFA externo se mantiene aunque se ofrezca un proveedor como método de inicio; son decisiones distintas.
+Los métodos de inicio por ámbito están integrados en #224. El cálculo ASVS los lee desde P1.4-A (el código por correo como método de inicio incumple 6.3.6). La selección completa y el método predeterminado de cada ámbito viajan al exportar e importar desde P2.26 ([guía](TRANSFERENCIA_CONFIGURACION.md#política-mfa-y-métodos-de-inicio-p226)); un proveedor activado que no exista en el destino invalida la vista previa. El rechazo del MFA externo se mantiene aunque se ofrezca un proveedor como método de inicio; son decisiones distintas.

@@ -45,6 +45,19 @@ export type ConfigImportResult = {
   ok: boolean;
   acciones: ConfigImportAction[];
   error?: string | null;
+  /** Only when the document carries MFA settings (P2.26): accounts left without a way in. */
+  mfa?: ConfigImportMfaImpact | null;
+};
+
+export type ConfigImportMfaImpact = {
+  afectadas: number;
+  yaBloqueadas: number;
+  incluyeTuCuenta: boolean;
+  teDejaFuera: boolean;
+  dejaSinSuperadmin: boolean;
+  cuentasRevisadas: number;
+  /** Up to 50 user names (never e-mail addresses). */
+  cuentas: string[];
 };
 
 export type AccessTokenFormat = 'INHERIT' | 'OPAQUE' | 'JWT';
@@ -1375,8 +1388,11 @@ export class AdminApiService {
     documento: ConfigDocument,
     secretos: Record<string, string>,
     apply: boolean,
+    acceptAffected?: number,
   ): Observable<ConfigImportResult> {
-    const params = new HttpParams().set('aplicar', String(apply));
+    let params = new HttpParams().set('aplicar', String(apply));
+    if (acceptAffected !== undefined)
+      params = params.set('aceptarAfectadas', String(acceptAffected));
     return this.http.post<ConfigImportResult>(
       '/superadmin/config/import',
       { documento, secretos },

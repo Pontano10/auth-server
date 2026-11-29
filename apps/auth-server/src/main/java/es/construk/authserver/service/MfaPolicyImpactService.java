@@ -206,6 +206,19 @@ public class MfaPolicyImpactService {
     return out.get(0);
   }
 
+  /**
+   * A configuration import (P2.26) changes several scopes at once: it is measured as one change
+   * over every interactive client and account. Runs inside the caller's transaction.
+   */
+  public Impact measureImport(Supplier<?> change) {
+    return measure("global", null, change);
+  }
+
+  /** The import, refused like any other change when it leaves accounts without a way in. */
+  public void enforceImport(Supplier<?> change, Integer acceptAffected) {
+    enforce("global", null, change, acceptAffected, "config-import");
+  }
+
   private void enforce(
       String scope, String code, Supplier<?> change, Integer acceptAffected, String target) {
     Impact impact = measure(scope, code, change);

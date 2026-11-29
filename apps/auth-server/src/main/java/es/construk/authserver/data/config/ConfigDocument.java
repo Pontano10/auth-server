@@ -16,7 +16,10 @@ public record ConfigDocument(
     List<GroupConfig> groups,
     List<EmailLoginConfig> emailLogin,
     List<EmailLoginConfig> emailMfa,
-    SessionSecurityUpdateRequest sessionSecurity) {
+    SessionSecurityUpdateRequest sessionSecurity,
+    MfaPolicyConfig mfaPolicy,
+    java.util.Map<String, MfaPolicyConfig> mfaRoles,
+    LoginMethodsConfig loginMethods) {
   public static final int FORMATO = 1;
 
   public ConfigDocument {
@@ -24,12 +27,24 @@ public record ConfigDocument(
     groups = RecordCopies.immutableList(groups);
     emailLogin = RecordCopies.immutableList(emailLogin);
     emailMfa = RecordCopies.immutableList(emailMfa);
+    mfaRoles =
+        mfaRoles == null
+            ? null
+            : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(mfaRoles));
+  }
+
+  /** A document without MFA policy or sign-in methods (exports before P2.26 have none). */
+  public ConfigDocument(
+      Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups,
+      List<EmailLoginConfig> emailLogin, List<EmailLoginConfig> emailMfa,
+      SessionSecurityUpdateRequest sessionSecurity) {
+    this(formato, generadoEn, apps, groups, emailLogin, emailMfa, sessionSecurity, null, null, null);
   }
 
   public ConfigDocument(
       Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups,
       List<EmailLoginConfig> emailLogin, List<EmailLoginConfig> emailMfa) {
-    this(formato, generadoEn, apps, groups, emailLogin, emailMfa, null);
+    this(formato, generadoEn, apps, groups, emailLogin, emailMfa, null, null, null, null);
   }
 
   /** A document without the switches of the mailed code as second factor (ASVS 6.3.6). */
@@ -51,6 +66,36 @@ public record ConfigDocument(
   public ConfigDocument(
       Integer formato, Instant generadoEn, List<AppConfig> apps, List<GroupConfig> groups) {
     this(formato, generadoEn, apps, groups, null, null);
+  }
+
+  /**
+   * MFA policy a scope sets itself (P2.26): the same body as the MFA view. A null value or an
+   * absent method inherits; in a role only {@code requireMfa}, {@code minLevel} and
+   * {@code factors} apply. In an app or client, an object with nothing set restores inheritance.
+   */
+  public record MfaPolicyConfig(
+      Boolean requireMfa, java.util.Map<String, Boolean> methods, Integer minLevel, Integer factors) {
+    public MfaPolicyConfig {
+      methods = methods == null ? java.util.Map.of() : sortedWithoutNulls(methods);
+    }
+  }
+
+  /**
+   * Sign-in methods a scope sets itself (P2.26): {@code PASSWORD}, {@code PASSKEY},
+   * {@code EMAIL_CODE} or {@code IDP:<slug>}, and the method shown first. In an app or client, an
+   * object with nothing set restores inheritance.
+   */
+  public record LoginMethodsConfig(java.util.Map<String, Boolean> methods, String defaultMethod) {
+    public LoginMethodsConfig {
+      methods = methods == null ? java.util.Map.of() : sortedWithoutNulls(methods);
+      defaultMethod = defaultMethod == null || defaultMethod.isBlank() ? null : defaultMethod.strip();
+    }
+  }
+
+  private static java.util.Map<String, Boolean> sortedWithoutNulls(java.util.Map<String, Boolean> in) {
+    var out = new java.util.TreeMap<String, Boolean>();
+    in.forEach((k, v) -> { if (k != null && v != null) out.put(k, v); });
+    return java.util.Collections.unmodifiableMap(out);
   }
 
   /**
@@ -98,12 +143,25 @@ public record ConfigDocument(
       List<AttributeConfig> attributes,
       SelfRegistrationConfig selfRegistration,
       WebhookConfig webhook,
-      SessionSecurityUpdateRequest sessionSecurity) {
+      SessionSecurityUpdateRequest sessionSecurity,
+      MfaPolicyConfig mfaPolicy,
+      LoginMethodsConfig loginMethods) {
     public AppConfig {
       roles = RecordCopies.immutableList(roles);
       audiences = RecordCopies.immutableList(audiences);
       clients = RecordCopies.immutableList(clients);
       attributes = RecordCopies.immutableList(attributes);
+    }
+
+    /** An app without MFA policy or sign-in methods (exports before P2.26 have none). */
+    public AppConfig(
+        String code, String name, String description, String accessTokenFormat,
+        List<String> roles, List<AudienceConfig> audiences, List<ClientConfig> clients,
+        Branding branding, List<AttributeConfig> attributes,
+        SelfRegistrationConfig selfRegistration, WebhookConfig webhook,
+        SessionSecurityUpdateRequest sessionSecurity) {
+      this(code, name, description, accessTokenFormat, roles, audiences, clients, branding,
+          attributes, selfRegistration, webhook, sessionSecurity, null, null);
     }
 
     public AppConfig(
@@ -112,7 +170,7 @@ public record ConfigDocument(
         Branding branding, List<AttributeConfig> attributes,
         SelfRegistrationConfig selfRegistration, WebhookConfig webhook) {
       this(code, name, description, accessTokenFormat, roles, audiences, clients, branding,
-          attributes, selfRegistration, webhook, null);
+          attributes, selfRegistration, webhook, null, null, null);
     }
 
     /** An app without user-event webhook settings (exports before P2.18 have none). */
@@ -275,7 +333,9 @@ public record ConfigDocument(
       Boolean dpopBoundAccessTokens,
       Boolean requirePushedAuthorizationRequests,
       SessionSecurityUpdateRequest sessionSecurity,
-      Boolean tokenLifetimesInherited) {
+      Boolean tokenLifetimesInherited,
+      MfaPolicyConfig mfaPolicy,
+      LoginMethodsConfig loginMethods) {
     public ClientConfig {
       redirectUris = RecordCopies.immutableList(redirectUris);
       postLogoutRedirectUris = RecordCopies.immutableList(postLogoutRedirectUris);
@@ -283,6 +343,46 @@ public record ConfigDocument(
       grantTypes = RecordCopies.immutableList(grantTypes);
       allowedClaims = RecordCopies.immutableList(allowedClaims);
       audiences = RecordCopies.immutableList(audiences);
+    }
+
+    /** A client without MFA policy or sign-in methods (exports before P2.26 have none). */
+    public ClientConfig(
+        String clientId,
+        boolean confidential,
+        boolean requirePkce,
+        long accessTokenTtl,
+        long idTokenTtl,
+        long refreshTokenTtl,
+        boolean requireMfa,
+        String mfaMethod,
+        List<String> redirectUris,
+        List<String> postLogoutRedirectUris,
+        List<String> scopes,
+        List<String> grantTypes,
+        String accessTokenFormat,
+        String backchannelLogoutUri,
+        boolean backchannelLogoutSessionRequired,
+        String tokenEndpointAuthMethod,
+        String tokenEndpointAuthSigningAlg,
+        String clientJwks,
+        String subjectType,
+        String sectorIdentifierUri,
+        String idTokenSignedResponseAlg,
+        List<String> allowedClaims,
+        List<String> audiences,
+        Boolean firstParty,
+        String groupMode,
+        Boolean dpopBoundAccessTokens,
+        Boolean requirePushedAuthorizationRequests,
+        SessionSecurityUpdateRequest sessionSecurity,
+        Boolean tokenLifetimesInherited) {
+      this(clientId, confidential, requirePkce, accessTokenTtl, idTokenTtl, refreshTokenTtl,
+          requireMfa, mfaMethod, redirectUris, postLogoutRedirectUris, scopes, grantTypes,
+          accessTokenFormat, backchannelLogoutUri, backchannelLogoutSessionRequired,
+          tokenEndpointAuthMethod, tokenEndpointAuthSigningAlg, clientJwks, subjectType,
+          sectorIdentifierUri, idTokenSignedResponseAlg, allowedClaims, audiences, firstParty,
+          groupMode, dpopBoundAccessTokens, requirePushedAuthorizationRequests, sessionSecurity,
+          tokenLifetimesInherited, null, null);
     }
 
     /** Documents before session profiles retain their token durations. */
@@ -319,7 +419,8 @@ public record ConfigDocument(
           accessTokenFormat, backchannelLogoutUri, backchannelLogoutSessionRequired,
           tokenEndpointAuthMethod, tokenEndpointAuthSigningAlg, clientJwks, subjectType,
           sectorIdentifierUri, idTokenSignedResponseAlg, allowedClaims, audiences, firstParty,
-          groupMode, dpopBoundAccessTokens, requirePushedAuthorizationRequests, null, null);
+          groupMode, dpopBoundAccessTokens, requirePushedAuthorizationRequests, null, null, null,
+          null);
     }
 
     /** A client without the first-party mark (exports before P2.18 have none: leave as it is). */

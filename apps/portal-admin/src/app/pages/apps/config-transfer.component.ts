@@ -17,6 +17,9 @@ const KIND_LABELS: Record<string, string> = {
   CLIENTE: 'Cliente',
   CLIENTE_AUDIENCIAS: 'Audiencias del cliente',
   GRUPO: 'Grupo',
+  MFA: 'Verificación en dos pasos',
+  METODOS_INICIO: 'Métodos de inicio',
+  SESION: 'Sesión',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -48,9 +51,10 @@ const ACTION_LABELS: Record<string, string> = {
         />
       </div>
       <p class="muted small">
-        La copia incluye apps, roles, audiencias, endpoints y clientes y, en la copia completa, los
-        grupos con sus roles y atributos (sin miembros). No incluye secretos, usuarios ni claves. Al
-        importar nunca se borra nada.
+        La copia incluye apps, roles, audiencias, endpoints y clientes, con su verificación en dos
+        pasos, sus métodos de inicio y su sesión. La copia completa lleva además los ajustes
+        globales, las exigencias por rol y los grupos con sus roles y atributos (sin miembros). No
+        incluye secretos, usuarios ni claves. Al importar nunca se borra nada.
       </p>
       @if (message()) {
         <p class="ok" role="status">{{ message() }}</p>
@@ -70,6 +74,45 @@ const ACTION_LABELS: Record<string, string> = {
               {{ counts().create }} por crear, {{ counts().update }} por actualizar,
               {{ counts().same }} sin cambios.
             </p>
+          }
+          @if (affected(); as mfa) {
+            <div class="affected" role="region" aria-labelledby="mfa-affected-title">
+              <p id="mfa-affected-title" class="problem">
+                <strong
+                  >{{ mfa.afectadas }}
+                  {{ mfa.afectadas === 1 ? 'cuenta no podrá entrar' : 'cuentas no podrán entrar' }}
+                  con los métodos que tiene configurados.</strong
+                >
+              </p>
+              <p id="mfa-affected-help" class="muted small">
+                Al entrar se les pedirá un segundo paso con un método que todavía no tienen. Revisa
+                la lista antes de aplicar; puedes cambiar el documento o avisarles antes.
+                @if (mfa.incluyeTuCuenta) {
+                  Tu cuenta está en la lista.
+                }
+              </p>
+              @if (mfa.cuentas.length) {
+                <ul class="accounts">
+                  @for (name of mfa.cuentas; track name) {
+                    <li>{{ name }}</li>
+                  }
+                </ul>
+                @if (mfa.cuentas.length < mfa.afectadas) {
+                  <p class="muted small">Y {{ mfa.afectadas - mfa.cuentas.length }} más.</p>
+                }
+              }
+              <p class="confirm">
+                <input
+                  id="mfa-accept"
+                  type="checkbox"
+                  aria-describedby="mfa-affected-help"
+                  [ngModel]="accepted()"
+                  (ngModelChange)="accepted.set($event)"
+                  name="mfa-accept"
+                />
+                <label for="mfa-accept">Importar igualmente ({{ mfa.afectadas }})</label>
+              </p>
+            </div>
           }
           @if (changes().length) {
             <ul class="changes">
@@ -112,7 +155,12 @@ const ACTION_LABELS: Record<string, string> = {
               class="btn primary"
               type="button"
               (click)="apply()"
-              [disabled]="busy() || !result.ok || counts().create + counts().update === 0"
+              [disabled]="
+                busy() ||
+                !result.ok ||
+                counts().create + counts().update === 0 ||
+                (!!affected() && !accepted())
+              "
             >
               Aplicar cambios
             </button>
@@ -176,6 +224,21 @@ const ACTION_LABELS: Record<string, string> = {
       .secrets {
         margin-bottom: 12px;
       }
+      .affected {
+        margin: 8px 0 12px;
+      }
+      .accounts {
+        margin: 4px 0;
+        padding-left: 20px;
+        max-height: 160px;
+        overflow: auto;
+      }
+      .confirm {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 0;
+      }
       .secrets label {
         display: flex;
         flex-direction: column;
@@ -199,6 +262,8 @@ export class ConfigTransferComponent {
   readonly fileName = signal('');
   readonly plan = signal<ConfigImportResult | null>(null);
   readonly secrets = signal<Record<string, string>>({});
+  /** The administrator accepts the accounts the preview lists (P2.26). */
+  readonly accepted = signal(false);
   private readonly document = signal<ConfigDocument | null>(null);
 
   readonly counts = computed(() => {
@@ -208,6 +273,11 @@ export class ConfigTransferComponent {
       update: actions.filter((a) => a.accion === 'ACTUALIZAR').length,
       same: actions.filter((a) => a.accion === 'SIN_CAMBIOS').length,
     };
+  });
+  /** The MFA summary only when the import would leave someone without a way in. */
+  readonly affected = computed(() => {
+    const mfa = this.plan()?.mfa;
+    return mfa && mfa.afectadas > 0 ? mfa : null;
   });
   readonly changes = computed(() =>
     (this.plan()?.acciones ?? []).filter((a) => a.accion !== 'SIN_CAMBIOS'),
@@ -290,6 +360,7 @@ export class ConfigTransferComponent {
     this.plan.set(null);
     this.document.set(null);
     this.secrets.set({});
+    this.accepted.set(false);
   }
 
   private send(apply: boolean): void {
@@ -297,8 +368,10 @@ export class ConfigTransferComponent {
     if (!document) return;
     this.busy.set(true);
     this.error.set(null);
+    // Only the number seen in this preview is accepted; a different one is refused (409).
+    const accept = apply && this.accepted() ? this.affected()?.afectadas : undefined;
     this.api
-      .importConfig(document, this.filledSecrets(), apply)
+      .importConfig(document, this.filledSecrets(), apply, accept)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -310,6 +383,7 @@ export class ConfigTransferComponent {
             this.cancel();
             this.applied.emit();
           } else {
+            this.accepted.set(false);
             this.plan.set(result);
           }
         },
