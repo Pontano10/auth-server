@@ -41,7 +41,7 @@
     const details = document.createElement("details");
     details.className = "section";
     const summary = document.createElement("summary");
-    summary.textContent = "Usar otro método";
+    summary.textContent = tr("Usar otro método");
     details.append(summary);
     const form = document.createElement("form");
     form.method = "post";
@@ -49,7 +49,7 @@
     const fieldset = document.createElement("fieldset");
     fieldset.className = "group-options";
     const legend = document.createElement("legend");
-    legend.textContent = "Elige cómo verificar este paso";
+    legend.textContent = tr("Elige cómo verificar este paso");
     fieldset.append(legend);
     for (const m of others) {
       const label = document.createElement("label");
@@ -61,7 +61,7 @@
       radio.required = true;
       radio.checked = m.current;
       const name = document.createElement("span");
-      name.textContent = NAMES[m.id];
+      name.textContent = tr(NAMES[m.id]);
       const level = document.createElement("span");
       level.className = "muted small";
       level.textContent = "(" + tr(LEVELS[m.level] || "") + ")";
@@ -75,7 +75,7 @@
     const button = document.createElement("button");
     button.className = "btn secondary";
     button.type = "submit";
-    button.textContent = "Cambiar de método";
+    button.textContent = tr("Cambiar de método");
     form.append(button);
     details.append(form);
     root.append(details);

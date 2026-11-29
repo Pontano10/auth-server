@@ -612,6 +612,10 @@ public class ConfigTransferService {
   private void importWebhook(AppConfig doc, String code, List<Action> actions) {
     var in = doc.webhook();
     if (in == null) return;
+    if ("GLOBAL".equals(code))
+      throw bad(
+          "La aplicación de administración (GLOBAL) no admite webhook de eventos: quita «webhook»"
+              + " de esa aplicación en el documento.");
     var current = webhooks.get(code);
     boolean enable = in.enabled() && current.hasSecret();
     boolean sameRoleEvents =
@@ -629,6 +633,10 @@ public class ConfigTransferService {
   private void importSelfRegistration(AppConfig doc, String code, List<Action> actions) {
     var in = doc.selfRegistration();
     if (in == null) return;
+    if ("GLOBAL".equals(code))
+      throw bad(
+          "La aplicación de administración (GLOBAL) no admite registro abierto: quita"
+              + " «selfRegistration» de esa aplicación en el documento.");
     var current = selfRegistration.get(code);
     boolean same =
         current.enabled() == in.enabled()
@@ -866,6 +874,12 @@ public class ConfigTransferService {
     }
 
     // Absent means "leave as it is"; the admin service validates (confidential only) and audits.
+    if (Boolean.TRUE.equals(doc.firstParty()) && !doc.confidential())
+      throw bad(
+          "El cliente "
+              + clientId
+              + " es público y no puede marcarse como propio («firstParty»): solo los clientes"
+              + " confidenciales. Quita «firstParty» o hazlo confidencial.");
     if (doc.firstParty() != null && apps.isFirstParty(clientId) != doc.firstParty()) {
       apps.setFirstParty(clientId, doc.firstParty());
       actions.add(new Action("CLIENTE_PROPIO", clientId, UPDATE));

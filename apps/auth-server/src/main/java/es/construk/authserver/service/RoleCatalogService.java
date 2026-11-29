@@ -85,7 +85,7 @@ public class RoleCatalogService {
   @Transactional
   public RoleView create(String appCode, RoleRequest request) {
     if (request == null) throw error(HttpStatus.BAD_REQUEST, "invalid_request");
-    var app = app(appCode);
+    var app = lockedApp(appCode);
     String name = validName(request.name());
     String description = validDescription(request.description());
     if (roles.findByAppCodeAndName(appCode, name).isPresent())
@@ -100,7 +100,7 @@ public class RoleCatalogService {
   @Transactional
   public RoleView update(String appCode, String roleName, RoleRequest request) {
     if (request == null) throw error(HttpStatus.BAD_REQUEST, "invalid_request");
-    var app = app(appCode);
+    var app = lockedApp(appCode);
     var role = existing(appCode, roleName);
     String previous = role.getName();
     boolean changed = false;
@@ -133,7 +133,7 @@ public class RoleCatalogService {
 
   @Transactional
   public void delete(String appCode, String roleName) {
-    var app = app(appCode);
+    var app = lockedApp(appCode);
     var role = existing(appCode, roleName);
     if (inUse(role)) throw error(HttpStatus.CONFLICT, "role_in_use");
     roles.delete(role);
@@ -148,8 +148,8 @@ public class RoleCatalogService {
   @Transactional
   public SyncResult sync(String appCode, SyncRequest request) {
     if (request == null || request.roles() == null) throw error(HttpStatus.BAD_REQUEST, "invalid_request");
-    var app = app(appCode);
     boolean dryRun = Boolean.TRUE.equals(request.dryRun());
+    var app = dryRun ? app(appCode) : lockedApp(appCode);
     Map<String, RoleRequest> wanted = new LinkedHashMap<>();
     for (RoleRequest item : request.roles()) {
       if (item == null) throw error(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_role_name");
@@ -234,6 +234,17 @@ public class RoleCatalogService {
     return roles
         .findByAppCodeAndName(appCode, roleName)
         .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "role_not_found"));
+  }
+
+  /**
+   * The app with its row locked until the transaction ends (P2.28): two writes to the catalog of
+   * one app never overlap, so a create or sync that arrives second sees the role the first one
+   * made and answers {@code role_exists} or "unchanged" instead of failing on the unique key.
+   */
+  private App lockedApp(String appCode) {
+    return apps.findByCodeForUpdate(appCode)
+        .filter(a -> !"GLOBAL".equals(a.getCode()))
+        .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "not_found"));
   }
 
   private App app(String appCode) {

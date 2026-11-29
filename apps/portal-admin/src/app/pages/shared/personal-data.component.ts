@@ -390,6 +390,8 @@ export class PersonalDataComponent implements OnChanges {
     if (status === 400) return 'Revisa los datos: alguno no tiene un formato válido.';
     if (status === 413) return 'La foto es demasiado grande.';
     if (status === 415) return 'Usa una imagen PNG, JPEG o WebP.';
+    if (status === 422)
+      return 'No se puede usar esa imagen: está dañada o tiene demasiados píxeles. Prueba con otra foto.';
     return humanizeError(err);
   }
 }

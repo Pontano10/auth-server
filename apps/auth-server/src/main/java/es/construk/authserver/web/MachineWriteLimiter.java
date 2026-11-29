@@ -25,6 +25,7 @@ public class MachineWriteLimiter {
   @Value("${auth.machine-admin.writes-per-minute:60}")
   private int perMinute = 60;
 
+  @SuppressWarnings("unchecked") // the refusal carries an error body whatever the operation returns
   public <T> ResponseEntity<T> run(
       Authentication auth, String appCode, Supplier<ResponseEntity<T>> operation) {
     var decision =
@@ -34,9 +35,12 @@ public class MachineWriteLimiter {
             Duration.ofMinutes(1));
     if (!decision.allowed()) {
       es.construk.authserver.ops.AuthMetrics.rateLimited("/provision/apps/users");
+      long retryAfter = Math.max(1, decision.retryAfterSeconds());
+      // Same shape as every other business error of /provision/**: a stable code, never free text.
       return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-          .header(HttpHeaders.RETRY_AFTER, Long.toString(Math.max(1, decision.retryAfterSeconds())))
-          .build();
+          .header(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter))
+          .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+          .body((T) java.util.Map.of("error", "too_many_requests", "retry_after", retryAfter));
     }
     return operation.get();
   }

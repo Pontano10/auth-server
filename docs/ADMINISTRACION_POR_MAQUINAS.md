@@ -120,6 +120,9 @@ POST   /provision/apps/MI_APP/roles/sync             roles.write  {"roles":[{"na
   `inUse`, para que alguien decida. Todo o nada (un nombre inválido o repetido rechaza la lista
   entera, `422 duplicate_role`). Con `"dryRun": true` solo informa. Respuesta:
   `{"dryRun","created":[…],"updated":[…],"unchanged":[…],"extra":[{"name","description","inUse"}]}`.
+  Las escrituras del catálogo de una aplicación se atienden de una en una: si dos sincronizaciones
+  o altas coinciden, la segunda espera y ve lo que hizo la primera (`unchanged`, o `409
+  role_exists` en un alta), nunca un error del servidor.
 - Los roles de una aplicación solo dan permisos dentro de ella. La administración de Auth Server va
   por roles globales y administradores de aplicación, que esta API no puede tocar (`GLOBAL` da
   `403`). Auditoría: `CREATE_ROLE`, `UPDATE_ROLE`, `DELETE_ROLE` y `SYNC_ROLES`, con el cliente como
@@ -195,7 +198,8 @@ responde la capa de seguridad, como antes.
 
 Cada cliente de máquina tiene **60 escrituras por minuto y aplicación**, compartidas por todas las
 operaciones de escritura (alta, roles, atributos, bloqueo, sesiones, recuperación, invitaciones y
-grupos); al superarlo responde `429` con `Retry-After` (P2.18, DA-10). Para una carga masiva se
+grupos); al superarlo responde `429` con `Retry-After` y el cuerpo
+`{"error":"too_many_requests","retry_after":<segundos>}` (P2.18, DA-10; cuerpo desde DA-37). Para una carga masiva se
 puede subir con `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE`. Se cobra después
 de autorizar, así que nadie puede gastar el presupuesto de otro cliente. Las lecturas siguen con el
 límite general.

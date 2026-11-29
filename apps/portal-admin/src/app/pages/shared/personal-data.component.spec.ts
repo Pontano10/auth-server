@@ -66,6 +66,10 @@ describe('Datos personales', () => {
     api.updatePersonalData.mockReturnValue(throwError(() => ({ status: 400 })));
     f.componentInstance.save();
     expect(f.componentInstance.error()).toContain('formato');
+    // 422 photo_image: the picture is damaged or has too many pixels (P2.24).
+    api.updatePersonalData.mockReturnValue(throwError(() => ({ status: 422 })));
+    f.componentInstance.save();
+    expect(f.componentInstance.error()).toContain('demasiados píxeles');
   });
 
   it('quitar la foto la elimina de la vista', () => {
