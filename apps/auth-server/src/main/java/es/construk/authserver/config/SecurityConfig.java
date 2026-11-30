@@ -128,6 +128,24 @@ public class SecurityConfig {
       AuthenticationManager clientAuthManager,
       OpaqueTokenIntrospector introspector)
       throws Exception {
+    // Only machine tokens: audience <machine-audience>:<app> and subject = client
+    // (client_credentials). A person's token, even a superadmin's portal token, is rejected here,
+    // as the admin chain does with its own audience.
+    org.springframework.security.authentication.AuthenticationManager machineTokens =
+        new org.springframework.security.authentication.ProviderManager(
+            new org.springframework.security.oauth2.server.resource.authentication
+                .OpaqueTokenAuthenticationProvider(
+                token -> {
+                  var principal = introspector.introspect(token);
+                  Object aud = principal.getAttribute("aud");
+                  Object clientId = principal.getAttribute("client_id");
+                  if (!(aud instanceof String a)
+                      || !a.startsWith(oidcProperties.getMachineAudience() + ":")
+                      || clientId == null
+                      || !clientId.equals(principal.getName()))
+                    throw new BadOpaqueTokenException("Not a machine token for provisioning");
+                  return principal;
+                }));
     http.securityMatcher("/audiences/**", "/provision/**")
         .authenticationManager(clientAuthManager)
         .csrf(csrf -> csrf.disable())
@@ -147,31 +165,48 @@ public class SecurityConfig {
                         })
                     // http.authenticationManager(...) (clientes Basic) sustituye al gestor por
                     // defecto del servidor de recursos: se le da uno propio para el token.
-                    // Only machine tokens: audience <machine-audience>:<app> and subject = client
-                    // (client_credentials). A person's token, even a superadmin's portal token,
-                    // is rejected here, as the admin chain does with its own audience.
-                    .authenticationManagerResolver(
-                        request ->
-                            new org.springframework.security.authentication.ProviderManager(
-                                new org.springframework.security.oauth2.server.resource
-                                    .authentication.OpaqueTokenAuthenticationProvider(
-                                    token -> {
-                                      var principal = introspector.introspect(token);
-                                      Object aud = principal.getAttribute("aud");
-                                      Object clientId = principal.getAttribute("client_id");
-                                      if (!(aud instanceof String a)
-                                          || !a.startsWith(
-                                              oidcProperties.getMachineAudience() + ":")
-                                          || clientId == null
-                                          || !clientId.equals(principal.getName()))
-                                        throw new BadOpaqueTokenException(
-                                            "Not a machine token for provisioning");
-                                      return principal;
-                                    }))))
+                    .authenticationManagerResolver(request -> machineTokens))
         .addFilterBefore(
             new es.construk.authserver.web.BasicApiRequestFilter(), BasicAuthenticationFilter.class)
+        // P2.24: a DPoP-bound machine token (client with «Exigir DPoP») comes with
+        // `Authorization: DPoP` and a proof per request (RFC 9449 §7). The bearer resolver above
+        // ignores that scheme and the introspector refuses a bound token sent as a bearer.
+        .addFilterBefore(
+            provisionDpopFilter(machineTokens),
+            org.springframework.security.oauth2.server.resource.web.authentication
+                .BearerTokenAuthenticationFilter.class)
         .authorizeHttpRequests(a -> a.anyRequest().authenticated());
     return http.build();
+  }
+
+  /**
+   * DPoP on /provision/** (P2.24). The standard DPoP configurer builds its filter with the chain's
+   * authentication manager, which here authenticates Basic clients; this filter checks the proof
+   * against the machine-token manager instead and leaves every other request untouched.
+   */
+  private jakarta.servlet.Filter provisionDpopFilter(
+      org.springframework.security.authentication.AuthenticationManager machineTokens) {
+    var filter =
+        new org.springframework.security.web.authentication.AuthenticationFilter(
+            new org.springframework.security.authentication.ProviderManager(
+                new org.springframework.security.oauth2.server.resource.authentication
+                    .DPoPAuthenticationProvider(machineTokens)),
+            dpopAtIssuer());
+    filter.setRequestMatcher(
+        request -> {
+          String authorization = request.getHeader("Authorization");
+          return request.getRequestURI().startsWith(request.getContextPath() + "/provision/")
+              && authorization != null
+              && authorization.regionMatches(true, 0, "DPoP ", 0, 5);
+        });
+    filter.setSuccessHandler((request, response, authentication) -> {});
+    filter.setFailureHandler(
+        new org.springframework.security.web.authentication.AuthenticationEntryPointFailureHandler(
+            new org.springframework.security.oauth2.server.resource.web
+                .DPoPAuthenticationEntryPoint()));
+    filter.setSecurityContextRepository(
+        new org.springframework.security.web.context.RequestAttributeSecurityContextRepository());
+    return filter;
   }
 
   /**
@@ -229,7 +264,10 @@ public class SecurityConfig {
                                   || !a.startsWith(oidcProperties.getAccountAudience() + ":"))
                                 throw new BadOpaqueTokenException("Not an account API token");
                               return principal;
-                            })))
+                            }))
+                    // P2.27: a token exchanged by a client with «Exigir DPoP» is bound to its
+                    // key; it is used with `Authorization: DPoP` and a proof per request.
+                    .dPoP(dpop -> dpop.authenticationConverter(dpopAtIssuer())))
         .exceptionHandling(
             e ->
                 e.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())

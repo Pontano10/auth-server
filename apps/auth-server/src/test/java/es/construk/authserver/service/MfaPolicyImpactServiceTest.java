@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -147,9 +150,37 @@ class MfaPolicyImpactServiceTest {
     assertEquals("ops", ex.impact().accounts().get(0).username());
     assertFalse(ex.impact().accounts().get(0).superadmin());
 
+    String reviewed = ex.impact().fingerprint();
+    assertNotNull(reviewed);
+    // The same number of accounts but not the reviewed set: asked again (P2.28).
     when(scopes.forClient("portal")).thenReturn(resolved(false, "EMAIL_CODE"), resolved(true, "TOTP"));
-    assertEquals(view, service.updateScope("global", null, in, 1));
+    var changed =
+        assertThrows(
+            MfaPolicyImpactService.ImpactConflict.class,
+            () -> service.updateScope("global", null, in, 1, "0123456789abcdef0123456789abcdef"));
+    assertEquals("mfa_policy_affected_changed", changed.code());
+    assertEquals(reviewed, changed.impact().fingerprint());
+
+    when(scopes.forClient("portal")).thenReturn(resolved(false, "EMAIL_CODE"), resolved(true, "TOTP"));
+    assertEquals(view, service.updateScope("global", null, in, 1, reviewed));
     verify(audit).record("MFA_POLICY_ACCOUNTS_AFFECTED", "MFA_POLICY", "global", null, "accounts=1 accepted=1");
+  }
+
+  @Test
+  void theFingerprintDependsOnTheExactSetNotOnTheOrder() {
+    var one = new LinkedHashMap<String, List<String>>();
+    one.put("a", List.of("c2", "c1"));
+    one.put("b", List.of("c1"));
+    var same = new LinkedHashMap<String, List<String>>();
+    same.put("b", List.of("c1"));
+    same.put("a", List.of("c1", "c2"));
+    var other = new LinkedHashMap<String, List<String>>();
+    other.put("a", List.of("c1", "c2"));
+    other.put("x", List.of("c1"));
+    assertEquals(MfaPolicyImpactService.fingerprint(one), MfaPolicyImpactService.fingerprint(same));
+    assertNotEquals(MfaPolicyImpactService.fingerprint(one), MfaPolicyImpactService.fingerprint(other));
+    assertEquals(32, MfaPolicyImpactService.fingerprint(one).length());
+    assertNull(MfaPolicyImpactService.fingerprint(Map.of()));
   }
 
   private static MfaScopePolicyService.Resolved resolved(boolean require, String only) {

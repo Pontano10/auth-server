@@ -58,6 +58,8 @@ export type ConfigImportMfaImpact = {
   cuentasRevisadas: number;
   /** Up to 50 user names (never e-mail addresses). */
   cuentas: string[];
+  /** Digest of the exact affected set; sent back so a different set is refused (P2.28). */
+  huella?: string | null;
 };
 
 export type AccessTokenFormat = 'INHERIT' | 'OPAQUE' | 'JWT';
@@ -498,6 +500,8 @@ export interface MfaPolicyImpact {
   leavesNoSuperadmin: boolean;
   checkedAccounts: number;
   accounts: MfaAffectedAccount[];
+  /** Digest of the exact affected set; sent back so a different set is refused (P2.28). */
+  fingerprint?: string | null;
 }
 
 export interface MfaRolePolicy {
@@ -1389,10 +1393,13 @@ export class AdminApiService {
     secretos: Record<string, string>,
     apply: boolean,
     acceptAffected?: number,
+    acceptFingerprint?: string | null,
   ): Observable<ConfigImportResult> {
     let params = new HttpParams().set('aplicar', String(apply));
     if (acceptAffected !== undefined)
       params = params.set('aceptarAfectadas', String(acceptAffected));
+    if (acceptAffected !== undefined && acceptFingerprint)
+      params = params.set('huellaAfectadas', acceptFingerprint);
     return this.http.post<ConfigImportResult>(
       '/superadmin/config/import',
       { documento, secretos },
@@ -1513,9 +1520,10 @@ export class AdminApiService {
     code: string | undefined,
     setting: MfaPolicySetting,
     acceptAffected?: number,
+    acceptFingerprint?: string | null,
   ): Observable<MfaPolicyView> {
     return this.http.put<MfaPolicyView>('/superadmin/mfa-policy', setting, {
-      params: mfaParams(scope, code, acceptAffected),
+      params: mfaParams(scope, code, acceptAffected, acceptFingerprint),
     });
   }
 
@@ -1562,9 +1570,14 @@ export class AdminApiService {
     return this.http.delete<void>('/superadmin/login-methods', { params: { scope, code } });
   }
 
-  clearMfaPolicy(scope: 'app' | 'client', code: string, acceptAffected?: number): Observable<void> {
+  clearMfaPolicy(
+    scope: 'app' | 'client',
+    code: string,
+    acceptAffected?: number,
+    acceptFingerprint?: string | null,
+  ): Observable<void> {
     return this.http.delete<void>('/superadmin/mfa-policy', {
-      params: mfaParams(scope, code, acceptAffected),
+      params: mfaParams(scope, code, acceptAffected, acceptFingerprint),
     });
   }
 
@@ -1576,11 +1589,16 @@ export class AdminApiService {
     role: MfaRolePolicy['role'],
     setting: MfaPolicySetting,
     acceptAffected?: number,
+    acceptFingerprint?: string | null,
   ): Observable<MfaRolePolicy[]> {
+    const params: Record<string, string> = {};
+    if (acceptAffected !== undefined) params['acceptAffected'] = String(acceptAffected);
+    if (acceptAffected !== undefined && acceptFingerprint)
+      params['acceptFingerprint'] = acceptFingerprint;
     return this.http.put<MfaRolePolicy[]>(
       `/superadmin/mfa-policy/roles/${encodeURIComponent(role)}`,
       setting,
-      acceptAffected === undefined ? {} : { params: { acceptAffected: String(acceptAffected) } },
+      acceptAffected === undefined ? {} : { params },
     );
   }
 
@@ -2031,13 +2049,19 @@ export class AdminApiService {
   }
 }
 
-/** Scope, code and, once the administrator accepted it, the number of affected accounts. */
+/**
+ * Scope, code and, once the administrator accepted it, the number of affected accounts and the
+ * digest of the exact list they reviewed.
+ */
 function mfaParams(
   scope: MfaScope,
   code: string | undefined,
   acceptAffected?: number,
+  acceptFingerprint?: string | null,
 ): Record<string, string> {
   const params: Record<string, string> = code ? { scope, code } : { scope };
   if (acceptAffected !== undefined) params['acceptAffected'] = String(acceptAffected);
+  if (acceptAffected !== undefined && acceptFingerprint)
+    params['acceptFingerprint'] = acceptFingerprint;
   return params;
 }

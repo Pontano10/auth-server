@@ -312,7 +312,7 @@ export class MfaPolicyPanelComponent implements OnChanges {
 
   /** The administrator saw the list and saves anyway, accepting that many accounts. */
   accept(p: Pending): void {
-    this.commit(p.setting, p.impact.affected);
+    this.commit(p.setting, p.impact.affected, p.impact.fingerprint);
   }
 
   private check(setting: MfaPolicySetting | null): void {
@@ -339,7 +339,11 @@ export class MfaPolicyPanelComponent implements OnChanges {
       });
   }
 
-  private commit(setting: MfaPolicySetting | null, acceptAffected?: number): void {
+  private commit(
+    setting: MfaPolicySetting | null,
+    acceptAffected?: number,
+    acceptFingerprint?: string | null,
+  ): void {
     const conflict = (err: unknown) => {
       const impact = impactFromError(err);
       // The data changed since the preview: show the new list instead of a bare error.
@@ -352,7 +356,12 @@ export class MfaPolicyPanelComponent implements OnChanges {
     this.pending.set(null);
     if (setting === null) {
       this.api
-        .clearMfaPolicy(this.scope as 'app' | 'client', this.code, acceptAffected)
+        .clearMfaPolicy(
+          this.scope as 'app' | 'client',
+          this.code,
+          acceptAffected,
+          acceptFingerprint,
+        )
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: () =>
@@ -362,7 +371,7 @@ export class MfaPolicyPanelComponent implements OnChanges {
       return;
     }
     this.api
-      .setMfaPolicy(this.scope, this.code || undefined, setting, acceptAffected)
+      .setMfaPolicy(this.scope, this.code || undefined, setting, acceptAffected, acceptFingerprint)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {

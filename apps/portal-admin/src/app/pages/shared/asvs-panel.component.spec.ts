@@ -75,6 +75,7 @@ describe('Panel de nivel ASVS', () => {
     getAppSecurityPolicy: vi.fn(),
     getClientSecurityPolicy: vi.fn(),
     getClient: vi.fn(),
+    listClients: vi.fn(),
   };
   beforeEach(() => {
     vi.resetAllMocks();
@@ -93,7 +94,7 @@ describe('Panel de nivel ASVS', () => {
   });
   afterEach(() => TestBed.resetTestingModule());
 
-  function setup(scope: 'global' | 'client', key = '') {
+  function setup(scope: 'global' | 'app' | 'client', key = '') {
     const fixture = TestBed.createComponent(AsvsPanelComponent);
     fixture.componentRef.setInput('scope', scope);
     fixture.componentRef.setInput('key', key);
@@ -156,6 +157,43 @@ describe('Panel de nivel ASVS', () => {
     slow.complete();
     f.detectChanges();
     expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L1 estimado');
+  });
+
+  it('la aplicación toma el nivel de su cliente más débil y los enumera (DA-17 7b)', () => {
+    api.getAppSecurityPolicy.mockReturnValue(of({ effective }));
+    api.listClients.mockReturnValue(of([client('strong'), client('weak'), client('m2m')]));
+    api.getClient.mockImplementation((id: string) =>
+      of(
+        id === 'weak'
+          ? client('weak', { requirePkce: false })
+          : id === 'm2m'
+            ? client('m2m', { grantTypes: ['client_credentials'], requirePkce: false })
+            : client(id, { tokenEndpointAuthMethod: 'private_key_jwt' }),
+      ),
+    );
+    api.getSessionSecurity.mockImplementation((scope: string, key: string) =>
+      of(session({ machine: scope === 'client' && key === 'm2m' })),
+    );
+    const f = setup('app', 'shop');
+    const items = Array.from(f.nativeElement.querySelectorAll('.client-levels li')).map((li) =>
+      (li as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(items.slice(0, 2)).toEqual(['strong: L2', 'weak: L1']);
+    // A machine client is listed but does not lower the level for people.
+    expect(items[2]).toMatch(/^m2m: (L\d|por debajo de L1) \(cliente de máquina, solo OAuth\)$/);
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('L1 estimado');
+    expect(f.nativeElement.querySelector('[role="status"]').textContent.trim()).toBe(
+      'Nivel ASVS estimado según los ajustes: nivel 1',
+    );
+  });
+
+  it('si un cliente de la aplicación no se puede medir, el nivel queda sin calcular', () => {
+    api.getAppSecurityPolicy.mockReturnValue(of({ effective }));
+    api.listClients.mockReturnValue(of([client('web')]));
+    api.getClient.mockReturnValue(throwError(() => new Error('boom')));
+    const f = setup('app', 'shop');
+    expect(f.nativeElement.querySelector('.level-badge').textContent.trim()).toBe('Sin calcular');
+    expect(f.nativeElement.textContent).toContain('web: sin calcular');
   });
 
   it('si falla la carga dice qué hacer', () => {

@@ -148,6 +148,19 @@ public class ConfigTransferService {
    */
   public ConfigImportResult importConfig(
       ConfigDocument document, Map<String, String> secrets, boolean apply, Integer acceptAffected) {
+    return importConfig(document, secrets, apply, acceptAffected, null);
+  }
+
+  /**
+   * As above; {@code acceptFingerprint} (the {@code huella} of the dry run) also refuses an import
+   * whose affected accounts differ from the reviewed ones, even in the same number (P2.28).
+   */
+  public ConfigImportResult importConfig(
+      ConfigDocument document,
+      Map<String, String> secrets,
+      boolean apply,
+      Integer acceptAffected,
+      String acceptFingerprint) {
     Map<String, String> secretMap = secrets == null ? Map.of() : secrets;
     List<Action> actions = new ArrayList<>();
     TransactionTemplate tx = new TransactionTemplate(transactions);
@@ -162,7 +175,7 @@ public class ConfigTransferService {
     if (apply) {
       return tx.execute(
           status -> {
-            if (measured) mfaImpact.enforceImport(work, acceptAffected);
+            if (measured) mfaImpact.enforceImport(work, acceptAffected, acceptFingerprint);
             else work.get();
             long changes = actions.stream().filter(a -> !SAME.equals(a.accion())).count();
             audit.record("IMPORT_CONFIG", "CONFIG", "import", null, "cambios=" + changes);
@@ -204,7 +217,8 @@ public class ConfigTransferService {
         impact.locksYouOut(),
         impact.leavesNoSuperadmin(),
         impact.checkedAccounts(),
-        impact.accounts().stream().map(MfaPolicyImpactService.AffectedAccount::username).toList());
+        impact.accounts().stream().map(MfaPolicyImpactService.AffectedAccount::username).toList(),
+        impact.fingerprint());
   }
 
   /**
@@ -478,10 +492,15 @@ public class ConfigTransferService {
     inOrder.sort(java.util.Comparator.comparing(a -> a.code().trim()));
     for (AppConfig doc : inOrder) importApp(doc, run);
     // Groups last: their roles and attributes belong to apps created above.
+    // Also in code order (same reason as the apps; P2.28).
+    List<ConfigDocument.GroupConfig> groupsInOrder = new ArrayList<>();
     for (ConfigDocument.GroupConfig group : nullToEmpty(document.groups())) {
       if (group == null || blank(group.slug())) throw bad("Hay un grupo sin código");
-      actions.add(new Action("GRUPO", group.slug().trim(), groups.importConfig(group)));
+      groupsInOrder.add(group);
     }
+    groupsInOrder.sort(java.util.Comparator.comparing(g -> g.slug().trim()));
+    for (ConfigDocument.GroupConfig group : groupsInOrder)
+      actions.add(new Action("GRUPO", group.slug().trim(), groups.importConfig(group)));
     // E-mail login switches after apps and clients: a switch needs its target to exist.
     for (ConfigDocument.EmailLoginConfig login : nullToEmpty(document.emailLogin())) {
       if (login == null || blank(login.scope()) || blank(login.code()))
@@ -649,8 +668,13 @@ public class ConfigTransferService {
     // lists of the document (emailLogin, emailMfa) are applied at the end and decide the mail.
     if (doc.mfaPolicy() != null) importMfa("app", code, doc.mfaPolicy(), run);
     if (doc.loginMethods() != null) importLogin("app", code, doc.loginMethods(), run);
-    for (ClientConfig client : nullToEmpty(doc.clients()))
-      importClient(client, code, audienceIds, run);
+    // Clients in identifier order too (P2.28): the same rows in the same sequence on every import.
+    List<ClientConfig> clientsInOrder = new ArrayList<>(nullToEmpty(doc.clients()));
+    clientsInOrder.sort(
+        java.util.Comparator.nullsFirst(
+            java.util.Comparator.comparing(
+                (ClientConfig c) -> c.clientId() == null ? "" : c.clientId().trim())));
+    for (ClientConfig client : clientsInOrder) importClient(client, code, audienceIds, run);
     // Attributes after clients: client values need their client to exist.
     importAttributes(doc, code, actions);
     // After roles: the default role must exist. Goes through the admin service (validated, audited).

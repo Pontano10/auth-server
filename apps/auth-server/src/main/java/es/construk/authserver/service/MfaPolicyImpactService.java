@@ -90,7 +90,9 @@ public class MfaPolicyImpactService {
    * {@code affected}: accounts that can sign in now and could not after the change. {@code
    * alreadyBlocked}: accounts that already lack an accepted method in some client below (the
    * change does not cause it, but they are worth fixing). {@code accounts}: up to {@link #SAMPLE}
-   * of the affected ones, yourself and superadministrators first.
+   * of the affected ones, yourself and superadministrators first. {@code fingerprint}: digest of
+   * the exact set of affected accounts and clients (P2.28); saving with it refuses a change whose
+   * set differs from the one the administrator reviewed, even with the same number.
    */
   public record Impact(
       int affected,
@@ -99,7 +101,8 @@ public class MfaPolicyImpactService {
       boolean locksYouOut,
       boolean leavesNoSuperadmin,
       int checkedAccounts,
-      List<AffectedAccount> accounts) {
+      List<AffectedAccount> accounts,
+      String fingerprint) {
     /** Changes that are never saved, whatever the administrator accepts. */
     public boolean refused() {
       return locksYouOut || leavesNoSuperadmin;
@@ -162,14 +165,34 @@ public class MfaPolicyImpactService {
   @Transactional
   public MfaScopePolicyService.ScopeView updateScope(
       String scope, String code, MfaScopePolicyService.Setting in, Integer acceptAffected) {
+    return updateScope(scope, code, in, acceptAffected, null);
+  }
+
+  @Transactional
+  public MfaScopePolicyService.ScopeView updateScope(
+      String scope,
+      String code,
+      MfaScopePolicyService.Setting in,
+      Integer acceptAffected,
+      String acceptFingerprint) {
     List<MfaScopePolicyService.ScopeView> out = new ArrayList<>(1);
     enforce(
-        scope, code, () -> out.add(scopes.update(scope, code, in)), acceptAffected, keyOf(scope, code));
+        scope,
+        code,
+        () -> out.add(scopes.update(scope, code, in)),
+        new Acceptance(acceptAffected, acceptFingerprint),
+        keyOf(scope, code));
     return out.get(0);
   }
 
   @Transactional
   public void clearScope(String scope, String code, Integer acceptAffected) {
+    clearScope(scope, code, acceptAffected, null);
+  }
+
+  @Transactional
+  public void clearScope(
+      String scope, String code, Integer acceptAffected, String acceptFingerprint) {
     enforce(
         scope,
         code,
@@ -177,19 +200,28 @@ public class MfaPolicyImpactService {
           scopes.clear(scope, code);
           return null;
         },
-        acceptAffected,
+        new Acceptance(acceptAffected, acceptFingerprint),
         keyOf(scope, code));
   }
 
   @Transactional
   public List<MfaScopePolicyService.RoleView> updateRole(
       String role, MfaScopePolicyService.Setting in, Integer acceptAffected) {
+    return updateRole(role, in, acceptAffected, null);
+  }
+
+  @Transactional
+  public List<MfaScopePolicyService.RoleView> updateRole(
+      String role,
+      MfaScopePolicyService.Setting in,
+      Integer acceptAffected,
+      String acceptFingerprint) {
     List<List<MfaScopePolicyService.RoleView>> out = new ArrayList<>(1);
     enforce(
         "global",
         null,
         () -> out.add(scopes.updateRole(role, in)),
-        acceptAffected,
+        new Acceptance(acceptAffected, acceptFingerprint),
         "role:" + Objects.requireNonNullElse(role, ""));
     return out.get(0);
   }
@@ -202,7 +234,7 @@ public class MfaPolicyImpactService {
   @Transactional
   public <T> T guarded(String scope, String code, Supplier<T> change) {
     List<T> out = new ArrayList<>(1);
-    enforce(scope, code, () -> out.add(change.get()), null, keyOf(scope, code));
+    enforce(scope, code, () -> out.add(change.get()), new Acceptance(null, null), keyOf(scope, code));
     return out.get(0);
   }
 
@@ -216,11 +248,19 @@ public class MfaPolicyImpactService {
 
   /** The import, refused like any other change when it leaves accounts without a way in. */
   public void enforceImport(Supplier<?> change, Integer acceptAffected) {
-    enforce("global", null, change, acceptAffected, "config-import");
+    enforceImport(change, acceptAffected, null);
   }
 
+  public void enforceImport(Supplier<?> change, Integer acceptAffected, String acceptFingerprint) {
+    enforce("global", null, change, new Acceptance(acceptAffected, acceptFingerprint), "config-import");
+  }
+
+  /** What the administrator accepted: at least this many accounts and, if given, exactly this set. */
+  private record Acceptance(Integer count, String fingerprint) {}
+
   private void enforce(
-      String scope, String code, Supplier<?> change, Integer acceptAffected, String target) {
+      String scope, String code, Supplier<?> change, Acceptance accepted, String target) {
+    Integer acceptAffected = accepted.count();
     Impact impact = measure(scope, code, change);
     if (impact.locksYouOut())
       throw new ImpactConflict(
@@ -240,6 +280,16 @@ public class MfaPolicyImpactService {
           impact.affected()
               + " cuentas no podrían entrar con los métodos que tienen. Revisa la lista en la"
               + " vista de MFA y confirma allí.",
+          impact);
+    // The same number is not enough when the reviewed list is known: someone may have removed a
+    // factor or joined an application since the preview (P2.28).
+    if (impact.affected() > 0
+        && accepted.fingerprint() != null
+        && !accepted.fingerprint().equals(impact.fingerprint()))
+      throw new ImpactConflict(
+          "mfa_policy_affected_changed",
+          "Las cuentas afectadas han cambiado desde la vista previa. Revisa la lista nueva y"
+              + " confirma otra vez.",
           impact);
     if (impact.affected() > 0)
       audit.record(
@@ -341,7 +391,26 @@ public class MfaPolicyImpactService {
         locksYouOut,
         leavesNoSuperadmin,
         accounts.size(),
-        List.copyOf(listed.subList(0, Math.min(SAMPLE, listed.size()))));
+        List.copyOf(listed.subList(0, Math.min(SAMPLE, listed.size()))),
+        fingerprint(newly));
+  }
+
+  /** Digest of the exact affected set: account and the clients it loses, in a stable order. */
+  static String fingerprint(Map<String, List<String>> newly) {
+    if (newly.isEmpty()) return null;
+    var lines = new java.util.TreeMap<String, String>();
+    for (var e : newly.entrySet())
+      lines.put(e.getKey(), String.join(",", new java.util.TreeSet<>(e.getValue())));
+    StringBuilder text = new StringBuilder();
+    lines.forEach((user, clients) -> text.append(user).append(':').append(clients).append('\n'));
+    try {
+      byte[] digest =
+          java.security.MessageDigest.getInstance("SHA-256")
+              .digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      return java.util.HexFormat.of().formatHex(digest, 0, 16);
+    } catch (java.security.NoSuchAlgorithmException ex) {
+      throw new IllegalStateException(ex);
+    }
   }
 
   private static final class Account {

@@ -49,20 +49,23 @@ public class AdminMfaPolicyController {
       @RequestParam String scope,
       @RequestParam(required = false) String code,
       @RequestBody MfaScopePolicyService.Setting in,
-      @RequestParam(required = false) Integer acceptAffected) {
+      @RequestParam(required = false) Integer acceptAffected,
+      @RequestParam(required = false) String acceptFingerprint) {
     return stepUp.execute(
-        "MFA_POLICY_SET", () -> impact.updateScope(scope, code, in, acceptAffected));
+        "MFA_POLICY_SET",
+        () -> impact.updateScope(scope, code, in, acceptAffected, acceptFingerprint));
   }
 
   @DeleteMapping
   public void clear(
       @RequestParam String scope,
       @RequestParam String code,
-      @RequestParam(required = false) Integer acceptAffected) {
+      @RequestParam(required = false) Integer acceptAffected,
+      @RequestParam(required = false) String acceptFingerprint) {
     stepUp.execute(
         "MFA_POLICY_CLEARED",
         () -> {
-          impact.clearScope(scope, code, acceptAffected);
+          impact.clearScope(scope, code, acceptAffected, acceptFingerprint);
           return null;
         });
   }
@@ -88,9 +91,11 @@ public class AdminMfaPolicyController {
   public List<MfaScopePolicyService.RoleView> updateRole(
       @PathVariable String role,
       @RequestBody MfaScopePolicyService.Setting in,
-      @RequestParam(required = false) Integer acceptAffected) {
+      @RequestParam(required = false) Integer acceptAffected,
+      @RequestParam(required = false) String acceptFingerprint) {
     return stepUp.execute(
-        "MFA_ROLE_POLICY_SET", () -> impact.updateRole(role, in, acceptAffected));
+        "MFA_ROLE_POLICY_SET",
+        () -> impact.updateRole(role, in, acceptAffected, acceptFingerprint));
   }
 
   @PostMapping("/roles/{role}/impact")

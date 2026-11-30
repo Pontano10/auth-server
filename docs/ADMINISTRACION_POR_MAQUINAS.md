@@ -189,8 +189,12 @@ responde la capa de seguridad, como antes.
   `ADD/REMOVE_USER_ROLE`, `SET/CLEAR_USER_ATTRIBUTE` (sin el valor), `MACHINE_PASSWORD_RECOVERY`,
   `INVITE_USER` y las de grupos (`CREATE_GROUP`, `ADD_GROUP_MEMBER`…).
 - Las escrituras llevan `Content-Type: application/json` aunque no tengan cuerpo (`415` si falta).
-- **Sin DPoP por ahora:** esta API solo acepta tokens al portador. Un cliente de máquina que la use
-  no debe tener «Exigir DPoP» encendido (P2.24).
+- **DPoP (P2.24):** un cliente de máquina con «Exigir DPoP» recibe tokens ligados a su clave y los
+  usa en `/provision/**` con `Authorization: DPoP <token>` y una prueba `DPoP` nueva en cada
+  petición (RFC 9449 §7: `htm`, `htu` con la dirección pública del emisor y `ath`). Una prueba
+  repetida, de otra clave, de otro método o ausente da `401`; un token ligado enviado como `Bearer`
+  también. Los clientes sin el ajuste siguen igual con `Bearer`. El registro de pruebas ya usadas es
+  por instancia, como en `/userinfo` (P3.2).
 - Si la aplicación tiene [webhook de eventos](EVENTOS_DE_USUARIO.md), el bloqueo y el
   desbloqueo emiten `user.blocked` / `user.unblocked`.
 

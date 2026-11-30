@@ -119,6 +119,74 @@ class MachineAdminApiTest extends SecurityFlowTestSupport {
     return token == null ? request : request.header("Authorization", "Bearer " + token);
   }
 
+  /** P2.24: a machine client with «Exigir DPoP» uses /provision with a proof per request. */
+  @Test
+  void aDpopBoundMachineTokenWorksOnProvisionOnlyWithItsKey() throws Exception {
+    Side a = side("users.read");
+    Client client = clients.findById(a.client().getClientId()).orElseThrow();
+    client.setDpopBoundAccessTokens(true);
+    clients.saveAndFlush(client);
+    User user = member(a);
+    var key = DpopFlowTest.newKey();
+    MvcResult issued =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .header("Authorization", basic(a.client()))
+                    .header("DPoP", DpopFlowTest.proof(key, "POST", "https://auth.test/auth-server/token", null))
+                    .param("grant_type", "client_credentials")
+                    .param("scope", "users.read"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token_type").value("DPoP"))
+            .andReturn();
+    String token =
+        com.jayway.jsonpath.JsonPath.read(issued.getResponse().getContentAsString(), "$.access_token");
+    String path = "/provision/apps/" + a.app().getCode() + "/users/" + user.getUserId();
+    String uri = "https://auth.test/auth-server" + path;
+
+    String proof = DpopFlowTest.proof(key, "GET", uri, token);
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token).header("DPoP", proof))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.enabled").value(true));
+    // Single-use proof, the holder's key, the right address and never as a bearer token.
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token).header("DPoP", proof))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token)
+            .header("DPoP", DpopFlowTest.proof(DpopFlowTest.newKey(), "GET", uri, token)))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token)
+            .header("DPoP", DpopFlowTest.proof(key, "POST", uri, token)))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "Bearer " + token))
+        .andExpect(status().isUnauthorized());
+  }
+
+  /** A bearer machine token sent with the DPoP scheme is refused: it carries no key to check. */
+  @Test
+  void anUnboundMachineTokenIsNotAcceptedWithTheDpopScheme() throws Exception {
+    Side a = side("users.read");
+    User user = member(a);
+    String token = token(a, "users.read");
+    String path = "/provision/apps/" + a.app().getCode() + "/users/" + user.getUserId();
+    var key = DpopFlowTest.newKey();
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "DPoP " + token)
+            .header("DPoP", DpopFlowTest.proof(key, "GET", "https://auth.test/auth-server" + path, token)))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server" + path).contextPath("/auth-server")
+            .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk());
+  }
+
   @Test
   void blockInTheOwnAppRevokesOnlyThatAppAndLeavesTheGlobalAccountActive() throws Exception {
     Side a = side("users.block", "users.read");

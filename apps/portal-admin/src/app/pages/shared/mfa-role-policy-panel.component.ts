@@ -134,7 +134,7 @@ interface Row {
           [impact]="p.impact"
           [subject]="label(p.role).name"
           [busy]="busy()"
-          (accepted)="commit(p.role, p.setting, p.impact.affected)"
+          (accepted)="commit(p.role, p.setting, p.impact.affected, p.impact.fingerprint)"
           (dismissed)="pending.set(null)"
         />
       }
@@ -203,10 +203,15 @@ export class MfaRolePolicyPanelComponent {
       });
   }
 
-  commit(role: MfaRolePolicy['role'], setting: MfaPolicySetting, acceptAffected?: number): void {
+  commit(
+    role: MfaRolePolicy['role'],
+    setting: MfaPolicySetting,
+    acceptAffected?: number,
+    acceptFingerprint?: string | null,
+  ): void {
     this.pending.set(null);
     this.run(
-      this.api.setMfaRolePolicy(role, setting, acceptAffected),
+      this.api.setMfaRolePolicy(role, setting, acceptAffected, acceptFingerprint),
       'Exigencias del rol guardadas.',
       (impact) => this.pending.set({ role, setting, impact }),
     );

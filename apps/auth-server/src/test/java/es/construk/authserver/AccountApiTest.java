@@ -89,6 +89,33 @@ class AccountApiTest extends SecurityFlowTestSupport {
     mvc.perform(api(get("/auth-server/account/v1/sessions"), "good")).andExpect(status().isOk());
   }
 
+  /** P2.27: an account token bound to a key (client with «Exigir DPoP») needs its proof. */
+  @Test
+  void aBoundAccountTokenIsUsedWithItsProof() throws Exception {
+    var key = DpopFlowTest.newKey();
+    var bound = claims("auth-server-account:" + appA.getCode(), clientA.getClientId(), person.getUserId(), "account");
+    bound.put("cnf", Map.of("jkt", key.computeThumbprint().toString()));
+    tokens.put("bound", bound);
+    String uri = "https://auth.test/auth-server/account/v1/profile";
+    String proof = DpopFlowTest.proof(key, "GET", uri, "bound");
+    mvc.perform(get("/auth-server/account/v1/profile").contextPath("/auth-server")
+            .header("Authorization", "DPoP bound").header("DPoP", proof))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value(person.getUsername()));
+    mvc.perform(get("/auth-server/account/v1/profile").contextPath("/auth-server")
+            .header("Authorization", "DPoP bound").header("DPoP", proof))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth-server/account/v1/profile").contextPath("/auth-server")
+            .header("Authorization", "DPoP bound")
+            .header("DPoP", DpopFlowTest.proof(DpopFlowTest.newKey(), "GET", uri, "bound")))
+        .andExpect(status().isUnauthorized());
+    // The same proof checks apply to an unbound token sent with the DPoP scheme: it has no key.
+    mvc.perform(get("/auth-server/account/v1/profile").contextPath("/auth-server")
+            .header("Authorization", "DPoP good")
+            .header("DPoP", DpopFlowTest.proof(key, "GET", uri, "good")))
+        .andExpect(status().isUnauthorized());
+  }
+
   @Test
   void contactDataNeedsItsOwnScope() throws Exception {
     String aud = "auth-server-account:" + appA.getCode();

@@ -10,6 +10,8 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "oidc_app")
+// Lazy references (Role.app, attribute definitions…) load in batches, not one query per app (P2.28).
+@org.hibernate.annotations.BatchSize(size = 50)
 public class App {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)

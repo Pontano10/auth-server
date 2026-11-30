@@ -327,7 +327,8 @@ public class GroupService {
       setOwner(id, doc.ownerApp());
       changed = true;
     }
-    for (String ref : doc.roles()) {
+    // Absent lists keep what the group has (a hand-written document may leave them out).
+    for (String ref : doc.roles() == null ? List.<String>of() : doc.roles()) {
       int slash = ref == null ? -1 : ref.indexOf('/');
       if (slash <= 0) throw bad("role");
       String app = ref.substring(0, slash);
@@ -340,7 +341,9 @@ public class GroupService {
         changed = true;
       }
     }
-    for (var entry : new java.util.TreeMap<>(doc.attributes()).entrySet()) {
+    for (var entry :
+        new java.util.TreeMap<>(doc.attributes() == null ? java.util.Map.<String, String>of() : doc.attributes())
+            .entrySet()) {
       int slash = entry.getKey().indexOf('/');
       if (slash <= 0) throw bad("attribute");
       String app = entry.getKey().substring(0, slash);

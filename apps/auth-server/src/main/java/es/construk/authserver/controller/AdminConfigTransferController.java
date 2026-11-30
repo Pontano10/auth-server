@@ -42,14 +42,15 @@ public class AdminConfigTransferController {
   public ConfigImportResult importConfig(
       @Valid @RequestBody ConfigImportRequest request,
       @RequestParam(name = "aplicar", defaultValue = "false") boolean aplicar,
-      @RequestParam(name = "aceptarAfectadas", required = false) Integer aceptarAfectadas) {
+      @RequestParam(name = "aceptarAfectadas", required = false) Integer aceptarAfectadas,
+      @RequestParam(name = "huellaAfectadas", required = false) String huellaAfectadas) {
     if (!aplicar)
       return configTransfer.importConfig(request.documento(), request.secretos(), false);
     return stepUp.execute(
         "CONFIG_IMPORT",
         () ->
             configTransfer.importConfig(
-                request.documento(), request.secretos(), true, aceptarAfectadas));
+                request.documento(), request.secretos(), true, aceptarAfectadas, huellaAfectadas));
   }
 
   /**

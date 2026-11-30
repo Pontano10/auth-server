@@ -393,10 +393,11 @@ export class ConfigTransferComponent {
     if (!document) return;
     this.busy.set(true);
     this.error.set(null);
-    // Only the number seen in this preview is accepted; a different one is refused (409).
+    // Only the accounts seen in this preview are accepted; a different set is refused (409).
     const accept = apply && this.accepted() ? this.affected()?.afectadas : undefined;
+    const fingerprint = apply && this.accepted() ? this.affected()?.huella : undefined;
     this.api
-      .importConfig(document, this.filledSecrets(), apply, accept)
+      .importConfig(document, this.filledSecrets(), apply, accept, fingerprint)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {

@@ -27,7 +27,8 @@ public record ConfigImportResult(
       boolean teDejaFuera,
       boolean dejaSinSuperadmin,
       int cuentasRevisadas,
-      List<String> cuentas) {
+      List<String> cuentas,
+      String huella) {
     public MfaImpact {
       cuentas = RecordCopies.immutableList(cuentas);
     }

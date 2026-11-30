@@ -28,6 +28,11 @@ document.querySelectorAll('form').forEach(form => {
     if (error) p.setAttribute('role', 'alert');
     p.textContent = t(text);
     box.appendChild(p);
+    // Keyboard and screen reader users land on the reason, not on a page with nothing to do.
+    if (error) {
+      p.tabIndex = -1;
+      p.focus();
+    }
   }
 
   fetch(authBase + '/group-select/options' + transactionQuery, { credentials: 'same-origin' })

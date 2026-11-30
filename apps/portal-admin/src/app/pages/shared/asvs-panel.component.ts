@@ -5,6 +5,13 @@ import { AdminApiService } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 import { AsvsInput, AsvsScope, asvsInput, controlId, evaluateAsvs } from './asvs-controls';
 
+interface ClientLevel {
+  clientId: string;
+  /** null when it could not be measured. */
+  level: number | null;
+  machine?: boolean;
+}
+
 const SCOPE_TEXT: Record<AsvsScope, string> = {
   global: 'los ajustes globales guardados',
   app: 'los ajustes que realmente se aplican a esta aplicación',
@@ -82,9 +89,23 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
           }
           @if (scope === 'app') {
             <p class="muted small">
-              Son los valores de la aplicación. Cada cliente puede cambiarlos (por ejemplo, quitar
-              el MFA obligatorio) y se mide aparte, en su pestaña de seguridad.
+              El detalle son los valores de la aplicación. Cada cliente puede cambiarlos (por
+              ejemplo, quitar el MFA obligatorio), así que el nivel de la aplicación es el de su
+              cliente más débil.
             </p>
+            @if (clientLevels().length) {
+              <ul class="client-levels small">
+                @for (c of clientLevels(); track c.clientId) {
+                  <li>
+                    {{ c.clientId }}:
+                    {{ c.level === null ? 'sin calcular' : levelText(c.level) }}
+                    @if (c.machine) {
+                      <span class="muted">(cliente de máquina, solo OAuth)</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
           } @else if (scope === 'global') {
             <p class="muted small">
               Son los valores por defecto. Aplicaciones y clientes pueden cambiarlos y se miden
@@ -168,6 +189,10 @@ const SCOPE_TEXT: Record<AsvsScope, string> = {
       .table-wrap {
         overflow-x: auto;
       }
+      .client-levels {
+        margin: 4px 0 0;
+        padding-left: 18px;
+      }
       summary {
         cursor: pointer;
         font-weight: 600;
@@ -197,6 +222,8 @@ export class AsvsPanelComponent implements OnChanges {
   @Input() key = '';
 
   readonly input = signal<AsvsInput | null>(null);
+  /** App scope only (DA-17 7b): the estimate of each client of the application. */
+  readonly clientLevels = signal<ClientLevel[]>([]);
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
   readonly scopeText = signal(SCOPE_TEXT.global);
@@ -205,20 +232,38 @@ export class AsvsPanelComponent implements OnChanges {
     return i ? evaluateAsvs(i) : null;
   });
   readonly total = computed(() => this.result()?.rows.length ?? 0);
+  /**
+   * The level shown: in an application, the lowest of its own settings and of each client that
+   * signs people in (a client that could not be measured counts as unknown, never as higher).
+   */
+  readonly level = computed(() => {
+    const r = this.result();
+    if (!r) return null;
+    const people = this.clientLevels().filter((c) => !c.machine);
+    if (people.some((c) => c.level === null)) return null;
+    return Math.min(r.level, ...people.map((c) => c.level as number));
+  });
   readonly badge = computed(() => {
     const r = this.result();
     if (this.loading() && !r) return 'Calculando…';
     if (!r) return '—';
-    return r.level === 0 ? 'Por debajo de L1 (estimado)' : `L${r.level} estimado`;
+    const level = this.level();
+    if (level === null) return 'Sin calcular';
+    return level === 0 ? 'Por debajo de L1 (estimado)' : `L${level} estimado`;
   });
   readonly statusLabel = computed(() => {
     const r = this.result();
     if (this.loading()) return 'Calculando el nivel ASVS';
     if (!r) return 'Nivel ASVS sin calcular';
-    return r.level === 0
+    const level = this.level();
+    if (level === null) return 'Nivel ASVS sin calcular: algún cliente no se pudo medir';
+    return level === 0
       ? 'Nivel ASVS estimado según los ajustes: por debajo del nivel 1'
-      : `Nivel ASVS estimado según los ajustes: nivel ${r.level}`;
+      : `Nivel ASVS estimado según los ajustes: nivel ${level}`;
   });
+  levelText(level: number): string {
+    return level === 0 ? 'por debajo de L1' : `L${level}`;
+  }
   readonly idOf = controlId;
 
   private readonly requests = new Subject<{ scope: AsvsScope; key: string; focus?: HTMLElement }>();
@@ -227,14 +272,20 @@ export class AsvsPanelComponent implements OnChanges {
     this.requests
       .pipe(
         switchMap(({ scope, key, focus }) =>
-          this.sources(scope, key).pipe(
-            map((input) => ({ input, error: null as string | null, focus })),
-            catchError((err) => of({ input: null, error: humanizeError(err), focus })),
+          forkJoin({
+            input: this.sources(scope, key),
+            clients: scope === 'app' ? this.clientsOf(key) : of([] as ClientLevel[]),
+          }).pipe(
+            map(({ input, clients }) => ({ input, clients, error: null as string | null, focus })),
+            catchError((err) =>
+              of({ input: null, clients: [] as ClientLevel[], error: humanizeError(err), focus }),
+            ),
           ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ input, error, focus }) => {
+      .subscribe(({ input, clients, error, focus }) => {
+        this.clientLevels.set(clients);
         this.input.set(input);
         this.error.set(error);
         this.loading.set(false);
@@ -246,6 +297,7 @@ export class AsvsPanelComponent implements OnChanges {
   ngOnChanges(): void {
     // A different app or client must never show the previous one's level.
     this.input.set(null);
+    this.clientLevels.set([]);
     this.load();
   }
 
@@ -255,6 +307,28 @@ export class AsvsPanelComponent implements OnChanges {
     this.loading.set(true);
     this.error.set(null);
     this.requests.next({ scope: this.scope, key: this.key, focus });
+  }
+
+  /** Each client of the application, measured as in its own tab. */
+  private clientsOf(appCode: string): Observable<ClientLevel[]> {
+    return this.api.listClients(appCode).pipe(
+      switchMap((list) =>
+        list.length === 0
+          ? of([] as ClientLevel[])
+          : forkJoin(
+              list.map((c) =>
+                this.sources('client', c.clientId).pipe(
+                  map((i): ClientLevel => ({
+                    clientId: c.clientId,
+                    level: evaluateAsvs(i).level,
+                    machine: i.person === false,
+                  })),
+                  catchError(() => of<ClientLevel>({ clientId: c.clientId, level: null })),
+                ),
+              ),
+            ),
+      ),
+    );
   }
 
   private sources(scope: AsvsScope, key: string): Observable<AsvsInput> {

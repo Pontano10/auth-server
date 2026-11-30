@@ -66,6 +66,7 @@ const affecting = (over: Partial<MfaPolicyImpact> = {}): MfaPolicyImpact => ({
       recoveryCode: true,
     },
   ],
+  fingerprint: 'f1',
   ...over,
 });
 
@@ -124,7 +125,7 @@ describe('Política de MFA de un ámbito', () => {
     const sent = { requireMfa: null, methods: { EMAIL_CODE: false }, minLevel: 2, factors: 2 };
     // Nobody would be left out: it is saved without asking.
     expect(api.previewMfaPolicy).toHaveBeenCalledWith('app', 'shop', sent);
-    expect(api.setMfaPolicy).toHaveBeenCalledWith('app', 'shop', sent, undefined);
+    expect(api.setMfaPolicy).toHaveBeenCalledWith('app', 'shop', sent, undefined, undefined);
     expect(c.notice()).toContain('guardada');
   });
 
@@ -157,6 +158,7 @@ describe('Política de MFA de un ámbito', () => {
       'shop',
       expect.objectContaining({ minLevel: 3 }),
       1,
+      'f1',
     );
   });
 
@@ -211,6 +213,7 @@ describe('Política de MFA de un ámbito', () => {
         factors: 1,
       },
       undefined,
+      undefined,
     );
   });
 
@@ -221,7 +224,7 @@ describe('Política de MFA de un ámbito', () => {
     const f = setup();
     f.componentInstance.inheritAll();
     expect(api.previewMfaPolicy).toHaveBeenCalledWith('app', 'shop', null);
-    expect(api.clearMfaPolicy).toHaveBeenCalledWith('app', 'shop', undefined);
+    expect(api.clearMfaPolicy).toHaveBeenCalledWith('app', 'shop', undefined, undefined);
     expect(api.getMfaPolicy).toHaveBeenCalledTimes(2);
     api.setMfaPolicy.mockReturnValue(throwError(() => new Error('x')));
     f.componentInstance.save(f.componentInstance.view()!);
@@ -256,8 +259,8 @@ describe('Política de MFA de un ámbito', () => {
     expect(f.nativeElement.textContent).toContain('ana');
     expect(f.nativeElement.textContent).toContain('Administradores: 1 cuenta');
     const p = f.componentInstance.pending()!;
-    f.componentInstance.commit(p.role, p.setting, p.impact.affected);
-    expect(api.setMfaRolePolicy).toHaveBeenCalledWith('admin', sent, 1);
+    f.componentInstance.commit(p.role, p.setting, p.impact.affected, p.impact.fingerprint);
+    expect(api.setMfaRolePolicy).toHaveBeenCalledWith('admin', sent, 1, 'f1');
     expect(f.componentInstance.notice()).toContain('guardadas');
     // A 409 on saving shows the new list; other errors are explained.
     api.setMfaRolePolicy.mockReturnValue(

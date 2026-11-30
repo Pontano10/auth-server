@@ -471,6 +471,34 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void clientsAndGroupsAreAlsoPlannedInCodeOrder() throws Exception {
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> app = m(l(doc.get("apps")).getFirst());
+    List<Object> clients = new ArrayList<>(l(app.get("clients")));
+    assertTrue(clients.size() > 1, "the fixture app has several clients");
+    java.util.Collections.reverse(clients);
+    app.put("clients", clients);
+    doc.put(
+        "groups",
+        List.of(
+            Map.of("slug", code.toLowerCase() + "-zz", "name", "Z", "enabled", true),
+            Map.of("slug", code.toLowerCase() + "-aa", "name", "A", "enabled", true)));
+    var result = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, result.get("ok"), result.toString());
+    List<String> clientKeys = keys(result, "CLIENTE");
+    assertEquals(clientKeys.stream().sorted().toList(), clientKeys);
+    assertEquals(List.of(code.toLowerCase() + "-aa", code.toLowerCase() + "-zz"), keys(result, "GRUPO"));
+  }
+
+  private static List<String> keys(Map<String, Object> result, String type) {
+    return l(result.get("acciones")).stream()
+        .map(ConfigTransferApiTest::m)
+        .filter(a -> type.equals(a.get("tipo")))
+        .map(a -> (String) a.get("clave"))
+        .toList();
+  }
+
+  @Test
   void aFullExportCarriesGlobalMfaRolesAndSignInMethods() throws Exception {
     Map<String, Object> full = tree(call("GET", "/admin/superadmin/config/export", null));
     assertNotNull(full.get("mfaPolicy"));
@@ -543,8 +571,17 @@ class ConfigTransferApiTest {
     assertEquals(1, m(tree(refused).get("mfa")).get("afectadas"));
     assertEquals(false, clients.findById(spa).orElseThrow().isRequireMfa(), "nothing was imported");
     assertEquals(409, importStatus(Map.of("documento", doc), true), "without acceptance either");
+    String huella = (String) m(plan.get("mfa")).get("huella");
+    assertNotNull(huella);
+    var otherSet =
+        mvc.perform(post("/admin/superadmin/config/import?aplicar=true&aceptarAfectadas=1&huellaAfectadas=00")
+                .with(identity("superadmin")).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("documento", doc))))
+            .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString();
+    assertEquals("mfa_policy_affected_changed", tree(otherSet).get("error"));
 
-    var applied = tree(call("POST", "/admin/superadmin/config/import?aplicar=true&aceptarAfectadas=1",
+    var applied = tree(call("POST",
+        "/admin/superadmin/config/import?aplicar=true&aceptarAfectadas=1&huellaAfectadas=" + huella,
         Map.of("documento", doc)));
     assertEquals(true, applied.get("aplicado"));
     assertEquals(true, clients.findById(spa).orElseThrow().isRequireMfa());

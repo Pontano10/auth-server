@@ -74,8 +74,11 @@ Garantías:
   *pairwise*), nunca de la URL: no hay forma de pedir datos de otra.
 - Las mismas reglas y auditoría que en el portal (`UPDATE_PERSONAL_DATA`, `UPDATE_PHOTO`,
   `REVOKE_OP_SESSION`…), con el cliente como origen.
-- Sin cookies ni CORS: la llama el backend, no el navegador. Sin DPoP por ahora (como la API de
-  máquina).
+- Sin cookies ni CORS: la llama el backend, no el navegador.
+- **DPoP:** si el cliente tiene «Exigir DPoP», el token de cuenta que obtiene por intercambio queda
+  ligado a su clave y se usa con `Authorization: DPoP <token>` y una prueba nueva por petición
+  (`htu` = dirección pública del emisor + ruta). Prueba repetida, de otra clave o ausente: `401`.
+  Sin el ajuste, todo sigue igual con `Bearer`.
 
 ## Acciones de cuenta (páginas de Auth Server con vuelta)
 

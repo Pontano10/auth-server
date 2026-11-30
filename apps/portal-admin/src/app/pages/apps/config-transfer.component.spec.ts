@@ -93,6 +93,7 @@ describe('Importar y exportar configuración', () => {
           dejaSinSuperadmin: false,
           cuentasRevisadas: 5,
           cuentas: ['ana', 'luis'],
+          huella: 'abc',
         },
       }),
     );
@@ -136,6 +137,8 @@ describe('Importar y exportar configuración', () => {
     const call = (importConfig.mock.calls as unknown[][])[2];
     expect(call[2]).toBe(true);
     expect(call[3]).toBe(2);
+    // The exact reviewed list travels too: a different set is refused (P2.28).
+    expect(call[4]).toBe('abc');
   });
 
   it('rechaza un fichero que no es una exportación', async () => {
