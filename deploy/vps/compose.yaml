@@ -44,6 +44,8 @@ services:
       # (?!) no se confía en nadie y todos los clientes comparten la IP de la pasarela (límites globales).
       AUTH_TRUSTED_PROXIES: ${AUTH_TRUSTED_PROXIES:-172\.31\.1\.1}
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # cloudflared ya entrega el Host original: X-Forwarded-Host (que puede venir del cliente) se ignora.
+      SERVER_TOMCAT_REMOTEIP_HOST_HEADER: ""
       # Redirecciones relativas: con una absoluta en http://, la CSP form-action bloquea el login.
       SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"
       SPRING_CONFIG_ADDITIONAL_LOCATION: optional:file:/app/config/auth-server-local.yml
