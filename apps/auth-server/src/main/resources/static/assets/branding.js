@@ -50,9 +50,23 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
                 const theme = getComputedStyle(root);
                 const defaultAccent = theme.getPropertyValue('--accent').trim();
                 const surface = theme.getPropertyValue('--surface').trim();
-                const brandLuminance = luminance(brand.color);
-                root.style.setProperty('--accent', brand.color);
-                root.style.setProperty('--accent-hover', brand.color);
+                // Buttons and focus rings need 3:1 against the page (WCAG 1.4.11). A dark brand colour on the dark
+                // theme (or a very pale one on the light theme) is mixed towards white (or black) until it reaches it.
+                let accent = brand.color;
+                if (/^#[0-9a-f]{6}$/i.test(surface)) {
+                    const surfaceLuminance = luminance(surface);
+                    const target = surfaceLuminance < 0.179 ? 255 : 0;
+                    const mix = (weight) => '#' + [1, 3, 5].map(offset => {
+                        const value = parseInt(brand.color.substr(offset, 2), 16);
+                        return Math.round(value + (target - value) * weight).toString(16).padStart(2, '0');
+                    }).join('');
+                    for (let weight = 0.05; weight <= 1 && contrast(luminance(accent), surfaceLuminance) < 3; weight += 0.05) {
+                        accent = mix(weight);
+                    }
+                }
+                const brandLuminance = luminance(accent);
+                root.style.setProperty('--accent', accent);
+                root.style.setProperty('--accent-hover', accent);
                 // Button text stays readable on any brand colour, in the light and dark themes.
                 root.style.setProperty('--accent-fg', brandLuminance > 0.179 ? '#101a16' : '#ffffff');
                 // Links keep the default colour when the brand colour would not read on the page.

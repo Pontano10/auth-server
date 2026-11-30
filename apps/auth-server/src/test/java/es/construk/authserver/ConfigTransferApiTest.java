@@ -84,6 +84,13 @@ class ConfigTransferApiTest {
             .get(0);
     assertEquals("STARGOLD", exported.get("branding").get("title").asString());
     assertEquals(
+        "#172a45",
+        exported.get("branding").get("color").asString(),
+        "the official document uses STARGOLD's navy primary colour");
+    assertTrue(
+        exported.get("branding").get("logo").asString().startsWith("data:image/png;base64,"),
+        "the official document carries STARGOLD's star icon as a PNG logo");
+    assertEquals(
         "Sign in to your marketplace account",
         exported.get("branding").get("texts").get("en").get("message").asString(),
         "the official document carries the English login message (P2.2)");

@@ -14,7 +14,8 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 
 - Lo configura solo la superadministración en el portal: aplicación › **Marca**. API: `GET/PUT /admin/superadmin/apps/{code}/branding` (auditado como `UPDATE_APP_BRANDING`). Vaciar un campo lo borra.
 - La página de login pide `GET /login/branding?transaction_id=…`. El servidor lee el cliente de **esa transacción de login en la sesión** (nunca un parámetro libre) y devuelve únicamente la marca de su aplicación, así que nadie puede enumerar marcas de otras.
-- El texto de los botones se pone claro u oscuro según la luminancia del color elegido, así que cualquier color de marca se lee en el tema claro y en el oscuro.
+- El texto de los botones se pone claro u oscuro según la luminancia del color elegido. Si el color no llega a 3:1 frente al fondo de la página (por ejemplo, un azul marino en el tema oscuro), la página lo aclara (o lo oscurece en el tema claro) lo justo para llegar, así que cualquier color de marca se lee en los dos temas. Los enlaces conservan el color por defecto si el de marca no llega a 4,5:1.
+- El logo se ve a 28 × 28 px sobre la franja oscura superior, junto al título: conviene un icono cuadrado (96 × 96 px basta para pantallas de alta densidad), no un logotipo con texto.
 - El navegador aplica los textos con `textContent`, el color tras comprobar el formato y el logo tras comprobar el `data:` otra vez; la política CSP no cambia.
 - Migración: `apps/auth-server/db/2026-11-07_branding.sql` (cuatro columnas en `oidc_app`; también en `schema.sql`).
 
@@ -50,3 +51,7 @@ El título y el mensaje comunes valen para cualquier idioma. Si la aplicación n
 ## Exportar e importar
 
 La exportación de configuración incluye `branding` (título, color, mensaje, logo, idioma y `texts`) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`). Dentro de `branding`, un documento sin `texts` (los anteriores a esta función) deja los textos por idioma como están; con `texts`, aunque sea `{}`, se sustituyen. La exportación siempre escribe `texts` para que importarla reproduzca la marca exacta.
+
+## Ejemplo: STARGOLD
+
+`config/apps/marketplace.json` lleva la marca de la aplicación STARGOLD tomada de su propio frontend (`frontend/src/styles/tokens.css` y `public/icons` del repositorio `stargold`): título «STARGOLD», color `#172a45` (su azul marino de botones y acciones), su icono de la estrella dorada sobre azul marino (PNG de 96 px) e idioma por defecto español. La tipografía no es configurable por aplicación: las pantallas alojadas usan siempre IBM Plex Sans.

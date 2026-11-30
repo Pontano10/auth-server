@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Marca de STARGOLD: `config/apps/marketplace.json` usa el azul marino de la aplicación (`#172a45`) y su icono de la estrella como logo. La página de login aclara (u oscurece) el color de marca lo justo para llegar a 3:1 frente al fondo cuando no se distinguiría, como un azul marino en el tema oscuro. Sin migraciones.
 - Seguridad (P1.5, DA-43): inventario SAST regenerado y revisado (662, ninguno diferido). Corregido: el correo de un proveedor federado debe ser ASCII (un carácter como el signo Kelvin podía enlazar la cuenta de otra persona) y el registro de rechazos CORS sanea método y ruta. Eliminado código sin uso en passkeys.
 - ASVS 6.3.8: tiempos medidos de la solicitud de recuperación y de alta con cuenta existente y desconocida (iguales dentro del margen).
 - ASVS 1.3.12: prueba automática de ReDoS sobre todas las expresiones del servidor. Corregido: un dominio de alta automática muy largo daba 500 (desbordamiento de pila) en vez de 400; ahora se mide antes y las etiquetas siguen el límite DNS de 63 caracteres.
