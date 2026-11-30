@@ -22,7 +22,22 @@ En el VPS hay **tres proyectos Docker independientes**. Cada uno tiene un único
 | PostgreSQL compartido | `infra-db` | este repo, `deploy/vps/db/compose.yaml`; datos y secretos en `~/infra-db` | `deploy/vps/desplegar-db.sh` (casi nunca) | este repo |
 | ConsBonela Gestión | `gestion` | repo de Gestión, `despliegue/compose.yaml` | `despliegue/actualizar.sh` | repo de Gestión |
 
-Los tres comparten solo la red `red-db` (la base se alcanza como `postgres`). El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+Cada aplicación (auth-server, Gestión, Residencia, STARGOLD, AFORIA) llega a la base por **su propia red** `red-db-<aplicación>` (subred fija `172.31.N.0/24`, la crea `desplegar-db.sh`), donde solo están ella y `postgres`: una aplicación no ve a las demás. Además `~/infra-db/tls/pg_hba.conf` solo deja entrar a cada usuario a su base y desde su subred. El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+
+| Red | Subred | Usuario y base admitidos |
+| --- | --- | --- |
+| `red-db-auth` | 172.31.1.0/24 | `authserver` → `auth` |
+| `red-db-gestion` | 172.31.2.0/24 | `consgest` → `consgest` |
+| `red-db-residencia` | 172.31.3.0/24 | `residencia` → `residencia` |
+| `red-db-stargold` | 172.31.4.0/24 | `marketplace_app`, `marketplace_migrator` → `marketplace` |
+| `red-db-aforia` | 172.31.5.0/24 | `aforia_app`, `aforia_migrador` → `aforia` |
+| `red-db-admin` | 172.31.9.0/24 | cualquiera (solo el puente de administración) |
+
+**IP real del cliente.** cloudflared entra por el puerto publicado, así que Tomcat ve como origen la pasarela de la red (`172.31.1.1` para auth-server). `AUTH_TRUSTED_PROXIES` confía solo en ella; con `(?!)` todos los clientes compartirían esa IP y los límites por IP serían globales.
+
+### Conectarse a la base con HeidiSQL
+
+El servicio `puente` de `infra-db` reenvía `127.0.0.1:15432` del VPS a `postgres:5432` por `red-db-admin`. Solo escucha en el loopback del VPS, así que se usa con túnel SSH. En HeidiSQL: tipo *PostgreSQL (SSH tunnel)*; pestaña *SSH*: host `infraestructura-ia` (o su IP), puerto 22, usuario y clave privada SSH, puerto local libre (p. ej. 15432); pestaña *Ajustes*: host `127.0.0.1`, puerto `15432`, usuario `postgres` (o el de la base) y su contraseña (Bitwarden). En *SSL* activa SSL y, si quieres verificar el servidor, usa `~/infra-db/tls/ca.crt` como CA. La conexión exige TLS y contraseña igualmente.
 
 Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 
