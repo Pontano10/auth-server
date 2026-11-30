@@ -59,7 +59,7 @@ acceso al perfil, pero el correo y el teléfono solo salen si el token lleva ade
 | Dato | Scope necesario además de `account` | Sin él |
 |---|---|---|
 | `email`, `emailVerified` | `email` | llegan a `null` |
-| `phone` (leer y cambiar) | `phone` | llega a `null`; enviarlo en el `PUT` da `403 insufficient_scope`; omitirlo **conserva** el número guardado |
+| `phone` (leer y cambiar) | `phone` | llega a `null`; enviarlo en el `PUT` da `403 insufficient_scope` con `WWW-Authenticate: Bearer error="insufficient_scope", scope="phone"` (RFC 6750 §3.1); omitirlo **conserva** el número guardado |
 | Resto (`username`, nombre, cargo, idioma, zona, foto) | ninguno | — |
 
 El cliente debe tener esos scopes permitidos y pedirlos al iniciar sesión, igual que para los

@@ -40,6 +40,14 @@ Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 #   versión solo lee «MFA obligatorio» (que sigue al día): se ignoran la lista de métodos, el nivel
 #   mínimo, los factores seguidos y las exigencias por rol, así que el MFA vuelve a aceptar
 #   cualquier método. Al volver a desplegar la versión nueva, todo se aplica de nuevo.
+#   La versión nueva manda con su tabla de política: un cambio de «MFA obligatorio» hecho
+#   mientras se estuvo en la versión anterior se revisa en la vista de MFA tras volver a desplegar.
+#   Tras `volver` a una versión anterior a DPoP y PAR (28/29-11-2026), esa versión no lee
+#   `dpop_jkt` ni las exigencias por cliente: los tokens ligados funcionan como Bearer hasta
+#   caducar, las renovaciones salen sin ligar y PAR deja de exigirse. Si algún cliente exigía
+#   DPoP, valorar si ese periodo (la vida de sus tokens) es aceptable antes de usar `volver`.
+#   Tras `volver` a una versión anterior a P2.27, no se generan eventos de roles (`role.*`,
+#   `group.*`): los receptores que los esperan reconcilian con la API de máquina al regresar.
 
 # 2. Desde el PC (hace ssh y pide confirmación)
 scripts/desplegar.sh        # o scripts/desplegar.ps1 en Windows

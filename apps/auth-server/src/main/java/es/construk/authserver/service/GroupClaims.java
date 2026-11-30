@@ -62,11 +62,19 @@ public class GroupClaims implements AccessTokenClaimsCustomizer {
             .map(a -> a.getApp().getCode())
             .orElse(client.getApp() == null ? null : client.getApp().getCode());
     if (app == null) return Map.of();
+    var selected =
+        groups.findActiveForUser(subject).stream()
+            .filter(g -> active.isEmpty() || active.contains(g.getSlug()))
+            .toList();
+    if (selected.isEmpty()) return Map.of();
+    // One query for the values of every selected group, not one per group (P2.24).
+    Map<Long, List<es.construk.authserver.jpa.entity.GroupAttribute>> byGroup =
+        values.findForGroupsAndApp(selected.stream().map(g -> g.getId()).toList(), app).stream()
+            .collect(java.util.stream.Collectors.groupingBy(v -> v.getGroupId()));
     List<Map<String, Object>> entries = new ArrayList<>();
-    for (var g : groups.findActiveForUser(subject)) {
-      if (!active.isEmpty() && !active.contains(g.getSlug())) continue;
+    for (var g : selected) {
       Map<String, Object> attributes = new LinkedHashMap<>();
-      for (var v : values.findForGroupAndApp(g.getId(), app))
+      for (var v : byGroup.getOrDefault(g.getId(), List.of()))
         attributes.put(v.getDef().getKey(), AttributeClaims.typed(v.getDef().getType(), v.getValue()));
       Map<String, Object> entry = new LinkedHashMap<>();
       entry.put("slug", g.getSlug());

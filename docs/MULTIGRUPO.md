@@ -43,6 +43,8 @@ grant_type=refresh_token&refresh_token=…&scope=openid offline_access attribute
 - Solo se acepta un grupo al que la persona pertenezca **en ese momento** y que esté activo; si no, `invalid_scope`.
 - Un único `group:` por petición. El resto del scope no puede ampliar lo concedido al entrar.
 - Una renovación sin `scope` conserva el grupo activo. Si la persona ya no está en ese grupo, la renovación falla con `invalid_scope` y la aplicación debe volver a iniciar el acceso (el selector aparecerá de nuevo).
+- El [intercambio de tokens](TOKEN_EXCHANGE.md) conserva el grupo activo: no sirve para quitarlo ni para cambiarlo (`invalid_scope`); para cambiar, renueva.
+- El selector del login muestra el nombre de cada grupo; el código solo aparece para distinguir dos grupos con el mismo nombre.
 - Cada cambio queda auditado (`SWITCH_ACTIVE_GROUP`); la elección en el login, como `CHOOSE_ACTIVE_GROUP`.
 
 `prompt=none` con `CHOOSE` y varios grupos sin elección devuelve `interaction_required`: en renovaciones silenciosas, nombra el grupo con `group:<código>`.

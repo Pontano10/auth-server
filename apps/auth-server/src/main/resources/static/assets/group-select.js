@@ -42,6 +42,11 @@ document.querySelectorAll('form').forEach(form => {
         return;
       }
       box.textContent = '';
+      // The code is internal: it is shown only to tell apart two groups with the same name.
+      // Names that only look alike (case, spaces, compatibility forms) count as the same.
+      const key = g => String(g.name).normalize('NFKC').trim().toLocaleLowerCase();
+      const seen = new Map();
+      groups.forEach(g => seen.set(key(g), (seen.get(key(g)) || 0) + 1));
       groups.forEach((g, i) => {
         const label = document.createElement('label');
         label.className = 'choice';
@@ -53,10 +58,13 @@ document.querySelectorAll('form').forEach(form => {
         input.checked = data.current ? data.current === g.slug : i === 0;
         const name = document.createElement('span');
         name.textContent = g.name;
-        const code = document.createElement('span');
-        code.className = 'muted small';
-        code.textContent = ' (' + g.slug + ')';
-        label.append(input, ' ', name, code);
+        label.append(input, ' ', name);
+        if (seen.get(key(g)) > 1) {
+          const code = document.createElement('span');
+          code.className = 'muted small';
+          code.textContent = ' (' + g.slug + ')';
+          label.append(code);
+        }
         box.appendChild(label);
       });
       proceed.disabled = false;

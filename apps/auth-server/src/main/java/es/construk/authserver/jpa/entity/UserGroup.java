@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * A group of users (a company, a team). Its members inherit the roles given to the group, and the
@@ -39,16 +40,20 @@ public class UserGroup {
   @Column(name = "owner_app_id")
   private Long ownerAppId;
 
+  // Lists of groups read these collections in batches, not one query per group (P2.24).
+  @BatchSize(size = 50)
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(name = "oidc_group_member", joinColumns = @JoinColumn(name = "group_id"))
   @Column(name = "user_id", length = 64, nullable = false)
   private Set<String> members = new LinkedHashSet<>();
 
+  @BatchSize(size = 50)
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(name = "oidc_group_admin", joinColumns = @JoinColumn(name = "group_id"))
   @Column(name = "user_id", length = 64, nullable = false)
   private Set<String> admins = new LinkedHashSet<>();
 
+  @BatchSize(size = 50)
   @ManyToMany(fetch = FetchType.LAZY)
   @JoinTable(
       name = "oidc_group_role",

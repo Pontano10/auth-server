@@ -38,6 +38,11 @@ Respuesta: `access_token`, `issued_token_type`, `token_type` (`Bearer`), `expire
   cliente.
 - **Nunca gana permisos**: los scopes salen de los del token original, de los permitidos hoy al
   cliente y sin `openid` ni `offline_access`.
+- **Conserva el grupo activo** (`group:<código>`, [multigrupo](MULTIGRUPO.md)): el token nuevo lleva el
+  mismo grupo, también en clientes `SWITCH`/`CHOOSE` donde ese scope no figura en su lista. Pedir
+  el intercambio sin él (lo que daría todos los grupos) o con otro grupo devuelve `invalid_scope`;
+  para cambiar de grupo se renueva el token original, y si un administrador quitó el scope del
+  cliente, el intercambio se rechaza en lugar de ampliar.
 - No emite refresh token ni ID token, y no se puede encadenar para alargar la vida.
 - Un token de **otro cliente** no sirve (`invalid_grant`); la delegación entre clientes distintos
   (un servicio que actúa por otro) no forma parte de este perfil.

@@ -76,9 +76,16 @@ public class GroupService {
     var auth = auth();
     boolean all = access.isSuperadmin(auth);
     String me = access.currentUserId(auth);
+    // Counted in the database: listing groups never loads their members (P2.24).
+    java.util.Map<Long, Integer> members = new java.util.HashMap<>();
+    for (Object[] row : groups.memberCounts())
+      members.put((Long) row[0], ((Number) row[1]).intValue());
     return groups.findAllByOrderBySlug().stream()
         .filter(g -> all || (me != null && g.getAdmins().contains(me)))
-        .map(g -> new Summary(g.getId(), g.getSlug(), g.getName(), g.isEnabled(), g.getMembers().size()))
+        .map(
+            g ->
+                new Summary(
+                    g.getId(), g.getSlug(), g.getName(), g.isEnabled(), members.getOrDefault(g.getId(), 0)))
         .toList();
   }
 
@@ -273,11 +280,14 @@ public class GroupService {
   public List<es.construk.authserver.data.config.ConfigDocument.GroupConfig> exportConfig() {
     requireSuperadmin();
     var result = new ArrayList<es.construk.authserver.data.config.ConfigDocument.GroupConfig>();
+    var valuesByGroup =
+        values.findAllWithDefinitions().stream()
+            .collect(java.util.stream.Collectors.groupingBy(v -> v.getGroupId()));
     for (var g : groups.findAllByOrderBySlug()) {
       var roleNames =
           g.getRoles().stream().map(r -> r.getApp().getCode() + "/" + r.getName()).sorted().toList();
       var attributes = new java.util.TreeMap<String, String>();
-      for (var v : values.findAllForGroup(g.getId()))
+      for (var v : valuesByGroup.getOrDefault(g.getId(), List.of()))
         attributes.put(v.getDef().getApp().getCode() + "/" + v.getDef().getKey(), v.getValue());
       result.add(
           new es.construk.authserver.data.config.ConfigDocument.GroupConfig(

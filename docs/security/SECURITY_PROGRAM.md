@@ -453,3 +453,32 @@ alojadas).
   del portal no tomaba el cerrojo de la aplicación. Guías alineadas con el código (perfil,
   operaciones, catálogo, transferencia). Detalle en DA-38; lo menor, en P2.28 de la hoja.
 - Sin evidencia de **staging** de estos cambios: el VPS de pruebas sigue en `a9be569`.
+
+## Hito de estabilización del 30-11-2026 (evidencia **local** y **CI**)
+
+Rama `claude/project-thread-pzfdvb` (PR #238) sobre `main` en `c6b8366`: remates DA-39 (API de
+cuenta, importación en orden de código, grupos sin N+1, guías, selector de grupo), revisada por los
+revisores de seguridad, técnico, contratos y UX, y con `modern-web-guidance` (`legacy-scan`: 0
+hallazgos en las páginas alojadas, 36 archivos; 1 preexistente sin impacto en el portal, que este
+PR no toca, anotado en la deuda).
+
+- **CI:** la primera pasada del PR #238 (antes de las correcciones del hito) dio `verify` con
+  cobertura, `security`, `image` y `consumer` en verde. La pasada con las correcciones es la
+  puerta de integración del propio PR: no se fusiona sin `verify`, `postgresql`, `browser`,
+  `security` e `image` en verde. El recuento de miembros (`size()`) lo ejercita en PostgreSQL real
+  `AdminApiIntegrationTest` (lista `/admin/groups`), que el job `postgresql` ejecuta.
+- **Local** (sesión en la nube, JDK 21 con la edición temporal de `BffHttp`, H2, sin Docker): 101
+  pruebas del servidor afectadas tras las correcciones y el selector de grupo en Chromium con
+  datos simulados. No es evidencia de cobertura global.
+- Sin cambios de protocolo OIDC: la conformidad no se relanza. El camino caliente cambia a menos
+  consultas al emitir tokens con grupos (una en lugar de una por grupo); no se ha medido con k6,
+  que requiere una orden de Cons sobre el VPS.
+- **Sin hallazgos graves.** **Medios** corregidos: el perfil escribía todas las columnas, así que
+  un teléfono cambiado a la vez podía pisarse pese a lo que decía el comentario (ahora solo se
+  escriben las que cambian); la lista de grupos por máquina pasaba todos los identificadores en
+  un `IN` (ahora una consulta por aplicación). Menores corregidos: orden estable de los atributos
+  de grupo en el token, aviso de error del selector anunciado dos veces, nombres de grupo que
+  solo se parecen tratados como repetidos, guía y CHANGELOG precisados. Detalle en DA-40; lo
+  menor que queda, en P2.28 de la hoja.
+- Sin evidencia de **staging** de este PR: el VPS de pruebas está en `c6b8366` (#234–#237,
+  desplegado el 30-11; Cons confirmó el login en Gestión), sin los cambios de #238.
