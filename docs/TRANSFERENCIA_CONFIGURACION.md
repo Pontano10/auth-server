@@ -68,6 +68,8 @@ Al aplicar, las operaciones se realizan dentro de una transacción; un error imp
 
 La importación crea o actualiza aplicaciones, roles, audiencias, políticas de endpoint y clientes. No elimina entidades de configuración ausentes del documento: por ejemplo, un rol que ya existe y no aparece en el fichero se conserva. Las propiedades y listas de un cliente actualizado se ajustan a los valores importados; la asignación de audiencias del cliente se sincroniza con la lista del documento. Revise la vista previa antes de aplicar, porque ese ajuste puede retirar una asignación existente aunque no borre la audiencia ni el cliente.
 
+**Ausente o `null` nunca apaga nada.** En `dpopBoundAccessTokens`, `requirePushedAuthorizationRequests` y `groupMode` un valor ausente o `null` deja el cliente como está; solo `false` (o `ALL` en `groupMode`) escrito expresamente apaga DPoP, PAR o el multigrupo. Como la exportación omite lo apagado, reimportar la copia de un origen sin DPoP en un destino que lo exige **no** lo quita: la importación nunca rebaja una protección por omisión. Para apagarla desde un documento, escriba el valor.
+
 Los secretos no viajan en la exportación. Para crear un nuevo cliente confidencial que usa client secret, hay que proporcionar el secreto al importar. Un cliente existente conserva su secreto actual aunque el documento no lo contenga; importar no permite leerlo ni reemplazarlo. Los clientes que usan otros métodos de autenticación conservan la configuración de claves públicas/JWKS según el documento.
 
 ## Procedimiento seguro
