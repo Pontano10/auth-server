@@ -157,6 +157,9 @@ identity:
     code-lifetime-days: ${IDENTITY_FACTOR_RECOVERY_CODE_LIFETIME_DAYS:365}
   notifications:
     new-sign-in: ${IDENTITY_NOTIFICATIONS_NEW_SIGN_IN:true}
+    # ASVS 6.3.5: contraseña correcta y segundo paso fallido (una vez por serie de fallos).
+    second-factor-failed: ${IDENTITY_NOTIFICATIONS_SECOND_FACTOR_FAILED:true}
+    password-expiry-reminder-days: ${IDENTITY_NOTIFICATIONS_PASSWORD_EXPIRY_REMINDER_DAYS:7}
   risk:
     # Navegador e IP nunca vistos para la persona: pide un segundo factor aunque la política no lo exija.
     step-up: ${IDENTITY_RISK_STEP_UP:true}

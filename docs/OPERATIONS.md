@@ -288,6 +288,21 @@ El correo requiere STARTTLS, verificación de identidad del servidor y timeouts.
 
 Para OPS-05 se usa Gmail, no SES. El entorno de staging quedó configurado con smtp.gmail.com:587, autenticación y STARTTLS con identidad verificada; SMTP_FROM y SMTP_USERNAME coinciden con la cuenta autorizada. Una petición de verificación por la ruta de auth-server produjo un evento IDENTITY_MAIL en estado DELIVERED. El proveedor SMTP aceptó el mensaje; ese estado no garantiza su colocación en la bandeja. La configuración de auth-server requiere un remitente explícito y no usa fallback. Guardar la contraseña de aplicación solo en el gestor de secretos o archivo de runtime protegido, nunca en Git.
 
+### Tiempos y reintentos por sistema externo (ASVS 13.1.2, 13.1.3)
+
+Tabla única. Ningún cliente HTTP saliente sigue redirecciones ni reintenta por su cuenta: lo que se repite, lo repite la outbox (5 intentos, espera 30 s × 2^(n−1) con tope de 1 h; `identity.outbox.max-attempts` y `retry-seconds`). Agotados, el evento queda `DEAD` y lo ve la comprobación `outbox` de la salud de preparación y sus alertas.
+
+| Sistema | Conexión / TLS | Lectura | Reintentos | Si falla |
+|---|---|---|---|---|
+| PostgreSQL | pool `AUTH_DB_POOL_MAX_SIZE` (20); cerrojo de sesión: espera 5 s (máx. 30 s), consulta 2 s | — | No (la petición termina) | `503` con `Retry-After: 1`; nunca pasa a memoria local |
+| SMTP (correo) | 5 s | lectura y escritura 10 s | Outbox | El correo se reintenta; códigos de un solo uso caducan con su notificación |
+| Cierre de sesión por canal trasero y eventos de usuario (webhooks) | 3 s / TLS 3 s | 5 s | Outbox | Evento `DEAD` tras 5 intentos; la sesión local ya está cerrada |
+| Proveedor OIDC externo (federación: descubrimiento, JWKS, token) | 4 s / TLS 4 s; espera de pool 1 s | 6 s | No | El inicio con ese proveedor falla con mensaje; la persona puede reintentar o usar otro método |
+| Documentos remotos de clientes (`sector_identifier_uri`, metadatos de `client_id` por URL) | 3 s / TLS 3 s | 4 s | No | El registro o la solicitud se rechaza con 400 |
+| Comprobación de contraseñas filtradas (HIBP) | `identity.password.breach-check.timeout-ms` (2 s) | igual | No | Se admite la contraseña y se registra un aviso (fallo abierto: no bloquea el cambio) |
+| Colector externo de auditoría (P2.4, opcional) | `audit.forward.timeout` (10 s) | igual | Siguiente ciclo, entrega al menos una vez | El cursor no avanza; el colector deduplica por `id` |
+| Back-end del BFF hacia la API | 5 s | 15 s (60 s tarjeta de coordenadas) | No | Error al navegador; la sesión BFF se conserva |
+
 ## Supervisión (OPS-02)
 
 Actuator escucha en `AUTH_MANAGEMENT_PORT` (8081 por defecto). Ese puerto no se publica en el proxy: solo

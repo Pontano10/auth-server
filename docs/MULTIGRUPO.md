@@ -31,6 +31,8 @@ En exportar/importar la configuración el cliente lleva `groupMode` (`SWITCH` o 
 
 Con un grupo activo, `roles` y el claim de autorización solo suman los roles heredados de **ese** grupo (más los asignados directamente a la persona), y el claim de atributos resuelve usuario > grupo activo > cliente > aplicación.
 
+Desde Java, `VerifiedBearer.activeGroupDetails()` del SDK ([auth-rs-lib](../libs/auth-rs-lib/README.md#multigrupo)) devuelve el grupo activo y sus atributos.
+
 **Para mostrar la lista de grupos** entre los que cambiar, la aplicación tiene dos opciones: pedir un token sin `group:` (lleva todos) o leerlos por la API de máquina (`groups.read`).
 
 **Cambiar de grupo sin volver a entrar.** Renueva el token pidiendo el otro grupo:

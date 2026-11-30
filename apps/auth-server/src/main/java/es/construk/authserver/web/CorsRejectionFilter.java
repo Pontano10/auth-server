@@ -39,8 +39,8 @@ public class CorsRejectionFilter extends OncePerRequestFilter {
         AuthMetrics.corsRejected(opaque);
         log.warn(
             "CORS rejected {} {} origin={}",
-            request.getMethod(),
-            request.getServletPath(),
+            SecurityRefusalLogFilter.safeMethod(request.getMethod()),
+            SecurityRefusalLogFilter.safePath(request.getServletPath()),
             opaque ? "null" : printable(origin));
       }
     }

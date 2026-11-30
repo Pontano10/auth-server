@@ -46,6 +46,8 @@ class AdminIdentityProviderServiceTest {
     rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, false, "corp.example"));
     rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, "not a domain"));
     rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, "localhost"));
+    // ASVS 1.3.12: a very long domain is a 400, not a stack overflow inside the expression.
+    rejects("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, "a.".repeat(10_000) + "example"));
     var view = service.upsert("corp", new AdminIdentityProviderService.Input("Corp", base.issuer(), "c", "s", null, true, null, true, " Corp.Example , other.example "));
     assertEquals("corp.example,other.example", view.autoDomains());
     assertTrue(view.trustedEmail());

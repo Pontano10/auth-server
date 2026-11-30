@@ -42,6 +42,8 @@ El nivel global define, en Seguridad › Acceso:
 
 Los valores por defecto son permisivos (intentos 1–100, bloqueo 0–10080 min, sin tope de caducidad, MFA no forzado) para no cambiar el comportamiento existente; conviene ajustarlos.
 
+**Aviso antes de caducar (ASVS 6.4.5):** si la contraseña caduca para ese cliente en los próximos 7 días, al iniciar sesión con ella se envía un único correo ES/EN por contraseña con la fecha y cómo cambiarla (Perfil › Contraseña). Solo a direcciones verificadas, sin enlaces ni credenciales. Días configurables con `IDENTITY_NOTIFICATIONS_PASSWORD_EXPIRY_REMINDER_DAYS` (0 lo apaga). Sin caducidad configurada, nada cambia.
+
 **Cómo se aplican:** al guardar un valor de aplicación o de cliente fuera de los topes, la API responde 400. Si los topes se endurecen después, los valores ya guardados que los rebasen **se ajustan al tope al resolverlos**, sin tocar la base de datos.
 
 ## MFA obligatorio

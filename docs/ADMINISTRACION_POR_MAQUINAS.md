@@ -42,6 +42,8 @@ Es un bloqueo **en la aplicación**, no de la cuenta global (decisión DA-08):
 
 ## Uso
 
+Desde Java, el SDK trae `MachineAdminClient` ([auth-rs-lib](../libs/auth-rs-lib/README.md#administración-por-máquina)), que pide y reutiliza los tokens por scope.
+
 ```http
 POST /token   (client_credentials, scope=users.block, resource=auth-server-machine:MI_APP)
 

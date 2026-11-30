@@ -514,6 +514,167 @@ TRIAGE_BY_CLASS = {
 }
 
 
+# P1.5, revisión del 30-11-2026 sobre el inventario regenerado (DA-43).
+REQUEST_DTO_RATIONALE = (
+    "Record de entrada o de respuesta que vive dentro de una sola petición: la colección la crea "
+    "Jackson al leer el cuerpo o el servicio al preparar la respuesta, no se guarda en campos, "
+    "cachés ni estáticos (revisado: ninguna de estas clases tiene caché ni estado compartido) y "
+    "solo la lee el código del servidor de esa misma petición o Jackson al serializar. No hay "
+    "entrada externa que pueda cambiarla después de validarla."
+)
+REQUEST_DTOS = (
+    "es.construk.authserver.controller.AppBrandingController$BrandingBody",
+    "es.construk.authserver.controller.MfaController$Options",
+    "es.construk.authserver.data.config.ConfigDocument",
+    "es.construk.authserver.data.config.ConfigDocument$AppConfig",
+    "es.construk.authserver.data.config.ConfigDocument$GroupConfig",
+    "es.construk.authserver.data.config.ConfigDocument$LoginMethodsConfig",
+    "es.construk.authserver.data.config.ConfigDocument$MfaPolicyConfig",
+    "es.construk.authserver.data.config.ConfigImportResult$MfaImpact",
+    "es.construk.authserver.service.AccountActionService$ReturnTarget",
+    "es.construk.authserver.service.AdminIdentityProviderService$Input",
+    "es.construk.authserver.service.AdminIdentityProviderService$View",
+    "es.construk.authserver.service.GroupService$Detail",
+    "es.construk.authserver.service.LoginMethodPolicyService$LoginOffer",
+    "es.construk.authserver.service.LoginMethodPolicyService$Resolved",
+    "es.construk.authserver.service.LoginMethodPolicyService$ScopeView",
+    "es.construk.authserver.service.MachineAdminService$GroupView",
+    "es.construk.authserver.service.MfaPolicyImpactService$AffectedAccount",
+    "es.construk.authserver.service.MfaPolicyImpactService$Impact",
+    "es.construk.authserver.service.MfaPolicyService$Plan",
+    "es.construk.authserver.service.MfaScopePolicyService$Resolved",
+    "es.construk.authserver.service.MfaScopePolicyService$RoleDemand",
+    "es.construk.authserver.service.MfaScopePolicyService$ScopeView",
+    "es.construk.authserver.service.MfaScopePolicyService$Setting",
+    "es.construk.authserver.service.RoleCatalogService$SyncRequest",
+    "es.construk.authserver.service.RoleCatalogService$SyncResult",
+)
+for _dto in REQUEST_DTOS:
+    for _type in ("EI_EXPOSE_REP", "EI_EXPOSE_REP2"):
+        TRIAGE_BY_CLASS.setdefault(
+            (_type, _dto),
+            ("DTO_DE_UNA_PETICION", "SIN_IMPACTO_SEGURIDAD_IDENTIFICADO", "Backend/DTO", REQUEST_DTO_RATIONALE),
+        )
+
+for _cls, _detail in (
+    ("es.construk.authserver.service.FederationHttpClient", "ObjectMapper de Spring"),
+    ("es.construk.authserver.service.MfaPolicyImpactService", "repositorios y servicio de políticas de MFA"),
+    ("es.construk.authserver.service.MfaPolicyService", "servicios de MFA por correo y de ámbitos"),
+    ("es.construk.authserver.web.LoginLockCheckFilter", "servicio de métodos de inicio"),
+):
+    TRIAGE_BY_FINDING.update(collaborator_findings(_cls, _detail))
+
+_ASCII_COMPARISON = (
+    "COMPARACION_ASCII", "SIN_IMPACTO_SEGURIDAD_IDENTIFICADO", "Backend",
+    "Se compara con constantes ASCII (esquemas, nombres de método, ámbitos, idioma, booleanos, tipos "
+    "de concesión o de contenido) con Locale.ROOT; un plegado Unicode solo puede dar una de esas "
+    "constantes, que es justo el valor admitido. No identifica cuentas ni personas.",
+)
+for _key in (
+    ("es.construk.authserver.controller.MfaController", "lambda$choose$1"),
+    ("es.construk.authserver.ops.AuditForwardProperties", "<init>"),
+    ("es.construk.authserver.security.MfaFactor", "ofMethod"),
+    ("es.construk.authserver.service.AccountActionService", "webOrigin"),
+    ("es.construk.authserver.service.AdminEmailLoginService", "checked"),
+    ("es.construk.authserver.service.AdminEmailMfaService", "checked"),
+    ("es.construk.authserver.service.AppBranding", "lang"),
+    ("es.construk.authserver.service.AttributeValues", "validate"),
+    ("es.construk.authserver.service.FederationHttpClient", "parse"),
+    ("es.construk.authserver.service.FederationService", "httpsUri"),
+    ("es.construk.authserver.service.MfaPolicyImpactService", "keyOf"),
+    ("es.construk.authserver.service.MfaPolicyImpactService", "measure"),
+    ("es.construk.authserver.service.SessionSecurityService", "expand"),
+    ("es.construk.authserver.service.SessionSecurityService", "lambda$view$1"),
+):
+    TRIAGE_BY_FINDING[("IMPROPER_UNICODE",) + _key] = _ASCII_COMPARISON
+
+_SESSION_ROTATION = (
+    "ROTACION_SESION_VERIFICADA", "REVISADO_CON_CONTROLES", "Backend/IAM",
+    "changeSessionId rota el identificador de la sesión al autenticar (fijación de sesión); el "
+    "nuevo identificador que devuelve no se necesita porque el contenedor lo envía en la cookie.",
+)
+TRIAGE_BY_FINDING.update({
+    ("IMPROPER_UNICODE", "es.construk.authserver.service.AdminIdentityProviderService", "upsert"): (
+        "DOMINIO_VALIDADO", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "El dominio se pasa a minúsculas y después debe cumplir un patrón ASCII de etiquetas DNS "
+        "(y medir como máximo 253); un carácter que se pliega fuera de ASCII queda rechazado."),
+    ("IMPROPER_UNICODE", "es.construk.authserver.service.FederationService", "adopt"): (
+        "CORREO_ASCII", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "Corregido en DA-43: el correo del proveedor debe ser ASCII antes de pasarlo a minúsculas; "
+        "el signo Kelvin (U+212A) u otros plegados ya no pueden coincidir con la cuenta o el "
+        "dominio de otra persona. FederationServiceTest cubre el caso."),
+    ("IMPROPER_UNICODE", "es.construk.authserver.service.ProvisioningService", "applyUserChanges"): (
+        "COMPARACION_SIN_EFECTO", "SIN_IMPACTO_SEGURIDAD_IDENTIFICADO", "Backend",
+        "Solo decide si la petición intenta cambiar el correo para rechazarla con 409; el correo "
+        "guardado no se toma de la petición, así que una coincidencia por plegado no cambia nada."),
+    ("IMPROPER_UNICODE", "es.construk.authserver.service.SelfRegistrationService", "request"): (
+        "CORREO_CANONICO", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "El enlace se envía a la forma ya pasada a minúsculas y validada con InternetAddress; solo "
+        "quien controla ese buzón puede completar el alta."),
+    ("CRLF_INJECTION_LOGS", "es.construk.authserver.controller.CspReportController", "report"): (
+        "REGISTRO_SANEADO", "REVISADO_CON_CONTROLES", "Backend",
+        "La directiva solo puede ser una constante conocida u «other» y el recurso bloqueado se "
+        "reduce a esquema y host de un URI válido (sin CR/LF); hay tope de líneas por minuto."),
+    ("CRLF_INJECTION_LOGS", "es.construk.authserver.web.CorsRejectionFilter", "doFilterInternal"): (
+        "REGISTRO_SANEADO", "REVISADO_CON_CONTROLES", "Backend",
+        "Corregido en DA-43: método y ruta pasan por safeMethod/safePath y el origen por printable "
+        "(lista de caracteres permitidos, 120 como máximo). CorsRejectionFilterTest lo comprueba."),
+    ("CRLF_INJECTION_LOGS", "es.construk.authserver.web.SecurityRefusalLogFilter", "doFilterInternal"): (
+        "REGISTRO_SANEADO", "REVISADO_CON_CONTROLES", "Backend",
+        "Método por lista ([A-Z]{1,10}), ruta saneada y con segmentos de correo enmascarados, actor "
+        "solo si cumple el patrón de sujeto; tope de líneas por minuto."),
+    ("SERVLET_HEADER", "es.construk.authserver.config.OpaqueTokenIntrospectorCustom", "presentedWithDPoP"): (
+        "COMPARACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "Solo se mira si Authorization empieza por «DPoP »; el token y la prueba los valida Spring "
+        "Security (DPoPAuthenticationProvider)."),
+    ("SERVLET_HEADER", "es.construk.authserver.config.SecurityConfig", "lambda$provisionDpopFilter$18"): (
+        "COMPARACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "El selector solo decide qué filtro autentica la petición (/provision con esquema DPoP); la "
+        "validación la hacen el introspector y DPoPAuthenticationProvider. MachineAdminApiTest."),
+    ("SERVLET_HEADER", "es.construk.authserver.controller.InvitationController", "accept"): (
+        "COMPARACION_ESTRICTA", "REVISADO_CON_VALIDACION", "Backend",
+        "Accept solo se compara con application/json para elegir JSON o redirección; nunca se refleja."),
+    ("SERVLET_HEADER", "es.construk.authserver.web.CorsRejectionFilter", "doFilterInternal"): (
+        "REGISTRO_SANEADO", "REVISADO_CON_CONTROLES", "Backend",
+        "Origin solo se compara con «null» y se registra filtrado por printable."),
+    ("SERVLET_PARAMETER", "es.construk.authserver.controller.DeviceAuthorizationController", "authorize"): (
+        "PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "Los parámetros pasan por OAuthParameterFilter (sin repetidos) y el cliente se autentica "
+        "antes de usarlos; el servicio valida scope y límites (RFC 8628)."),
+    ("SERVLET_PARAMETER", "es.construk.authserver.controller.DeviceAuthorizationController", "token"): (
+        "PARAMETROS_VALIDADOS", "REVISADO_CON_VALIDACION", "Backend/IAM",
+        "device_code se busca por su resumen tras autenticar al cliente; cualquier otro valor da "
+        "el error OAuth genérico."),
+    ("SERVLET_QUERY_STRING", "es.construk.authserver.controller.SelfRegistrationController", "confirm"): (
+        "QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend",
+        "Una query string se rechaza para que la credencial del enlace no viaje en la URL."),
+    ("SERVLET_QUERY_STRING", "es.construk.authserver.controller.SelfRegistrationController", "request"): (
+        "QUERY_RECHAZADA", "REVISADO_CON_VALIDACION", "Backend",
+        "Una query string se rechaza (404) para que el correo no viaje en la URL."),
+    ("RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT", "es.construk.authserver.controller.EmailLoginController", "verify"): _SESSION_ROTATION,
+    ("RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT", "es.construk.authserver.controller.FederationController", "callback"): _SESSION_ROTATION,
+    ("RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT", "es.construk.authserver.controller.SelfRegistrationController", "signIn"): _SESSION_ROTATION,
+    ("NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE", "es.construk.authserver.service.AccountAccessService", "appCode"): (
+        "PRECONDICION_VALIDADA", "REVISADO_CON_CONTROLES", "Backend/IAM",
+        "Solo se llama después de userId(), que exige un aud con el prefijo de la API de cuenta; "
+        "sin él la petición ya se ha rechazado."),
+    ("NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE", "es.construk.authserver.service.DpopProofService", "lambda$sharedReplayCheck$0"): (
+        "NULO_RECHAZADO", "REVISADO_CON_CONTROLES", "Backend/IAM",
+        "Huella, jti e iat nulos o vacíos se rechazan en la misma condición antes de usarlos."),
+    ("REC_CATCH_EXCEPTION", "es.construk.authserver.service.DpopProofService", "thumbprint"): (
+        "FALLO_CERRADO", "REVISADO_CON_CONTROLES", "Backend/IAM",
+        "Una clave pública mal formada devuelve null y la prueba DPoP se rechaza; ningún error acepta la prueba."),
+    ("NP_BOOLEAN_RETURN_NULL", "es.construk.authserver.security.SecurityPolicyService", "ownRequireMfa"): (
+        "TRES_ESTADOS", "SIN_IMPACTO_SEGURIDAD_IDENTIFICADO", "Backend",
+        "null significa «hereda» y todos los llamadores lo comprueban antes de desempaquetar."),
+    ("FE_FLOATING_POINT_EQUALITY", "es.construk.authserver.bff.BffOidcClient", "sessionLimit"): (
+        "COMPROBACION_DE_ENTERO", "SIN_IMPACTO_SEGURIDAD_IDENTIFICADO", "Backend",
+        "Compara el número con su parte entera para rechazar decimales; es la intención y falla cerrado."),
+    ("EQ_DOESNT_OVERRIDE_EQUALS", "es.construk.authserver.config.SecurityUser", "equals"):
+        TRIAGE_BY_FINDING[("EQ_DOESNT_OVERRIDE_EQUALS", "es.construk.authserver.config.SecurityUser", "")],
+})
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("xml", type=Path, help="SpotBugs XML generado por Maven")

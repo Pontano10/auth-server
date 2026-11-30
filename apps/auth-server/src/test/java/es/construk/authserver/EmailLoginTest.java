@@ -351,8 +351,10 @@ class EmailLoginTest extends BrowserSessionTestSupport {
     for (int i = 0; i < 12; i++)
       accountSecurity.onMfaFailure(
           f.user().getUserId(), f.client().getClientId(), "203.0.113.9", "test");
+    // The failures themselves queue the ASVS 6.3.5 notice; the request must add nothing.
+    long before = events.count();
     call(browser, "request", tx, "{\"identifier\":\"" + f.user().getUsername() + "\"}")
         .andExpect(status().isOk());
-    assertTrue(events.findAll().isEmpty());
+    assertEquals(before, events.count());
   }
 }

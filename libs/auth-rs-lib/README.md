@@ -55,6 +55,47 @@ La biblioteca aplica políticas de rutas. Mientras `auth.server.bearer.mode` sea
 
 El cliente HTTP de políticas no sigue redirecciones. Un 3xx sin una política válida produce la misma denegación segura que una respuesta vacía o fallida, sujeto al TTL de la última política válida. Esto mantiene permisos y credenciales Basic en el endpoint configurado. El programa de pruebas ampliado está en `../auth-server/docs/security/SECURITY_PROGRAM.md`.
 
+## Multigrupo
+
+Con un [grupo activo](../../docs/MULTIGRUPO.md), el token validado dice cuál es y trae sus atributos de la aplicación:
+
+```java
+VerifiedBearer bearer = validator.validate(token);
+String pool = bearer.activeGroupDetails()
+    .map(g -> (String) g.attributes().get("pool"))
+    .orElseThrow(() -> new AccessDeniedException("Sin grupo activo"));
+```
+
+Elige siempre el pool desde el token validado, nunca desde un parámetro del navegador.
+
+## Administración por máquina
+
+`MachineAdminClient` llama a la [API de administración por máquina](../../docs/ADMINISTRACION_POR_MAQUINAS.md) de una aplicación con un cliente confidencial con `client_credentials` y los scopes que necesite (`users.read`, `users.block`, `users.roles`, `users.invite`, `roles.write`, `groups.read`, `groups.members`…). Pide un token por scope, lo reutiliza hasta poco antes de caducar y lanza `AuthServerApiException` con el código estable (`role_in_use`, `too_many_requests`…) y `Retry-After`.
+
+```java
+var admin = new MachineAdminClient(restTemplate, issuer, clientId, clientSecret, "MI_APP");
+admin.syncRoles(List.of(new MachineAdminClient.Role("socio", "Socio de la tienda")), false);
+var page = admin.listUsers("ana", 50, 0);   // page.total() = X-Total-Count
+admin.block(page.items().getFirst().userId());
+for (var group : admin.listGroups()) { /* un pool por grupo (multigrupo) */ }
+```
+
+El cliente de máquina no debe tener «Exigir DPoP» si usa este ayudante (no firma pruebas). Una instancia por aplicación; es segura entre hilos.
+
+## Perfil de la persona desde la aplicación
+
+`AccountApiClient` sirve al backend confidencial que muestra «Mi perfil» ([guía](../../docs/PERFIL_DESDE_LA_APLICACION.md)):
+
+```java
+var account = new AccountApiClient(restTemplate, issuer, clientId, clientSecret, "MI_APP");
+String token = account.exchange(personAccessToken, "account email");
+var profile = account.profile(token);
+account.updateProfile(token, new AccountApiClient.ProfileUpdate("Ana Pérez", null, null, "es", null));
+URI cambiarMfa = account.actionUrl("mfa", "https://mi-app.example/perfil");  // página de Auth Server con vuelta
+```
+
+El token de cuenta vale lo que le quede al de la persona; el ayudante no lo guarda. Contraseña, correo, MFA y passkeys solo se cambian en las páginas de Auth Server (`actionUrl`).
+
 ## Publicación
 
 Coordenadas en Maven Central: `es.construk.security:auth-rs-lib`. La versión está en `<revision>` de `pom.xml` (`X.Y.Z-SNAPSHOT` mientras se desarrolla).

@@ -32,6 +32,9 @@ public class IdentityMailService implements OutboxHandler {
   public static final String FACTOR_CHANGED = "FACTOR_CHANGED";
   public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
   public static final String NEW_SIGN_IN = "NEW_SIGN_IN";
+  /** ASVS 6.3.5: right password, failed second step. */
+  public static final String SECOND_FACTOR_FAILED = "SECOND_FACTOR_FAILED";
+  public static final String PASSWORD_EXPIRING = "PASSWORD_EXPIRING";
   public static final String PRIVILEGE_CHANGED = "PRIVILEGE_CHANGED";
   private static final String LOCK = "ACCOUNT_LOCK";
   private static final int MAX_LOGIN_CODES_PER_LIFETIME = 3;
@@ -418,6 +421,93 @@ public class IdentityMailService implements OutboxHandler {
             + " contiene credenciales.</p>");
   }
 
+  /**
+   * ASVS 6.3.5: the password was right but the second step failed. Someone may know the password;
+   * the owner is told once per series of failures (the next one after a success or a lock).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void secondFactorFailed(User user, String clientName, String userAgent, Instant at) {
+    if (!user.isEnabled() || !user.isEmailVerified() || !mailbox(user.getEmail())) return;
+    var n =
+        metadata(
+            UUID.randomUUID().toString(),
+            SECOND_FACTOR_FAILED,
+            user,
+            user.getEmail(),
+            Instant.now().plusSeconds(3600));
+    notifications.save(n);
+    String agent =
+        userAgent == null || userAgent.isBlank()
+            ? "—"
+            : HtmlUtils.htmlEscape(userAgent.strip().substring(0, Math.min(120, userAgent.strip().length())));
+    String app = HtmlUtils.htmlEscape(clientName == null ? "—" : clientName);
+    String when = at.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).toString();
+    enqueue(
+        n,
+        user.getEmail(),
+        "Intento de acceso con su contraseña / Sign-in attempt with your password",
+        "<p>Alguien ha escrito correctamente su contraseña, pero no ha superado el segundo paso"
+            + " de verificación.</p><ul><li>Aplicación: "
+            + app
+            + "</li><li>Fecha (UTC): "
+            + when
+            + "</li><li>Navegador: "
+            + agent
+            + "</li></ul><p>Si fue usted, no necesita hacer nada. Si no lo reconoce, cambie su"
+            + " contraseña cuanto antes y cierre todas sus sesiones desde Perfil → Sesiones. Este"
+            + " aviso no contiene credenciales.</p>"
+            + "<p>Someone entered your password correctly but did not pass the second"
+            + " verification step.</p><ul><li>Application: "
+            + app
+            + "</li><li>Date (UTC): "
+            + when
+            + "</li><li>Browser: "
+            + agent
+            + "</li></ul><p>If it was you, there is nothing to do. If you do not recognise it,"
+            + " change your password as soon as possible and close all your sessions from"
+            + " Profile → Sessions. This notice contains no credentials.</p>");
+  }
+
+  /**
+   * ASVS 6.4.5: the password expires soon. One notice per password: the id derives from the user
+   * and the moment the password was set, so later sign-ins add nothing.
+   *
+   * @return true when the notice was queued now
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean passwordExpiring(User user, String clientName, Instant expiresAt) {
+    if (!user.isEnabled() || !user.isEmailVerified() || !mailbox(user.getEmail())) return false;
+    String id =
+        UUID.nameUUIDFromBytes(
+                ("password-expiring:" + user.getUserId() + ":" + user.getPasswordChangedAt().toEpochMilli())
+                    .getBytes(StandardCharsets.UTF_8))
+            .toString();
+    if (notifications.existsById(id)) return false;
+    var n = metadata(id, PASSWORD_EXPIRING, user, user.getEmail(), expiresAt);
+    notifications.saveAndFlush(n);
+    String app = HtmlUtils.htmlEscape(clientName == null ? "—" : clientName);
+    String day = expiresAt.atZone(java.time.ZoneOffset.UTC).toLocalDate().toString();
+    enqueue(
+        n,
+        user.getEmail(),
+        "Su contraseña caduca pronto / Your password expires soon",
+        "<p>Su contraseña caduca el "
+            + day
+            + " (UTC) según la política de la aplicación "
+            + app
+            + ". Puede cambiarla ahora desde Perfil → Contraseña; si no lo hace, se le pedirá una"
+            + " nueva la próxima vez que inicie sesión después de esa fecha. Este aviso no contiene"
+            + " enlaces ni credenciales.</p>"
+            + "<p>Your password expires on "
+            + day
+            + " (UTC) under the policy of the application "
+            + app
+            + ". You can change it now from Profile → Password; otherwise you will be asked for a"
+            + " new one the next time you sign in after that date. This notice contains no links or"
+            + " credentials.</p>");
+    return true;
+  }
+
   /** A preliminary read may precede the user lock; a locking query alone retains managed values. */
   private IdentityNotification lockedCredential(String id) {
     var notification = notifications.findForUpdate(id).orElse(null);
@@ -478,7 +568,9 @@ public class IdentityMailService implements OutboxHandler {
     if (PASSWORD_CHANGED.equals(n.getPurpose())
         || FACTOR_CHANGED.equals(n.getPurpose())
         || PRIVILEGE_CHANGED.equals(n.getPurpose())
-        || NEW_SIGN_IN.equals(n.getPurpose()))
+        || NEW_SIGN_IN.equals(n.getPurpose())
+        || SECOND_FACTOR_FAILED.equals(n.getPurpose())
+        || PASSWORD_EXPIRING.equals(n.getPurpose()))
       return user.isEnabled()
           && user.isEmailVerified()
           && Objects.equals(n.getEmailVersion(), user.getEmailVersion())

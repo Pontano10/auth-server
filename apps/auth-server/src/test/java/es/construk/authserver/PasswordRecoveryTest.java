@@ -176,6 +176,39 @@ class PasswordRecoveryTest extends BrowserSessionTestSupport {
         users.findById(known.user().getUserId()).orElseThrow().getPasswordRecoveryRequestCount());
   }
 
+  /**
+   * ASVS 6.3.8: the public request takes the same time for an existing and an unknown account.
+   * Medians of alternating requests; a synchronous lookup, hash or mail on one side alone would
+   * add tens of milliseconds, well above the margin.
+   */
+  @Test
+  void anExistingAndAnUnknownAccountTakeTheSameTimeToRequest() throws Exception {
+    String known = verified().user().getUsername();
+    String unknown = "unknown-" + UUID.randomUUID();
+    var timesKnown = new ArrayList<Long>();
+    var timesUnknown = new ArrayList<Long>();
+    for (int i = 0; i < 24; i++) {
+      boolean warmUp = i < 4;
+      for (String username : i % 2 == 0 ? List.of(known, unknown) : List.of(unknown, known)) {
+        isolateRequestLimits();
+        long start = System.nanoTime();
+        mvc.perform(request(username)).andExpect(redirectedUrl("/recover.html?requested"));
+        long took = System.nanoTime() - start;
+        if (!warmUp) (username.equals(known) ? timesKnown : timesUnknown).add(took);
+      }
+    }
+    long a = median(timesKnown), b = median(timesUnknown);
+    System.out.printf("ASVS 6.3.8 recovery request median: known %.2f ms, unknown %.2f ms%n", a / 1e6, b / 1e6);
+    assertTrue(Math.abs(a - b) < Math.max(15_000_000L, Math.min(a, b)), "known " + a + " ns, unknown " + b + " ns");
+    verifyNoInteractions(mail);
+  }
+
+  private static long median(List<Long> values) {
+    var sorted = new ArrayList<>(values);
+    java.util.Collections.sort(sorted);
+    return sorted.get(sorted.size() / 2);
+  }
+
   @Test
   void csrfContentTypeMethodsAndQueryCredentialsAreEnforced() throws Exception {
     mvc.perform(get("/recover.html")).andExpect(status().isOk());

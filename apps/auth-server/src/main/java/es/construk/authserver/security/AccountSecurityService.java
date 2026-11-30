@@ -91,6 +91,11 @@ public class AccountSecurityService {
         userId, clientId, AuthEventKind.PASSWORD.name(), true, null, ip, ua);
   }
 
+  /** ASVS 6.3.5: tell the owner when the password was right and the second step failed. */
+  @org.springframework.beans.factory.annotation.Value(
+      "${identity.notifications.second-factor-failed:true}")
+  private boolean secondFactorFailureNotice = true;
+
   // ===== MFA FLOW =====
   @Transactional
   public boolean isMfaAllowed(String userId, String clientId) {
@@ -161,6 +166,11 @@ public class AccountSecurityService {
       st.setLockMfaUntil(null);
     }
     st.setMfaAttempts(st.getMfaAttempts() + 1);
+    // ASVS 6.3.5: right password, failed second step. Once per series, not on every guess.
+    if (secondFactorFailureNotice && st.getMfaAttempts() == 1)
+      userRepository
+          .findById(userId)
+          .ifPresent(u -> notifications.secondFactorFailed(u, clientId, ua, Instant.now()));
     if (st.getMfaAttempts() >= pol.maxMfaAttempts()) {
       st.setLockMfaUntil(Instant.now().plus(Duration.ofMinutes(pol.lockMfaMinutes())));
       notifications.locked(clientId, userId, AuthEventKind.MFA.name(), st.getLockMfaUntil());
@@ -254,6 +264,32 @@ public class AccountSecurityService {
     if (!user.getPasswordChangedAt()
         .plus(Duration.ofDays(pol.pwdMaxAgeDays()))
         .isAfter(Instant.now())) throw new PasswordExpiredException();
+  }
+
+  /** ASVS 6.4.5: days before expiry when a sign-in triggers the reminder; 0 turns it off. */
+  @org.springframework.beans.factory.annotation.Value(
+      "${identity.notifications.password-expiry-reminder-days:7}")
+  private int passwordExpiryReminderDays = 7;
+
+  /**
+   * ASVS 6.4.5: after a password sign-in, warn once per password when it expires within the
+   * reminder window for this client. Own transaction: a failure here never breaks the sign-in.
+   *
+   * @return true when a reminder was queued
+   */
+  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+  public boolean remindPasswordExpiry(String userId, String clientId) {
+    if (passwordExpiryReminderDays <= 0) return false;
+    var user = userRepository.findById(userId).orElse(null);
+    if (user == null || user.getPasswordChangedAt() == null) return false;
+    if (TemporaryPasswordSupport.isTemporary(user.getPasswordChangedAt())) return false;
+    int maxAge = policySvc.forClient(clientId).pwdMaxAgeDays();
+    if (maxAge <= 0) return false;
+    Instant expiresAt = user.getPasswordChangedAt().plus(Duration.ofDays(maxAge));
+    Instant now = Instant.now();
+    if (!expiresAt.isAfter(now)
+        || expiresAt.isAfter(now.plus(Duration.ofDays(passwordExpiryReminderDays)))) return false;
+    return notifications.passwordExpiring(user, clientId, expiresAt);
   }
 
   /** Validar que la nueva contraseña NO está en el historial reciente (tamaño según política). */

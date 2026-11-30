@@ -40,6 +40,8 @@ responde `invalid_target`. Una aplicación sin API propia puede pedir directamen
 
 ## API de cuenta
 
+Desde Java, `AccountApiClient` del SDK ([auth-rs-lib](../libs/auth-rs-lib/README.md#perfil-de-la-persona-desde-la-aplicación)) hace el intercambio y las llamadas.
+
 ```http
 GET    /account/v1/profile                    → {username, email, emailVerified, displayName, phone, jobTitle, locale, timeZone, hasPhoto, updatedAt}
 PUT    /account/v1/profile                    {displayName?, phone?, jobTitle?, locale?, timeZone?}  (sustituye el perfil: omitido o vacío = borrar; sin el scope `phone`, el teléfono se conserva)

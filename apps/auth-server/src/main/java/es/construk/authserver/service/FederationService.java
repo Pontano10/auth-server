@@ -321,8 +321,12 @@ public class FederationService {
     } catch (java.text.ParseException ex) {
       return null;
     }
-    if (email == null || email.length() > 255 || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"))
-      return null;
+    // ASCII only: lowercasing folds characters such as the Kelvin sign (U+212A) into "k", which
+    // would match another person's account or an allowed domain (P1.5, IMPROPER_UNICODE).
+    if (email == null
+        || email.length() > 255
+        || !email.chars().allMatch(c -> c > 0x20 && c < 0x7F)
+        || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) return null;
     email = email.strip().toLowerCase(java.util.Locale.ROOT);
     var user = users.findByEmail(email).orElse(null);
     String action;

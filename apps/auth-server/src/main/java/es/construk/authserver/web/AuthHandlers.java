@@ -60,6 +60,7 @@ public class AuthHandlers implements AuthenticationSuccessHandler, Authenticatio
       } catch (PasswordExpiredException e) {
         passwordExpired = true;
       }
+      if (!passwordExpired) remindPasswordExpiry(userId, flow.getClientId());
     } catch (UnknownClientException e) {
       new SecurityContextLogoutHandler().logout(req, res, auth);
       LoginResponses.failure(req, res, null, "session");
@@ -124,6 +125,15 @@ public class AuthHandlers implements AuthenticationSuccessHandler, Authenticatio
   static String username(HttpServletRequest req) {
     String value = req.getParameter("username");
     return value == null ? null : value.trim();
+  }
+
+  /** ASVS 6.4.5 reminder; best effort, the sign-in goes on whatever happens. */
+  private void remindPasswordExpiry(String userId, String clientId) {
+    try {
+      accSec.remindPasswordExpiry(userId, clientId);
+    } catch (RuntimeException e) {
+      log.debug("Password expiry reminder skipped ({})", e.getClass().getSimpleName());
+    }
   }
 
   public static String ua(HttpServletRequest req) {

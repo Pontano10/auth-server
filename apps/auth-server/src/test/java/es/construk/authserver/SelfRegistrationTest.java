@@ -145,6 +145,36 @@ class SelfRegistrationTest extends SecurityFlowTestSupport {
     assertEquals(0, users.findAll().stream().filter(x -> fresh.equals(x.getEmail())).count());
   }
 
+  /** ASVS 6.3.8: the request takes the same time whether or not the address has an account. */
+  @Test
+  void anExistingAndANewAddressTakeTheSameTimeToRequest() throws Exception {
+    enable();
+    String existing = "timed-" + UUID.randomUUID() + "@example.test";
+    User u = f.user();
+    u.setEmail(existing);
+    users.save(u);
+    var session = new MockHttpSession();
+    String tx = transactionId(beginLogin(f, session));
+    var timesExisting = new java.util.ArrayList<Long>();
+    var timesNew = new java.util.ArrayList<Long>();
+    for (int i = 0; i < 24; i++) {
+      String fresh = "new-" + UUID.randomUUID() + "@example.test";
+      for (String email : i % 2 == 0 ? List.of(existing, fresh) : List.of(fresh, existing)) {
+        isolateRequestLimits();
+        long start = System.nanoTime();
+        assertEquals(202, register(session, tx, email, null, null).getResponse().getStatus());
+        long took = System.nanoTime() - start;
+        if (i >= 4) (email.equals(existing) ? timesExisting : timesNew).add(took);
+      }
+    }
+    timesExisting.sort(null);
+    timesNew.sort(null);
+    long a = timesExisting.get(timesExisting.size() / 2), b = timesNew.get(timesNew.size() / 2);
+    System.out.printf("ASVS 6.3.8 registration request median: existing %.2f ms, new %.2f ms%n", a / 1e6, b / 1e6);
+    assertTrue(Math.abs(a - b) < Math.max(15_000_000L, Math.min(a, b)), "existing " + a + " ns, new " + b + " ns");
+    verify(mail, never()).send(any());
+  }
+
   @Test
   void aBadAddressIsRejectedLocallyAndTheHoneypotGetsTheSameAnswerButSendsNothing() throws Exception {
     enable();

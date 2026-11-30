@@ -22,7 +22,7 @@ v5.0.0-1.3.8,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Res
 v5.0.0-1.3.9,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.10,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.3.11,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.12,3,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,27 Pattern.compile en el servidor; OAuthParameterFilter y límites de cuerpo,Las entradas tienen longitud acotada antes de las expresiones; falta una revisión automatizada de ReDoS
+v5.0.0-1.3.12,3,V1,INPUT;FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,RegexBacktrackingTest (todas las expresiones literales del servidor contra entradas hostiles de 2 KB con tope de tiempo y pila); OAuthParameterFilter y límites de cuerpo,"Longitud acotada antes de cada expresión; corregido el dominio de alta automática (longitud antes del patrón, etiquetas DNS de 63)"
 v5.0.0-1.4.1,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.4.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-1.4.3,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -76,7 +76,7 @@ v5.0.0-3.7.5,3,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,docs/secu
 v5.0.0-4.1.1,1,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.1.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.1.3,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.1.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,Spring MVC responde 405 a métodos no mapeados; TRACE desactivado en Tomcat,Comportamiento del framework; sin prueba que recorra todas las rutas
+v5.0.0-4.1.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,UnsupportedHttpMethodsTest (recorre todas las rutas con cada método no declarado); TRACE desactivado en Tomcat,Ninguna ruta ejecuta un método no declarado ni da 5xx: 405 o rechazo previo de los filtros (400/401/403/404/415 o envío al login)
 v5.0.0-4.1.5,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,"private_key_jwt, pruebas DPoP, logout tokens firmados, firma HMAC de webhooks (docs/EVENTOS_DE_USUARIO.md)",Las operaciones entre sistemas van firmadas; las llamadas de administración por máquina usan solo el token
 v5.0.0-4.2.1,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-4.2.2,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,Tomcat y java.net.http calculan el framing; el proxy BFF no copia Content-Length,Sin prueba específica de request smuggling
@@ -121,15 +121,15 @@ v5.0.0-6.3.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Respo
 v5.0.0-6.3.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.3.3,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"MfaFactor (niveles), MfaPolicyService, oidc_mfa_policy (nivel mínimo y factores por ámbito y rol), MfaPolicyServiceTest, CumulativeMfaFlowTest; docs/MFA.md","Un ámbito puede exigir nivel 3 (solo FIDO2/passkey) y varios factores; el valor por defecto sigue en nivel 1 para no romper a los consumidores: se cumple solo donde se configura"
 v5.0.0-6.3.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.5,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Correo NEW_SIGN_IN (navegador y red nuevos); avisos de bloqueo; docs/TOTP.md,Se avisa del inicio desde un sitio nuevo y de los bloqueos; no se avisa de un acceso con contraseña correcta y segundo factor fallido
+v5.0.0-6.3.5,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Correos NEW_SIGN_IN y SECOND_FACTOR_FAILED; avisos de bloqueo; NewSignInAlertTest; docs/TOTP.md,"Se avisa del inicio desde un navegador nuevo, de la contraseña correcta con segundo paso fallido (una vez por serie) y de los bloqueos; evidencia local (H2), sin staging"
 v5.0.0-6.3.6,3,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,Interruptor del código por correo como segundo paso (PR #219); portal ASVS,Depende del ajuste: por defecto el correo sigue valiendo como segundo factor. Cons decide si cambia el valor por defecto
 v5.0.0-6.3.7,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"Avisos PASSWORD_CHANGED, EMAIL_CHANGED y FACTOR_CHANGED; PasswordRecoveryTest; FactorRecoveryTest; AdminUserServiceTest","Se avisa al cambiar contraseña, correo o factores"
-v5.0.0-6.3.8,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,DaoAuthenticationProvider (protección de tiempo para usuarios inexistentes); respuestas genéricas en recuperación y registro,Mensajes y códigos iguales; los tiempos de recuperación y registro no se han medido
+v5.0.0-6.3.8,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,DaoAuthenticationProvider (tiempo para usuarios inexistentes); PasswordRecoveryTest y SelfRegistrationTest (mismas respuestas y tiempos medidos),"Mediana local 30-11-2026 (H2, MockMvc): recuperación 7,25 ms existente / 6,94 ms desconocida; alta 12,36 / 11,93 ms. La cuenta solo se resuelve tras encolar"
 v5.0.0-6.4.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.4.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.5,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Caducidad de contraseña apagada por defecto (6.2.10); docs/LIMITES_POR_AMBITO.md,"Si un ámbito activa la caducidad, no se envía recordatorio previo por correo"
+v5.0.0-6.4.5,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,AccountSecurityService.remindPasswordExpiry; NewSignInAlertTest; docs/LIMITES_POR_AMBITO.md,"Con caducidad activa, un inicio de sesión en los 7 días previos envía un aviso por contraseña; quien no entra en ese plazo cambia la contraseña al entrar"
 v5.0.0-6.4.6,3,V6,AUTHN;MFA,APLICA,BRECHA,Cons,"AdminUserController POST /apps/{appCode}/users/{userId}/password (superadmin, step-up)",Un superadmin puede fijar la contraseña (temporal o no). Quitarlo cambia un contrato: decide Cons
 v5.0.0-6.5.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-6.5.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
@@ -261,8 +261,8 @@ v5.0.0-12.3.3,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Respons
 v5.0.0-12.3.4,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-12.3.5,3,V12,INFRA,APLICA,PARCIAL,Cons,PostgreSQL con TLS verify-full y contraseña; túnel de Cloudflare con token,Sin autenticación mutua con certificado entre servicios; requiere decisión de Cons
 v5.0.0-13.1.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.1.2,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,"docs/OPERATIONS.md (pool de BD, cerrojos, 503 con Retry-After)",Documentado para la BD y la verificación de secretos; faltan SMTP y HTTP saliente
-v5.0.0-13.1.3,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,docs/IDENTITY_NOTIFICATIONS.md (reintentos con backoff); docs/OPERATIONS.md,Reintentos y tiempos documentados para outbox y BD; falta una tabla única por sistema externo
+v5.0.0-13.1.2,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"docs/OPERATIONS.md (Tiempos y reintentos por sistema externo)","Tabla única de conexiones y tiempos de BD, SMTP, HTTP saliente y colector de auditoría"
+v5.0.0-13.1.3,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"docs/OPERATIONS.md (Tiempos y reintentos por sistema externo); docs/IDENTITY_NOTIFICATIONS.md",Reintentos solo por la outbox con backoff exponencial y tope; resto sin reintento automático y con comportamiento ante fallo documentado
 v5.0.0-13.1.4,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Cons,docs/OPERATIONS.md (OPS-03: rotación de claves de firma y cifrado),"Secretos y procedimientos documentados; falta el calendario de rotación, que fija Cons"
 v5.0.0-13.2.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
 v5.0.0-13.2.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,

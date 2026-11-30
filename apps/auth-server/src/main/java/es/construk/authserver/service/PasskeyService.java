@@ -590,16 +590,6 @@ public class PasskeyService {
         : method;
   }
 
-  private static String amr(String method) {
-    return switch (method) {
-      case "EMAIL_CODE" -> FactorProviderRegistry.EMAIL_AMR;
-      case "COORDINATE_CARD" -> FactorProviderRegistry.CARD_AMR;
-      case "TOTP" -> FactorProviderRegistry.TOTP_AMR;
-      case "WEBAUTHN" -> FactorProviderRegistry.WEBAUTHN_AMR;
-      default -> "unsupported";
-    };
-  }
-
   private User actor(Context ctx) {
     if (ctx == null
         || ctx.userId() == null

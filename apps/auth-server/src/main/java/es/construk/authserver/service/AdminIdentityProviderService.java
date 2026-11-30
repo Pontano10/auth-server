@@ -62,7 +62,9 @@ public class AdminIdentityProviderService {
 
   private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
   private static final Pattern DOMAIN =
-      Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+");
+      // DNS labels of at most 63 characters: bounded backtracking (ASVS 1.3.12).
+      Pattern.compile(
+          "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+");
   private static final Pattern SCOPES = Pattern.compile("[A-Za-z0-9_:.-]+( [A-Za-z0-9_:.-]+)*");
 
   private final IdentityProviderRepository providers;
@@ -126,7 +128,9 @@ public class AdminIdentityProviderService {
     if (in.autoDomains() != null && !in.autoDomains().isBlank())
       for (String raw : in.autoDomains().split(",")) {
         String domain = raw.strip().toLowerCase(java.util.Locale.ROOT);
-        if (!DOMAIN.matcher(domain).matches()) throw bad("Dominio no válido: " + raw.strip());
+        // Length first: a long run of labels would recurse deep inside the expression (ASVS 1.3.12).
+        if (domain.length() > 253 || !DOMAIN.matcher(domain).matches())
+          throw bad("Dominio no válido: " + raw.strip().substring(0, Math.min(64, raw.strip().length())));
         domains.add(domain);
       }
     String joined = String.join(",", domains);

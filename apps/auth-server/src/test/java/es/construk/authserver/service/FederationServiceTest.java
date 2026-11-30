@@ -328,6 +328,10 @@ class FederationServiceTest {
     assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", "true")).kind());
     assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", false)).kind());
     assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "not-an-address").claim("email_verified", true)).kind());
+    // a look-alike address that only lowercases into the account's one (Kelvin sign U+212A)
+    when(users.findByEmail("kana@corp.example")).thenReturn(Optional.of(user));
+    assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "\u212Aana@corp.example").claim("email_verified", true)).kind());
+    verify(users, never()).findByEmail("kana@corp.example");
     // a privileged account is never merged
     when(privileged.isPrivileged("u1")).thenReturn(true);
     assertEquals(FederationService.Kind.FAILED, signIn(c -> c.claim("email", "ana@corp.example").claim("email_verified", true)).kind());

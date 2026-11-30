@@ -43,6 +43,18 @@ class CorsRejectionFilterTest {
     }
   }
 
+  /** The logged path and method go through the same cleaning as the refusal log (P1.5). */
+  @Test
+  void theLoggedPathAndMethodCannotBreakTheLogLine() throws Exception {
+    var request = post("https://evil.example");
+    request.setServletPath("/x\r\nforged=1");
+    request.setMethod("PO\nST");
+    new CorsRejectionFilter()
+        .doFilter(request, new MockHttpServletResponse(), (req, res) -> ((MockHttpServletResponse) res).setStatus(403));
+    assertFalse(SecurityRefusalLogFilter.safePath("/x\r\nforged=1").contains("\n"));
+    assertEquals("OTHER", SecurityRefusalLogFilter.safeMethod("PO\nST"));
+  }
+
   @Test
   void onlyACrossOriginForbiddenWithoutAllowOriginIsARefusal() {
     var forbidden = new MockHttpServletResponse();

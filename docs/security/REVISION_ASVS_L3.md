@@ -92,7 +92,4 @@ Todo corre en un contenedor sin acceso a otros servicios salvo la red de la BD (
 
 ## Siguientes pasos sin Cons
 
-Los parciales del responsable de seguridad se atienden en la hoja de ruta (P1.4): revisión automatizada de
-ReDoS (1.3.12), aviso de acceso con segundo factor fallido (6.3.5), medir tiempos de recuperación y registro
-(6.3.8), recordatorio antes de caducar una contraseña (6.4.5), tabla única de tiempos y reintentos por sistema
-externo (13.1.2, 13.1.3) y prueba de métodos HTTP no admitidos (4.1.4).
+Los parciales del responsable de seguridad listados aquí quedaron atendidos el 30-11-2026 (1.3.12, 4.1.4, 6.3.5, 6.3.8, 6.4.5, 13.1.2, 13.1.3; ver la matriz).

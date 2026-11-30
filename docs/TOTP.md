@@ -52,6 +52,15 @@ avisa del primer inicio de sesión de una cuenta ni se repite para el mismo nave
 desactiva con `IDENTITY_NOTIFICATIONS_NEW_SIGN_IN=false`. El correo no incluye IP ni credenciales
 y no lleva enlaces.
 
+## Aviso de contraseña correcta y segundo paso fallido
+
+Si alguien escribe bien la contraseña pero falla el segundo paso (código TOTP, correo, llave o
+tarjeta), la persona recibe un correo bilingüe con la aplicación, la hora (UTC) y el navegador, y
+la indicación de cambiar la contraseña si no fue ella (ASVS 6.3.5). Se envía una vez por serie de
+fallos: el primero tras un acceso correcto o tras un bloqueo; los siguientes intentos no repiten el
+aviso. No aplica al código de inicio por correo (ahí no hay contraseña detrás). Solo con correo
+verificado. Se desactiva con `IDENTITY_NOTIFICATIONS_SECOND_FACTOR_FAILED=false`.
+
 ## Acceso inusual: segundo factor por riesgo
 
 Si la persona ya ha iniciado sesión antes y ahora entra desde un navegador **y** una dirección IP que
