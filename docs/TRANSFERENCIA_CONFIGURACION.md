@@ -62,7 +62,7 @@ El global se importa primero, después la aplicación y luego sus clientes. Un p
 
 ## Semántica de importación
 
-La vista previa ejecuta la misma validación y los mismos servicios administrativos que la aplicación real dentro de una transacción que se revierte al terminar. Devuelve si el plan es válido y acciones CREAR, ACTUALIZAR o SIN_CAMBIOS. Un error de validación se informa sin persistir el plan.
+La vista previa ejecuta la misma validación y los mismos servicios administrativos que la aplicación real dentro de una transacción que se revierte al terminar. Devuelve si el plan es válido y acciones CREAR, ACTUALIZAR o SIN_CAMBIOS; las aplicaciones se procesan, y sus acciones se listan, en orden de código y no en el del documento. Un error de validación se informa sin persistir el plan.
 
 Al aplicar, las operaciones se realizan dentro de una transacción; un error impide confirmar parcialmente la importación. Las operaciones pasan por los servicios administrativos para reutilizar su validación y auditoría.
 

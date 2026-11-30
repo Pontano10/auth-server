@@ -66,9 +66,9 @@ public class PersonalDataService {
   }
 
   /**
-   * Con {@code keepPhone} el teléfono guardado no se toca y se ignora el de la petición: la lectura
-   * y la escritura van en la misma transacción, así que un cambio simultáneo desde el portal no se
-   * pisa con un valor leído antes (API de cuenta sin scope {@code phone}, P2.28).
+   * Con {@code keepPhone} el teléfono guardado no se toca y se ignora el de la petición (API de
+   * cuenta sin scope {@code phone}, P2.28). {@code UserProfile} solo escribe las columnas que
+   * cambian, así que un teléfono cambiado a la vez desde el portal no se pisa con el leído aquí.
    */
   @Transactional
   public PersonalDataResponse update(String userId, PersonalDataRequest request, boolean keepPhone) {

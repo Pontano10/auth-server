@@ -18,11 +18,17 @@ public interface GroupAttributeRepository extends JpaRepository<GroupAttribute, 
           + " where ga.groupId = :groupId and a.code = :appCode")
   List<GroupAttribute> findForGroupAndApp(Long groupId, String appCode);
 
-  /** Values of one app for several groups in one query (token claims, machine group list). */
+  /** Values of one app for several groups in one query, in a stable order (token claims). */
   @Query(
       "select ga from GroupAttribute ga join fetch ga.def d join fetch d.app a"
-          + " where ga.groupId in :groupIds and a.code = :appCode")
+          + " where ga.groupId in :groupIds and a.code = :appCode order by ga.groupId, d.key")
   List<GroupAttribute> findForGroupsAndApp(java.util.Collection<Long> groupIds, String appCode);
+
+  /** Every value of one app, whatever the group (machine group list). */
+  @Query(
+      "select ga from GroupAttribute ga join fetch ga.def d join fetch d.app a"
+          + " where a.code = :appCode")
+  List<GroupAttribute> findForApp(String appCode);
 
   /** Every value with its definition and app, for the configuration export. */
   @Query("select ga from GroupAttribute ga join fetch ga.def d join fetch d.app")

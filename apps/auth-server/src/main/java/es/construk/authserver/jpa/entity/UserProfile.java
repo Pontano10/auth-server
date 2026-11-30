@@ -6,8 +6,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Optional personal data a user chooses to share; every field may stay empty. */
+/**
+ * Optional personal data a user chooses to share; every field may stay empty. Only the columns
+ * that changed are written, so two editors of different fields (the portal and an app without
+ * the {@code phone} scope) do not overwrite each other.
+ */
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "oidc_user_profile")
 @Getter
 @Setter

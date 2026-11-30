@@ -471,8 +471,9 @@ public class ConfigTransferService {
       actions.add(new Action("SESION", "global", same ? SAME : UPDATE));
     }
     importGlobalPolicies(document, run);
-    // In code order, whatever the document's order: two imports touching the same apps take
-    // their per-app locks in the same sequence and cannot wait on each other.
+    // In code order, whatever the document's order: two imports touching the same apps reach
+    // their rows (and the role catalog lock of each app) in the same sequence, which makes a
+    // deadlock between applications less likely. The common lock is still pending (P2.28).
     List<AppConfig> inOrder = new ArrayList<>(document.apps());
     inOrder.sort(java.util.Comparator.comparing(a -> a.code().trim()));
     for (AppConfig doc : inOrder) importApp(doc, run);

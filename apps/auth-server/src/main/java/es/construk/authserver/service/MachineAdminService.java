@@ -208,11 +208,8 @@ public class MachineAdminService {
     var all = groups.findAllByOrderBySlug();
     // Three queries in total, whatever the number of groups (P2.24).
     Map<Long, List<GroupAttribute>> valuesByGroup =
-        all.isEmpty()
-            ? Map.of()
-            : groupValues.findForGroupsAndApp(all.stream().map(UserGroup::getId).toList(), appCode)
-                .stream()
-                .collect(java.util.stream.Collectors.groupingBy(GroupAttribute::getGroupId));
+        groupValues.findForApp(appCode).stream()
+            .collect(java.util.stream.Collectors.groupingBy(GroupAttribute::getGroupId));
     var withRoles = new java.util.HashSet<>(groups.findIdsGrantingRolesOf(appCode));
     var out = new ArrayList<GroupView>();
     for (UserGroup g : all) {
