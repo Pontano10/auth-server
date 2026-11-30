@@ -135,7 +135,7 @@ public class SelfRegistrationService implements OutboxHandler {
     var app = apps.findByCode(appCode).orElse(null);
     var config = app == null ? null : options(app.getId()).orElse(null);
     if (config == null) return new Requested(Status.DISABLED, 0);
-    var ip = limits.check(hasher.rateLimitKey("selfreg:ip:" + remoteAddress), IP_PER_HOUR, HOUR);
+    var ip = limits.check(hasher.rateLimitKey("selfreg:ip:" + es.construk.authserver.web.ClientAddressKey.of(remoteAddress)), IP_PER_HOUR, HOUR);
     if (!ip.allowed()) return new Requested(Status.LIMITED, ip.retryAfterSeconds());
     String address = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
     if (!IdentityMailService.mailbox(address)) return new Requested(Status.EMAIL, 0);
@@ -260,7 +260,7 @@ public class SelfRegistrationService implements OutboxHandler {
 
   /** Charges the per-address budget of confirmations; the controller maps it to 429. */
   public RateLimitStore.Decision confirmBudget(String remoteAddress) {
-    return limits.check(hasher.rateLimitKey("selfreg:confirm:" + remoteAddress), CONFIRM_IP_PER_HOUR, HOUR);
+    return limits.check(hasher.rateLimitKey("selfreg:confirm:" + es.construk.authserver.web.ClientAddressKey.of(remoteAddress)), CONFIRM_IP_PER_HOUR, HOUR);
   }
 
   /** Public: the link secret is the only proof. A wrong, used or expired link all look the same. */

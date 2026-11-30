@@ -161,6 +161,10 @@ class DeviceAuthorizationControllerTest {
     assertEquals("", DeviceAuthorizationController.approximate("nonsense"));
     assertEquals("10.1.2.0/24", DeviceAuthorizationController.approximate("10.1.2.3"));
     assertEquals("2001:db8:1:2::/64", DeviceAuthorizationController.approximate("2001:db8:1:2:3:4:5:6"));
-    assertEquals("::1::/64", DeviceAuthorizationController.approximate("::1"));
+    // Compressed notation used to give "2001:db8::1::/64".
+    assertEquals("2001:db8:0:0::/64", DeviceAuthorizationController.approximate("2001:db8::1"));
+    assertEquals("192.0.2.0/24", DeviceAuthorizationController.approximate("::ffff:192.0.2.7"));
+    assertEquals("", DeviceAuthorizationController.approximate("ab:cd"));
+    assertEquals("0:0:0:0::/64", DeviceAuthorizationController.approximate("::1"));
   }
 }

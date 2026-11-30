@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- Límites por IP: una dirección IPv6 cuenta por su prefijo /64 (`ClientAddressKey`) en el límite general, el cubo de contraseñas, el inicio del BFF y el autorregistro; sin esto, un cliente IPv6 se saltaba los límites rotando direcciones dentro de su /64. La auditoría sigue guardando la IP completa. Corregida además la red aproximada del flujo de dispositivo para IPv6 abreviadas (`2001:db8::1` daba `2001:db8::1::/64`). Sin migraciones.
 - Marca de STARGOLD: `config/apps/marketplace.json` usa el azul marino de la aplicación (`#172a45`) y su icono de la estrella como logo. La página de login aclara (u oscurece) el color de marca lo justo para llegar a 3:1 frente al fondo cuando no se distinguiría, como un azul marino en el tema oscuro. Sin migraciones.
 - Seguridad (P1.5, DA-43): inventario SAST regenerado y revisado (662, ninguno diferido). Corregido: el correo de un proveedor federado debe ser ASCII (un carácter como el signo Kelvin podía enlazar la cuenta de otra persona) y el registro de rechazos CORS sanea método y ruta. Eliminado código sin uso en passkeys.
 - ASVS 6.3.8: tiempos medidos de la solicitud de recuperación y de alta con cuenta existente y desconocida (iguales dentro del margen).
