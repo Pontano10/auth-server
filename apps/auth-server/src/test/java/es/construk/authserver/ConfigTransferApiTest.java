@@ -1085,6 +1085,12 @@ class ConfigTransferApiTest {
     exported.remove("dpopBoundAccessTokens");
     json.readTree(importCall(Map.of("documento", again), true));
     assertTrue(clients.findById(clientId).orElseThrow().isDpopBoundAccessTokens());
+    // Only an explicit false switches a protection off.
+    exported.put("dpopBoundAccessTokens", false);
+    exported.put("requirePushedAuthorizationRequests", false);
+    json.readTree(importCall(Map.of("documento", again), true));
+    assertFalse(clients.findById(clientId).orElseThrow().isDpopBoundAccessTokens());
+    assertFalse(clients.findById(clientId).orElseThrow().isRequirePushedAuthorizationRequests());
 
     // A switch without scope or code is refused.
     for (var broken :
