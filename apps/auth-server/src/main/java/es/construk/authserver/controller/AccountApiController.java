@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -72,18 +73,26 @@ public class AccountApiController {
   @PutMapping("/profile")
   public Profile updateProfile(@RequestBody PersonalDataRequest request, Authentication auth) {
     String userId = user(auth);
-    if (!has(auth, "phone")) {
-      if (request.phone() != null)
-        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "insufficient_scope");
-      request =
-          new PersonalDataRequest(
-              request.displayName(),
-              personalData.get(userId).phone(),
-              request.jobTitle(),
-              request.locale(),
-              request.timeZone());
-    }
-    return profile(auth, userId, personalData.update(userId, request));
+    boolean phoneScope = has(auth, "phone");
+    if (!phoneScope && request.phone() != null) throw insufficientScope("phone");
+    return profile(auth, userId, personalData.update(userId, request, !phoneScope));
+  }
+
+  /**
+   * RFC 6750 §3.1: un 403 por scope insuficiente dice en {@code WWW-Authenticate} qué scope falta,
+   * para que la aplicación pueda pedirlo en lugar de adivinar.
+   */
+  private static ResponseStatusException insufficientScope(String scope) {
+    return new ResponseStatusException(HttpStatus.FORBIDDEN, "insufficient_scope") {
+      @Override
+      public HttpHeaders getHeaders() {
+        var headers = new HttpHeaders();
+        headers.add(
+            HttpHeaders.WWW_AUTHENTICATE,
+            "Bearer error=\"insufficient_scope\", scope=\"" + scope + "\"");
+        return headers;
+      }
+    };
   }
 
   @GetMapping("/photo")

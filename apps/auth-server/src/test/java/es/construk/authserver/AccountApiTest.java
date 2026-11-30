@@ -118,7 +118,12 @@ class AccountApiTest extends SecurityFlowTestSupport {
             api(put("/auth-server/account/v1/profile"), "good")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"displayName\":\"Ana\",\"phone\":\"+34611111111\"}"))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        // RFC 6750 §3.1: the app learns which scope it lacks.
+        .andExpect(
+            header()
+                .string(
+                    "WWW-Authenticate", "Bearer error=\"insufficient_scope\", scope=\"phone\""));
     mvc.perform(
             api(put("/auth-server/account/v1/profile"), "good")
                 .contentType(MediaType.APPLICATION_JSON)

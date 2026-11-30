@@ -62,13 +62,25 @@ public class PersonalDataService {
 
   @Transactional
   public PersonalDataResponse update(String userId, PersonalDataRequest request) {
+    return update(userId, request, false);
+  }
+
+  /**
+   * Con {@code keepPhone} el teléfono guardado no se toca y se ignora el de la petición: la lectura
+   * y la escritura van en la misma transacción, así que un cambio simultáneo desde el portal no se
+   * pisa con un valor leído antes (API de cuenta sin scope {@code phone}, P2.28).
+   */
+  @Transactional
+  public PersonalDataResponse update(String userId, PersonalDataRequest request, boolean keepPhone) {
     requireUser(userId);
     var profile = profiles.findById(userId).orElseGet(() -> new UserProfile(userId));
     profile.setDisplayName(text(request.displayName(), 100, "name"));
     profile.setJobTitle(text(request.jobTitle(), 100, "job_title"));
-    String phone = text(request.phone(), 32, "phone");
-    if (phone != null && !PHONE.matcher(phone).matches()) throw bad("phone");
-    profile.setPhone(phone);
+    if (!keepPhone) {
+      String phone = text(request.phone(), 32, "phone");
+      if (phone != null && !PHONE.matcher(phone).matches()) throw bad("phone");
+      profile.setPhone(phone);
+    }
     String locale = text(request.locale(), 16, "locale");
     if (locale != null && !LOCALE.matcher(locale).matches()) throw bad("locale");
     profile.setLocale(locale);

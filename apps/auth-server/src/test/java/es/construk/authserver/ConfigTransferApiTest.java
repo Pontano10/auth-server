@@ -452,6 +452,25 @@ class ConfigTransferApiTest {
   }
 
   @Test
+  void applicationsAreImportedInCodeOrderWhateverTheDocumentOrder() throws Exception {
+    // Two imports of the same apps take their per-app locks in one sequence (P2.28).
+    String later = code + "zz", earlier = code + "aa";
+    Map<String, Object> doc =
+        Map.of(
+            "formato", 1,
+            "apps", List.of(Map.of("code", later, "name", "Z"), Map.of("code", earlier, "name", "A")));
+    var result = tree(importCall(Map.of("documento", doc), false));
+    assertEquals(true, result.get("ok"), result.toString());
+    List<Object> appActions =
+        l(result.get("acciones")).stream()
+            .map(ConfigTransferApiTest::m)
+            .filter(a -> "APP".equals(a.get("tipo")))
+            .map(a -> a.get("clave"))
+            .toList();
+    assertEquals(List.of(earlier, later), appActions);
+  }
+
+  @Test
   void aFullExportCarriesGlobalMfaRolesAndSignInMethods() throws Exception {
     Map<String, Object> full = tree(call("GET", "/admin/superadmin/config/export", null));
     assertNotNull(full.get("mfaPolicy"));

@@ -436,12 +436,16 @@ public class ConfigTransferService {
   // === Import ===
 
   /**
-   * The older e-mail lists of the document by scope key. When one names a scope that also brings
-   * the new settings, the list decides the mailed code there (and reports the change, as it
-   * always did), so reimporting stays stable.
+   * What one import carries from step to step, passed explicitly (no thread-bound state). {@code
+   * mailLogin} and {@code mailFactor} are the older e-mail lists of the document by scope key: when
+   * one names a scope that also brings the new settings, the list decides the mailed code there
+   * (and reports the change, as it always did), so reimporting stays stable.
    */
-  private final ThreadLocal<Map<String, Boolean>> mailLogin = ThreadLocal.withInitial(Map::of);
-  private final ThreadLocal<Map<String, Boolean>> mailFactor = ThreadLocal.withInitial(Map::of);
+  private record Run(
+      Map<String, String> secrets,
+      List<Action> actions,
+      Map<String, Boolean> mailLogin,
+      Map<String, Boolean> mailFactor) {}
 
   private static Map<String, Boolean> byKey(List<ConfigDocument.EmailLoginConfig> list) {
     Map<String, Boolean> out = new HashMap<>();
@@ -453,26 +457,25 @@ public class ConfigTransferService {
 
   private void run(ConfigDocument document, Map<String, String> secrets, List<Action> actions) {
     validate(document);
-    mailLogin.set(byKey(document.emailLogin()));
-    mailFactor.set(byKey(document.emailMfa()));
-    try {
-      runValidated(document, secrets, actions);
-    } finally {
-      mailLogin.remove();
-      mailFactor.remove();
-    }
+    runValidated(
+        document,
+        new Run(secrets, actions, byKey(document.emailLogin()), byKey(document.emailMfa())));
   }
 
-  private void runValidated(
-      ConfigDocument document, Map<String, String> secrets, List<Action> actions) {
+  private void runValidated(ConfigDocument document, Run run) {
+    List<Action> actions = run.actions();
     if (document.sessionSecurity() != null) {
       boolean same = sessionSecurity.normalizeSettings(document.sessionSecurity())
           .equals(sessionSecurity.exportSettings("global"));
       if (!same) sessionSecurity.updateGlobal(document.sessionSecurity());
       actions.add(new Action("SESION", "global", same ? SAME : UPDATE));
     }
-    importGlobalPolicies(document, actions);
-    for (AppConfig doc : document.apps()) importApp(doc, secrets, actions);
+    importGlobalPolicies(document, run);
+    // In code order, whatever the document's order: two imports touching the same apps take
+    // their per-app locks in the same sequence and cannot wait on each other.
+    List<AppConfig> inOrder = new ArrayList<>(document.apps());
+    inOrder.sort(java.util.Comparator.comparing(a -> a.code().trim()));
+    for (AppConfig doc : inOrder) importApp(doc, run);
     // Groups last: their roles and attributes belong to apps created above.
     for (ConfigDocument.GroupConfig group : nullToEmpty(document.groups())) {
       if (group == null || blank(group.slug())) throw bad("Hay un grupo sin código");
@@ -508,10 +511,11 @@ public class ConfigTransferService {
    * Global MFA policy, its roles and the global sign-in methods (P2.26), right after the global
    * session: apps and clients are then checked against what they will inherit.
    */
-  private void importGlobalPolicies(ConfigDocument document, List<Action> actions) {
-    if (document.mfaPolicy() != null) importMfa("global", null, document.mfaPolicy(), actions);
+  private void importGlobalPolicies(ConfigDocument document, Run run) {
+    List<Action> actions = run.actions();
+    if (document.mfaPolicy() != null) importMfa("global", null, document.mfaPolicy(), run);
     if (document.loginMethods() != null)
-      importLogin("global", null, document.loginMethods(), actions);
+      importLogin("global", null, document.loginMethods(), run);
     if (document.mfaRoles() != null) {
       Map<String, MfaScopePolicyService.Setting> current = new HashMap<>();
       mfaScopes.roles().forEach(r -> current.put(r.role(), r.own()));
@@ -536,14 +540,13 @@ public class ConfigTransferService {
   }
 
   /** Own values replace the scope's; in an app or client an empty object restores inheritance. */
-  private void importMfa(
-      String scope, String code, ConfigDocument.MfaPolicyConfig in, List<Action> actions) {
+  private void importMfa(String scope, String code, ConfigDocument.MfaPolicyConfig in, Run run) {
     String key = "global".equals(scope) ? "global" : scope + ":" + code;
     var own = mfaScopes.view(scope, code).own();
     Map<String, Boolean> factors = new HashMap<>(in.methods());
     // The document's older e-mail list names this scope: it is applied at the end and decides
     // the mailed code, so here the mail stays exactly as it is.
-    if (mailFactor.get().containsKey(key)) keepMail(factors, own.methods());
+    if (run.mailFactor().containsKey(key)) keepMail(factors, own.methods());
     var wanted =
         new MfaScopePolicyService.Setting(in.requireMfa(), factors, in.minLevel(), in.factors());
     boolean same = wanted.equals(own) || (isEmpty(wanted) && isEmpty(own));
@@ -551,7 +554,7 @@ public class ConfigTransferService {
       if (isEmpty(wanted) && !"global".equals(scope)) mfaScopes.clear(scope, code);
       else mfaScopes.update(scope, code, wanted);
     }
-    actions.add(new Action("MFA", key, same ? SAME : UPDATE));
+    run.actions().add(new Action("MFA", key, same ? SAME : UPDATE));
   }
 
   private static void keepMail(Map<String, Boolean> wanted, Map<String, Boolean> own) {
@@ -561,7 +564,7 @@ public class ConfigTransferService {
   }
 
   private void importLogin(
-      String scope, String code, ConfigDocument.LoginMethodsConfig in, List<Action> actions) {
+      String scope, String code, ConfigDocument.LoginMethodsConfig in, Run run) {
     var known = new HashSet<String>();
     loginMethodPolicy.catalog().forEach(m -> known.add(m.id()));
     // A provider of the source installation that does not exist here: switching it off is
@@ -582,7 +585,7 @@ public class ConfigTransferService {
       throw bad("El método por defecto " + in.defaultMethod() + " no existe en este entorno");
     String key = "global".equals(scope) ? "global" : scope + ":" + code;
     var own = loginMethodPolicy.view(scope, code).own();
-    if (mailLogin.get().containsKey(key)) keepMail(methods, own.methods());
+    if (run.mailLogin().containsKey(key)) keepMail(methods, own.methods());
     var wanted = new LoginMethodPolicyService.Setting(methods, in.defaultMethod());
     boolean empty = wanted.methods().isEmpty() && wanted.defaultMethod() == null;
     boolean same =
@@ -591,7 +594,7 @@ public class ConfigTransferService {
       if (empty && !"global".equals(scope)) loginMethodPolicy.clear(scope, code);
       else loginMethodPolicy.update(scope, code, wanted);
     }
-    actions.add(new Action("METODOS_INICIO", key, same ? SAME : UPDATE));
+    run.actions().add(new Action("METODOS_INICIO", key, same ? SAME : UPDATE));
   }
 
   private void validate(ConfigDocument document) {
@@ -610,7 +613,8 @@ public class ConfigTransferService {
     }
   }
 
-  private void importApp(AppConfig doc, Map<String, String> secrets, List<Action> actions) {
+  private void importApp(AppConfig doc, Run run) {
+    List<Action> actions = run.actions();
     String code = doc.code().trim();
     boolean exists = appRepository.findByCode(code).isPresent();
     if (!exists) {
@@ -642,10 +646,10 @@ public class ConfigTransferService {
     }
     // P2.26: before the clients, which are checked against what they inherit. The older e-mail
     // lists of the document (emailLogin, emailMfa) are applied at the end and decide the mail.
-    if (doc.mfaPolicy() != null) importMfa("app", code, doc.mfaPolicy(), actions);
-    if (doc.loginMethods() != null) importLogin("app", code, doc.loginMethods(), actions);
+    if (doc.mfaPolicy() != null) importMfa("app", code, doc.mfaPolicy(), run);
+    if (doc.loginMethods() != null) importLogin("app", code, doc.loginMethods(), run);
     for (ClientConfig client : nullToEmpty(doc.clients()))
-      importClient(client, code, audienceIds, secrets, actions);
+      importClient(client, code, audienceIds, run);
     // Attributes after clients: client values need their client to exist.
     importAttributes(doc, code, actions);
     // After roles: the default role must exist. Goes through the admin service (validated, audited).
@@ -892,8 +896,9 @@ public class ConfigTransferService {
       ClientConfig raw,
       String code,
       Map<String, Long> audienceIds,
-      Map<String, String> secrets,
-      List<Action> actions) {
+      Run run) {
+    Map<String, String> secrets = run.secrets();
+    List<Action> actions = run.actions();
     if (raw == null || blank(raw.clientId()))
       throw bad("Hay un cliente sin client_id en la aplicación " + code);
     ClientConfig doc = normalize(raw);
@@ -973,8 +978,8 @@ public class ConfigTransferService {
     }
 
     // After the client fields: the policy replaces what the older requireMfa/mfaMethod set.
-    if (doc.mfaPolicy() != null) importMfa("client", clientId, doc.mfaPolicy(), actions);
-    if (doc.loginMethods() != null) importLogin("client", clientId, doc.loginMethods(), actions);
+    if (doc.mfaPolicy() != null) importMfa("client", clientId, doc.mfaPolicy(), run);
+    if (doc.loginMethods() != null) importLogin("client", clientId, doc.loginMethods(), run);
 
     if (raw.audiences() == null) return;
     Set<String> desired = new HashSet<>(sorted(raw.audiences()));
