@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Espera 7 días desde la publicación: una versión maliciosa suele retirarse antes.
+    # No retrasa las actualizaciones de seguridad.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       angular:
@@ -19,6 +23,10 @@ updates:
     directories: [/, /libs/auth-rs-lib-java8]
     schedule:
       interval: monthly
+    # Espera 7 días desde la publicación: una versión maliciosa suele retirarse antes.
+    # No retrasa las actualizaciones de seguridad.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       maven:
@@ -30,6 +38,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Espera 7 días desde la publicación: una versión maliciosa suele retirarse antes.
+    # No retrasa las actualizaciones de seguridad.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
@@ -37,6 +49,10 @@ updates:
     directories: [/apps/auth-server, /apps/portal-admin, /test-apps/resource-server]
     schedule:
       interval: monthly
+    # Espera 7 días desde la publicación: una versión maliciosa suele retirarse antes.
+    # No retrasa las actualizaciones de seguridad.
+    cooldown:
+      default-days: 7
     groups:
       docker:
         patterns: ['*']
