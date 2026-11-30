@@ -205,14 +205,20 @@ public class MachineAdminService {
   @Transactional(readOnly = true)
   public List<GroupView> listGroups(String appCode) {
     Long appId = app(appCode).getId();
+    var all = groups.findAllByOrderBySlug();
+    // Three queries in total, whatever the number of groups (P2.24).
+    Map<Long, List<GroupAttribute>> valuesByGroup =
+        all.isEmpty()
+            ? Map.of()
+            : groupValues.findForGroupsAndApp(all.stream().map(UserGroup::getId).toList(), appCode)
+                .stream()
+                .collect(java.util.stream.Collectors.groupingBy(GroupAttribute::getGroupId));
+    var withRoles = new java.util.HashSet<>(groups.findIdsGrantingRolesOf(appCode));
     var out = new ArrayList<GroupView>();
-    for (UserGroup g : groups.findAllByOrderBySlug()) {
+    for (UserGroup g : all) {
       boolean owned = appId.equals(g.getOwnerAppId());
-      var values = groupValues.findForGroupAndApp(g.getId(), appCode);
-      boolean related =
-          owned
-              || !values.isEmpty()
-              || g.getRoles().stream().anyMatch(r -> appCode.equals(r.getApp().getCode()));
+      var values = valuesByGroup.getOrDefault(g.getId(), List.of());
+      boolean related = owned || !values.isEmpty() || withRoles.contains(g.getId());
       if (related) out.add(view(g, owned, values));
     }
     return out;

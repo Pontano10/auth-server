@@ -37,4 +37,12 @@ public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
   List<Role> findInheritedRolesInGroups(String userId, java.util.Collection<String> slugs);
 
   boolean existsByRoles_Id(Long roleId);
+
+  /** Member count of every group, without loading the members (portal list). */
+  @Query("select g.id, size(g.members) from UserGroup g")
+  List<Object[]> memberCounts();
+
+  /** Ids of the groups that grant at least one role of the app. */
+  @Query("select distinct g.id from UserGroup g join g.roles r where r.app.code = :appCode")
+  List<Long> findIdsGrantingRolesOf(String appCode);
 }
