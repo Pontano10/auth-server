@@ -218,6 +218,44 @@ class MultigroupLoginTest extends BrowserSessionTestSupport {
   }
 
   @Test
+  void tokenExchangeKeepsTheActiveGroupOfAMultigroupClientAndNeverWidensIt() throws Exception {
+    // P2.24 (7): the selector is not in the client's scope list, yet the exchanged token keeps it.
+    var s = setup(GroupMode.SWITCH, 2);
+    var grant = new es.construk.authserver.jpa.entity.client.ClientGrantType();
+    grant.setClient(s.f().client());
+    grant.setGrantType(es.construk.authserver.service.TokenService.TOKEN_EXCHANGE_GRANT);
+    s.f().client().getAllowedGrantTypes().add(grant);
+    var client = clients.saveAndFlush(s.f().client());
+    var api = new Audience();
+    api.setApp(client.getApp());
+    api.setAud("https://api-" + client.getClientId() + ".test");
+    api = audiences.save(api);
+    var binding = new ClientAudience();
+    binding.setId(new ClientAudienceId(client.getClientId(), api.getId()));
+    binding.setClient(client);
+    binding.setAudience(api);
+    clientAudiences.saveAndFlush(binding);
+    String location = walk(s.f(), new MockHttpSession(), SCOPE, null);
+    var issued = redeem(s.f(), param(location, "code"));
+    var active = refresh(s.f(), issued, SCOPE + " group:" + s.a().getSlug());
+    String target = api.getAud();
+    java.util.function.Function<String, Map<String, Object>> swap =
+        scope ->
+            tokenService.exchangeToken(
+                clientAuthorization(client, "client-secret"), client.getClientId(), null, null,
+                null, (String) active.get("access_token"), es.construk.authserver.service.TokenService.ACCESS_TOKEN_TYPE,
+                null, scope, target, null);
+
+    var kept = swap.apply(null);
+    assertEquals("attributes group:" + s.a().getSlug(), kept.get("scope"));
+    assertEquals(List.of(s.a().getSlug()), groupsIn(kept));
+    // Dropping the selector would widen the token to every group; naming another one, switch it.
+    assertEquals("invalid_scope", assertThrows(OAuthJsonException.class, () -> swap.apply("attributes")).getCode());
+    assertEquals("invalid_scope", assertThrows(OAuthJsonException.class,
+        () -> swap.apply("attributes group:" + s.b().getSlug())).getCode());
+  }
+
+  @Test
   void switchModeDeniesAGroupThePersonDoesNotBelongTo() throws Exception {
     var s = setup(GroupMode.SWITCH, 2);
     String location =
