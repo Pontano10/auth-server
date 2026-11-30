@@ -480,4 +480,5 @@ PR no toca, anotado en la deuda).
   de grupo en el token, aviso de error del selector anunciado dos veces, nombres de grupo que
   solo se parecen tratados como repetidos, guía y CHANGELOG precisados. Detalle en DA-40; lo
   menor que queda, en P2.28 de la hoja.
-- Sin evidencia de **staging**: el VPS de pruebas sigue en `a9be569`.
+- Sin evidencia de **staging** de este PR: el VPS de pruebas está en `c6b8366` (#234–#237,
+  desplegado el 30-11; Cons confirmó el login en Gestión), sin los cambios de #238.
