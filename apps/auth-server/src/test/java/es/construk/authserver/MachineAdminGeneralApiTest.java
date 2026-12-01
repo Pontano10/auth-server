@@ -345,6 +345,124 @@ class MachineAdminGeneralApiTest extends SecurityFlowTestSupport {
         .andExpect(status().isBadRequest());
   }
 
+  /**
+   * P2.29 (AFORIA AF-9): con {@code allowExisting} la respuesta es la misma tenga o no cuenta el
+   * correo; nada se concede hasta que la persona abre su enlace, que añade el rol a su cuenta sin
+   * crear otra ni iniciar sesión. Sin la opción, el contrato de siempre ({@code 409}).
+   */
+  @Test
+  void anInvitationToAnAddressWithAnAccountLooksTheSameAndAddsTheRoleOnlyWhenAccepted() throws Exception {
+    Side a = side(ALL);
+    Side other = side(ALL);
+    String path = "/" + a.app().getCode() + "/invitations";
+    String invite = token(a, "users.invite");
+    User known = member(other); // has an account through another application, none in this one
+    known.setEmailVerifiedAt(Instant.now());
+    known.setVerifiedEmailVersion(known.getEmailVersion());
+    known = users.save(known);
+    String unknown = "new-" + UUID.randomUUID() + "@test.local";
+
+    // The contract of always: without the option an address in use is refused.
+    mvc.perform(call(HttpMethod.POST, path, invite,
+            "{\"email\":\"" + known.getEmail() + "\",\"role\":\"member\"}"))
+        .andExpect(status().isConflict());
+
+    var texts = org.mockito.ArgumentCaptor.forClass(String.class);
+    var fields = new java.util.ArrayList<java.util.Set<String>>();
+    for (String email : java.util.List.of(known.getEmail(), unknown)) {
+      var result =
+          mvc.perform(call(HttpMethod.POST, path, invite,
+                  "{\"email\":\"" + email + "\",\"role\":\"member\",\"allowExisting\":true}"))
+              .andExpect(status().isCreated())
+              .andExpect(jsonPath("$.email").value(email))
+              .andExpect(jsonPath("$.roleName").value("member"))
+              .andReturn();
+      java.util.Map<String, Object> body =
+          com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$");
+      fields.add(body.keySet());
+    }
+    assertEquals(fields.get(0), fields.get(1), "both answers carry the same fields");
+    Mockito.verify(mailer, Mockito.atLeast(2)).send(any(), any(), any(), any(), texts.capture());
+    String forKnown = texts.getAllValues().get(texts.getAllValues().size() - 2);
+    String forUnknown = texts.getAllValues().get(texts.getAllValues().size() - 1);
+    assertTrue(forKnown.contains("Ya tienes una cuenta"));
+    assertTrue(forUnknown.contains("crear una cuenta"));
+    // Both are pending and nothing was granted: the application cannot tell them apart.
+    mvc.perform(call(HttpMethod.GET, path, invite, null))
+        .andExpect(jsonPath("$[?(@.email=='" + known.getEmail() + "')]").isNotEmpty())
+        .andExpect(jsonPath("$[?(@.email=='" + unknown + "')]").isNotEmpty());
+    assertFalse(userRoles.existsByUserIdAndAppCodeAndRoleName(known.getUserId(), a.app().getCode(), "member"));
+    mvc.perform(call(HttpMethod.GET, "/" + a.app().getCode() + "/users/" + known.getUserId(),
+            token(a, "users.read"), null))
+        .andExpect(status().isNotFound());
+
+    String credential = credentialIn(forKnown);
+    // The page learns from the link, and only from it, that there is nothing to create.
+    mvc.perform(publicPost("/invitation/options").param("credential", credential))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.existing").value(true));
+    mvc.perform(publicPost("/invitation/options").param("credential", credentialIn(forUnknown)))
+        .andExpect(jsonPath("$.existing").value(false));
+    // Creating a second account with that address stays impossible.
+    mvc.perform(
+            publicPost("/invitation/accept")
+                .accept("application/json")
+                .param("credential", credential)
+                .param("username", "dup-" + UUID.randomUUID().toString().substring(0, 8))
+                .param("newPwd", "Correct-Horse-Battery-9!")
+                .param("confirmPwd", "Correct-Horse-Battery-9!"))
+        .andExpect(status().isUnprocessableEntity());
+    // A wrong secret, the proof in the query or a link for an address without account: same answer.
+    mvc.perform(publicPost("/invitation/join")
+            .param("credential", credential.substring(0, 37) + "A".repeat(43)))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.outcome").value("credential"));
+    mvc.perform(publicPost("/invitation/join?x=1").param("credential", credential))
+        .andExpect(status().isUnprocessableEntity());
+    mvc.perform(publicPost("/invitation/join").param("credential", credentialIn(forUnknown)))
+        .andExpect(status().isUnprocessableEntity());
+    assertFalse(userRoles.existsByUserIdAndAppCodeAndRoleName(known.getUserId(), a.app().getCode(), "member"));
+
+    long accountsBefore = users.count();
+    mvc.perform(publicPost("/invitation/join").param("credential", credential))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("joined"));
+    assertTrue(userRoles.existsByUserIdAndAppCodeAndRoleName(known.getUserId(), a.app().getCode(), "member"));
+    assertEquals(accountsBefore, users.count(), "no account is created");
+    assertTrue(
+        userRoles.existsByUserIdAndAppCodeAndRoleName(known.getUserId(), other.app().getCode(), "member"),
+        "the roles of the other application are untouched");
+    // Single use.
+    mvc.perform(publicPost("/invitation/join").param("credential", credential))
+        .andExpect(status().isUnprocessableEntity());
+    mvc.perform(call(HttpMethod.GET, path, invite, null))
+        .andExpect(jsonPath("$[?(@.email=='" + known.getEmail() + "')]").isEmpty());
+
+    // An account whose address was never verified is not matched by the link.
+    User unverified = member(other);
+    mvc.perform(call(HttpMethod.POST, path, invite,
+            "{\"email\":\"" + unverified.getEmail() + "\",\"role\":\"member\",\"allowExisting\":true}"))
+        .andExpect(status().isCreated());
+    Mockito.verify(mailer, Mockito.atLeast(3)).send(any(), any(), any(), any(), texts.capture());
+    String late = credentialIn(texts.getValue());
+    mvc.perform(publicPost("/invitation/join").param("credential", late))
+        .andExpect(status().isUnprocessableEntity());
+    assertFalse(userRoles.existsByUserIdAndAppCodeAndRoleName(unverified.getUserId(), a.app().getCode(), "member"));
+  }
+
+  private static String credentialIn(String mailText) {
+    var link = java.util.regex.Pattern.compile("invitation\\.html#(\\S+)").matcher(mailText);
+    assertTrue(link.find(), "the message carries the link");
+    return link.group(1);
+  }
+
+  private static MockHttpServletRequestBuilder publicPost(String path) {
+    return post("/auth-server" + path)
+        .contextPath("/auth-server")
+        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+        .contentType(MediaType.APPLICATION_FORM_URLENCODED);
+  }
+
   /** Residencia AR-6: una máquina anula una invitación pendiente de su aplicación y solo de ella. */
   @Test
   void aMachineListsAndRevokesOnlyItsOwnAppsPendingInvitations() throws Exception {

@@ -2381,6 +2381,15 @@
     },
     {
       "method": "POST",
+      "path": "/invitation/join",
+      "controller": "InvitationController",
+      "capability": "hosted-invitation-acceptance",
+      "consumes": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/invitation/options",
       "controller": "InvitationController",
       "capability": "hosted-invitation-acceptance",

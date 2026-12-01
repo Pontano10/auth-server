@@ -188,6 +188,11 @@ public class MachineAdminService {
     return invitations.inviteAsClient(clientId, email, appCode, role, username, displayName);
   }
 
+  public InvitationService.Summary invite(String clientId, String appCode, String email, String role,
+      String username, String displayName, boolean allowExisting) {
+    return invitations.inviteAsClient(clientId, email, appCode, role, username, displayName, allowExisting);
+  }
+
   public List<InvitationService.Summary> pendingInvitations(String appCode) {
     return invitations.pendingForApp(appCode);
   }

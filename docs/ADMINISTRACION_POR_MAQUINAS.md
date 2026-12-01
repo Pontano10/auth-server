@@ -87,6 +87,17 @@ GET    /provision/apps/MI_APP/users?q=texto&limit=50&offset=0   users.read  → 
 - `username` y `displayName` son propuestas opcionales e independientes de nombre de acceso y nombre completo. Se muestran al abrir la invitación; el nombre completo confirmado se guarda en el perfil. Un usuario propuesto ocupado da `409 {"error":"username_in_use"}`. En `/provision/apps/{app}/users`, un `username` fuera del patrón (3–64 caracteres: letras sin tildes, números, punto, guion y guion bajo; antes se aceptaba texto libre) da `400 {"error":"invalid_username"}`: quien aprovisionaba con el correo o con espacios como nombre de usuario debe adaptarlo. El contrato anterior, solo con correo y rol, sigue funcionando.
 - La invitación queda a nombre del cliente (`client:<id>`), con las reglas de siempre: un solo uso,
   7 días, correo no usado y 50 pendientes como máximo por invitador.
+- **Correo que ya tiene cuenta (P2.29, AFORIA AF-9).** Por defecto la invitación a un correo en uso da
+  `409 email_in_use`. Con `"allowExisting": true` en el cuerpo, la respuesta (`201`) y la lista de
+  pendientes son **iguales tenga o no cuenta** ese correo, así la aplicación no puede averiguarlo ni
+  enseñárselo a sus administradores. Si la cuenta existe, la persona recibe un correo «te han dado
+  acceso» y, al abrir el enlace, la página le ofrece **Aceptar el acceso**: el rol se añade a su
+  cuenta (`POST /invitation/join`), sin crear otra, sin iniciar sesión y sin tocar su contraseña ni
+  sus factores. Nada se concede hasta que acepta. Solo vale para cuentas activas con ese correo
+  **verificado**; en otro caso el enlace responde como uno caducado. Auditoría: `ADD_USER_ROLE` e
+  `INVITATION_ACCEPTED`, y el evento `user.roles_changed` si la aplicación lo tiene activado.
+  Recomendación: quien ya esté en la aplicación recibe roles con `PUT …/roles/{rol}`; la invitación
+  con `allowExisting` es para un correo del que la aplicación no sabe nada.
 - **Anular una invitación** (p. ej. un correo mal escrito, Residencia AR-6): la máquina ve y anula
   las invitaciones **pendientes de su aplicación**, las enviase ella o un administrador (igual que al
   reinvitar el mismo correo). El `id` es el que devolvió el `201`. Una de otra aplicación, ya
