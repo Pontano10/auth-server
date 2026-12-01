@@ -76,6 +76,14 @@ Qué hace `desplegar-auth.sh`: toma un cerrojo (no hay dos despliegues a la vez)
 
 Ficheros en `~/auth-server-datos` (fuera de Git): `.env` (plantilla `deploy/vps/.env.ejemplo`), `auth-server-local.yml`, `postgres-ca.crt`, `copias/` y, opcional, `compose.local.yaml`: un fichero Compose con ajustes propios de este servidor que `desplegar-auth.sh` aplica encima de `deploy/vps/compose.yaml` en cada despliegue (y en `volver`), y que `respaldar.sh` incluye en el manifiesto. Hoy añade `http://localhost:4200` a `OIDC_ALLOWED_ORIGINS` para desarrollar en local aplicaciones que usan este auth-server; al ser un entorno de pruebas se acepta, pero no debe copiarse a una instalación de producción. En `~/infra-db`: `.env` (plantilla `deploy/vps/db/.env.ejemplo`), `crear-bases.sh`, `tls/` y `copias/`.
 
+### Registro del despliegue del 01-12-2026
+
+Por orden de Cons, desplegado `main` en `e907021` (antes `c6b8366`, 33 commits) mediante `deploy/vps/desplegar-auth.sh`. Incluye el [PR #253](https://github.com/construk/auth-server/pull/253) (revisión de seguridad: red `red-db-auth`, IP real con `AUTH_TRUSTED_PROXIES=172\.31\.1\.1`, `X-Forwarded-Host` ignorada, contenedor de solo lectura sin capacidades, PostgreSQL 18.7, imagen base JRE actualizada e IPv6 contada por su /64 en los límites) y lo que ya estaba en `main` sin desplegar (#238, DA-41, DA-42, DA-43). CI del PR #253 en verde (16 comprobaciones correctas, 1 omitida).
+
+El script creó `~/auth-server-datos/copias/auth-20261201T225612Z.dump`, no encontró migraciones nuevas, aplicó el esquema repetible y recreó solo auth-server. Contenedor `healthy` en `red-db-auth`, solo lectura, `cap_drop: ALL` y `no-new-privileges`; el `.jar` contiene `ClientAddressKey`; sin errores en el registro. Discovery, login y portal (`e907021`, `main-FHPPGDNR.js`) responden 200 en el dominio público, y el inicio de sesión de Residencia, Gestión, STARGOLD y AFORIA redirige a `/authorize` y llega a `login.html`. Sin prueba manual con sesión real.
+
+Vuelta atrás: `deploy/vps/desplegar-auth.sh volver` (imagen y portal anteriores; sin cambios de esquema que retirar).
+
 ### Registro del despliegue del 27-11-2026
 
 Por orden de Cons, desplegado el registro con nombre de acceso y nombre personal separados: [PR #225](https://github.com/construk/auth-server/pull/225), commit `24ab62c` (antes `b8694ff`), mediante `deploy/vps/desplegar-auth.sh`. La [CI del PR](https://github.com/construk/auth-server/actions/runs/46065288740) y la construcción de imágenes terminaron en verde: 1 466 pruebas del servidor, sin fallos ni errores (6 omitidas por la suite), puerta de cobertura, análisis estático, seguridad, SDK, consumidores, portal, PostgreSQL y los cuatro grupos de navegador. Revisión de seguridad, contratos, técnica y UX sin hallazgos graves o medios pendientes.
