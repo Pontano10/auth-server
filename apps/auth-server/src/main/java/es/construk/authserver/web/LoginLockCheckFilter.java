@@ -56,7 +56,7 @@ public class LoginLockCheckFilter extends OncePerRequestFilter {
         "password-policy:"
             + username.toLowerCase(java.util.Locale.ROOT)
             + ":"
-            + remoteAddress
+            + ClientAddressKey.of(remoteAddress)
             + ":"
             + clientId);
   }

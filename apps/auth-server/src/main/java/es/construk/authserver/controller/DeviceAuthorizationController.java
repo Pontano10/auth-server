@@ -153,14 +153,13 @@ public class DeviceAuthorizationController {
         : "redirect:/device.html?error=invalid";
   }
 
-  /** The /24 of an IPv4 address (or the first 4 groups of IPv6): enough to recognise the place. */
+  /** The /24 of an IPv4 address (or the /64 of IPv6): enough to recognise the place. */
   static String approximate(String ip) {
     if (ip == null || ip.isBlank()) return "";
-    if (ip.contains(":")) {
-      String[] groups = ip.split(":");
-      return String.join(":", java.util.Arrays.copyOf(groups, Math.min(4, groups.length))) + "::/64";
-    }
-    int dot = ip.lastIndexOf('.');
-    return dot < 0 ? "" : ip.substring(0, dot) + ".0/24";
+    String key = es.construk.authserver.web.ClientAddressKey.of(ip);
+    if (key.endsWith("::/64")) return key;
+    if (key.indexOf(':') >= 0) return "";
+    int dot = key.lastIndexOf('.');
+    return dot < 0 ? "" : key.substring(0, dot) + ".0/24";
   }
 }

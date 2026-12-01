@@ -22,7 +22,22 @@ En el VPS hay **tres proyectos Docker independientes**. Cada uno tiene un único
 | PostgreSQL compartido | `infra-db` | este repo, `deploy/vps/db/compose.yaml`; datos y secretos en `~/infra-db` | `deploy/vps/desplegar-db.sh` (casi nunca) | este repo |
 | ConsBonela Gestión | `gestion` | repo de Gestión, `despliegue/compose.yaml` | `despliegue/actualizar.sh` | repo de Gestión |
 
-Los tres comparten solo la red `red-db` (la base se alcanza como `postgres`). El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+Cada aplicación (auth-server, Gestión, Residencia, STARGOLD, AFORIA) llega a la base por **su propia red** `red-db-<aplicación>` (subred fija `172.31.N.0/24`, la crea `desplegar-db.sh`), donde solo están ella y `postgres`: una aplicación no ve a las demás. Además `~/infra-db/tls/pg_hba.conf` solo deja entrar a cada usuario a su base y desde su subred. El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+
+| Red | Subred | Usuario y base admitidos |
+| --- | --- | --- |
+| `red-db-auth` | 172.31.1.0/24 | `authserver` → `auth` |
+| `red-db-gestion` | 172.31.2.0/24 | `consgest` → `consgest` |
+| `red-db-residencia` | 172.31.3.0/24 | `residencia` → `residencia` |
+| `red-db-stargold` | 172.31.4.0/24 | `marketplace_app`, `marketplace_migrator` → `marketplace` |
+| `red-db-aforia` | 172.31.5.0/24 | `aforia_app`, `aforia_migrador` → `aforia` |
+| `red-db-admin` | 172.31.9.0/24 | cualquiera (solo el puente de administración) |
+
+**IP real del cliente.** cloudflared entra por el puerto publicado, así que Tomcat ve como origen la pasarela de la red (`172.31.1.1` para auth-server). `AUTH_TRUSTED_PROXIES` confía solo en ella; con `(?!)` todos los clientes compartirían esa IP y los límites por IP serían globales.
+
+### Conectarse a la base con HeidiSQL
+
+El servicio `puente` de `infra-db` reenvía `127.0.0.1:15432` del VPS a `postgres:5432` por `red-db-admin`. Solo escucha en el loopback del VPS, así que se usa con túnel SSH. En HeidiSQL: tipo *PostgreSQL (SSH tunnel)*; pestaña *SSH*: host `infraestructura-ia` (o su IP), puerto 22, usuario y clave privada SSH, puerto local libre (p. ej. 15432); pestaña *Ajustes*: host `127.0.0.1`, puerto `15432`, usuario `postgres` (o el de la base) y su contraseña (Bitwarden). En *SSL* activa SSL y, si quieres verificar el servidor, usa `~/infra-db/tls/ca.crt` como CA. La conexión exige TLS y contraseña igualmente.
 
 Hay tres formas de lanzar el despliegue de auth-server, siempre el mismo script:
 
@@ -213,7 +228,7 @@ En resource servers, integrar el overload que recibe `EndpointPolicyClient` para
 - Servir únicamente HTTPS en producción y usar TLS con verificación de identidad para una base de datos externa. El perfil HTTP local solo se admite para loopback.
 - Configurar límites compartidos por IP/cliente, tamaño máximo de cuerpo JSON, timeouts y capacidad en el proxy. El límite local de aplicación no sustituye la protección de varias instancias.
 - Detrás de un proxy, definir `AUTH_TRUSTED_PROXIES` con una expresión regular Java que solo case con las IP de los proxies propios (por ejemplo `10\.0\.0\.5`). En el VPS, comprobar primero el peer inmediato tal como lo ve Tomcat, ya que el puerto en loopback del host puede aparecer como la IP del bridge dentro del contenedor. Guardar la expresión en `~/auth-server-datos/.env` y comprobar la IP efectiva del cliente y que una cabecera enviada directamente por un origen no confiable se ignora. Sin la variable no se confía en ningún proxy (SEC-01).
-- La limitación compartida usa la IP de origen; `/login` y `/password/recovery/request` aplican además 10 solicitudes/minuto por cuenta y por IP. Los clientes confidenciales consumen su cuota propia solo después de autenticar; las tasas por endpoint y el presupuesto del BFF se describen en «Estado compartido».
+- La limitación compartida usa la IP de origen (una IPv6 cuenta por su prefijo /64, porque un cliente controla el /64 entero y rotaría direcciones; una IPv4 mapeada en IPv6 cuenta como IPv4; `ClientAddressKey`). Afecta solo a las claves de los límites, al cubo de contraseñas, al presupuesto del BFF y al autorregistro: la auditoría y los registros de inicio de sesión guardan la IP completa. `/login` y `/password/recovery/request` aplican además 10 solicitudes/minuto por cuenta y por IP. Los clientes confidenciales consumen su cuota propia solo después de autenticar; las tasas por endpoint y el presupuesto del BFF se describen en «Estado compartido».
 - Mantener una sola instancia en staging hasta completar CLU-03. Su ensayo automatizado de dos nodos, proxy y PostgreSQL se valida en el job `browser-cluster` (parte del check `browser`); que exista esa topología de CI no constituye por sí solo aceptación para operar varias instancias en staging. La única caché local es la de secretos de cliente ya verificados (P2.20, ver «Capacidad por instancia»). No necesita prueba de caída: perderla solo obliga a repetir Argon2, y su clave incluye el hash guardado, así que una rotación la invalida en todas las instancias sin coordinarlas. Revisar este punto si se incorpora otra caché.
 - `AUTH_CROSS_ORIGIN_OPENER_POLICY` (por defecto `same-origin`; también `same-origin-allow-popups` o `unsafe-none`): solo cambiarlo si un cliente abre el login en una ventana emergente y usa `window.opener` ([OIDC_CONFIGURATION.md](OIDC_CONFIGURATION.md#cabeceras-de-aislamiento-e-informes-de-csp)). Un valor distinto impide arrancar.
 - Restringir permisos de la cuenta de base de datos, proteger backups y definir retención de auditoría, tokens y tarjetas antiguas.

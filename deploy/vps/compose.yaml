@@ -39,9 +39,13 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:?Falta SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD:?Falta SMTP_PASSWORD}
       SMTP_FROM: ${SMTP_FROM:-no-reply@construk.es}
-      # Configurar la IP exacta del peer inmediato tal como la ve Tomcat, que puede ser el bridge.
-      AUTH_TRUSTED_PROXIES: ${AUTH_TRUSTED_PROXIES:-(?!)}
+      # IP del peer inmediato tal como la ve Tomcat. cloudflared entra por el puerto publicado, así que
+      # el peer es la pasarela de red-db-auth (172.31.1.1): solo de ella se aceptan X-Forwarded-*. Con
+      # (?!) no se confía en nadie y todos los clientes comparten la IP de la pasarela (límites globales).
+      AUTH_TRUSTED_PROXIES: ${AUTH_TRUSTED_PROXIES:-172\.31\.1\.1}
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # cloudflared ya entrega el Host original: X-Forwarded-Host (que puede venir del cliente) se ignora.
+      SERVER_TOMCAT_REMOTEIP_HOST_HEADER: ""
       # Redirecciones relativas: con una absoluta en http://, la CSP form-action bloquea el login.
       SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"
       SPRING_CONFIG_ADDITIONAL_LOCATION: optional:file:/app/config/auth-server-local.yml
@@ -52,7 +56,13 @@ services:
       - ${AUTH_HOME}/postgres-ca.crt:/run/secrets/postgres-ca.crt:ro
     ports:
       - "127.0.0.1:${AUTH_PUERTO:-18083}:8080"
-    networks: [red-db]
+    # Endurecimiento: sin capacidades ni escalada de privilegios y con el sistema de ficheros de solo lectura.
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Red propia hacia la base (la crea desplegar-db.sh): solo auth-server y postgres.
+    networks: [red-db-auth]
     healthcheck:
       test:
         - CMD-SHELL
@@ -66,5 +76,5 @@ services:
       start_period: 60s
 
 networks:
-  red-db:
+  red-db-auth:
     external: true

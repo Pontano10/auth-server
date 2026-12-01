@@ -1,5 +1,6 @@
 # PostgreSQL compartido del VPS, como proyecto Docker propio (`infra-db`). Solo guarda datos:
-# auth-server y Gestión se conectan por la red `red-db` con el nombre `postgres`.
+# cada aplicación se conecta por su propia red `red-db-<aplicación>` con el nombre `postgres`, y pg_hba.conf
+# solo deja entrar a su usuario, a su base y desde su subred: una aplicación no ve a las demás.
 # Lo lanza desplegar-db.sh con --project-directory ~/infra-db (donde viven .env y tls/).
 name: infra-db
 
@@ -33,13 +34,46 @@ services:
       - ./tls/server.crt:/etc/postgresql/tls/server.crt:ro
       - ./tls/server.key:/etc/postgresql/tls/server.key:ro
       - ./tls/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
-    networks: [red-db]
-    # Sin puertos publicados: solo las aplicaciones de red-db llegan a la base.
+    networks:
+      red-db-auth: { aliases: [postgres] }
+      red-db-gestion: { aliases: [postgres] }
+      red-db-residencia: { aliases: [postgres] }
+      red-db-stargold: { aliases: [postgres] }
+      red-db-aforia: { aliases: [postgres] }
+      red-db-admin: { aliases: [postgres] }
+    # Sin puertos publicados: solo llegan las aplicaciones (cada una por su red) y el puente de administración.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
       timeout: 3s
       retries: 10
+
+  # Puente de administración (HeidiSQL, DBeaver…): reenvía 127.0.0.1:15432 del VPS a postgres:5432 por
+  # red-db-admin. Solo escucha en el loopback, así que hace falta un túnel SSH; la conexión sigue exigiendo TLS
+  # y contraseña (pg_hba.conf). Ver docs/OPERATIONS.md («Conectarse a la base con HeidiSQL»).
+  puente:
+    image: ${REGISTRO:-docker.io/library}/node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+    restart: unless-stopped
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    pids_limit: 32
+    command:
+      - node
+      - -e
+      - >-
+        const net=require("node:net");
+        net.createServer(c=>{const u=net.connect({host:"postgres",port:5432});
+        u.setTimeout(10000,()=>{if(u.connecting)u.destroy();});u.on("connect",()=>u.setTimeout(0));
+        c.on("error",()=>u.destroy());u.on("error",()=>c.destroy());
+        c.on("close",()=>u.destroy());u.on("close",()=>c.destroy());c.pipe(u);u.pipe(c);})
+        .on("error",e=>{console.error(e.code);process.exit(1);})
+        .listen(15432,"0.0.0.0",()=>console.log("Puente PostgreSQL listo"));
+    ports:
+      - "127.0.0.1:${PUENTE_PUERTO:-15432}:15432"
+    networks: [red-db-admin]
 
 volumes:
   datos:
@@ -47,6 +81,11 @@ volumes:
     external: true
     name: consbonela-gestion_datos
 
+# Las crea desplegar-db.sh con subred fija (pg_hba.conf filtra por ellas); las aplicaciones las usan como externas.
 networks:
-  red-db:
-    name: red-db
+  red-db-auth: { external: true }
+  red-db-gestion: { external: true }
+  red-db-residencia: { external: true }
+  red-db-stargold: { external: true }
+  red-db-aforia: { external: true }
+  red-db-admin: { external: true }

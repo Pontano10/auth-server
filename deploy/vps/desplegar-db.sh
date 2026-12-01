@@ -18,6 +18,18 @@ exec 9>"$home/.cerrojo"
 flock -n 9 || { echo "Otro despliegue de la base está en curso." >&2; exit 1; }
 
 compose() { docker compose --project-directory "$home" -f "$repo/deploy/vps/db/compose.yaml" --env-file "$home/.env" "$@"; }
+# Una red por aplicación con subred fija: pg_hba.conf solo deja entrar a cada usuario desde la suya.
+crear_red() {
+  docker network inspect "$1" >/dev/null 2>&1 ||
+    docker network create --driver bridge --subnet "$2.0/24" --gateway "$2.1" --label construk.uso=bd "$1" >/dev/null
+}
+crear_red red-db-auth 172.31.1
+crear_red red-db-gestion 172.31.2
+crear_red red-db-residencia 172.31.3
+crear_red red-db-stargold 172.31.4
+crear_red red-db-aforia 172.31.5
+crear_red red-db-admin 172.31.9
+
 compose config --quiet
 
 # Postgres corre como el usuario 999: los ficheros no secretos deben ser legibles y la clave del
@@ -31,7 +43,7 @@ docker run --rm -u 0 -v "$home/tls:/tls" --entrypoint sh "$imagen" \
 if [ "$copia" = 1 ] && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
   umask 077
   mkdir -p "$home/copias"
-  for base in auth consgest residencia; do
+  for base in auth consgest residencia marketplace aforia; do
     destino="$home/copias/$base-$(date -u +%Y%m%dT%H%M%SZ).dump"
     compose exec -T --user postgres postgres pg_dump -U postgres -d "$base" -Fc >"$destino.parcial"
     mv "$destino.parcial" "$destino"
@@ -40,5 +52,5 @@ if [ "$copia" = 1 ] && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
   done
 fi
 
-compose up -d --wait postgres
-compose ps postgres
+compose up -d --wait postgres puente
+compose ps

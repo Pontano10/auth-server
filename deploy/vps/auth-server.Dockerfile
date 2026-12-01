@@ -19,7 +19,7 @@ COPY apps/auth-server/db/ apps/auth-server/db/
 RUN ./mvnw -B -ntp -pl apps/auth-server package -DskipTests \
  && cp apps/auth-server/target/auth-server.jar /fuente/auth-server.jar
 
-FROM ${REGISTRO}/eclipse-temurin:25-jre-noble@sha256:3f2223fe04b750aa5a8179e29b5c9a1ddf7665fc9bb08bfe11ad01d143bc13a5
+FROM ${REGISTRO}/eclipse-temurin:25-jre-noble@sha256:3c39d67240da0cba66135053dc9a2b904359007ad324b60a82831bb0a1625fb8
 RUN groupadd --system --gid 10001 auth \
  && useradd --system --uid 10001 --gid auth --home-dir /app --shell /usr/sbin/nologin auth \
  && mkdir -p /app/static /app/db
