@@ -94,12 +94,12 @@ try {
     if ($Frontend) {
         if ($NodeDirectory) { $env:PATH = $NodeDirectory + ';' + $env:PATH }
         $securityNodeVersion = (& node -p 'process.versions.node').Trim()
-        if ($LASTEXITCODE -ne 0 -or [version]$securityNodeVersion -lt [version]'24.21.0' -or [version]$securityNodeVersion -ge [version]'25.0.0') {
-            throw 'Portal checks require Node >=24.21.0 <25; pass -NodeDirectory for the selected runtime.'
+        if ($LASTEXITCODE -ne 0 -or [version]$securityNodeVersion -lt [version]'26.14.0' -or [version]$securityNodeVersion -ge [version]'27.0.0') {
+            throw 'Portal checks require Node >=26.14.0 <27; pass -NodeDirectory for the selected runtime.'
         }
         $securityNpmVersion = (& npm.cmd --version).Trim()
-        if ($LASTEXITCODE -ne 0 -or [version]$securityNpmVersion -lt [version]'11.19.0' -or [version]$securityNpmVersion -ge [version]'12.0.0') {
-            throw 'Portal checks require npm >=11.19.0 <12 in the selected Node directory.'
+        if ($LASTEXITCODE -ne 0 -or [version]$securityNpmVersion -lt [version]'11.21.3' -or [version]$securityNpmVersion -ge [version]'12.0.0') {
+            throw 'Portal checks require npm >=11.21.3 <12 in the selected Node directory.'
         }
         if (!(Test-Path -LiteralPath (Join-Path $securityFront 'angular.json') -PathType Leaf)) { throw 'PortalDirectory must identify the extracted portal-admin Angular project.' }
         Push-Location $securityFront

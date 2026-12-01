@@ -1,9 +1,9 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { createConnection, createServer } from 'node:net';
 
-export const EXPECTED_NODE = '24.21.0';
-export const EXPECTED_NPM = '11.19.0';
-export const PLAYWRIGHT_VERSION = '1.64.1';
+export const EXPECTED_NODE = '26.14.0';
+export const EXPECTED_NPM = '11.21.3';
+export const PLAYWRIGHT_VERSION = '1.65.1';
 export const RUN_MARKER = 'construk-auth-monorepo-v1';
 
 export function parseVersion(value) {
@@ -15,7 +15,7 @@ export function supportsNode(value) {
   const parsed = parseVersion(value);
   if (!parsed) return false;
   const [major, minor, patch] = parsed;
-  return major === 24 && (minor > 21 || (minor === 21 && patch >= 0));
+  return major === 26 && (minor > 14 || (minor === 14 && patch >= 0));
 }
 
 export function missingLinuxX64Optionals(lock) {

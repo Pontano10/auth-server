@@ -8,8 +8,8 @@ $previousServerProject = $env:AUTH_SERVER_PROJECT
 try {
     $nodeVersion = (& node --version).Trim()
     $npmVersion = (& npm --version).Trim()
-    if ($nodeVersion -ne 'v24.21.0' -or $npmVersion -ne '11.19.0') {
-        throw 'Usa Node 24.21.0 y npm 11.19.0, definidos en .node-version y package.json.'
+    if ($nodeVersion -ne 'v26.14.0' -or $npmVersion -ne '11.21.3') {
+        throw 'Usa Node 26.14.0 y npm 11.21.3, definidos en .node-version y package.json.'
     }
     if ($Install) {
         Push-Location -LiteralPath $repositoryRoot

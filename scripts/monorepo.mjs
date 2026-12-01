@@ -213,7 +213,7 @@ async function versionCheck(quiet = false) {
   check(/^\d+\.\d+\.\d+(?:-SNAPSHOT)?$/.test(versions.sdk ?? ''), 'La revisión independiente del SDK no tiene formato X.Y.Z[-SNAPSHOT].');
   check(versions.nodeVersion === EXPECTED_NODE, `.node-version debe ser ${EXPECTED_NODE}.`);
   check(versions.rootPackage.packageManager === `npm@${EXPECTED_NPM}`, `packageManager debe ser npm@${EXPECTED_NPM}.`);
-  check(versions.rootPackage.engines?.node === '>=24.21.0 <25', 'El rango Node raíz debe ser >=24.21.0 <25.');
+  check(versions.rootPackage.engines?.node === '>=26.14.0 <27', 'El rango Node raíz debe ser >=26.14.0 <27.');
   check(!versions.portalPlaywright, 'El portal no debe declarar una copia propia de Playwright.');
   check(versions.e2ePlaywright === PLAYWRIGHT_VERSION, `El workspace E2E debe usar Playwright ${PLAYWRIGHT_VERSION}.`);
   check(!await exists(join(ROOT, 'apps', 'portal-admin', 'package-lock.json')), 'El lockfile del portal debe estar centralizado en la raíz.');
@@ -236,7 +236,7 @@ async function exists(path) {
 }
 
 async function ensureNodeRuntime() {
-  if (!supportsNode(process.version)) throw new Error(`Node ${EXPECTED_NODE} o superior de la rama 24 requerido; actual: ${process.version}. Ejecuta el runtime fijado en .node-version.`);
+  if (!supportsNode(process.version)) throw new Error(`Node ${EXPECTED_NODE} o superior de la rama 26 requerido; actual: ${process.version}. Ejecuta el runtime fijado en .node-version.`);
   const npmVersion = await getNpmVersion();
   if (npmVersion !== EXPECTED_NPM) throw new Error(`npm ${EXPECTED_NPM} requerido; actual: ${npmVersion}.`);
   return npmVersion;
@@ -292,12 +292,12 @@ async function ensurePortAvailable(port, host = '127.0.0.1') {
 async function doctor() {
   const results = [];
   const add = (name, ok, detail) => results.push({ name, ok, detail });
-  add('Node', supportsNode(process.version), `${process.version}; contrato >=${EXPECTED_NODE} <25`);
+  add('Node', supportsNode(process.version), `${process.version}; contrato >=${EXPECTED_NODE} <27`);
   try {
     const npmVersion = await getNpmVersion();
     add('npm', npmVersion === EXPECTED_NPM, `${npmVersion}; fijado ${EXPECTED_NPM}`);
   } catch (error) { add('npm', false, error.message); }
-  for (const major of [25, 21]) {
+  for (const major of [25]) {
     try {
       const jdk = await discoverJdk(major);
       add(`JDK ${major}`, Boolean(jdk), jdk ? (jdk.home ?? 'JAVA_HOME/PATH') : `Instala JDK ${major} o define AUTH_MONO_JAVA${major}_HOME.`);
@@ -319,7 +319,7 @@ async function doctor() {
     catch { add(`Puerto ${port}`, false, 'ocupado; el stack E2E elegirá un puerto aleatorio para su gateway.'); }
   }
   for (const result of results) console.log(`${result.ok ? 'OK' : 'FALTA'}  ${result.name}: ${result.detail}`);
-  if (results.some((result) => !result.ok && ['Node', 'npm', 'JDK 25', 'JDK 21', 'Docker daemon', 'Docker Compose', 'OpenSSL'].includes(result.name))) {
+  if (results.some((result) => !result.ok && ['Node', 'npm', 'JDK 25', 'Docker daemon', 'Docker Compose', 'OpenSSL'].includes(result.name))) {
     throw new Error('Doctor encontró dependencias obligatorias ausentes.');
   }
 }
@@ -374,8 +374,8 @@ async function withTargetLock(action, callback) {
 async function candidateSdkConsumer(repository, versions) {
   await mkdir(repository, { recursive: true });
   const localRepo = resolve(repository);
-  await runMaven(21, ['-f', 'libs/auth-rs-lib/pom.xml', `-Dmaven.repo.local=${localRepo}`, `-Drevision=${versions.sdk}`, 'clean', 'install']);
-  await runMaven(21, ['-f', 'test-apps/resource-server/pom.xml', `-Dmaven.repo.local=${localRepo}`, `-Dauth-rs-lib.version=${versions.sdk}`, 'clean', 'verify']);
+  await runMaven(25, ['-f', 'libs/auth-rs-lib/pom.xml', `-Dmaven.repo.local=${localRepo}`, `-Drevision=${versions.sdk}`, 'clean', 'install']);
+  await runMaven(25, ['-f', 'test-apps/resource-server/pom.xml', `-Dmaven.repo.local=${localRepo}`, `-Dauth-rs-lib.version=${versions.sdk}`, 'clean', 'verify']);
 }
 
 async function buildProducts(repository, { skipTests = true } = {}) {
@@ -1039,7 +1039,7 @@ async function createLocalImagesAndStack(mode, { projects: requestedProjects = n
   await ensureWorkspaceInstalled();
   await dockerReady();
   await requireOpenSsl();
-  for (const major of [25, 21]) {
+  for (const major of [25]) {
     if (!(await discoverJdk(major))) throw new Error(`Se requiere JDK ${major}; configura AUTH_MONO_JAVA${major}_HOME. No se inició ningún servicio.`);
   }
   const manifest = await createRun(mode);

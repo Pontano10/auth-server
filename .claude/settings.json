@@ -24,5 +24,18 @@
       "Read(./.env)",
       "Read(./.env.*)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/nube/preparar.sh\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
   }
 }

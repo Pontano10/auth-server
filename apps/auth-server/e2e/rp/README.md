@@ -4,11 +4,11 @@
 
 El runner crea clientes, usuarios y claves exclusivamente en una H2 efímera. `rp.private.json` entrega al RP solo su registro y TLS de prueba. Access/refresh tokens se guardan en memoria; nunca se devuelven en `/me`, cookies ni endpoints públicos. El control adversarial está limitado a las tuberías privadas de los procesos.
 
-Desde la raíz de auth-server, con Python 3.11+, JDK 21 y Node 24.21.0:
+Desde la raíz de auth-server, con Python 3.11+, JDK 25 y Node 26.14.0:
 
 ```powershell
 .\scripts\verify_oidc_interop.ps1 `
-  -NodeDirectory 'C:/ruta/node-v24.21.0-win-x64'
+  -NodeDirectory 'C:/ruta/node-v26.14.0-win-x64'
 ```
 
 El script instala los paquetes fijados por `requirements.lock` en `.tmp/oidc-rp-python`, exige sus hashes, consulta OSV, ejecuta las pruebas unitarias del validador y prepara dos entornos HTTPS nuevos. Ejecuta OPAQUE y JWT secuencialmente y exige los 31 escenarios de cada formato.

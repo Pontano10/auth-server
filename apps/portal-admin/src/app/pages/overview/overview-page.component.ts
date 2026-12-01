@@ -131,8 +131,9 @@ interface Kpi {
             }
           </svg>
           <p class="muted axis">
-            <span>{{ d.from | date: 'dd/MM HH:mm' }}</span
-            ><span>{{ d.to | date: 'dd/MM HH:mm' }}</span>
+            <span>{{ d.from | date: 'dd/MM HH:mm' }}</span><span>{{
+              d.to | date: 'dd/MM HH:mm'
+            }}</span>
           </p>
           <p class="muted legend">
             <span class="dot ok"></span> correctos <span class="dot fail"></span> fallidos ·

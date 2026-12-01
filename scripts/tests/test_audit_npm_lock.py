@@ -14,10 +14,13 @@ spec.loader.exec_module(audit)
 
 class NpmLockAuditTest(unittest.TestCase):
     def test_actual_lock_scans_all_resolved_packages_including_scoped_packages(self):
-        packages = audit.locked_packages(Path(__file__).resolve().parents[2] / "package-lock.json")
+        root = Path(__file__).resolve().parents[2]
+        packages = audit.locked_packages(root / "package-lock.json")
         self.assertGreaterEqual(len(packages), 4)
-        self.assertIn(("@playwright/test", "1.64.1"), packages)
-        self.assertIn(("oauth4webapi", "3.8.8"), packages)
+        e2e = json.loads((root / "tests" / "e2e" / "package.json").read_text(encoding="utf-8"))
+        dependencies = {**e2e.get("dependencies", {}), **e2e.get("devDependencies", {})}
+        for name in ("@playwright/test", "oauth4webapi"):
+            self.assertIn((name, dependencies[name]), packages)
 
     def test_incomplete_lock_inventories_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

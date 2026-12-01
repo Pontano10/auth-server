@@ -373,8 +373,9 @@ const SOURCE_LABEL = { CLIENT: 'este cliente', APP: 'la aplicación', GLOBAL: 'e
           <p class="preview" role="status">
             @if (preview(); as p) {
               Con estos valores:
-              <strong>{{ p.level === 'L0' ? 'por debajo de L1' : p.level }}</strong
-              >{{ dirty() ? ' (sin guardar)' : '' }}
+              <strong>{{ p.level === 'L0' ? 'por debajo de L1' : p.level }}</strong>{{
+                dirty() ? ' (sin guardar)' : ''
+              }}
             } @else if (dirty()) {
               Guarda para ver el nivel con los valores heredados.
             }

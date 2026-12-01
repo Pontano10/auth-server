@@ -9,7 +9,7 @@ name: auth-server-dev
 
 services:
   seed:
-    image: node:24-alpine
+    image: node:26-alpine
     working_dir: /repo
     command: ["sh", "-c", "node deploy/dev/semilla.mjs /seed ${DEV_CONFIG:-config/apps/marketplace.json}"]
     environment:

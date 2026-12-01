@@ -25,7 +25,7 @@ if (!(Test-Path -LiteralPath (Join-Path $portalRuntime 'node.exe'))) {
     Expand-Archive -LiteralPath $portalArchive -DestinationPath $portalRuntimeCache -Force
 }
 $env:PATH = $portalRuntime + [IO.Path]::PathSeparator + $env:PATH
-if ((& node --version).Trim() -ne "v$portalNodeVersion" -or (& npm --version).Trim() -ne '11.19.0') {
+if ((& node --version).Trim() -ne "v$portalNodeVersion" -or (& npm --version).Trim() -ne '11.21.3') {
     throw 'El runtime no coincide con las versiones fijadas de Node/npm'
 }
-Write-Host "Node $portalNodeVersion y npm 11.19.0 disponibles en esta sesión."
+Write-Host "Node $portalNodeVersion y npm 11.21.3 disponibles en esta sesión."

@@ -27,13 +27,14 @@ import {
 } from '../monorepo-core.mjs';
 
 test('runtime contract is pinned', () => {
-  assert.equal(EXPECTED_NODE, '24.21.0');
-  assert.equal(EXPECTED_NPM, '11.19.0');
-  assert.equal(PLAYWRIGHT_VERSION, '1.64.1');
-  assert.equal(supportsNode('v24.21.0'), true);
-  assert.equal(supportsNode('24.99.8'), true);
-  assert.equal(supportsNode('24.20.9'), false);
-  assert.equal(supportsNode('25.0.0'), false);
+  assert.equal(EXPECTED_NODE, '26.14.0');
+  assert.equal(EXPECTED_NPM, '11.21.3');
+  assert.equal(PLAYWRIGHT_VERSION, '1.65.1');
+  assert.equal(supportsNode('v26.14.0'), true);
+  assert.equal(supportsNode('26.99.8'), true);
+  assert.equal(supportsNode('26.13.9'), false);
+  assert.equal(supportsNode('24.21.0'), false);
+  assert.equal(supportsNode('27.0.0'), false);
   assert.equal(supportsNode('not-a-version'), false);
 });
 

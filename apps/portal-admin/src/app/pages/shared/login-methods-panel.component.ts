@@ -138,8 +138,7 @@ const HELP: Record<string, string> = {
             </label>
 
             <p class="muted small" role="status">
-              La pantalla de inicio de sesión muestra: <strong>{{ preview(v) }}</strong
-              >.
+              La pantalla de inicio de sesión muestra: <strong>{{ preview(v) }}</strong>.
             </p>
             <div class="row gap">
               <button class="btn primary" type="submit" [disabled]="busy()">Guardar métodos</button>
