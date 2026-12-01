@@ -187,6 +187,132 @@ class ConfigTransferApiTest {
             .asBoolean());
   }
 
+  /**
+   * AFORIA AF-1, AF-3 y AF-9: su documento oficial da de alta la aplicación sin SQL a mano, con el
+   * BFF que AFORIA ya usa (token de acceso JWT con la audiencia {@code AFORIA}), el registro
+   * abierto con un rol sin privilegios y un cliente de máquina que da y quita roles e invita, solo
+   * en su aplicación.
+   */
+  @Test
+  void theOfficialAforiaDocumentImportsWithItsBffRegistrationAndMachineClient() throws Exception {
+    var document =
+        json.readTree(
+            java.nio.file.Files.readString(
+                java.nio.file.Path.of("..", "..", "config", "apps", "aforia.json")));
+    var body = new LinkedHashMap<String, Object>();
+    body.put("documento", document);
+    body.put(
+        "secretos",
+        Map.of(
+            "aforia-bff", "aforia-bff-test-secret-0123456789",
+            "aforia-maquina", "aforia-machine-test-secret-0123456789"));
+    var preview =
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=false", body));
+    assertTrue(preview.get("ok").asBoolean(), preview.toString());
+    assertTrue(
+        preview.toString().contains("REGISTRO_ABIERTO"),
+        "the preview warns that importing it opens public sign-up");
+    var applied = json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body));
+    assertTrue(applied.get("ok").asBoolean(), applied.toString());
+
+    var exported =
+        json.readTree(call("GET", "/admin/superadmin/config/export?app=AFORIA", null))
+            .get("apps")
+            .get(0);
+    assertEquals("JWT", exported.get("accessTokenFormat").asString());
+    assertEquals(9, exported.get("roles").size());
+    assertEquals("AFORIA", exported.get("branding").get("title").asString());
+    assertTrue(exported.get("branding").get("logo").asString().startsWith("data:image/png;base64,"));
+    assertEquals(
+        "Sign in to your account",
+        exported.get("branding").get("texts").get("en").get("message").asString());
+
+    // The contract AFORIA already relies on (its S-03 and S-21).
+    var bff = clients.findById("aforia-bff").orElseThrow();
+    assertTrue(bff.isConfidential());
+    assertTrue(bff.isRequirePkce());
+    assertTrue(bff.isFirstParty());
+    var bffExported = clientOf(exported, "aforia-bff");
+    assertEquals("JWT", bffExported.get("accessTokenFormat").asString());
+    assertEquals("client_secret_basic", bffExported.get("tokenEndpointAuthMethod").asString());
+    assertEquals("[\"authorization_code\"]", bffExported.get("grantTypes").toString());
+    assertEquals("[\"email\",\"openid\",\"profile\"]", bffExported.get("scopes").toString());
+    assertEquals("[\"AFORIA\"]", bffExported.get("audiences").toString());
+    assertTrue(
+        bffExported
+            .get("redirectUris")
+            .toString()
+            .contains("\"http://localhost:4200/login/oauth2/code/auth-server\""));
+    assertTrue(
+        bffExported.get("postLogoutRedirectUris").toString().contains("\"http://localhost:4200/\""));
+
+    // AF-3: open registration with a role that grants nothing inside AFORIA.
+    var registration = tree(call("GET", "/admin/apps/AFORIA/self-registration", null));
+    assertEquals(true, registration.get("enabled"));
+    assertEquals("PUBLICO", registration.get("defaultRole"));
+
+    // AF-9: the machine client only does client_credentials and works on its own application.
+    var machineExported = clientOf(exported, "aforia-maquina");
+    assertEquals("[\"client_credentials\"]", machineExported.get("grantTypes").toString());
+    assertEquals("[\"auth-server-machine:AFORIA\"]", machineExported.get("audiences").toString());
+    String rolesToken = machineToken("aforia-maquina", "aforia-machine-test-secret-0123456789", "users.roles users.read");
+    mvc.perform(
+            get("/auth-server/provision/apps/AFORIA/roles")
+                .contextPath("/auth-server")
+                .header("Authorization", "Bearer " + rolesToken))
+        .andExpect(status().isOk());
+    // Never another application's people or roles.
+    mvc.perform(
+            get("/auth-server/provision/apps/" + code + "/roles")
+                .contextPath("/auth-server")
+                .header("Authorization", "Bearer " + rolesToken))
+        .andExpect(status().isForbidden());
+    // Never a scope it was not given (creating accounts directly, or the role catalogue).
+    for (String scope : List.of("users.write", "roles.write"))
+      mvc.perform(
+              post("/auth-server/token")
+                  .contextPath("/auth-server")
+                  .contentType("application/x-www-form-urlencoded")
+                  .header("Authorization", basic("aforia-maquina", "aforia-machine-test-secret-0123456789"))
+                  .param("grant_type", "client_credentials")
+                  .param("scope", scope))
+          .andExpect(status().isBadRequest());
+
+    // Importing it again succeeds and changes nothing that matters.
+    assertTrue(
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body))
+            .get("ok")
+            .asBoolean());
+  }
+
+  private static tools.jackson.databind.JsonNode clientOf(
+      tools.jackson.databind.JsonNode app, String clientId) {
+    for (var client : app.get("clients"))
+      if (clientId.equals(client.get("clientId").asString())) return client;
+    throw new AssertionError("client not exported: " + clientId);
+  }
+
+  private static String basic(String clientId, String secret) {
+    return "Basic "
+        + Base64.getEncoder()
+            .encodeToString(
+                (clientId + ":" + secret).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+
+  private String machineToken(String clientId, String secret, String scope) throws Exception {
+    var token =
+        mvc.perform(
+                post("/auth-server/token")
+                    .contextPath("/auth-server")
+                    .contentType("application/x-www-form-urlencoded")
+                    .header("Authorization", basic(clientId, secret))
+                    .param("grant_type", "client_credentials")
+                    .param("scope", scope))
+            .andExpect(status().isOk())
+            .andReturn();
+    return com.jayway.jsonpath.JsonPath.read(token.getResponse().getContentAsString(), "$.access_token");
+  }
+
   @BeforeEach
   void setup() throws Exception {
     if (!locks.existsById("signing_keys")) locks.save(new OperationalLock("signing_keys"));

@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- AFORIA (AF-1, AF-3, AF-9; DA-44): documento oficial `config/apps/aforia.json` con la aplicación `AFORIA`, sus roles, la marca, el cliente `aforia-bff`, el registro abierto con el rol `PUBLICO` y el cliente de máquina `aforia-maquina` para dar y quitar roles e invitar. Sin código nuevo: una prueba lo importa en cada ejecución. Registro de sus necesidades en `docs/plan/entradas/aforia.md`; planificadas P2.29, P2.30 y P2.31.
 - Marca de STARGOLD: `config/apps/marketplace.json` usa el azul marino de la aplicación (`#172a45`) y su icono de la estrella como logo. La página de login aclara (u oscurece) el color de marca lo justo para llegar a 3:1 frente al fondo cuando no se distinguiría, como un azul marino en el tema oscuro. Sin migraciones.
 - Seguridad (P1.5, DA-43): inventario SAST regenerado y revisado (662, ninguno diferido). Corregido: el correo de un proveedor federado debe ser ASCII (un carácter como el signo Kelvin podía enlazar la cuenta de otra persona) y el registro de rechazos CORS sanea método y ruta. Eliminado código sin uso en passkeys.
 - ASVS 6.3.8: tiempos medidos de la solicitud de recuperación y de alta con cuenta existente y desconocida (iguales dentro del margen).
