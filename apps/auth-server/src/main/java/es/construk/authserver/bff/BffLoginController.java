@@ -72,7 +72,7 @@ public class BffLoginController {
         || (acrValues != null && !es.construk.authserver.service.AcrLevels.SUPPORTED.contains(acrValues))) {
       return ResponseEntity.badRequest().build();
     }
-    String remoteAddress = request.getRemoteAddr();
+    String remoteAddress = es.construk.authserver.web.ClientAddressKey.of(request.getRemoteAddr());
     if (!rateLimits.allow(
         sourceHasher.rateLimitKey("bff-login-start:" + remoteAddress),
         STARTS_PER_MINUTE,

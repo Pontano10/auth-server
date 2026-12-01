@@ -22,7 +22,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Shared protection for authentication endpoints. Keys are HMAC pseudonyms and the backing store
  * is required in the clustered profile; database failures propagate to the availability filter.
  *
- * <p>Client IP uses {@link HttpServletRequest#getRemoteAddr()}, which reflects forwarded headers
+ * <p>Client IP uses {@link HttpServletRequest#getRemoteAddr()} (IPv6 by its /64, see {@link
+ * ClientAddressKey}), which reflects forwarded headers
  * only from configured trusted proxies. Caller-supplied client and Origin values never select a
  * shared bucket; a per-client bucket is charged only after confidential-client authentication.
  */
@@ -117,7 +118,8 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 
   private List<BucketKey> keys(HttpServletRequest request, String path, int limit) {
     var keys = new ArrayList<BucketKey>(2);
-    String remoteAddress = request.getRemoteAddr();
+    // IPv6 counts by its /64: one client controls the whole prefix (ClientAddressKey).
+    String remoteAddress = ClientAddressKey.of(request.getRemoteAddr());
     keys.add(new BucketKey("ip:" + remoteAddress + ":" + path, limit, WINDOW));
 
     if (path.equals("/login") || path.equals("/password/recovery/request")) {

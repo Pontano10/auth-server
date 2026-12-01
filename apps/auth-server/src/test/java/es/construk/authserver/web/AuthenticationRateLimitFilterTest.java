@@ -39,6 +39,27 @@ class AuthenticationRateLimitFilterTest {
   }
 
   @Test
+  void addressesOfOneIpv6Slash64ShareTheBudget() throws Exception {
+    var filter = new AuthenticationRateLimitFilter();
+    var allowed = new AtomicInteger();
+    for (int i = 0; i < 21; i++) {
+      // A client rotating the interface identifier inside its /64 is still one client.
+      var request = new MockHttpServletRequest("POST", "/login");
+      request.setRemoteAddr("2001:db8:7:8:" + Integer.toHexString(i + 1) + "::1");
+      var response = new MockHttpServletResponse();
+      filter.doFilter(request, response, (req, res) -> allowed.incrementAndGet());
+      if (i == 20) assertEquals(429, response.getStatus());
+    }
+    assertEquals(20, allowed.get());
+    // The next /64 is another client with its own budget.
+    var other = new MockHttpServletRequest("POST", "/login");
+    other.setRemoteAddr("2001:db8:7:9::1");
+    var response = new MockHttpServletResponse();
+    filter.doFilter(other, response, (req, res) -> allowed.incrementAndGet());
+    assertEquals(21, allowed.get());
+  }
+
+  @Test
   void concurrentRequestsCannotOverspendTheLoginBudget() throws Exception {
     var filter = new AuthenticationRateLimitFilter();
     var allowed = new AtomicInteger();
