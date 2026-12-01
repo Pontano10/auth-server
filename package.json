@@ -4,10 +4,10 @@
   "private": true,
   "description": "Herramientas Node del monorepo auth-server",
   "engines": {
-    "node": ">=24.21.0 <25",
-    "npm": ">=11.19.0 <12"
+    "node": ">=26.14.0 <27",
+    "npm": ">=11.21.3 <12"
   },
-  "packageManager": "npm@11.19.0",
+  "packageManager": "npm@11.21.3",
   "workspaces": [
     "apps/portal-admin",
     "tests/e2e"

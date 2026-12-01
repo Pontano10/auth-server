@@ -24,11 +24,11 @@ Push-Location $repoRoot
 try {
     if ($NodeDirectory) { $env:PATH = (Resolve-Path -LiteralPath $NodeDirectory).Path + ';' + $env:PATH }
     $nodeVersion = & node --version
-    if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 24) {
-        throw 'Browser tests require Node.js 24.21 or newer. Use -NodeDirectory to select the pinned runtime.'
+    if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 26) {
+        throw 'Browser tests require Node.js 26.14 or newer. Use -NodeDirectory to select the pinned runtime.'
     }
     $npmVersion = & npm.cmd --version
-    if ($LASTEXITCODE -ne 0 -or $npmVersion -notmatch '^11\.') { throw 'Browser tests require npm 11.19.0.' }
+    if ($LASTEXITCODE -ne 0 -or $npmVersion -notmatch '^11\.') { throw 'Browser tests require npm 11.21.3.' }
     if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'node_modules/.package-lock.json'))) {
         Invoke-TestNative 'npm.cmd' @('ci','--no-audit','--no-fund')
     }

@@ -66,6 +66,7 @@ public class InvitationService {
   private final MailNotifier mailer;
   private final PrivilegedStepUp stepUp;
   private final TransactionTemplate tx;
+  private final UserLifecycleEvents events;
 
   @Value("${oidc.issuer}")
   private String issuer;
@@ -153,6 +154,17 @@ public class InvitationService {
   @Transactional(propagation = Propagation.NEVER)
   public Summary inviteAsClient(String clientId, String email, String appCode, String roleName,
       String username, String displayName) {
+    return inviteAsClient(clientId, email, appCode, roleName, username, displayName, false);
+  }
+
+  /**
+   * P2.29: with {@code allowExisting} the answer is the same whether or not the address already has
+   * an account, so the application cannot learn it. A person with an account gets a link that
+   * adds the role to that account ({@link #join}); nothing is granted until they follow it.
+   */
+  @Transactional(propagation = Propagation.NEVER)
+  public Summary inviteAsClient(String clientId, String email, String appCode, String roleName,
+      String username, String displayName, boolean allowExisting) {
     String inviter = machineInviter(clientId);
     String address = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
     if (address.length() > 254 || !IdentityMailService.mailbox(address)) throw bad("email");
@@ -160,14 +172,17 @@ public class InvitationService {
     String role = blankToNull(roleName);
     if (app == null || role == null || "GLOBAL".equals(app)) throw bad("role");
     String secret = randomSecret();
+    boolean[] existing = {false};
     var created =
         tx.execute(
             status -> {
               boolean exists = roles.findByAppCode(app).stream().anyMatch(r -> r.getName().equals(role));
               if (!exists) throw bad("role");
               Instant now = Instant.now();
-              if (users.findFirstByEmailIgnoreCase(address).isPresent())
+              boolean hasAccount = users.findFirstByEmailIgnoreCase(address).isPresent();
+              if (hasAccount && !allowExisting)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "email_in_use");
+              existing[0] = hasAccount;
               String loginName = optionalUsername(username);
               String fullName = personalName(displayName);
               if (invitations.findPendingBy(inviter, now).size() >= MAX_PENDING_PER_INVITER)
@@ -190,7 +205,7 @@ public class InvitationService {
               audit.record("INVITE_USER", "INVITATION", invitation.getId(), app, role);
               return invitation;
             });
-    var message = message(inviter, created, secret);
+    var message = message(inviter, created, secret, existing[0]);
     var result =
         mailer.send(created.getId(), address, message.subject(), message.html(), message.text());
     if (!result.success()) {
@@ -271,7 +286,15 @@ public class InvitationService {
     return accept(credential, username, password, confirmation, null);
   }
 
-  public record Details(String username, String displayName) {}
+  /**
+   * {@code existing}: the address already has an account, so the page offers to add the access
+   * to it instead of creating one. Only the holder of the link (the mailbox) ever sees it.
+   */
+  public record Details(String username, String displayName, boolean existing) {
+    public Details(String username, String displayName) {
+      this(username, displayName, false);
+    }
+  }
 
   /** Proof stays in a POST body; reading these defaults never consumes the invitation. */
   @Transactional(readOnly = true)
@@ -281,7 +304,59 @@ public class InvitationService {
     if (invitation == null || !invitation.pending(Instant.now()) || !MessageDigest.isEqual(
         invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
         hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) throw bad("credential");
+    if (joinable(invitation) != null) return new Details(null, null, true);
     return new Details(invitation.getUsername(), invitation.getDisplayName());
+  }
+
+  /**
+   * The account an invitation can add its role to: an invitation with a role whose address
+   * belongs to an enabled account with that address verified. The link proves the mailbox, as it
+   * does for a new account; an unverified address is never matched to an account by it.
+   */
+  private User joinable(Invitation invitation) {
+    if (invitation.getAppCode() == null || invitation.getRoleName() == null) return null;
+    return users
+        .findFirstByEmailIgnoreCase(invitation.getEmail())
+        .filter(u -> u.isEnabled() && u.isEmailVerified())
+        .orElse(null);
+  }
+
+  /**
+   * P2.29, public: the holder of the link adds the invited role to the account that already uses
+   * that address. No session is created and nothing else of the account changes; the person signs
+   * in as always (password, MFA) to use the role. Wrong, used or unusable links all look the same.
+   */
+  @Transactional
+  public boolean join(String credential) {
+    if (credential == null || !CREDENTIAL.matcher(credential).matches()) return false;
+    var invitation = invitations.findByIdForUpdate(credential.substring(0, 36)).orElse(null);
+    Instant now = Instant.now();
+    if (invitation == null
+        || !invitation.pending(now)
+        || !MessageDigest.isEqual(
+            invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
+            hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) return false;
+    var user = joinable(invitation);
+    if (user == null) return false;
+    var role =
+        roles.findByAppCodeAndName(invitation.getAppCode(), invitation.getRoleName()).orElse(null);
+    if (role == null) return false;
+    if (!userRoles.existsByUserIdAndAppCodeAndRoleName(
+        user.getUserId(), invitation.getAppCode(), invitation.getRoleName())) {
+      var link = new UserRole();
+      link.setId(new UserRoleId(user.getUserId(), role.getId()));
+      link.setUser(user);
+      link.setRole(role);
+      userRoles.save(link);
+      audit.record("ADD_USER_ROLE", "USER", user.getUserId(), invitation.getAppCode(), invitation.getRoleName());
+      events.publishRolesChanged(user.getUserId(), role.getApp());
+    }
+    invitation.setUsername(null);
+    invitation.setDisplayName(null);
+    invitation.setAcceptedAt(now);
+    invitation.setAcceptedUserId(user.getUserId());
+    audit.record("INVITATION_ACCEPTED", "USER", user.getUserId(), invitation.getAppCode(), null);
+    return true;
   }
 
   private String optionalUsername(String value) {
@@ -365,10 +440,17 @@ public class InvitationService {
   }
 
   private InvitationMail.Message message(String inviterId, Invitation i, String secret) {
+    return message(inviterId, i, secret, false);
+  }
+
+  private InvitationMail.Message message(
+      String inviterId, Invitation i, String secret, boolean hasAccount) {
     String by = users.findById(inviterId).map(User::getUsername).orElse("Un administrador");
     String link = issuer + "/invitation.html#" + i.getId() + "." + secret;
     var app = i.getAppCode() == null ? null : apps.findByCode(i.getAppCode()).orElse(null);
-    return InvitationMail.render(app, by, link, i.getExpiresAt());
+    return hasAccount
+        ? InvitationMail.renderAccess(app, by, link, i.getExpiresAt())
+        : InvitationMail.render(app, by, link, i.getExpiresAt());
   }
 
   private static Summary summary(Invitation i) {

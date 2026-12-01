@@ -61,4 +61,18 @@ public class InvitationController {
         .contentType(MediaType.APPLICATION_JSON)
         .body(Map.of("outcome", outcome));
   }
+
+  /**
+   * P2.29: the address of the invitation already has an account; the link adds the invited role
+   * to it. Wrong, used, expired or unusable links all get the same answer.
+   */
+  @PostMapping(path = "/invitation/join", consumes = "application/x-www-form-urlencoded")
+  public ResponseEntity<Map<String, String>> join(
+      @RequestParam String credential, HttpServletRequest req) {
+    boolean joined = req.getQueryString() == null && invitations.join(credential);
+    return ResponseEntity.status(joined ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_ENTITY)
+        .cacheControl(CacheControl.noStore())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("outcome", joined ? "joined" : "credential"));
+  }
 }

@@ -9,6 +9,10 @@
   const confirmation = document.getElementById("invitationConfirmation");
   const policyList = document.getElementById("invitationPolicy");
   const submit = form.querySelector("button[type=submit]");
+  const joinForm = document.getElementById("joinInvitation");
+  const joinSubmit = joinForm.querySelector("button[type=submit]");
+  const title = document.getElementById("invitationTitle");
+  const intro = document.getElementById("invitationIntro");
   const params = new URLSearchParams(location.search);
   // The secret lives in the fragment, so it never reaches a server log or a Referer header.
   // It is kept in this page's memory: a rejected username or password is corrected here,
@@ -85,10 +89,72 @@
     .then((response) => (response.ok ? response.json() : Promise.reject()))
     .then((details) => {
       defaultsLoaded = true;
+      if (details.existing === true) {
+        offerJoin();
+        return;
+      }
       if (!username.value && typeof details.username === "string") username.value = details.username;
       if (!displayName.value && typeof details.displayName === "string") displayName.value = details.displayName;
     })
     .catch(() => { /* The accept endpoint still validates the link and uses its saved personal name. */ });
+
+  // The address already has an account: the link adds the access to it instead of creating one.
+  function offerJoin() {
+    form.hidden = true;
+    joinForm.hidden = false;
+    joinForm.elements.credential.value = credential;
+    document.title = t("Aceptar el acceso");
+    title.textContent = t("Aceptar el acceso");
+    intro.textContent = t(
+      "Ya tienes una cuenta con este correo. Acepta el acceso y entra después con tu usuario y tu contraseña de siempre.",
+    );
+    joinSubmit.focus();
+  }
+  let joining = false;
+  joinForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (joining) return;
+    joining = true;
+    joinSubmit.disabled = true;
+    joinForm.setAttribute("aria-busy", "true");
+    announce("Aceptando el acceso…");
+    csrf();
+    joinForm.elements._csrf.value = form.elements._csrf.value;
+    try {
+      const response = await fetch(joinForm.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(new FormData(joinForm)),
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (response.status === 200) {
+        joinForm.hidden = true;
+        announce("Acceso aceptado. Ya puedes iniciar sesión.", "success");
+        message.focus();
+      } else if (response.status === 422) {
+        joinForm.hidden = true;
+        announce(errors.credential, "error");
+        message.focus();
+      } else if (response.status === 429) {
+        announce("Demasiados intentos. Espera un minuto y vuelve a pulsar «Aceptar el acceso».", "error");
+      } else {
+        announce(
+          "No se pudo aceptar el acceso. Vuelve a pulsar «Aceptar el acceso»; si sigue fallando, abre de nuevo el enlace del correo.",
+          "error",
+        );
+      }
+    } catch (_) {
+      announce(
+        "No hay conexión con el servidor. Comprueba la red y vuelve a pulsar «Aceptar el acceso».",
+        "error",
+      );
+    } finally {
+      joining = false;
+      joinSubmit.disabled = false;
+      joinForm.setAttribute("aria-busy", "false");
+    }
+  });
 
   // Password requirements, ticked off while typing. The server checks again on submit.
   let rules = [];

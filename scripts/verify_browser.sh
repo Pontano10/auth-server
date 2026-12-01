@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 passkeys=false
 prepare=false
 case "${1:-}" in --passkeys) passkeys=true ;; --prepare) prepare=true ;; '') ;; *) echo "Usage: $0 [--passkeys|--prepare]" >&2; exit 2 ;; esac
-require_node 24.21.0
+require_node 26.14.0
 e2e_prepare e2e-classpath.txt
 $prepare && exit 0
 if ! $passkeys; then

@@ -65,7 +65,7 @@ if $secrets; then
   done
 fi
 if $frontend; then
-  if ! require_node 24.21.0 || [ ! -f "$portal/angular.json" ]; then
+  if ! require_node 26.14.0 || [ ! -f "$portal/angular.json" ]; then
     results+=('{"check":"portal","exit_code":2}')
   else
     (

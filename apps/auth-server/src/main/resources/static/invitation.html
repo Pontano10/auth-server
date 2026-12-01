@@ -17,7 +17,7 @@
           <div class="brand-name">construk.es</div>
         </div>
         <h1 id="invitationTitle">Crear mi cuenta</h1>
-        <p class="sub">
+        <p class="sub" id="invitationIntro">
           Te han invitado. Elige tu nombre de usuario y una contraseña; tu correo
           queda verificado al usar este enlace.
         </p>
@@ -105,6 +105,13 @@
         </label>
         <div class="actions">
           <button class="btn" type="submit">Crear cuenta</button>
+        </div>
+      </form>
+      <form id="joinInvitation" class="section" method="post" action="invitation/join" hidden>
+        <input type="hidden" name="credential" />
+        <input type="hidden" name="_csrf" />
+        <div class="actions">
+          <button class="btn" type="submit">Aceptar el acceso</button>
         </div>
       </form>
       <div class="helper">

@@ -46,7 +46,7 @@ detrás.
 
 ## Ejecución
 
-Requiere Node 24.21.0, npm 11.19.0 y Chromium. El servidor fixture requiere JDK 25;
+Requiere Node 26.14.0, npm 11.21.3 y Chromium. El servidor fixture requiere JDK 25;
 los proyectos de plataforma y clúster requieren JDK 25 y Docker Compose v2.
 
 ```powershell

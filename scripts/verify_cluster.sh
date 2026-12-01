@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
-require_node 24.21.0
+require_node 26.14.0
 [[ -f "$AUTH_SERVER_TARGET/e2e-classpath.txt" && -f "$REPO_ROOT/node_modules/.package-lock.json" ]] || {
   echo 'Run scripts/verify_browser.sh first to prepare the test classpath and Playwright.' >&2
   exit 2

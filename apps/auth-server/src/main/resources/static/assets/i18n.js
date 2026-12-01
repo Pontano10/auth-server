@@ -153,6 +153,13 @@
         'Te han invitado. Elige tu nombre de usuario y una contraseña; tu correo queda verificado al usar este enlace.': 'You have been invited. Choose a username and a password; your email is verified by using this link.',
         'Letras, números, punto, guion y guion bajo.': 'Letters, numbers, dot, hyphen and underscore.',
         'Cuenta creada. Ya puedes iniciar sesión.': 'Account created. You can now sign in.',
+        // Invitation for an address that already has an account (P2.29)
+        'Aceptar el acceso': 'Accept the access', 'Aceptando el acceso…': 'Accepting the access…',
+        'Ya tienes una cuenta con este correo. Acepta el acceso y entra después con tu usuario y tu contraseña de siempre.': 'You already have an account with this email. Accept the access, then sign in with your usual username and password.',
+        'Acceso aceptado. Ya puedes iniciar sesión.': 'Access accepted. You can now sign in.',
+        'Demasiados intentos. Espera un minuto y vuelve a pulsar «Aceptar el acceso».': 'Too many attempts. Wait a minute and press “Accept the access” again.',
+        'No se pudo aceptar el acceso. Vuelve a pulsar «Aceptar el acceso»; si sigue fallando, abre de nuevo el enlace del correo.': 'The access could not be accepted. Press “Accept the access” again; if it keeps failing, open the email link again.',
+        'No hay conexión con el servidor. Comprueba la red y vuelve a pulsar «Aceptar el acceso».': 'The server cannot be reached. Check the network and press “Accept the access” again.',
         // Open registration (P2.13)
         'Correo electrónico': 'Email address', 'Acepto los términos': 'I accept the terms', 'Leer los términos': 'Read the terms',
         'Enviar enlace': 'Send link', 'No rellenar': 'Leave empty', 'Requisitos de la contraseña': 'Password requirements',
