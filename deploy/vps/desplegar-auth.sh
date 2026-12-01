@@ -105,7 +105,7 @@ echo "Desplegando auth-server y portal en $revision"
 # Compila el portal en un contenedor (el host no tiene Node).
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true \
   -v "$repo:/repo" -w /repo \
-  "$registro/node:24.21.0-bookworm-slim" \
+  "$registro/node:26.14.0-bookworm-slim" \
   sh -c 'npm ci --no-audit --no-fund && npm run --workspace @construk/portal-admin build'
 dist="$repo/apps/portal-admin/dist/portal-admin/browser"
 test -f "$dist/index.html" || { echo "El portal no generó $dist" >&2; exit 1; }

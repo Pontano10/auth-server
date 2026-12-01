@@ -10,7 +10,7 @@ propietario. Las bibliotecas originales permanecen intactas.
 
 ## Desarrollo
 
-Usar **Node 24.21.0** y **npm 11.19.0**, definidos en `.node-version` y el
+Usar **Node 26.14.0** y **npm 11.21.3**, definidos en `.node-version` y el
 `package.json` raíz. Las versiones directas son exactas y el lockfile raíz fija
 las transitivas del portal y la suite `tests/e2e`.
 No se necesitan herramientas globales de Angular.

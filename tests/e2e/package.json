@@ -4,13 +4,13 @@
   "private": true,
   "description": "Pruebas end-to-end del conjunto auth-server + portal-admin + auth-rs-lib",
   "engines": {
-    "node": ">=24.21.0 <25"
+    "node": ">=26.14.0 <27"
   },
   "scripts": {
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "oauth4webapi": "3.8.8"
   }

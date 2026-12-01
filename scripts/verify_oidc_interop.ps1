@@ -15,8 +15,8 @@ Push-Location $interopRoot
 try {
     if ($NodeDirectory) { $env:PATH = (Resolve-Path -LiteralPath $NodeDirectory).Path + ';' + $env:PATH }
     $interopVersion = (& node --version).Trim()
-    if ($LASTEXITCODE -ne 0 -or [version]$interopVersion.TrimStart('v') -lt [version]'24.21.0') {
-        throw 'Independent clients require Node.js >=24.21.0.'
+    if ($LASTEXITCODE -ne 0 -or [version]$interopVersion.TrimStart('v') -lt [version]'26.14.0') {
+        throw 'Independent clients require Node.js >=26.14.0.'
     }
     $env:NODE_TLS_REJECT_UNAUTHORIZED = $null
     New-Item -ItemType Directory -Path (Join-Path $interopTarget 'e2e') -Force | Out-Null

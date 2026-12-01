@@ -74,7 +74,7 @@ case "$accion" in
     # Node 24 en un contenedor: el VPS no necesita Node instalado.
     docker run --rm --user "$(id -u):$(id -g)" \
       -v "$repo/tests/carga:/carga:ro" -v "$trabajo:/trabajo" \
-      "$registro/node:24.21.0-bookworm-slim" \
+      "$registro/node:26.14.0-bookworm-slim" \
       node /carga/preparar.mjs /trabajo --usuarios "$usuarios" --mfa "$mfa" --clientes "$clientes" \
       --origen "http://127.0.0.1:$puerto" --esquema /trabajo/schema.sql
     # Commit desplegado: desplegar-auth.sh enlaza portal/actual -> portal/<commit>.
@@ -130,7 +130,7 @@ EOF
     fi
     nodo=(docker run --rm --network host --cpus "${CARGA_CPUS_GENERADOR:-1.0}" --user "$(id -u):$(id -g)"
       -e HOME=/tmp -e K6=/k6 -v "$raiz/bin/k6:/k6:ro" -v "$repo:/repo" -v "$trabajo:/trabajo:ro" -w /repo
-      "$registro/node:24.21.0-bookworm-slim")
+      "$registro/node:26.14.0-bookworm-slim")
     "$0" metricas "$ensayo" >/dev/null 2>&1 &
     muestreo=$!
     trap 'kill "$muestreo" 2>/dev/null || true' EXIT

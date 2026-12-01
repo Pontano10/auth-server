@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
-require_node 24.21.0
+require_node 26.14.0
 unset NODE_TLS_REJECT_UNAUTHORIZED
 mkdir -p "$AUTH_SERVER_TARGET/e2e" "$AUTH_SERVER_TARGET/security"
 aggregate="$AUTH_SERVER_TARGET/e2e/oidc-interop.json"

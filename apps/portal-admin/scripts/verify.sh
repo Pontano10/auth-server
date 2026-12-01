@@ -24,8 +24,8 @@ done
 
 node_version=$(node --version)
 npm_version=$(npm --version)
-if [ "$node_version" != "v$(cat "$repo_root/.node-version")" ] || [ "$npm_version" != 11.19.0 ]; then
-  echo "Usa Node $(cat "$repo_root/.node-version") y npm 11.19.0, definidos en la raíz del monorepo." >&2
+if [ "$node_version" != "v$(cat "$repo_root/.node-version")" ] || [ "$npm_version" != 11.21.3 ]; then
+  echo "Usa Node $(cat "$repo_root/.node-version") y npm 11.21.3, definidos en la raíz del monorepo." >&2
   exit 1
 fi
 if $install; then npm --prefix "$repo_root" ci --ignore-scripts; fi

@@ -174,9 +174,9 @@ type Choice = 'inherit' | 'on' | 'off';
             </div>
 
             <p class="muted small">
-              Métodos que cuentan ahora: <strong>{{ allowedNames(v) }}</strong
-              >. Antes de guardar se comprueba quién se quedaría sin un método aceptado, aquí y en
-              los clientes que heredan de este ámbito.
+              Métodos que cuentan ahora: <strong>{{ allowedNames(v) }}</strong>. Antes de guardar se
+              comprueba quién se quedaría sin un método aceptado, aquí y en los clientes que heredan
+              de este ámbito.
             </p>
             @if (pending(); as p) {
               <app-mfa-impact

@@ -24,7 +24,7 @@ lockfile; the server's browser fixture retains its own lockfile.
 
 ## Desarrollo y verificación
 
-Usa Node 24.21.0, npm 11.19.0, JDK 25 para el servidor, JDK 21 para SDK/consumidor y Docker Compose
+Usa Node 26.14.0, npm 11.21.3, JDK 25 para el servidor, el SDK y el consumidor y Docker Compose
 v2 para los entornos integrados. En Windows, se puede activar el runtime Node verificado desde
 PowerShell con `. .\apps\portal-admin\scripts\use-node.ps1`.
 
@@ -122,7 +122,7 @@ scripts de Linux.
 
 `verify_postgresql.sh` (o `.ps1`) crea un contenedor con nombre aleatorio, puerto local y credenciales efímeras, carga exclusivamente `apps/auth-server/db/schema.sql` con una cuenta propietaria que no es superusuario, valida los mappings y elimina ese contenedor al terminar. Los resultados de esa ejecución quedan en `apps/auth-server/target/postgresql-reports/`. No conecta a la base de datos de la aplicación.
 
-`verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `apps/auth-server/target/security/checks.json`. Requiere Docker, JDK 21 y, para el portal, Node >=24.21.0 <25 con npm >=11.19.0 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
+`verify_security.sh --browser` añade Chromium del servidor y, con `--frontend`, el portal contra auth-server real con H2 efímera. El runner ejecuta los builds Maven en secuencia, conserva el entorno del llamador y registra cada control en `apps/auth-server/target/security/checks.json`. Requiere Docker, JDK 25 y, para el portal, Node >=26.14.0 <27 con npm >=11.21.3 <12. Su ejecución local no demuestra ejecución de una pipeline remota.
 
 Los recursos administrativos `/admin/user/{userId}/sessions` y `/op-sessions` devuelven páginas `{items,total,page,size}` de accesos autorizados y navegadores OP. El acceso conserva su ID de familia al renovar y sigue visible mientras pueda usarse o renovarse. Se puede revocar la familia, cerrar un navegador con todos sus accesos asociados o cerrar todas las sesiones del usuario. El [contrato de sesiones y portal](docs/adr/0005-api-sesiones-y-portal.md) documenta campos, permisos y límites de estas APIs propias.
 

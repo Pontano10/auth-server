@@ -34,13 +34,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <properties>
         <!-- X.Y.Z-SNAPSHOT while developing; X.Y.Z on main prepares that release (see the release-draft job in verify.yml). -->
         <revision>0.2.1-SNAPSHOT</revision>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <jackson-bom.version>3.1.7</jackson-bom.version>
         <project.build.outputTimestamp>2026-10-07T00:00:00Z</project.build.outputTimestamp>
     </properties>
@@ -170,7 +170,7 @@
             </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId><artifactId>flatten-maven-plugin</artifactId>
-                <version>1.8.0</version>
+                <version>1.10.0</version>
                 <configuration><flattenMode>resolveCiFriendliesOnly</flattenMode><updatePomFile>true</updatePomFile></configuration>
                 <executions>
                     <execution><id>flatten</id><phase>process-resources</phase><goals><goal>flatten</goal></goals></execution>

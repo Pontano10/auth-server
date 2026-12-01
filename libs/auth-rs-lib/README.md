@@ -1,6 +1,6 @@
 # Auth Resource Server Library
 
-Biblioteca Java 21 / Spring Security 7 para obtener y aplicar políticas de rutas desde Auth Server. El módulo declara Spring Boot 4.1.2 y Jackson 3.1.7 para su compilación.
+Biblioteca Java 25 / Spring Security 7 para obtener y aplicar políticas de rutas desde Auth Server. El módulo declara Spring Boot 4.1.2 y Jackson 3.1.7 para su compilación.
 
 Para aplicaciones Java 8 (Spring 5, `javax.servlet`) existe un [artefacto alternativo](../auth-rs-lib-java8/README.md). Elegir un solo artefacto por consumidor.
 
