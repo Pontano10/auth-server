@@ -19,9 +19,12 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
 // the logo is a data: image the server already validated, and the colour a #rrggbb value.
 (function () {
     const transaction = new URLSearchParams(location.search).get('transaction_id');
-    if (!transaction) return;
+    // The sign-out pages ask for the app the server remembered when an id_token_hint proved it.
+    const signOut = document.body !== null && document.body.dataset.branding === 'logout';
+    if (!transaction && !signOut) return;
+    const source = transaction ? 'login/branding?transaction_id=' + encodeURIComponent(transaction) : 'logout/branding';
     // After the deployment branding, so the application's title and logo are the ones that stay.
-    deploymentBranding.then(() => fetch(new URL('login/branding?transaction_id=' + encodeURIComponent(transaction), brandingBase),
+    deploymentBranding.then(() => fetch(new URL(source, brandingBase),
         { credentials: 'same-origin', cache: 'no-store' }))
         .then(response => response.ok ? response.json() : Promise.reject())
         .then(brand => {
@@ -37,48 +40,87 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
                 document.querySelectorAll('.brand-name').forEach(element => { element.textContent = title; });
                 if (title.trim() && document.title.indexOf(title) < 0) document.title = document.title + ' · ' + title;
             }
-            if (typeof brand.color === 'string' && /^#[0-9a-f]{6}$/i.test(brand.color)) {
-                const root = document.documentElement;
-                const luminance = colour => {
-                    const channel = offset => {
-                        const value = parseInt(colour.substr(offset, 2), 16) / 255;
-                        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
-                    };
-                    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+            // Colours: the app's palette for the theme in use (light or dark) and its accent colour. Each one is
+            // applied only when the page still reads on it, and everything is redone when the theme changes.
+            const root = document.documentElement;
+            const hex = /^#[0-9a-f]{6}$/i;
+            const luminance = colour => {
+                const channel = offset => {
+                    const value = parseInt(colour.substr(offset, 2), 16) / 255;
+                    return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
                 };
-                const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-                const theme = getComputedStyle(root);
-                const defaultAccent = theme.getPropertyValue('--accent').trim();
-                const surface = theme.getPropertyValue('--surface').trim();
-                // Buttons and focus rings need 3:1 against the page (WCAG 1.4.11). A dark brand colour on the dark
-                // theme (or a very pale one on the light theme) is mixed towards white (or black) until it reaches it.
-                let accent = brand.color;
-                if (/^#[0-9a-f]{6}$/i.test(surface)) {
-                    const surfaceLuminance = luminance(surface);
-                    const target = surfaceLuminance < 0.179 ? 255 : 0;
-                    const mix = (weight) => '#' + [1, 3, 5].map(offset => {
-                        const value = parseInt(brand.color.substr(offset, 2), 16);
-                        return Math.round(value + (target - value) * weight).toString(16).padStart(2, '0');
-                    }).join('');
-                    for (let weight = 0.05; weight <= 1 && contrast(luminance(accent), surfaceLuminance) < 3; weight += 0.05) {
-                        accent = mix(weight);
+                return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+            };
+            const contrast = (a, b) => {
+                const x = luminance(a);
+                const y = luminance(b);
+                return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+            };
+            const managed = ['--bg', '--surface', '--surface-2', '--border', '--border-strong', '--brand-band',
+                '--accent', '--accent-hover', '--accent-fg', '--accent-soft', '--link'];
+            const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+            const paint = () => {
+                managed.forEach(name => root.style.removeProperty(name));
+                const palette = brand.palette && typeof brand.palette === 'object' ? brand.palette : {};
+                const colours = palette[scheme.matches ? 'dark' : 'light'] || {};
+                const pick = key => typeof colours[key] === 'string' && hex.test(colours[key]) ? colours[key] : null;
+                const themed = name => getComputedStyle(root).getPropertyValue(name).trim();
+                const text = themed('--text');
+                const muted = themed('--muted');
+                // Backgrounds only when the page's text and secondary text keep 4.5:1 on them (WCAG 1.4.3).
+                [['background', '--bg'], ['surface', '--surface'], ['surfaceAlt', '--surface-2']].forEach(([key, name]) => {
+                    const colour = pick(key);
+                    if (colour && hex.test(text) && hex.test(muted)
+                        && contrast(text, colour) >= 4.5 && contrast(muted, colour) >= 4.5) root.style.setProperty(name, colour);
+                });
+                [['border', '--border'], ['borderStrong', '--border-strong']].forEach(([key, name]) => {
+                    if (pick(key)) root.style.setProperty(name, pick(key));
+                });
+                // The band under the logo always has white text.
+                if (pick('band') && contrast('#ffffff', pick('band')) >= 4.5) root.style.setProperty('--brand-band', pick('band'));
+                const surface = themed('--surface');
+                const surfaceAlt = themed('--surface-2');
+                const defaultAccent = themed('--accent');
+                const base = pick('accent') || (typeof brand.color === 'string' && hex.test(brand.color) ? brand.color : null);
+                let accent = null;
+                if (base) {
+                    // Buttons and focus rings need 3:1 against the page (WCAG 1.4.11). A dark brand colour on the dark
+                    // theme (or a very pale one on the light theme) is mixed towards white (or black) until it reaches it.
+                    accent = base;
+                    if (hex.test(surface)) {
+                        const target = luminance(surface) < 0.179 ? 255 : 0;
+                        const mix = (weight) => '#' + [1, 3, 5].map(offset => {
+                            const value = parseInt(base.substr(offset, 2), 16);
+                            return Math.round(value + (target - value) * weight).toString(16).padStart(2, '0');
+                        }).join('');
+                        for (let weight = 0.05; weight <= 1 && contrast(accent, surface) < 3; weight += 0.05) {
+                            accent = mix(weight);
+                        }
                     }
+                    const hover = pick('accentHover');
+                    root.style.setProperty('--accent', accent);
+                    root.style.setProperty('--accent-hover', hover && hex.test(surface) && contrast(hover, surface) >= 3 ? hover : accent);
+                    // Button text stays readable on any brand colour, in the light and dark themes.
+                    root.style.setProperty('--accent-fg', luminance(accent) > 0.179 ? '#101a16' : '#ffffff');
+                    // Soft tint behind accent-coloured text: only when that text still reads on it.
+                    if (pick('accentSoft') && contrast(accent, pick('accentSoft')) >= 4.5) root.style.setProperty('--accent-soft', pick('accentSoft'));
                 }
-                const brandLuminance = luminance(accent);
-                root.style.setProperty('--accent', accent);
-                root.style.setProperty('--accent-hover', accent);
-                // Button text stays readable on any brand colour, in the light and dark themes.
-                root.style.setProperty('--accent-fg', brandLuminance > 0.179 ? '#101a16' : '#ffffff');
-                // Links keep the default colour when the brand colour would not read on the page.
-                if (/^#[0-9a-f]{6}$/i.test(surface) && /^#[0-9a-f]{6}$/i.test(defaultAccent)
-                    && contrast(brandLuminance, luminance(surface)) < 4.5) {
-                    root.style.setProperty('--link', defaultAccent);
-                }
+                // Links read on the card and on the footer (4.5:1); otherwise the accent, or else the default colour.
+                const readable = colour => hex.test(surface) && hex.test(surfaceAlt)
+                    && contrast(colour, surface) >= 4.5 && contrast(colour, surfaceAlt) >= 4.5;
+                if (pick('link') && readable(pick('link'))) root.style.setProperty('--link', pick('link'));
+                else if (accent && !readable(accent) && hex.test(defaultAccent)) root.style.setProperty('--link', defaultAccent);
+            };
+            paint();
+            scheme.addEventListener('change', paint);
+            if (typeof brand.footer === 'string' && brand.footer.trim() && brand.footer.length <= 80) {
+                document.querySelectorAll('.footer > span:first-child').forEach(element => { element.textContent = brand.footer; });
             }
             if (typeof brand.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(brand.logo)) {
                 document.querySelectorAll('.brand img').forEach(element => { element.src = brand.logo; });
             }
-            if (typeof message === 'string' && message.length <= 280) {
+            // The message invites to sign in: it belongs to the login pages, not to the sign-out ones.
+            if (!signOut && typeof message === 'string' && message.length <= 280) {
                 const note = document.createElement('p');
                 note.className = 'brand-message';
                 note.textContent = message;

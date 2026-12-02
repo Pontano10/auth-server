@@ -2064,6 +2064,12 @@
     },
     {
       "method": "GET",
+      "path": "/logout/branding",
+      "controller": "AppBrandingController",
+      "capability": "app-branding"
+    },
+    {
+      "method": "GET",
       "path": "/admin/superadmin/apps/{code}/branding",
       "controller": "AppBrandingController",
       "capability": "app-branding"

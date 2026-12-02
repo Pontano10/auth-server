@@ -84,9 +84,9 @@ class ConfigTransferApiTest {
             .get(0);
     assertEquals("STARGOLD", exported.get("branding").get("title").asString());
     assertEquals(
-        "#172a45",
+        "#8a6d1d",
         exported.get("branding").get("color").asString(),
-        "the official document uses STARGOLD's navy primary colour");
+        "the official document uses STARGOLD's gold accent");
     assertTrue(
         exported.get("branding").get("logo").asString().startsWith("data:image/png;base64,"),
         "the official document carries STARGOLD's star icon as a PNG logo");
@@ -94,6 +94,12 @@ class ConfigTransferApiTest {
         "Sign in to your marketplace account",
         exported.get("branding").get("texts").get("en").get("message").asString(),
         "the official document carries the English login message (P2.2)");
+    assertEquals(
+        "#2b230d",
+        exported.get("branding").get("palette").get("light").get("band").asString(),
+        "the official document carries STARGOLD's light and dark palette");
+    assertEquals("#d4a62f", exported.get("branding").get("palette").get("dark").get("accent").asString());
+    assertEquals("© 2026 STARGOLD", exported.get("branding").get("footer").asString());
     assertEquals(3, exported.get("roles").size());
     assertEquals("marketplace-api", exported.get("clients").get(0).get("audiences").get(0).asString());
     assertTrue(exported.get("clients").get(0).get("firstParty").asBoolean());
@@ -1049,6 +1055,55 @@ class ConfigTransferApiTest {
     branding.put("texts", Map.of("fr", Map.of("title", "Boutique")));
     var bad = json.readTree(importCall(Map.of("documento", doc), false));
     assertFalse(bad.get("ok").asBoolean(), "an unsupported language is rejected by the dry run");
+  }
+
+  @Test
+  void brandingPaletteAndFooterTravelAndOlderDocumentsKeepThem() throws Exception {
+    call(
+        "PUT",
+        "/admin/superadmin/apps/" + code + "/branding",
+        Map.of(
+            "title", "Tienda",
+            "palette", Map.of("light", Map.of("band", "#2b230d"), "dark", Map.of("accent", "#d4a62f")),
+            "footer", "© 2026 Tienda"));
+    Map<String, Object> doc = tree(call("GET", "/admin/superadmin/config/export?app=" + code, null));
+    Map<String, Object> branding = m(m(l(doc.get("apps")).get(0)).get("branding"));
+    assertEquals(
+        Map.of("light", Map.of("band", "#2b230d"), "dark", Map.of("accent", "#d4a62f")),
+        branding.get("palette"));
+    assertEquals("© 2026 Tienda", branding.get("footer"));
+
+    var same = json.readTree(importCall(Map.of("documento", doc), false));
+    for (var action : same.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+
+    // A document written before the palette and the footer existed leaves them as they are.
+    branding.remove("palette");
+    branding.remove("footer");
+    var older = json.readTree(importCall(Map.of("documento", doc), true));
+    for (var action : older.get("acciones"))
+      assertEquals("SIN_CAMBIOS", action.get("accion").asText(), action.toString());
+    var app = apps.findByCode(code).orElseThrow();
+    assertEquals("© 2026 Tienda", app.getBrandingFooter());
+    assertNotNull(app.getBrandingPalette());
+
+    // A changed colour is an update; an empty palette and footer clear them.
+    branding.put("palette", Map.of("light", Map.of("band", "#000000")));
+    var changed = json.readTree(importCall(Map.of("documento", doc), true));
+    var done = new HashSet<String>();
+    for (var action : changed.get("acciones"))
+      done.add(action.get("tipo").asText() + ":" + action.get("accion").asText());
+    assertTrue(done.contains("MARCA:ACTUALIZAR"), done.toString());
+    branding.put("palette", Map.of());
+    branding.put("footer", "");
+    json.readTree(importCall(Map.of("documento", doc), true));
+    app = apps.findByCode(code).orElseThrow();
+    assertNull(app.getBrandingPalette());
+    assertNull(app.getBrandingFooter());
+
+    branding.put("palette", Map.of("light", Map.of("text", "#000000")));
+    var bad = json.readTree(importCall(Map.of("documento", doc), false));
+    assertFalse(bad.get("ok").asBoolean(), "an unknown palette colour is rejected by the dry run");
   }
 
   @Test

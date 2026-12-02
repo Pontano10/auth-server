@@ -194,4 +194,67 @@ class AppBrandingTest {
             null, null, null, null, null, java.util.Map.of("es", new AppBranding.Texts(null, "Hola"))));
     assertEquals(java.util.Map.of("es", java.util.Map.of("message", "Hola")), controller.get("A1").get("texts"));
   }
+
+  @Test
+  void paletteAndFooterAreValidatedStoredAndShownOnlyWhenSet() {
+    var apps = mock(AppRepository.class);
+    var controller = new AppBrandingController(apps, mock(ClientRepository.class), mock(AuditLogService.class));
+    var app = new App();
+    app.setCode("A1");
+    when(apps.findByCode("A1")).thenReturn(Optional.of(app));
+
+    var palette = new java.util.HashMap<String, java.util.Map<String, String>>();
+    palette.put("light", java.util.Map.of("background", "#FAF8F3", "band", "#2b230d", "link", " "));
+    palette.put("dark", java.util.Map.of("accent", ""));
+    var saved =
+        controller.put(
+            "A1",
+            new AppBrandingController.BrandingBody(
+                "Acme", null, null, null, null, null, palette, " © 2026 Acme "));
+    assertEquals(
+        java.util.Map.of("light", java.util.Map.of("background", "#faf8f3", "band", "#2b230d")),
+        saved.get("palette"),
+        "colours are normalised, blank ones and empty themes dropped");
+    assertEquals("© 2026 Acme", saved.get("footer"));
+    assertEquals(saved, controller.get("A1"));
+
+    // Closed lists of themes and keys, #rrggbb values, footer like a title.
+    for (var bad :
+        java.util.List.of(
+            java.util.Map.of("sepia", java.util.Map.of("accent", "#000000")),
+            java.util.Map.of("light", java.util.Map.of("text", "#000000")),
+            java.util.Map.of("light", java.util.Map.of("accent", "red")),
+            java.util.Map.of("dark", java.util.Map.of("accent", "url(x)"))))
+      assertThrows(
+          ResponseStatusException.class,
+          () -> controller.put("A1", new AppBrandingController.BrandingBody("Acme", null, null, null, null, null, bad, null)));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> controller.put("A1", new AppBrandingController.BrandingBody("Acme", null, null, null, null, null, null, "x".repeat(81))));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> controller.put("A1", new AppBrandingController.BrandingBody("Acme", null, null, null, null, null, null, "a\nb")));
+    assertEquals("© 2026 Acme", app.getBrandingFooter(), "a rejected update changes nothing");
+
+    // An older caller leaves them; {} and "" clear them; a null theme is ignored.
+    var kept = controller.put("A1", new AppBrandingController.BrandingBody("Acme", null, null, null));
+    assertTrue(kept.containsKey("palette"));
+    assertTrue(kept.containsKey("footer"));
+    var nullTheme = new java.util.HashMap<String, java.util.Map<String, String>>();
+    nullTheme.put("dark", null);
+    assertTrue(AppBranding.validatePalette(nullTheme).isEmpty());
+    assertTrue(AppBranding.validatePalette(null).isEmpty());
+    var cleared =
+        controller.put(
+            "A1", new AppBrandingController.BrandingBody("Acme", null, null, null, null, null, java.util.Map.of(), ""));
+    assertFalse(cleared.containsKey("palette"));
+    assertFalse(cleared.containsKey("footer"));
+    assertNull(app.getBrandingPalette());
+
+    // Whatever else the column holds is never shown.
+    app.setBrandingPalette("not json");
+    assertTrue(AppBranding.palette(app).isEmpty());
+    app.setBrandingPalette("{\"light\":{\"accent\":\"javascript:x\"}}");
+    assertTrue(AppBranding.palette(app).isEmpty());
+  }
 }

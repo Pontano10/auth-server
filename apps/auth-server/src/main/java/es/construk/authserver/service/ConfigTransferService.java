@@ -380,8 +380,12 @@ public class ConfigTransferService {
             app.getBrandingMessage(),
             app.getBrandingLogo(),
             app.getBrandingLang(),
-            exportTexts(app));
-    return new ConfigDocument.Branding(null, null, null, null, null, Map.of()).equals(branding)
+            exportTexts(app),
+            AppBranding.palette(app),
+            // Always written ("" when none) so that importing the document clears a footer too.
+            app.getBrandingFooter() == null ? "" : app.getBrandingFooter());
+    return new ConfigDocument.Branding(null, null, null, null, null, Map.of(), Map.of(), "")
+            .equals(branding)
         ? null
         : branding;
   }
@@ -799,9 +803,21 @@ public class ConfigTransferService {
     // A document from before per-language texts has none: those stay as they are.
     var currentTexts = AppBranding.texts(app);
     var wantedTexts = doc.branding().texts() == null ? currentTexts : importTexts(doc.branding().texts());
+    // Same for the palette and the footer (documents from before them have neither).
+    var currentPalette = AppBranding.palette(app);
+    var wantedPalette =
+        doc.branding().palette() == null
+            ? currentPalette
+            : AppBranding.validatePalette(doc.branding().palette());
+    String wantedFooter =
+        doc.branding().footer() == null
+            ? app.getBrandingFooter()
+            : AppBranding.footer(doc.branding().footer());
     if (current.equals(wanted)
         && Objects.equals(app.getBrandingLang(), wantedLang)
-        && currentTexts.equals(wantedTexts)) {
+        && currentTexts.equals(wantedTexts)
+        && currentPalette.equals(wantedPalette)
+        && Objects.equals(app.getBrandingFooter(), wantedFooter)) {
       actions.add(new Action("MARCA", code, SAME));
       return;
     }
@@ -811,6 +827,8 @@ public class ConfigTransferService {
     app.setBrandingLogo(wanted.logo());
     app.setBrandingLang(wantedLang);
     AppBranding.storeTexts(app, wantedTexts);
+    AppBranding.storePalette(app, wantedPalette);
+    app.setBrandingFooter(wantedFooter);
     appRepository.save(app);
     actions.add(new Action("MARCA", code, UPDATE));
   }

@@ -9,15 +9,40 @@ Cada aplicación puede personalizar lo que ven sus usuarios al entrar desde cual
 | Mensaje | Texto de hasta 280 caracteres que se muestra encima del formulario. |
 | Logo | PNG, JPEG o WebP en `data:` base64, hasta 64 KB. Se comprueba que los bytes coinciden con el tipo declarado. **No se admite SVG.** |
 | Textos por idioma | Título y mensaje propios para `es` y `en`, con las mismas reglas. Cada uno, si existe, sustituye al título o al mensaje común cuando la pantalla está en ese idioma. |
+| Paleta | Colores `#rrggbb` para el tema claro (`light`) y el oscuro (`dark`): franja del logo, fondos, bordes, botones y enlaces. Ver «Paleta y pie». |
+| Pie | Texto de hasta 80 caracteres, sin caracteres de control, que sustituye al «© …» del pie (por ejemplo «© 2026 Acme»). |
 
 ## Cómo funciona
 
 - Lo configura solo la superadministración en el portal: aplicación › **Marca**. API: `GET/PUT /admin/superadmin/apps/{code}/branding` (auditado como `UPDATE_APP_BRANDING`). Vaciar un campo lo borra.
 - La página de login pide `GET /login/branding?transaction_id=…`. El servidor lee el cliente de **esa transacción de login en la sesión** (nunca un parámetro libre) y devuelve únicamente la marca de su aplicación, así que nadie puede enumerar marcas de otras.
+- Las páginas de cierre de sesión («Cerrar sesión» en `GET /logout` y «Sesión cerrada» en `logged-out.html`) llevan la misma marca **solo si la aplicación envía `id_token_hint`**: el servidor valida ese token y guarda su cliente en la sesión del navegador; las páginas piden `GET /logout/branding`, que devuelve la marca de esa aplicación (o nada). Un `client_id` sin `id_token_hint` no prueba nada y no muestra marca. Tras cerrar sesión, la marca de «Sesión cerrada» viaja en una sesión nueva de 5 minutos que no contiene nada más. En estas páginas no se muestra el mensaje de marca (es un texto pensado para el login).
 - El texto de los botones se pone claro u oscuro según la luminancia del color elegido. Si el color no llega a 3:1 frente al fondo de la página (por ejemplo, un azul marino en el tema oscuro), la página lo aclara (o lo oscurece en el tema claro) lo justo para llegar, así que cualquier color de marca se lee en los dos temas. Los enlaces conservan el color por defecto si el de marca no llega a 4,5:1.
 - El logo se ve a 28 × 28 px sobre la franja oscura superior, junto al título: conviene un icono cuadrado (96 × 96 px basta para pantallas de alta densidad), no un logotipo con texto.
 - El navegador aplica los textos con `textContent`, el color tras comprobar el formato y el logo tras comprobar el `data:` otra vez; la política CSP no cambia.
 - Migración: `apps/auth-server/db/2026-11-07_branding.sql` (cuatro columnas en `oidc_app`; también en `schema.sql`).
+
+## Paleta y pie
+
+Para que el login se parezca a la aplicación, además del color se puede dar una paleta por tema. Cada clave sustituye una variable de `assets/auth.css`; lo que no se da conserva el aspecto por defecto de ese tema.
+
+| Clave | Variable | Dónde se ve | Se aplica si… |
+| --- | --- | --- | --- |
+| `band` | `--brand-band` | Franja del logo y el título | El texto blanco de la franja llega a 4,5:1 |
+| `background` | `--bg` | Fondo de la página | El texto y el texto secundario llegan a 4,5:1 |
+| `surface` | `--surface` | Fondo del formulario | Ídem |
+| `surfaceAlt` | `--surface-2` | Pie, avisos y mensaje de la marca | Ídem |
+| `border`, `borderStrong` | `--border`, `--border-strong` | Separadores y bordes de los campos | Siempre |
+| `accent` | `--accent` | Botones, foco y acentos (sustituye al color común en ese tema) | Se ajusta hasta 3:1 frente al formulario, como el color común |
+| `accentHover` | `--accent-hover` | Botones al pasar el ratón | Llega a 3:1 frente al formulario; si no, el de `accent` |
+| `accentSoft` | `--accent-soft` | Fondo suave con texto del acento | El acento llega a 4,5:1 sobre él |
+| `link` | `--link` | Enlaces | Llega a 4,5:1 sobre el formulario y sobre el pie |
+
+- La página usa la paleta del tema del sistema y la vuelve a aplicar si la persona cambia de tema con la página abierta. Si la aplicación no da paleta ni color, nada cambia.
+- Un color que dejaría el texto ilegible se descarta en el navegador: la página sigue siendo legible aunque la paleta esté mal elegida. Los colores se aplican como variables CSS después de comprobar el formato; la CSP no cambia.
+- API: `palette` es `{ "light": { "band": "#2b230d", … }, "dark": { … } }` y `footer` un texto. Igual que `texts`: un `PUT` sin ellos los deja como están; `palette: {}` y `footer: ""` los borran. Otros temas, otras claves o valores que no sean `#rrggbb` se rechazan con `400`.
+- Portal: aplicación › **Marca**, «Pie de página» y «Colores del tema claro/oscuro».
+- Columnas `branding_palette` (JSON validado) y `branding_footer` (migración aditiva `2026-12-08_branding_palette.sql`). Tras un rollback (`volver`), la versión anterior no las ve ni las toca.
 
 ## Correos
 
@@ -50,8 +75,8 @@ El título y el mensaje comunes valen para cualquier idioma. Si la aplicación n
 
 ## Exportar e importar
 
-La exportación de configuración incluye `branding` (título, color, mensaje, logo, idioma y `texts`) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`). Dentro de `branding`, un documento sin `texts` (los anteriores a esta función) deja los textos por idioma como están; con `texts`, aunque sea `{}`, se sustituyen. La exportación siempre escribe `texts` para que importarla reproduzca la marca exacta.
+La exportación de configuración incluye `branding` (título, color, mensaje, logo, idioma, `texts`, `palette` y `footer`) de cada aplicación que lo tenga. Al importar, un documento sin `branding` deja la marca como está; con `branding` se valida igual que en el panel y se informa como acción `MARCA` (`CREAR`/`ACTUALIZAR`/`SIN_CAMBIOS`). Dentro de `branding`, un documento sin `texts` (los anteriores a esta función) deja los textos por idioma como están; con `texts`, aunque sea `{}`, se sustituyen. Lo mismo con `palette` y `footer` (los documentos anteriores no los tienen y los dejan como están). La exportación siempre escribe `texts`, `palette` y `footer` (vacíos si no hay) para que importarla reproduzca la marca exacta.
 
 ## Ejemplo: STARGOLD
 
-`config/apps/marketplace.json` lleva la marca de la aplicación STARGOLD tomada de su propio frontend (`frontend/src/styles/tokens.css` y `public/icons` del repositorio `stargold`): título «STARGOLD», color `#172a45` (su azul marino de botones y acciones), su icono de la estrella dorada sobre azul marino (PNG de 96 px) e idioma por defecto español. La tipografía no es configurable por aplicación: las pantallas alojadas usan siempre IBM Plex Sans.
+`config/apps/marketplace.json` lleva la marca de la aplicación STARGOLD tomada de su propio frontend (`frontend/src/styles/tokens.css` y `public/icons` del repositorio `stargold`): título «STARGOLD», color `#8a6d1d`, la estrella dorada sin fondo (PNG de 96 px), la paleta clara y oscura de su auth-server de desarrollo (`infra/dev/auth-server/marca/marca.css` del repositorio `stargold`), pie «© 2026 STARGOLD» e idioma por defecto español. La tipografía no es configurable por aplicación: las pantallas alojadas usan siempre IBM Plex Sans.

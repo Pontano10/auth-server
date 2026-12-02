@@ -401,6 +401,7 @@ public class SecurityConfig {
                         "/login",
                         "/login.html",
                         "/login/branding",
+                        "/logout/branding",
                         "/login/methods",
                         "/login/accounts",
                         "/login/accounts/continue",

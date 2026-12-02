@@ -60,6 +60,14 @@ public class App {
   @Column(name = "branding_message_en", length = 280)
   private String brandingMessageEn;
 
+  /** Light and dark colours of the login pages as validated JSON ({@code AppBranding.palette}). */
+  @Column(name = "branding_palette", columnDefinition = "TEXT")
+  private String brandingPalette;
+
+  /** Text of the login pages' footer, e.g. "© 2026 Acme"; null keeps the default. */
+  @Column(name = "branding_footer", length = 80)
+  private String brandingFooter;
+
   @OneToMany(mappedBy = "app", fetch = FetchType.LAZY)
   private List<Role> roles = new ArrayList<>();
 }

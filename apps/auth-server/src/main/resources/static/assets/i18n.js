@@ -56,6 +56,8 @@
         'Sesión cerrada': 'Signed out',
         'Has cerrado sesión en todas las aplicaciones conectadas. Puedes cerrar esta pestaña.': 'You have signed out of all connected applications. You can close this tab.',
         'Volver a iniciar sesión': 'Sign in again',
+        'Cerrar sesión': 'Sign out',
+        'Se cerrará la sesión en este servidor de autenticación y en las aplicaciones conectadas.': 'You will be signed out of this authentication server and the connected applications.',
         // MFA
         'Verificación en dos pasos': 'Two-step verification',
         'Introduce el código recibido por correo o el valor de tu tarjeta de coordenadas.': 'Enter the code received by email or the value from your coordinate card.',

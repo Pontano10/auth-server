@@ -1158,6 +1158,64 @@ class OidcComplianceTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void signOutPagesCarryTheBrandOnlyOfTheClientTheHintProves() throws Exception {
+    var f = fixture(false);
+    var app = f.client().getApp();
+    app.setBrandingTitle("Marca de prueba");
+    apps.save(app);
+    var session = loggedSession(f);
+    String hint = (String) exchange(f).get("id_token");
+    mvc.perform(
+            get("/auth-server/logout")
+                .contextPath("/auth-server")
+                .session(session)
+                .param("id_token_hint", hint))
+        .andExpect(status().isOk())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("data-branding=\"logout\"")))
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("assets/branding.js")));
+    assertEquals(
+        f.client().getClientId(),
+        session.getAttribute(es.construk.authserver.controller.LogoutController.BRAND_CLIENT));
+    mvc.perform(get("/auth-server/logout/branding").contextPath("/auth-server").session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.title").value("Marca de prueba"));
+
+    // After signing out, the "signed out" page keeps that brand through a fresh, short session.
+    var result =
+        mvc.perform(
+                post("/auth-server/logout")
+                    .contextPath("/auth-server")
+                    .session(session)
+                    .with(csrf())
+                    .param("id_token_hint", hint))
+            .andExpect(status().isSeeOther())
+            .andReturn();
+    assertTrue(session.isInvalid());
+    var fresh = (MockHttpSession) result.getRequest().getSession(false);
+    assertNotNull(fresh);
+    assertNotSame(session, fresh);
+    assertEquals(300, fresh.getMaxInactiveInterval());
+    assertNull(fresh.getAttribute("SPRING_SECURITY_CONTEXT"));
+    mvc.perform(get("/auth-server/logout/branding").contextPath("/auth-server").session(fresh))
+        .andExpect(jsonPath("$.title").value("Marca de prueba"));
+
+    // Naming a client without a hint proves nothing: no brand, and an earlier one is forgotten.
+    mvc.perform(
+            get("/auth-server/logout")
+                .contextPath("/auth-server")
+                .session(fresh)
+                .param("client_id", f.client().getClientId()))
+        .andExpect(status().isOk());
+    assertNull(fresh.getAttribute(es.construk.authserver.controller.LogoutController.BRAND_CLIENT));
+    mvc.perform(get("/auth-server/logout/branding").contextPath("/auth-server").session(fresh))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.title").doesNotExist());
+    mvc.perform(get("/auth-server/logout/branding").contextPath("/auth-server"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.title").doesNotExist());
+  }
+
+  @Test
   void oidcDiscoveryAdvertisesClientAuthMethodsAndPushedAuthorizationRequests() throws Exception {
     mvc.perform(get("/auth-server/.well-known/openid-configuration").contextPath("/auth-server"))
         .andExpect(status().isOk())

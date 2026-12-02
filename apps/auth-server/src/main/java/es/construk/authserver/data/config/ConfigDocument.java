@@ -267,12 +267,29 @@ public record ConfigDocument(
       String message,
       String logo,
       String lang,
-      java.util.Map<String, BrandingText> texts) {
+      java.util.Map<String, BrandingText> texts,
+      java.util.Map<String, java.util.Map<String, String>> palette,
+      String footer) {
     public Branding {
       texts =
           texts == null
               ? null
               : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(texts));
+      palette =
+          palette == null
+              ? null
+              : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(palette));
+    }
+
+    /** A document from before the palette and footer: both stay as they are on import. */
+    public Branding(
+        String title,
+        String color,
+        String message,
+        String logo,
+        String lang,
+        java.util.Map<String, BrandingText> texts) {
+      this(title, color, message, logo, lang, texts, null, null);
     }
 
     public Branding(String title, String color, String message, String logo, String lang) {

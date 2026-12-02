@@ -10,6 +10,9 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /** P2.2: validation of the per-app login branding. Everything shown is plain text or an image. */
 public final class AppBranding {
@@ -81,6 +84,63 @@ public final class AppBranding {
     if (app.getBrandingTitleEn() != null || app.getBrandingMessageEn() != null)
       texts.put("en", new Texts(app.getBrandingTitleEn(), app.getBrandingMessageEn()));
     return texts;
+  }
+
+  /** Themes a palette may set: the ones the hosted pages follow from the system preference. */
+  public static final List<String> PALETTE_THEMES = List.of("light", "dark");
+
+  /** Colours of a theme a palette may set; each maps to one CSS variable of the hosted pages. */
+  public static final List<String> PALETTE_KEYS =
+      List.of(
+          "background", "surface", "surfaceAlt", "border", "borderStrong",
+          "accent", "accentHover", "accentSoft", "band", "link");
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final TypeReference<Map<String, Map<String, String>>> PALETTE_TYPE =
+      new TypeReference<>() {};
+
+  /**
+   * Light and dark colours: themes and keys from a closed list, values {@code #rrggbb}. Blank
+   * values and empty themes are dropped, so the result only holds what is set.
+   */
+  public static Map<String, Map<String, String>> validatePalette(Map<String, Map<String, String>> in) {
+    Map<String, Map<String, String>> out = new TreeMap<>();
+    if (in == null) return out;
+    in.forEach(
+        (theme, colours) -> {
+          if (theme == null || !PALETTE_THEMES.contains(theme)) throw bad("palette");
+          if (colours == null) return;
+          Map<String, String> one = new TreeMap<>();
+          colours.forEach(
+              (key, value) -> {
+                if (key == null || !PALETTE_KEYS.contains(key)) throw bad("palette");
+                String c = color(value);
+                if (c != null) one.put(key, c);
+              });
+          if (!one.isEmpty()) out.put(theme, one);
+        });
+    return out;
+  }
+
+  /** Stores a validated palette; an empty one clears it. */
+  public static void storePalette(App app, Map<String, Map<String, String>> palette) {
+    app.setBrandingPalette(palette.isEmpty() ? null : JSON.writeValueAsString(palette));
+  }
+
+  /** The palette stored for an app; empty when none (or when the column holds something else). */
+  public static Map<String, Map<String, String>> palette(App app) {
+    String raw = app.getBrandingPalette();
+    if (raw == null || raw.isBlank()) return new TreeMap<>();
+    try {
+      return validatePalette(JSON.readValue(raw, PALETTE_TYPE));
+    } catch (JacksonException | ResponseStatusException ex) {
+      return new TreeMap<>();
+    }
+  }
+
+  /** Footer text: up to 80 characters without control characters; blank clears it. */
+  public static String footer(String value) {
+    return text(value, 80, "footer");
   }
 
   private static String text(String value, int max, String field) {

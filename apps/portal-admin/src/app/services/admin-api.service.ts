@@ -329,7 +329,25 @@ export type AppBranding = {
   lang?: string | null;
   /** Title and message per language ('es', 'en'); each replaces the shared one in that language. */
   texts?: Partial<Record<BrandingLang, BrandingTexts>> | null;
+  /** Colours (#rrggbb) of the login pages for each theme; absent keeps them, {} clears them. */
+  palette?: Partial<Record<BrandingTheme, BrandingColours>> | null;
+  /** Footer text of the login pages, e.g. "© 2026 Acme"; absent keeps it, '' clears it. */
+  footer?: string | null;
 };
+
+export type BrandingTheme = 'light' | 'dark';
+export type BrandingColourKey =
+  | 'background'
+  | 'surface'
+  | 'surfaceAlt'
+  | 'border'
+  | 'borderStrong'
+  | 'accent'
+  | 'accentHover'
+  | 'accentSoft'
+  | 'band'
+  | 'link';
+export type BrandingColours = Partial<Record<BrandingColourKey, string>>;
 
 export type BrandingLang = 'es' | 'en';
 export type BrandingTexts = { title?: string | null; message?: string | null };

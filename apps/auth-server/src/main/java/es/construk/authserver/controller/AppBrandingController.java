@@ -35,7 +35,19 @@ public class AppBrandingController {
       String message,
       String logo,
       String lang,
-      Map<String, AppBranding.Texts> texts) {
+      Map<String, AppBranding.Texts> texts,
+      Map<String, Map<String, String>> palette,
+      String footer) {
+    public BrandingBody(
+        String title,
+        String color,
+        String message,
+        String logo,
+        String lang,
+        Map<String, AppBranding.Texts> texts) {
+      this(title, color, message, logo, lang, texts, null, null);
+    }
+
     public BrandingBody(String title, String color, String message, String logo, String lang) {
       this(title, color, message, logo, lang, null);
     }
@@ -58,6 +70,20 @@ public class AppBrandingController {
         .orElse(Map.of());
   }
 
+  /** What the sign-out pages may show: the app of the client an id_token_hint proved. */
+  @GetMapping("/logout/branding")
+  @Transactional(readOnly = true)
+  public Map<String, Object> logoutBranding(HttpServletRequest request) {
+    var session = request.getSession(false);
+    if (session == null || !(session.getAttribute(LogoutController.BRAND_CLIENT) instanceof String id))
+      return Map.of();
+    return clients
+        .findById(id)
+        .map(c -> c.getApp())
+        .map(AppBrandingController::publicView)
+        .orElse(Map.of());
+  }
+
   @GetMapping("/admin/superadmin/apps/{code}/branding")
   @PreAuthorize("hasAuthority('ROLE_GLOBAL_superadmin')")
   @Transactional(readOnly = true)
@@ -71,13 +97,20 @@ public class AppBrandingController {
   public Map<String, Object> put(@PathVariable String code, @RequestBody BrandingBody body) {
     App app = find(code);
     var v = AppBranding.validate(new AppBranding.Values(body.title(), body.color(), body.message(), body.logo()));
+    String lang = AppBranding.lang(body.lang());
+    var texts = body.texts() == null ? null : AppBranding.validateTexts(body.texts());
+    // Absent palette or footer (an older caller) leaves them as they are; {} or "" clears them.
+    var palette = body.palette() == null ? null : AppBranding.validatePalette(body.palette());
+    String footer = body.footer() == null ? null : AppBranding.footer(body.footer());
     app.setBrandingTitle(v.title());
     app.setBrandingColor(v.color());
     app.setBrandingMessage(v.message());
     app.setBrandingLogo(v.logo());
-    app.setBrandingLang(AppBranding.lang(body.lang()));
+    app.setBrandingLang(lang);
     // Absent texts (an older caller) leave them as they are; {} clears them.
-    if (body.texts() != null) AppBranding.storeTexts(app, AppBranding.validateTexts(body.texts()));
+    if (texts != null) AppBranding.storeTexts(app, texts);
+    if (palette != null) AppBranding.storePalette(app, palette);
+    if (body.footer() != null) app.setBrandingFooter(footer);
     apps.save(app);
     audit.record("UPDATE_APP_BRANDING", "APP", code, code, null);
     return publicView(app);
@@ -106,6 +139,9 @@ public class AppBrandingController {
           });
       view.put("texts", out);
     }
+    var palette = AppBranding.palette(app);
+    if (!palette.isEmpty()) view.put("palette", palette);
+    if (app.getBrandingFooter() != null) view.put("footer", app.getBrandingFooter());
     return view;
   }
 }

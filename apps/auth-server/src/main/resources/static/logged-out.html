@@ -8,7 +8,7 @@
     <link rel="icon" href="construk.svg" />
     <link rel="stylesheet" href="assets/auth.css" />
 </head>
-<body>
+<body data-branding="logout">
 <main class="card">
     <header class="header">
         <div class="brand" aria-hidden="true">
@@ -18,10 +18,16 @@
         <h1>Sesión cerrada</h1>
         <p class="sub">Has cerrado sesión en todas las aplicaciones conectadas. Puedes cerrar esta pestaña.</p>
     </header>
-    <div class="actions">
-        <a class="btn" href="portal-admin/login">Volver a iniciar sesión</a>
+    <section class="section">
+        <div class="actions">
+            <a class="btn" href="portal-admin/login">Volver a iniciar sesión</a>
+        </div>
+    </section>
+    <div class="footer">
+        <span>&copy; construk.es</span>
     </div>
 </main>
 <script src="assets/i18n.js" defer></script>
+<script src="assets/branding.js" defer></script>
 </body>
 </html>
