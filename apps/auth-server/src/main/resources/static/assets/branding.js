@@ -18,10 +18,12 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
 // P2.2: per-application branding of the running login transaction. Text goes in via textContent,
 // the logo is a data: image the server already validated, and the colour a #rrggbb value.
 (function () {
+    // brand-wait.js keeps the page hidden until the brand is on it; this shows it again.
+    const reveal = () => document.documentElement.classList.remove('brand-wait');
     const transaction = new URLSearchParams(location.search).get('transaction_id');
     // The sign-out pages ask for the app the server remembered when an id_token_hint proved it.
     const signOut = document.body !== null && document.body.dataset.branding === 'logout';
-    if (!transaction && !signOut) return;
+    if (!transaction && !signOut) { reveal(); return; }
     const source = transaction ? 'login/branding?transaction_id=' + encodeURIComponent(transaction) : 'logout/branding';
     // After the deployment branding, so the application's title and logo are the ones that stay.
     deploymentBranding.then(() => fetch(new URL(source, brandingBase),
@@ -118,6 +120,19 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
             }
             if (typeof brand.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(brand.logo)) {
                 document.querySelectorAll('.brand img').forEach(element => { element.src = brand.logo; });
+                // The tab icon too: the application's logo instead of the server's.
+                let icons = document.querySelectorAll('link[rel~="icon"]');
+                if (icons.length === 0) {
+                    const icon = document.createElement('link');
+                    icon.rel = 'icon';
+                    document.head.appendChild(icon);
+                    icons = [icon];
+                }
+                icons.forEach(icon => {
+                    icon.removeAttribute('type');
+                    icon.removeAttribute('sizes');
+                    icon.href = brand.logo;
+                });
             }
             // The message invites to sign in: it belongs to the login pages, not to the sign-out ones.
             if (!signOut && typeof message === 'string' && message.length <= 280) {
@@ -127,5 +142,6 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
                 const form = document.querySelector('form');
                 if (form && form.parentNode) form.parentNode.insertBefore(note, form);
             }
-        }).catch(() => { /* Keep the default look when branding is unavailable. */ });
+            reveal();
+        }).catch(() => { reveal(); /* Keep the default look when branding is unavailable. */ });
 })();

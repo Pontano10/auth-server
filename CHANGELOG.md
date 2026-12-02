@@ -8,6 +8,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
 - Marca por aplicación: **paleta de colores** para el tema claro y el oscuro (franja del logo, fondos, bordes, botones y enlaces) y **pie** propio («© 2026 Acme»), en la API (`palette`, `footer`), en el portal y en exportar/importar. La página descarta los colores con los que el texto no se leería. `config/apps/marketplace.json` lleva la paleta y el pie de STARGOLD, su dorado y la estrella sin fondo. **Requiere la migración** `2026-12-08_branding_palette.sql` (aditiva: dos columnas opcionales).
+- Marca por aplicación: el logo también es el **icono de la pestaña**, y las páginas con marca esperan a tenerla aplicada antes de mostrarse (sin destello del aspecto por defecto; máximo 3 s).
 - Marca por aplicación también en las páginas de **cierre de sesión** («Cerrar sesión» y «Sesión cerrada») cuando la aplicación envía `id_token_hint` (nuevo `GET /logout/branding`); sin pista, el aspecto por defecto. Textos de la confirmación de cierre en inglés.
 - Portal, aplicación › Marca: al abrir la pestaña ya se ven el título, el color, los mensajes y el logo guardados (antes aparecían vacíos aunque estaban guardados, porque la vista no se refrescaba al llegar la respuesta). Sin migraciones.
 - Copias del VPS (AF-11 de AFORIA): `respaldar.sh` vuelca también la base `aforia` si existe y añade al manifiesto su `.env` y `compose.yaml`, así que la copia externa cifrada la incluye.

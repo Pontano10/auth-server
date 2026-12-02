@@ -54,6 +54,11 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 
+/* brand-wait.js: a page that may carry an application's brand stays blank (the browser's own
+   background) until branding.js has applied it, so the default look never flashes. */
+html.brand-wait, html.brand-wait body { background: Canvas !important; }
+html.brand-wait body { visibility: hidden; }
+
 body {
     height: auto;
     min-height: 100%;
