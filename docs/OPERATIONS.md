@@ -100,11 +100,11 @@ Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia
 
 Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y documentación. Qué solo se recupera con copia: los datos de las bases `auth`, `consgest` y `residencia`, los secretos (`.env` de cada proyecto, entre ellos `AUTH_KEY_ENCRYPTION_KEY`, sin la cual no se descifran las claves de firma), los certificados de la base (incluida `ca.key`) y `auth-server-local.yml`. Los secretos críticos también deben estar en el gestor de contraseñas, fuera del servidor.
 
-`deploy/vps/respaldar.sh` es el único punto de copia de los proyectos (infra-db, auth-server, Gestión y Residencia):
+`deploy/vps/respaldar.sh` es el único punto de copia de los proyectos (infra-db, auth-server, Gestión, Residencia y AFORIA):
 
 | Orden | Qué hace |
 | --- | --- |
-| `respaldar.sh db` | Volcado de `auth`, `consgest` y `residencia` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
+| `respaldar.sh db` | Volcado de `auth`, `consgest`, `residencia` y, si existe en el servidor, `aforia` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
 | `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server, Gestión y Residencia (`~/residencia-gestion/despliegue/.env` y `compose.yaml`). |
 | `respaldar.sh estado` | Falla si el último volcado verificado tiene más de 26 h. Lo usa la monitorización. |
 | `respaldar.sh verificar-ficheros <carpeta> [inventario]` | Comprueba con SHA-256 que una copia restaurada de los ficheros de Residencia coincide con su inventario (por defecto, `~/infra-db/copias/ficheros-residencia.sha256`). |

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Copias de seguridad de los proyectos del VPS (infra-db, auth-server, gestion, residencia). Lo llama el
+# Copias de seguridad de los proyectos del VPS (infra-db, auth-server, gestion, residencia, aforia). Lo llama el
 # trabajo nocturno de copias del servidor (~/infraestructura-ia, 03:15 Europe/Madrid, poco uso).
 #
-#   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth`, `consgest` y `residencia` en ~/infra-db/copias
+#   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth`, `consgest`, `residencia` y, si existe,
+#                                       `aforia` en ~/infra-db/copias
 #   deploy/vps/respaldar.sh manifiesto  imprime, uno por línea, los ficheros que la copia externa debe subir
 #   deploy/vps/respaldar.sh estado      sale con error si el último volcado correcto tiene más de 26 h
 #   deploy/vps/respaldar.sh verificar-ficheros <carpeta> [inventario]
@@ -26,6 +27,10 @@ db_home="${DB_HOME:-$HOME/infra-db}"
 auth_home="${AUTH_HOME:-$HOME/auth-server-datos}"
 gestion="${GESTION_DIR:-$HOME/consbonela-gestion}"
 residencia="${RESIDENCIA_DIR:-$HOME/residencia-gestion}"
+aforia="${AFORIA_DIR:-$HOME/aforia/despliegue/pruebas-vps}"
+# Bases que deben existir siempre, y las que se copian solo si están creadas en este servidor.
+obligatorias="auth consgest residencia"
+opcionales="${BASES_OPCIONALES:-aforia}"
 ficheros="${RESIDENCIA_FICHEROS_DIR:-$residencia/despliegue/ficheros}"
 bd="${DB_CONTAINER:-infra-db-postgres-1}"
 retencion="${RETENCION:-14}"
@@ -39,7 +44,13 @@ volcar() {
   flock -n 9 || { echo "Ya hay una copia en curso." >&2; exit 1; }
   rm -f "$db_home/copias/ULTIMA_OK"
   marca="$(date -u +%Y%m%dT%H%M%SZ)"
-  for base in auth consgest residencia; do
+  local presentes base
+  presentes="$(docker exec -u postgres "$bd" psql -Atc "select datname from pg_database")"
+  local bases="$obligatorias"
+  for base in $opcionales; do
+    grep -qx "$base" <<<"$presentes" && bases="$bases $base"
+  done
+  for base in $bases; do
     destino="$db_home/copias/$base-$marca.dump"
     if ! docker exec -u postgres "$bd" pg_dump -U postgres -d "$base" -Fc >"$destino.parcial"; then
       rm -f "$destino.parcial"; echo "Falló el volcado de $base." >&2; exit 1
@@ -96,7 +107,15 @@ ultimos() { ls -1t "$db_home/copias/$1"-2*.dump 2>/dev/null | head -n1 || true; 
 
 manifiesto() {
   # Base de datos: último volcado de cada base, secretos y certificados (ca.key y server.ext permiten reemitir server.crt).
-  for base in auth consgest residencia; do ultimos "$base"; done
+  for base in $obligatorias; do ultimos "$base"; done
+  # Una base opcional solo entra si su volcado es de la misma ejecución que el de auth: si la base se
+  # retira, un volcado viejo haría que la copia externa rechazara la noche entera («same run»).
+  local marca_auth volcado
+  marca_auth="$(basename "$(ultimos auth)" .dump)"; marca_auth="${marca_auth#auth-}"
+  for base in $opcionales; do
+    volcado="$(ultimos "$base")"
+    [ -n "$marca_auth" ] && [ "$volcado" = "$db_home/copias/$base-$marca_auth.dump" ] && echo "$volcado"
+  done
   for f in .env crear-bases.sh tls/ca.crt tls/ca.key tls/server.ext tls/pg_hba.conf tls/server.crt tls/server.key; do
     [ -e "$db_home/$f" ] && echo "$db_home/$f"
   done
@@ -111,6 +130,10 @@ manifiesto() {
   # Residencia: secretos y compose; el código está en Git.
   for f in .env compose.yaml; do
     [ -e "$residencia/despliegue/$f" ] && echo "$residencia/despliegue/$f"
+  done
+  # AFORIA (entorno de pruebas): secretos y compose; el código está en Git.
+  for f in .env compose.yaml; do
+    [ -e "$aforia/$f" ] && echo "$aforia/$f"
   done
   # Residencia: escaneados del expediente, uno por línea, y su inventario. La copia externa solo
   # acepta ficheros regulares no vacíos (no carpetas): una carpeta o un inventario vacío abortan
