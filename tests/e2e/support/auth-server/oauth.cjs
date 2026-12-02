@@ -66,7 +66,12 @@ async function login(
   await loginBudget();
   await page.goto(currentFlow.url);
   await expect(page).toHaveURL(/\/login\.html/);
-  await page.locator("#username").fill(name);
+  // After a first sign-in the page offers the accounts of this browser: use the form instead.
+  const form = page.locator("#username");
+  const other = page.locator("#otherAccount");
+  await expect(form.or(other).filter({ visible: true }).first()).toBeVisible();
+  if (await other.isVisible()) await other.click();
+  await form.fill(name);
   await page.locator("#password").fill(currentPassword);
   await page.locator("#submitBtn").click();
   return currentFlow;

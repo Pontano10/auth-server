@@ -313,6 +313,8 @@ export type OpSessionResponse = {
   revokedAt: string | null;
   revocationReason: string | null;
   current: boolean;
+  /** Name the person gave this session (device, place...); null when none. */
+  description?: string | null;
 };
 
 export type SessionRevocationResponse = { currentSessionRevoked: boolean };
@@ -2021,6 +2023,18 @@ export class AdminApiService {
     return this.http.post<SessionRevocationResponse>(
       `/user/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}/revoke`,
       {},
+    );
+  }
+
+  /** Names a browser session so its owner can recognise it; blank removes the name. */
+  describeOpSession(
+    userId: string,
+    sessionId: string,
+    description: string,
+  ): Observable<{ description: string | null }> {
+    return this.http.put<{ description: string | null }>(
+      `/user/${encodeURIComponent(userId)}/op-sessions/${encodeURIComponent(sessionId)}/description`,
+      { description },
     );
   }
 

@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import {
   LocksResponse,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { AppDatePipe } from '../../core/app-date.pipe';
 
 export type AccessTab = 'bloqueos' | 'intentos';
 
@@ -34,7 +35,7 @@ const PAGE_SIZE = 25;
 @Component({
   standalone: true,
   selector: 'app-access-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [AppDatePipe, DecimalPipe, RouterLink],
   template: `
     <section class="page">
       <header class="page-head">
@@ -176,7 +177,7 @@ const PAGE_SIZE = 25;
                         }}</span>
                       </td>
                       <td>{{ k.attempts }}</td>
-                      <td class="nowrap">{{ k.until | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td class="nowrap">{{ k.until | appDate: 'dd/MM/yyyy HH:mm' }}</td>
                       <td class="end">
                         <button
                           class="btn secondary sm"
@@ -242,7 +243,7 @@ const PAGE_SIZE = 25;
                 <tbody>
                   @for (e of f.items; track $index) {
                     <tr>
-                      <td class="nowrap">{{ e.at | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                      <td class="nowrap">{{ e.at | appDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
                       <td>
                         @if (e.userId) {
                           <a

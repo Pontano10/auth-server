@@ -134,6 +134,7 @@ public class AccountDataService {
     revocations.revokeAllSessions(userId);
     for (String table :
         List.of(
+            "oidc_browser_account",
             "oidc_user_photo",
             "oidc_user_attribute",
             "oidc_user_profile",

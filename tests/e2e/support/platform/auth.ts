@@ -8,13 +8,39 @@ export const PORTAL = "/auth-server/portal-admin/";
 // Test-only password of every seeded user (scripts/seed.mjs).
 export const PASSWORD = "PortalE2e!2026";
 
+/**
+ * Waits for the login page to settle on the form or on the account chooser (cards of the
+ * accounts that already signed in on this browser) and, in the second case, picks «Usar otra
+ * cuenta» to type the credentials.
+ */
+export async function useLoginForm(page: Page): Promise<void> {
+  const form = page.locator("input[name=username]");
+  const other = page.locator("#otherAccount");
+  // Both exist in the page; only one of them is shown once the page settles.
+  await expect(form.or(other).filter({ visible: true }).first()).toBeVisible();
+  if (await other.isVisible()) await other.click();
+  await expect(form).toBeVisible();
+}
+
+/** The account button at the top right of the portal (name and menu). */
+export const accountMenu = (page: Page) =>
+  page.getByRole("button", { name: /^Cuenta de / });
+
+/** Opens «Mi perfil» from the account menu at the top right of the portal. */
+export async function openMyProfile(page: Page): Promise<void> {
+  const button = accountMenu(page);
+  if ((await button.getAttribute("aria-expanded")) !== "true")
+    await button.click();
+  await page.getByRole("link", { name: "Mi perfil", exact: true }).click();
+}
+
 /** Fills the OP login form and accepts the consent screen when it appears. */
 export async function signIn(
   page: Page,
   username: string,
   password = PASSWORD,
 ): Promise<void> {
-  await expect(page.locator("input[name=username]")).toBeVisible();
+  await useLoginForm(page);
   await page.locator("input[name=username]").fill(username);
   await page.locator("input[name=password]").fill(password);
   await waitForLoginBudget(username);
@@ -32,9 +58,7 @@ export async function portalLogin(
   await page.goto(PORTAL + "login");
   await page.getByRole("button", { name: "Entrar con SSO" }).click();
   await signIn(page, username);
-  await expect(
-    page.getByRole("link", { name: "Mi perfil", exact: true }),
-  ).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
 }
 
 const base64url = (value: Buffer) => value.toString("base64url");

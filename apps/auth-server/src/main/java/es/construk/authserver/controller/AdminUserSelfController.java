@@ -12,6 +12,7 @@ import es.construk.authserver.service.AdminSessionService;
 import es.construk.authserver.service.AdminUserQueryService;
 import es.construk.authserver.service.AuthorizationRevocationService;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -109,6 +112,19 @@ public class AdminUserSelfController {
         current != null
             && userId.equals(current.userId())
             && sessionId.equals(current.opSessionId()));
+  }
+
+  /** Owner or admin names a browser session (device, place...) to recognise it later. */
+  @PutMapping("/user/{userId}/op-sessions/{sessionId}/description")
+  @PreAuthorize(OWNER_OR_ADMIN)
+  public Map<String, String> describeDevice(
+      @PathVariable String userId,
+      @PathVariable String sessionId,
+      @RequestBody Map<String, String> body) {
+    var saved = adminSessionService.describeDevice(userId, sessionId, body.get("description"));
+    var result = new java.util.HashMap<String, String>();
+    result.put("description", saved);
+    return result;
   }
 
   @PostMapping("/user/{userId}/sessions/revoke-all")

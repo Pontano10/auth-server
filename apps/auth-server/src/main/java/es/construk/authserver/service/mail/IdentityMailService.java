@@ -50,6 +50,18 @@ public class IdentityMailService implements OutboxHandler {
   private final SecretKeySpec digestKey;
   private final es.construk.authserver.config.PasswordRecoveryProperties recoverySettings;
   private final es.construk.authserver.config.OidcProperties oidc;
+  private es.construk.authserver.jpa.repository.UserProfileRepository profiles;
+
+  /** Language and time zone of each person's mails; without it, Spanish/bilingual and UTC. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setProfiles(es.construk.authserver.jpa.repository.UserProfileRepository profiles) {
+    this.profiles = profiles;
+  }
+
+  private MailLocale locale(User user) {
+    if (profiles == null || user == null) return MailLocale.DEFAULT;
+    return MailLocale.of(profiles.findById(user.getUserId()).orElse(null));
+  }
 
   public IdentityMailService(
       IdentityNotificationRepository notifications,
@@ -111,12 +123,19 @@ public class IdentityMailService implements OutboxHandler {
     enqueue(
         notification,
         email,
-        OneTimeCodeMail.numeric(
-            "inicio de sesión",
-            code,
-            "Caduca en 3 minutos desde tu solicitud.",
-            "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña.",
-            brandOf(originClientId)));
+        locale(user).english()
+            ? OneTimeCodeMail.numericEnglish(
+                "sign-in",
+                code,
+                "It expires 3 minutes after your request.",
+                "If you did not try to sign in, ignore this message and change your password.",
+                brandOf(originClientId))
+            : OneTimeCodeMail.numeric(
+                "inicio de sesión",
+                code,
+                "Caduca en 3 minutos desde tu solicitud.",
+                "Si no intentaste iniciar sesión, ignora este mensaje y cambia tu contraseña.",
+                brandOf(originClientId)));
     return id;
   }
 
@@ -146,12 +165,20 @@ public class IdentityMailService implements OutboxHandler {
     enqueue(
         notification,
         email,
-        OneTimeCodeMail.numeric(
-            "acceso",
-            code,
-            "Caduca en 10 minutos desde tu solicitud.",
-            "Si no has pedido entrar, ignora este mensaje: sin este código nadie puede entrar en tu cuenta.",
-            brandOf(originClientId)));
+        locale(user).english()
+            ? OneTimeCodeMail.numericEnglish(
+                "access",
+                code,
+                "It expires 10 minutes after your request.",
+                "If you did not ask to sign in, ignore this message: without this code nobody can"
+                    + " enter your account.",
+                brandOf(originClientId))
+            : OneTimeCodeMail.numeric(
+                "acceso",
+                code,
+                "Caduca en 10 minutos desde tu solicitud.",
+                "Si no has pedido entrar, ignora este mensaje: sin este código nadie puede entrar en tu cuenta.",
+                brandOf(originClientId)));
     return id;
   }
 
@@ -250,11 +277,18 @@ public class IdentityMailService implements OutboxHandler {
     enqueue(
         n,
         user.getEmail(),
-        OneTimeCodeMail.numeric(
-            "verificación",
-            code,
-            "Caduca en diez minutos desde tu solicitud.",
-            "Si no lo solicitaste, ignora este mensaje."));
+        locale(user).english()
+            ? OneTimeCodeMail.numericEnglish(
+                "verification",
+                code,
+                "It expires ten minutes after your request.",
+                "If you did not ask for it, ignore this message.",
+                MailBrand.DEFAULT)
+            : OneTimeCodeMail.numeric(
+                "verificación",
+                code,
+                "Caduca en diez minutos desde tu solicitud.",
+                "Si no lo solicitaste, ignora este mensaje."));
     return n;
   }
 
@@ -282,7 +316,7 @@ public class IdentityMailService implements OutboxHandler {
     String credential = id + "." + secret;
     // The fragment is never sent to the server or to proxies, so the secret stays out of access logs.
     String link = oidc.getIssuer() + "/recover.html#credential=" + credential;
-    enqueue(n, user.getEmail(), OneTimeCodeMail.recovery(credential, link, expiresAt));
+    enqueue(n, user.getEmail(), OneTimeCodeMail.recovery(credential, link, expiresAt, locale(user)));
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -301,14 +335,24 @@ public class IdentityMailService implements OutboxHandler {
             user.getEmail(),
             Instant.now().plusSeconds(3600));
     notifications.save(n);
-    enqueue(
-        n,
-        user.getEmail(),
-        "Contraseña recuperada",
-        "<p>Se ha restablecido su contraseña. Se han cerrado todas sus sesiones y credenciales"
-            + " anteriores. Sus factores MFA se mantienen.</p><p>Si no reconoce esta operación,"
-            + " contacte con el equipo de seguridad mediante un canal conocido y revise sus"
-            + " factores y datos de recuperación.</p>");
+    if (locale(user).english())
+      enqueue(
+          n,
+          user.getEmail(),
+          "Password recovered",
+          "<p>Your password has been reset. All your previous sessions and credentials have been"
+              + " closed. Your MFA factors are kept.</p><p>If you do not recognise this, contact"
+              + " the security team through a known channel and review your factors and recovery"
+              + " data.</p>");
+    else
+      enqueue(
+          n,
+          user.getEmail(),
+          "Contraseña recuperada",
+          "<p>Se ha restablecido su contraseña. Se han cerrado todas sus sesiones y credenciales"
+              + " anteriores. Sus factores MFA se mantienen.</p><p>Si no reconoce esta operación,"
+              + " contacte con el equipo de seguridad mediante un canal conocido y revise sus"
+              + " factores y datos de recuperación.</p>");
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -322,13 +366,22 @@ public class IdentityMailService implements OutboxHandler {
             user.getEmail(),
             Instant.now().plusSeconds(3600));
     notifications.save(n);
-    enqueue(
-        n,
-        user.getEmail(),
-        "Reposición del factor por correo",
-        "<p>Se ha sustituido el correo asociado a su factor MFA y se han revocado las sesiones"
-            + " anteriores. Si no lo reconoce, contacte con seguridad por un canal conocido. Este"
-            + " aviso no contiene credenciales.</p>");
+    if (locale(user).english())
+      enqueue(
+          n,
+          user.getEmail(),
+          "E-mail factor replaced",
+          "<p>The e-mail address of your MFA factor has been replaced and your previous sessions"
+              + " have been revoked. If you do not recognise this, contact security through a"
+              + " known channel. This notice contains no credentials.</p>");
+    else
+      enqueue(
+          n,
+          user.getEmail(),
+          "Reposición del factor por correo",
+          "<p>Se ha sustituido el correo asociado a su factor MFA y se han revocado las sesiones"
+              + " anteriores. Si no lo reconoce, contacte con seguridad por un canal conocido. Este"
+              + " aviso no contiene credenciales.</p>");
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -342,13 +395,22 @@ public class IdentityMailService implements OutboxHandler {
             user.getEmail(),
             Instant.now().plusSeconds(3600));
     notifications.save(n);
-    enqueue(
-        n,
-        user.getEmail(),
-        "Cambio de recuperación o factor MFA",
-        "<p>Ha cambiado una credencial MFA o un lote de recuperación de su cuenta. Si no reconoce"
-            + " esta operación, contacte con seguridad mediante un canal conocido. Este aviso no"
-            + " contiene códigos ni credenciales.</p>");
+    if (locale(user).english())
+      enqueue(
+          n,
+          user.getEmail(),
+          "Recovery or MFA factor changed",
+          "<p>An MFA credential or a set of recovery codes of your account has changed. If you do"
+              + " not recognise this, contact security through a known channel. This notice"
+              + " contains no codes or credentials.</p>");
+    else
+      enqueue(
+          n,
+          user.getEmail(),
+          "Cambio de recuperación o factor MFA",
+          "<p>Ha cambiado una credencial MFA o un lote de recuperación de su cuenta. Si no reconoce"
+              + " esta operación, contacte con seguridad mediante un canal conocido. Este aviso no"
+              + " contiene códigos ni credenciales.</p>");
   }
 
   /**
@@ -366,27 +428,42 @@ public class IdentityMailService implements OutboxHandler {
             user.getEmail(),
             Instant.now().plusSeconds(3600));
     notifications.save(n);
-    enqueue(
-        n,
-        user.getEmail(),
-        nowPrivileged
-            ? "Cambio de acceso con cuentas externas / Change to external sign-in"
-            : "Recuperas el acceso con cuentas externas / External sign-in restored",
+    var lang = locale(user);
+    String es =
         nowPrivileged
             ? "<p>Se te ha concedido un rol de administración. Por seguridad, las cuentas de"
                 + " administración ya no pueden iniciar sesión con proveedores externos (por"
                 + " ejemplo Google). Entra con tu contraseña y tu segundo factor. Si no lo"
                 + " esperabas, contacta con seguridad por un canal conocido.</p>"
-                + "<p>You have been given an administration role. For security, administrator"
+            : "<p>Ya no tienes un rol de administración, así que vuelves a poder iniciar sesión"
+                + " con tus cuentas externas vinculadas. Si no lo esperabas, contacta con"
+                + " seguridad por un canal conocido.</p>";
+    String en =
+        nowPrivileged
+            ? "<p>You have been given an administration role. For security, administrator"
                 + " accounts can no longer sign in with external providers (for example"
                 + " Google). Sign in with your password and second factor. If you did not"
                 + " expect this, contact security through a known channel.</p>"
-            : "<p>Ya no tienes un rol de administración, así que vuelves a poder iniciar sesión"
-                + " con tus cuentas externas vinculadas. Si no lo esperabas, contacta con"
-                + " seguridad por un canal conocido.</p>"
-                + "<p>You no longer have an administration role, so you can sign in again with"
+            : "<p>You no longer have an administration role, so you can sign in again with"
                 + " your linked external accounts. If you did not expect this, contact"
-                + " security through a known channel.</p>");
+                + " security through a known channel.</p>";
+    String esSubject =
+        nowPrivileged
+            ? "Cambio de acceso con cuentas externas"
+            : "Recuperas el acceso con cuentas externas";
+    String enSubject =
+        nowPrivileged ? "Change to external sign-in" : "External sign-in restored";
+    enqueue(n, user.getEmail(), subject(lang, esSubject, enSubject), body(lang, es, en));
+  }
+
+  private static String subject(MailLocale lang, String es, String en) {
+    return lang.spanishPart() && lang.englishPart()
+        ? es + " / " + en
+        : lang.english() ? en : es;
+  }
+
+  private static String body(MailLocale lang, String es, String en) {
+    return (lang.spanishPart() ? es : "") + (lang.englishPart() ? en : "");
   }
 
   /** Tells the owner that a browser or device not seen before has just completed a sign-in. */
@@ -405,20 +482,38 @@ public class IdentityMailService implements OutboxHandler {
         userAgent == null || userAgent.isBlank()
             ? "desconocido"
             : HtmlUtils.htmlEscape(userAgent.strip().substring(0, Math.min(120, userAgent.strip().length())));
-    enqueue(
-        n,
-        user.getEmail(),
-        "Nuevo inicio de sesión en su cuenta",
-        "<p>Se ha iniciado sesión en su cuenta desde un navegador o dispositivo que no habíamos"
-            + " visto antes.</p><ul><li>Aplicación: "
-            + HtmlUtils.htmlEscape(clientName == null ? "—" : clientName)
-            + "</li><li>Fecha (UTC): "
-            + at.truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
-            + "</li><li>Navegador: "
-            + agent
-            + "</li></ul><p>Si fue usted, no necesita hacer nada. Si no lo reconoce, cambie su"
-            + " contraseña y cierre todas sus sesiones desde Perfil → Sesiones. Este aviso no"
-            + " contiene credenciales.</p>");
+    var lang = locale(user);
+    String app = HtmlUtils.htmlEscape(clientName == null ? "—" : clientName);
+    if (lang.english())
+      enqueue(
+          n,
+          user.getEmail(),
+          "New sign-in to your account",
+          "<p>Your account has been signed in to from a browser or device we had not seen"
+              + " before.</p><ul><li>Application: "
+              + app
+              + "</li><li>Date: "
+              + lang.dateTime(at)
+              + "</li><li>Browser: "
+              + agent
+              + "</li></ul><p>If it was you, there is nothing to do. If you do not recognise it,"
+              + " change your password and close all your sessions from Profile → Sessions. This"
+              + " notice contains no credentials.</p>");
+    else
+      enqueue(
+          n,
+          user.getEmail(),
+          "Nuevo inicio de sesión en su cuenta",
+          "<p>Se ha iniciado sesión en su cuenta desde un navegador o dispositivo que no habíamos"
+              + " visto antes.</p><ul><li>Aplicación: "
+              + app
+              + "</li><li>Fecha: "
+              + lang.dateTime(at)
+              + "</li><li>Navegador: "
+              + agent
+              + "</li></ul><p>Si fue usted, no necesita hacer nada. Si no lo reconoce, cambie su"
+              + " contraseña y cierre todas sus sesiones desde Perfil → Sesiones. Este aviso no"
+              + " contiene credenciales.</p>");
   }
 
   /**
@@ -441,31 +536,34 @@ public class IdentityMailService implements OutboxHandler {
             ? "—"
             : HtmlUtils.htmlEscape(userAgent.strip().substring(0, Math.min(120, userAgent.strip().length())));
     String app = HtmlUtils.htmlEscape(clientName == null ? "—" : clientName);
-    String when = at.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).toString();
+    var lang = locale(user);
+    String when = lang.dateTime(at);
     enqueue(
         n,
         user.getEmail(),
-        "Intento de acceso con su contraseña / Sign-in attempt with your password",
-        "<p>Alguien ha escrito correctamente su contraseña, pero no ha superado el segundo paso"
+        subject(lang, "Intento de acceso con su contraseña", "Sign-in attempt with your password"),
+        body(
+            lang,
+            "<p>Alguien ha escrito correctamente su contraseña, pero no ha superado el segundo paso"
             + " de verificación.</p><ul><li>Aplicación: "
             + app
-            + "</li><li>Fecha (UTC): "
+            + "</li><li>Fecha: "
             + when
             + "</li><li>Navegador: "
             + agent
             + "</li></ul><p>Si fue usted, no necesita hacer nada. Si no lo reconoce, cambie su"
             + " contraseña cuanto antes y cierre todas sus sesiones desde Perfil → Sesiones. Este"
-            + " aviso no contiene credenciales.</p>"
-            + "<p>Someone entered your password correctly but did not pass the second"
+            + " aviso no contiene credenciales.</p>",
+            "<p>Someone entered your password correctly but did not pass the second"
             + " verification step.</p><ul><li>Application: "
             + app
-            + "</li><li>Date (UTC): "
+            + "</li><li>Date: "
             + when
             + "</li><li>Browser: "
             + agent
             + "</li></ul><p>If it was you, there is nothing to do. If you do not recognise it,"
             + " change your password as soon as possible and close all your sessions from"
-            + " Profile → Sessions. This notice contains no credentials.</p>");
+            + " Profile → Sessions. This notice contains no credentials.</p>"));
   }
 
   /**
@@ -486,25 +584,28 @@ public class IdentityMailService implements OutboxHandler {
     var n = metadata(id, PASSWORD_EXPIRING, user, user.getEmail(), expiresAt);
     notifications.saveAndFlush(n);
     String app = HtmlUtils.htmlEscape(clientName == null ? "—" : clientName);
-    String day = expiresAt.atZone(java.time.ZoneOffset.UTC).toLocalDate().toString();
+    var lang = locale(user);
+    String day = lang.date(expiresAt);
     enqueue(
         n,
         user.getEmail(),
-        "Su contraseña caduca pronto / Your password expires soon",
-        "<p>Su contraseña caduca el "
+        subject(lang, "Su contraseña caduca pronto", "Your password expires soon"),
+        body(
+            lang,
+            "<p>Su contraseña caduca el "
             + day
-            + " (UTC) según la política de la aplicación "
+            + " según la política de la aplicación "
             + app
             + ". Puede cambiarla ahora desde Perfil → Contraseña; si no lo hace, se le pedirá una"
             + " nueva la próxima vez que inicie sesión después de esa fecha. Este aviso no contiene"
-            + " enlaces ni credenciales.</p>"
-            + "<p>Your password expires on "
+            + " enlaces ni credenciales.</p>",
+            "<p>Your password expires on "
             + day
-            + " (UTC) under the policy of the application "
+            + " under the policy of the application "
             + app
             + ". You can change it now from Profile → Password; otherwise you will be asked for a"
             + " new one the next time you sign in after that date. This notice contains no links or"
-            + " credentials.</p>");
+            + " credentials.</p>"));
     return true;
   }
 

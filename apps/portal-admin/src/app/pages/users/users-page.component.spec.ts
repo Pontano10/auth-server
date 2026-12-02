@@ -73,6 +73,7 @@ describe('Vista de usuarios', () => {
             listApps: () => of([{ code: 'APP' }]),
             listRoles: () => of([]),
             pendingInvitations: () => of([]),
+            coordinateCardStatus: () => of({ active: false }),
             getUserAdmin: () =>
               of({
                 profile,
@@ -82,7 +83,7 @@ describe('Vista de usuarios', () => {
                     appCode: 'APP',
                     pwdAttempts: 1,
                     mfaAttempts: 0,
-                    lockPwdUntil: '2026-10-27T10:00:00Z',
+                    lockPwdUntil: '2099-01-01T10:00:00Z',
                   },
                 ],
               }),
@@ -116,8 +117,18 @@ describe('Vista de usuarios', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('nav.tabs button')).toHaveLength(5);
     expect(el.textContent).toContain('Roles por aplicación');
-    expect(el.textContent).toContain('Bloqueado hasta');
+    expect(el.textContent).not.toContain('Bloqueado hasta');
     expect(el.querySelector('input[name=editUsername]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('la pestaña de seguridad reúne contraseña, bloqueos y actividad', () => {
+    const fixture = create({ user: 'u-1', tab: 'seguridad' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Bloqueado hasta');
+    expect(el.textContent).toContain('Contraseña');
+    expect(el.textContent).toContain('Actividad');
     fixture.destroy();
   });
 

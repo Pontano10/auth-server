@@ -117,7 +117,8 @@ public class AdminSessionService {
                       op.getRevocationReason(),
                       current != null
                           && userId.equals(current.userId())
-                          && op.getId().equals(current.opSessionId()));
+                          && op.getId().equals(current.opSessionId()),
+                      op.getDescription());
                 })
             .toList();
     return new PagedResponse<>(items, found.getTotalElements(), page, size);
@@ -150,6 +151,29 @@ public class AdminSessionService {
         sessionId,
         client.getApp() == null ? null : client.getApp().getCode(),
         null);
+  }
+
+  /** Longest description a person can give one of their browser sessions. */
+  public static final int DESCRIPTION_MAX = 80;
+
+  /**
+   * Names one browser session so the person can tell it apart (for example «Portátil de casa»).
+   * Blank removes the name. Control characters are rejected; the value is plain text everywhere.
+   */
+  @Transactional
+  public String describeDevice(String userId, String sessionId, String description) {
+    String value = description == null ? "" : description.strip();
+    if (value.length() > DESCRIPTION_MAX || value.codePoints().anyMatch(Character::isISOControl))
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_description");
+    var op =
+        opSessions
+            .findById(sessionId)
+            .filter(found -> found.getUser().getUserId().equals(userId))
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sesión no encontrada"));
+    op.setDescription(value.isEmpty() ? null : value);
+    auditLogService.record("DESCRIBE_OP_SESSION", "OP_SESSION", sessionId, null, null);
+    return op.getDescription();
   }
 
   private static boolean future(Instant expiry, Instant now) {

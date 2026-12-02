@@ -21,9 +21,14 @@
 
     <div id="serverMessage"></div>
 
-    <section id="accountChooser" class="section" hidden aria-label="Elige una cuenta">
+    <section id="accountChooser" class="section" hidden aria-labelledby="chooserTitle">
+        <h2 id="chooserTitle" class="chooser-title">Elige una cuenta</h2>
+        <p id="chooserError" class="alert error" role="alert" tabindex="-1" hidden></p>
         <ul id="accountList" class="account-list"></ul>
-        <button type="button" id="otherAccount" class="btn secondary">Usar otra cuenta</button>
+        <button type="button" id="otherAccount" class="account-other">
+            <span class="account-avatar other" aria-hidden="true">+</span>
+            <span>Usar otra cuenta</span>
+        </button>
     </section>
 
     <form class="section" method="post" action="login" novalidate>

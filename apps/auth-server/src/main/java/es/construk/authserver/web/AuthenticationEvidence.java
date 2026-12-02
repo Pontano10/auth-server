@@ -48,6 +48,11 @@ public record AuthenticationEvidence(
     return session == null ? null : (AuthenticationEvidence) session.getAttribute(ATTRIBUTE);
   }
 
+  /** Puts back the evidence of an OP session the browser resumes (account chooser). */
+  public static void resume(HttpSession session, AuthenticationEvidence evidence) {
+    session.setAttribute(ATTRIBUTE, evidence);
+  }
+
   public static void clear(HttpSession session) {
     if (session != null) session.removeAttribute(ATTRIBUTE);
   }

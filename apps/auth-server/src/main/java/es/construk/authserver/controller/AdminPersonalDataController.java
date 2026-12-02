@@ -22,8 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Optional personal data, photo, and the GDPR copy and erasure of an account. Only the owner edits
- * the data; a superadmin may read it, download the copy and erase an account.
+ * Optional personal data, photo, and the GDPR copy and erasure of an account. The owner and a
+ * superadmin edit the data (name, job title, phone, language, time zone); only the owner changes
+ * the photo. A superadmin may also download the copy and erase an account.
  */
 @RestController
 @RequestMapping("/admin/user/{userId}")
@@ -44,8 +45,9 @@ public class AdminPersonalDataController {
     return personalData.get(userId);
   }
 
+  /** The owner, or a superadmin who keeps the directory up to date (audited like any change). */
   @PutMapping("/personal-data")
-  @PreAuthorize(OWNER)
+  @PreAuthorize(OWNER_OR_ADMIN)
   public PersonalDataResponse update(
       @PathVariable String userId, @RequestBody PersonalDataRequest request) {
     return personalData.update(userId, request);
@@ -61,7 +63,7 @@ public class AdminPersonalDataController {
 
   /** PNG, JPEG or WebP up to 40 KiB; the portal shrinks the picture before sending it. */
   @PutMapping("/photo")
-  @PreAuthorize(OWNER)
+  @PreAuthorize(OWNER_OR_ADMIN)
   public PersonalDataResponse setPhoto(
       @PathVariable String userId, @RequestBody PhotoRequest request) {
     byte[] data;
@@ -75,7 +77,7 @@ public class AdminPersonalDataController {
   }
 
   @DeleteMapping("/photo")
-  @PreAuthorize(OWNER)
+  @PreAuthorize(OWNER_OR_ADMIN)
   public PersonalDataResponse deletePhoto(@PathVariable String userId) {
     personalData.deletePhoto(userId);
     return personalData.get(userId);

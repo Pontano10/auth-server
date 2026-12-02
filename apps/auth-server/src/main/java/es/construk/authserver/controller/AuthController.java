@@ -37,6 +37,8 @@ public class AuthController {
   private es.construk.authserver.service.GroupSelection groupSelection;
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   private es.construk.authserver.service.LoginMethodPolicyService loginMethods;
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private es.construk.authserver.service.BrowserAccountService browserAccounts;
   private final MfaPolicyService mfaPolicyService;
   private final AuthLoginEventService authLoginEventService;
   private final AccountSecurityService accountSecurityService;
@@ -144,6 +146,7 @@ public class AuthController {
         session.setMaxInactiveInterval(AUTHENTICATED_IDLE_SECONDS);
       java.time.Instant previousActivity = authenticated ? opSessions.lastSeen(session) : null;
       String opSessionId = authenticated ? opSessions.current(session, userId, evidence) : null;
+      if (opSessionId != null && browserAccounts != null) rememberAccount(httpReq, userId, opSessionId);
       if (authenticated && opSessionId == null) {
         authenticated = false;
         userId = null;
@@ -198,7 +201,7 @@ public class AuthController {
           || (ctx != null && ctx.isPasswordRequired())
           || (!justReauthenticated
               && (req.hasPrompt("login")
-                  || req.hasPrompt("select_account")
+                  || (req.hasPrompt("select_account") && (ctx == null || !ctx.isAccountChosen()))
                   || tooOld
                   || differentIdentity))) {
         if (req.hasPrompt("none"))
@@ -512,5 +515,19 @@ public class AuthController {
       @RequestParam(value = "grant_type", required = false) String grantType) {
     throw new es.construk.authserver.exception.OAuthJsonException(
         grantType == null || grantType.isEmpty() ? "invalid_request" : "unsupported_grant_type");
+  }
+
+  /** The account chooser of the login page learns that this browser signed in as the user. */
+  private void rememberAccount(HttpServletRequest request, String userId, String opSessionId) {
+    if (org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+        instanceof org.springframework.web.context.request.ServletRequestAttributes attributes) {
+      try {
+        browserAccounts.remember(request, attributes.getResponse(), userId, opSessionId);
+      } catch (RuntimeException ex) {
+        // The chooser is a convenience: failing to record the card never blocks the sign-in.
+        org.slf4j.LoggerFactory.getLogger(AuthController.class)
+            .warn("Account chooser not updated ({})", ex.getClass().getSimpleName());
+      }
+    }
   }
 }

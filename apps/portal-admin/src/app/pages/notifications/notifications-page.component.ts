@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -6,6 +5,7 @@ import {
   DeliveryState,
   LogoutDeliveriesResponse,
 } from '../../services/admin-api.service';
+import { AppDatePipe } from '../../core/app-date.pipe';
 
 const STATE_LABELS: Record<DeliveryState, string> = {
   DELIVERED: 'Entregado',
@@ -16,7 +16,7 @@ const STATE_LABELS: Record<DeliveryState, string> = {
 @Component({
   standalone: true,
   selector: 'app-notifications-page',
-  imports: [DatePipe, RouterLink],
+  imports: [AppDatePipe, RouterLink],
   template: `
     <section class="page">
       <header class="page-head">
@@ -76,7 +76,7 @@ const STATE_LABELS: Record<DeliveryState, string> = {
             <tbody>
               @for (d of data().items; track d.id) {
                 <tr>
-                  <td>{{ d.createdAt | date: 'dd/MM HH:mm' }}</td>
+                  <td>{{ d.createdAt | appDate: 'dd/MM HH:mm' }}</td>
                   <td>
                     @if (d.appCode) {
                       <a class="entity" [routerLink]="['/app/apps', d.appCode]">{{ d.appCode }}</a>

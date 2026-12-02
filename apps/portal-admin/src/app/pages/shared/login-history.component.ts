@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { Component, Input, OnChanges, inject, signal } from '@angular/core';
 import { AdminApiService, UserLogin } from '../../services/admin-api.service';
+import { AppDatePipe } from '../../core/app-date.pipe';
 
 const KINDS: Record<UserLogin['kind'], string> = {
   PASSWORD: 'Contraseña',
@@ -20,7 +20,7 @@ const REASONS: Record<string, string> = {
 @Component({
   standalone: true,
   selector: 'app-login-history',
-  imports: [DatePipe],
+  imports: [AppDatePipe],
   template: `
     <h4>Historial de inicios de sesión</h4>
     <p class="muted small">
@@ -47,7 +47,7 @@ const REASONS: Record<string, string> = {
           <tbody>
             @for (e of events(); track $index) {
               <tr>
-                <td>{{ e.at | date: 'dd/MM HH:mm' }}</td>
+                <td>{{ e.at | appDate: 'dd/MM HH:mm' }}</td>
                 <td>
                   <span class="badge" [class.ok]="e.success" [class.warn]="!e.success">{{
                     e.success ? 'Correcto' : reason(e)

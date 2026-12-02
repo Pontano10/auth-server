@@ -49,6 +49,11 @@ export class AuthService {
     const at = this.state()?.expiresAt;
     return typeof at === 'number' ? new Date(at * 1000) : null;
   });
+  /**
+   * Last moment this portal talked to the BFF (any tab of this browser): each call renews the
+   * session's inactivity time on the server, so the expiry warning counts from here.
+   */
+  readonly lastActivity = signal(Date.now());
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   /** Set when the server asks for fresh authentication before a privileged operation. */
@@ -62,7 +67,10 @@ export class AuthService {
       );
     if (this.channel)
       this.channel.onmessage = (event: MessageEvent<unknown>) => {
-        if (event.data === 'logout') this.invalidate();
+        const data = event.data;
+        if (data === 'logout') this.invalidate();
+        else if (isActivity(data) && data.activity > this.lastActivity())
+          this.lastActivity.set(data.activity);
       };
     inject(DestroyRef).onDestroy(() => {
       try {
@@ -77,6 +85,25 @@ export class AuthService {
   ensureSession(): Promise<boolean> {
     if (this.loaded) return Promise.resolve(this.isAuthenticated());
     return this.reload();
+  }
+
+  /**
+   * Called after every answer from the BFF and told to the other tabs of this browser. Nothing
+   * is written to browser storage: the portal keeps no state there (ADR 0018).
+   */
+  noteActivity(at = Date.now()): void {
+    if (at <= this.lastActivity()) return;
+    this.lastActivity.set(at);
+    try {
+      this.channel?.postMessage({ activity: at });
+    } catch {
+      /* Cross-tab notifications are optional: this tab still counts its own activity. */
+    }
+  }
+
+  /** The latest activity of any open tab (other tabs also keep the server session alive). */
+  sharedActivity(): number {
+    return this.lastActivity();
   }
 
   /** Asks the BFF again who is signed in. */
@@ -175,12 +202,32 @@ export class AuthService {
     }
   }
 
+  /**
+   * A hard reload (Ctrl+F5) fires many requests at once; a brief network or server hiccup on this
+   * one call must not look like a signed-out session, so it is retried twice before giving up.
+   */
+  private async askSession(): Promise<Response> {
+    let last: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      try {
+        const response = await fetch(`${this.config.bffBase}/session`, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        });
+        if (response.ok || (response.status < 500 && response.status !== 429)) return response;
+        last = new Error(`HTTP ${response.status}`);
+      } catch (error) {
+        last = error;
+      }
+    }
+    throw last;
+  }
+
   private async fetchSession(): Promise<boolean> {
     try {
-      const response = await fetch(`${this.config.bffBase}/session`, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-      });
+      const response = await this.askSession();
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = (await response.json()) as Partial<BffSessionState> & {
         authenticated?: boolean;
@@ -191,6 +238,7 @@ export class AuthService {
         typeof body.csrfToken === 'string' &&
         typeof body.expiresAt === 'number';
       this.setState(valid ? (body as BffSessionState) : null);
+      if (valid) this.noteActivity();
     } catch {
       this.setState(null);
       this.error.set('No se ha podido comprobar la sesión. Comprueba la conexión con el servidor.');
@@ -222,4 +270,12 @@ export class AuthService {
       return null;
     }
   }
+}
+
+function isActivity(data: unknown): data is { activity: number } {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    typeof (data as { activity?: unknown }).activity === 'number'
+  );
 }

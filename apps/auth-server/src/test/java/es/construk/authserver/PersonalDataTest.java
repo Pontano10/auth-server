@@ -3,6 +3,8 @@ package es.construk.authserver;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.opaqueToken;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,6 +89,36 @@ class PersonalDataTest {
     var cleared = personalData.update(id, new PersonalDataRequest("  ", null, null, null, null));
     assertNull(cleared.displayName());
     assertNull(cleared.phone());
+  }
+
+  @Test
+  void aSuperadminEditsTheDataButAnotherUserCannot() throws Exception {
+    String id = newUser();
+    String body =
+        "{\"displayName\":\"Ana Pérez\",\"jobTitle\":\"Jefa de obra\",\"phone\":\"+34 600 123 456\","
+            + "\"locale\":\"es-ES\",\"timeZone\":\"Europe/Madrid\"}";
+    mvc.perform(
+            put("/admin/user/" + id + "/personal-data")
+                .with(superadmin())
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.jobTitle").value("Jefa de obra"));
+    assertEquals("Europe/Madrid", personalData.get(id).timeZone());
+    mvc.perform(
+            put("/admin/user/" + id + "/personal-data")
+                .with(
+                    opaqueToken()
+                        .attributes(
+                            a -> {
+                              a.put("sub", "someone-else");
+                              a.put("aud", "GLOBAL_ADMIN");
+                              a.put("client_id", "pd-test");
+                            })
+                        .authorities(new SimpleGrantedAuthority("ROLE_GLOBAL_admin")))
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isForbidden());
   }
 
   @Test

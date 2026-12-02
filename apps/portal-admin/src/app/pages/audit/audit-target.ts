@@ -23,6 +23,7 @@ const ACTION_LABELS: Record<string, string> = {
   DELETE_CLIENT: 'Elimina un cliente',
   DELETE_ENDPOINT_POLICY: 'Elimina una regla de acceso',
   DELETE_ROLE: 'Elimina un rol',
+  DESCRIBE_OP_SESSION: 'Pone nombre a una sesión de navegador',
   EMAIL_CHANGED: 'Cambia su correo',
   EMAIL_VERIFICATION_REJECTED: 'Rechaza la verificación de correo',
   EMAIL_VERIFICATION_REQUEST: 'Pide verificar su correo',

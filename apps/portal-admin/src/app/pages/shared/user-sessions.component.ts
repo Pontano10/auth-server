@@ -1,5 +1,4 @@
 import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription, forkJoin, map } from 'rxjs';
@@ -12,6 +11,8 @@ import {
   SessionRevocationResponse,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { SessionNameComponent } from './session-name.component';
+import { AppDatePipe } from '../../core/app-date.pipe';
 
 const SIMPLE_PAGE_SIZE = 100;
 const RECENT_CLOSED = 3;
@@ -26,7 +27,7 @@ interface ClientGroup {
 @Component({
   standalone: true,
   selector: 'app-user-sessions',
-  imports: [DatePipe, RouterLink],
+  imports: [AppDatePipe, RouterLink, SessionNameComponent],
   template: `
     <section aria-label="Sesiones y accesos">
       <div class="head">
@@ -67,7 +68,11 @@ interface ClientGroup {
               @for (s of visibleDevices(); track s.id) {
                 <tr [attr.data-op-session-id]="s.id">
                   <td>
-                    <strong>{{ s.deviceLabel }}</strong>
+                    <app-session-name
+                      [session]="s"
+                      [userId]="userId"
+                      (renamed)="renamed(s, $event)"
+                    />
                     @if (s.current) {
                       <span class="badge ok">este navegador</span>
                     }
@@ -81,7 +86,7 @@ interface ClientGroup {
                       >{{ deviceState(s.state) }}</span
                     >
                   </td>
-                  <td class="nowrap">{{ s.lastSeenAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="nowrap">{{ s.lastSeenAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="end">
                     @if (s.state === 'ACTIVE') {
                       <button
@@ -129,7 +134,7 @@ interface ClientGroup {
                       </div>
                     }
                   </td>
-                  <td class="nowrap">{{ g.lastUsedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="nowrap">{{ g.lastUsedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="end">
                     <button
                       type="button"
@@ -171,7 +176,11 @@ interface ClientGroup {
               @for (s of devices().items; track s.id) {
                 <tr [attr.data-op-session-id]="s.id">
                   <td>
-                    <strong>{{ s.deviceLabel }}</strong>
+                    <app-session-name
+                      [session]="s"
+                      [userId]="userId"
+                      (renamed)="renamed(s, $event)"
+                    />
                     @if (s.current) {
                       <span class="badge ok">sesión actual</span>
                     }
@@ -189,9 +198,9 @@ interface ClientGroup {
                       <div class="sub">Motivo de cierre: {{ closeReason(s.revocationReason) }}</div>
                     }
                   </td>
-                  <td class="nowrap">{{ s.authenticatedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                  <td class="nowrap">{{ s.lastSeenAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                  <td class="nowrap">{{ s.expiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="nowrap">{{ s.authenticatedAt | appDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="nowrap">{{ s.lastSeenAt | appDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="nowrap">{{ s.expiresAt | appDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
                   <td class="end">
                     <button
                       type="button"
@@ -276,17 +285,18 @@ interface ClientGroup {
                   <td>{{ grantState(s.state) }}</td>
                   <td class="scopes">{{ s.scopes.join(', ') }}</td>
                   <td class="nowrap">
-                    {{ s.lastUsedAt | date: 'dd/MM/yyyy HH:mm' }}
-                    <div class="sub">Creado: {{ s.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+                    {{ s.lastUsedAt | appDate: 'dd/MM/yyyy HH:mm' }}
+                    <div class="sub">Creado: {{ s.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</div>
                   </td>
                   <td class="nowrap">
-                    {{ s.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+                    {{ s.expiresAt | appDate: 'dd/MM/yyyy HH:mm' }}
                     <div class="sub">
-                      Acceso actual hasta: {{ s.accessExpiresAt | date: 'dd/MM HH:mm' }}
+                      Acceso actual hasta: {{ s.accessExpiresAt | appDate: 'dd/MM HH:mm' }}
                     </div>
                     @if (s.renewable) {
                       <div class="sub">
-                        Renovación disponible hasta: {{ s.refreshExpiresAt | date: 'dd/MM HH:mm' }}
+                        Renovación disponible hasta:
+                        {{ s.refreshExpiresAt | appDate: 'dd/MM HH:mm' }}
                       </div>
                     }
                   </td>
@@ -537,6 +547,12 @@ export class UserSessionsComponent implements OnChanges {
           })),
         ),
     );
+  }
+  renamed(session: OpSessionResponse, description: string | null): void {
+    this.devices.update((page) => ({
+      ...page,
+      items: page.items.map((item) => (item.id === session.id ? { ...item, description } : item)),
+    }));
   }
   revokeDevice(s: OpSessionResponse): void {
     this.revoke(

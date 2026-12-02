@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +7,8 @@ import {
   PersonalDataUpdate,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
+import { MeService } from '../../core/me.service';
+import { AppDatePipe } from '../../core/app-date.pipe';
 
 const PHOTO_SIDE = 256;
 /** The API proxy carries 64 KiB of text, so the picture is shrunk until it fits. */
@@ -62,13 +63,14 @@ export async function shrinkPhoto(file: Blob): Promise<string> {
 }
 
 /**
- * Optional personal data and photo. The owner edits them; an administrator only reads. Nothing is
- * required, and every field can be cleared.
+ * Optional personal data and photo. The owner and a superadmin edit both (name, job title, phone,
+ * language, time zone and photo). Nothing is required, and every field
+ * can be cleared.
  */
 @Component({
   standalone: true,
   selector: 'app-personal-data',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, AppDatePipe],
   template: `
     <div class="photo-row">
       <div class="avatar" aria-hidden="true">
@@ -78,7 +80,7 @@ export async function shrinkPhoto(file: Blob): Promise<string> {
           <span>{{ initial }}</span>
         }
       </div>
-      @if (editable) {
+      @if (editable && photoEditable) {
         <div class="photo-actions">
           <label class="btn secondary">
             Subir foto
@@ -177,7 +179,7 @@ export async function shrinkPhoto(file: Blob): Promise<string> {
         <dd>{{ data()?.timeZone || '—' }}</dd>
         @if (data()?.updatedAt) {
           <dt>Actualizado</dt>
-          <dd>{{ data()?.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dd>{{ data()?.updatedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
         }
       </dl>
     }
@@ -264,6 +266,8 @@ export class PersonalDataComponent implements OnChanges {
 
   @Input({ required: true }) userId = '';
   @Input() editable = false;
+  /** The photo stays the person's own choice: an administrator edits the data, not the picture. */
+  @Input() photoEditable = true;
   @Input() initial = '?';
 
   readonly locales = LOCALES;
@@ -365,6 +369,7 @@ export class PersonalDataComponent implements OnChanges {
 
   private show(data: PersonalData): void {
     this.data.set(data);
+    if (!data.hasPhoto) this.me?.updated(this.userId, data, null);
     this.model = {
       displayName: data.displayName,
       phone: data.phone,
@@ -380,10 +385,15 @@ export class PersonalDataComponent implements OnChanges {
       .photo(this.userId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (p) => this.photo.set(`data:${p.contentType};base64,${p.data}`),
+        next: (p) => {
+          this.photo.set(`data:${p.contentType};base64,${p.data}`);
+          this.me?.updated(this.userId, data, this.photo());
+        },
         error: () => this.photo.set(null),
       });
   }
+
+  private readonly me = inject(MeService, { optional: true });
 
   private explain(err: unknown): string {
     const status = (err as { status?: number })?.status;

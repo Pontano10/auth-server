@@ -27,6 +27,8 @@
       const methods = offer.methods;
       if (!methods.includes("PASSWORD")) {
         form.hidden = true;
+        form.dataset.passwordOff = "true";
+        card.classList.remove("choosing");
         for (const id of ["recoverLink", "accountChooser", "switchAccount"]) {
           const el = document.getElementById(id);
           if (el) el.hidden = true;
