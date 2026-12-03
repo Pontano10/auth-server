@@ -29,6 +29,9 @@ spring:
   web:
     resources:
       static-locations: classpath:/static/,file:/app/static/
+      # The reproducible build gives every file the same date: revalidation uses content ETags instead.
+      cache:
+        use-last-modified: false
 
 oidc:
   issuer: ${OIDC_ISSUER:https://construk.es/auth-server}

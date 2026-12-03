@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- **Login más rápido con marca de aplicación:** la marca se pide desde la cabecera de la página y en paralelo (antes, después de cargar todos los guiones y una petición detrás de otra), así que la página con el logo y los colores de la aplicación aparece unos 0,5–0,7 s antes. Los estilos, guiones, `branding.json` y el logo del despliegue se guardan en el navegador y se revalidan con ETag de contenido (304 sin cuerpo); las fuentes, un año. Páginas, respuestas y tokens siguen con `no-store`. Sin migración.
 - **Marcas de entidad en el login** (P2.30, AFORIA AF-2): una aplicación registra por máquina (scope `brands.write`, `GET/PUT/DELETE /provision/apps/{app}/brands`) la marca de cada entidad con sus dominios; el login y el consentimiento la eligen por el dominio de la redirección ya validada, nunca por parámetro. Sin marcas, todo igual. Migración aditiva `2026-12-09_marcas_por_entidad.sql`.
 - **Redirecciones por máquina** (P2.31, AFORIA AF-6): scope `clients.redirects` para añadir, listar y quitar redirecciones y vueltas de cierre de sesión de los clientes de la propia aplicación; solo HTTPS exacto con dominio, tope por lista, nunca la última ni en clientes `pairwise`, auditado. SDK: `MachineAdminClient.getRedirects/addRedirect/removeRedirect`.
 - Pruebas de navegador nuevas: «Aceptar el acceso» de una invitación por máquina a una cuenta existente (P2.29) y el selector de grupo con teclado (P2.22).
