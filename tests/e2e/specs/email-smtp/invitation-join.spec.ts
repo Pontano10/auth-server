@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 import { ISSUER } from '../../support/platform/auth';
 import { extractInvitationLink, receiveEmail } from '../../support/mailpit';
 
@@ -9,30 +9,30 @@ import { extractInvitationLink, receiveEmail } from '../../support/mailpit';
 // browser's back after the invitation itself.
 const email = 'mail-join-e2e@example.test';
 
-async function machineToken(): Promise<string> {
-  const response = await fetch(`${ISSUER}/token`, {
-    method: 'POST',
+// The project trusts the stack's self-signed certificate only through Playwright's own request
+// context; Node's global fetch would reject it.
+async function machineToken(request: APIRequestContext): Promise<string> {
+  const response = await request.post(`${ISSUER}/token`, {
     headers: {
       Authorization: `Basic ${Buffer.from('demo-maquina:demo-api-e2e-secret').toString('base64')}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
     },
-    body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'users.invite' }),
+    form: { grant_type: 'client_credentials', scope: 'users.invite' },
   });
-  if (!response.ok) throw new Error(`El token de máquina respondió HTTP ${response.status}.`);
+  expect(response.status(), await response.text()).toBe(200);
   return ((await response.json()) as { access_token: string }).access_token;
 }
 
 test('una invitación por máquina a un correo con cuenta se acepta sin crear otra', async ({
   browser,
+  request,
 }) => {
-  const token = await machineToken();
+  const token = await machineToken(request);
   const startedAt = Date.now();
-  const invited = await fetch(`${ISSUER}/provision/apps/DEMO/invitations`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, role: 'reader', allowExisting: true }),
+  const invited = await request.post(`${ISSUER}/provision/apps/DEMO/invitations`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { email, role: 'reader', allowExisting: true },
   });
-  expect(invited.status).toBe(201);
+  expect(invited.status(), await invited.text()).toBe(201);
 
   const link = extractInvitationLink(await receiveEmail(email, 'Te han invitado a', startedAt));
 
