@@ -165,7 +165,7 @@ Los identificadores se conservan para trazabilidad; los números ausentes corres
 
 **Decisiones ya tomadas, no bloqueos:** SAML fuera del alcance inicial; MFA externo nunca aceptado; roles MFA que solo endurecen (DA-25 sustituye DA-05); cliente propio con salvaguardas (DA-03); caché de secretos, opción a de PERF-01; global Equilibrado para sesiones (DA-27). Las decisiones por defecto no confirmadas se consultan en [su registro](plan/decisiones-por-defecto.md), sin presentarlas todas como preguntas que impiden avanzar.
 
-**SUP-01:** excepción de desarrollo para GHSA-fc5q-39xc-vjpf hasta el **17-12-2026**, ya aceptada. Revisar el aviso al vencer; no se afirma aquí que exista o falte un parche actual ni se renueva automáticamente.
+**SUP-01:** cerrada el 03-12-2026: GHSA-fc5q-39xc-vjpf fue retirado el 18-11-2026 y la excepción se ha quitado de `config/security/advisory-exceptions.json`.
 
 ## Instrucciones para ejecutar esta hoja
 

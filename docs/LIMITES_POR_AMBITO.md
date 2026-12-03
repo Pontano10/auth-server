@@ -27,6 +27,22 @@ Además hay un tope por cuenta frente a intentos repartidos entre muchos orígen
 
 Una ventana de cero minutos desactiva ambos límites y siguen vigentes las cuotas generales de la ruta. Los bloqueos de contraseña ya activos conservan su fecha de expiración. Los fallos de MFA tras autenticación primaria mantienen sus contadores por aplicación y globales.
 
+## Sin Cloudflare Access delante (Gestión AS-G1, 03-12-2026)
+
+Auth Server no depende de una protección externa para frenar la fuerza bruta. Con o sin Cloudflare Access, estas capas actúan en el propio servidor y comparten su estado en la base (varias instancias):
+
+| Capa | Ruta | Límite | Respuesta |
+|---|---|---|---|
+| Cuota por origen | `POST /login` y `POST /password/recovery/request` | 20 peticiones por minuto y dirección (IPv6 por su /64), sea cual sea la cuenta | 429 con `Retry-After` |
+| Cuota por cuenta y origen | Las mismas | 10 por minuto para una misma cuenta desde un mismo origen | 429 con `Retry-After` |
+| Intentos de la política | `POST /login` | Los fallos permitidos de la política de contraseña (cliente > aplicación > global, con topes) | 429 y bloqueo temporal |
+| Tope por cuenta | `POST /login` | El triple de los intentos permitidos entre todos los orígenes; solo bloquea redes que nunca entraron con esa cuenta | Pantalla de cuenta bloqueada |
+| Envíos de recuperación | `POST /password/recovery/request` | 5 solicitudes por hora y 60 s entre reenvíos por defecto ([PASSWORD_RECOVERY.md](PASSWORD_RECOVERY.md)) | Misma respuesta para cuentas que existen y que no |
+
+- **Dirección de origen:** sale de la conexión. `X-Forwarded-For` o `CF-Connecting-IP` solo cuentan si vienen de un proxy de confianza (`AUTH_TRUSTED_PROXIES`, sin ninguno por defecto); de otro modo no se pueden usar para estrenar cuota.
+- **Prueba:** `LoginWithoutEdgeProtectionTest` recorre la aplicación entera (no solo el filtro): 20 intentos por origen, 10 por cuenta, `Retry-After` y cabeceras falsificadas que no reinician la cuota. El detalle del filtro está en `AuthenticationRateLimitFilterTest`.
+- **Cloudflare, opcional:** si el tráfico pasa por Cloudflare, una regla de límite de peticiones sobre `POST /auth-server/login` y `/auth-server/password/recovery/request` (por ejemplo, 30 por minuto y dirección, con bloqueo de 10 minutos) y Bot Fight Mode quitan carga antes de llegar al servidor. No sustituyen a las capas de arriba ni cambian sus valores.
+
 ## Cómo se ve en el portal
 
 Cada pantalla de seguridad (global, aplicación y cliente) muestra arriba la cadena de niveles y, junto a cada valor, si está **definido aquí**, **heredado** de un nivel superior o **limitado por el tope global**. La página *Configuración › Cómo se aplica* (`/app/configuration`) calcula para una aplicación, cliente, grupo y persona concretos qué valor se aplica y qué nivel gana. Detalle en [PORTAL_REDISENO.md §8](PORTAL_REDISENO.md#8-vistas-separadas-y-herencia-visible-26112026).
