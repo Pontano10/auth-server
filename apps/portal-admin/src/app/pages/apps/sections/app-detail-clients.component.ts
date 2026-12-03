@@ -91,6 +91,16 @@ export const MACHINE_SCOPES = [
     help: 'Envía invitaciones a esta aplicación con uno de sus roles.',
   },
   {
+    value: 'clients.redirects',
+    note: 'Máquina: redirecciones',
+    help: 'Añade o quita direcciones de vuelta (solo HTTPS exactas) de los clientes de esta aplicación.',
+  },
+  {
+    value: 'brands.write',
+    note: 'Máquina: marcas de entidad',
+    help: 'Registra la marca del inicio de sesión de cada entidad de esta aplicación, elegida por el dominio de vuelta.',
+  },
+  {
     value: 'groups.read',
     note: 'Máquina: leer grupos',
     help: 'Lista los grupos de esta aplicación con sus atributos (por ejemplo, el pool de cada uno).',

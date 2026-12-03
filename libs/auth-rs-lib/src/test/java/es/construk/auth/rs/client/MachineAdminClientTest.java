@@ -106,6 +106,33 @@ class MachineAdminClientTest {
   }
 
   @Test
+  void redirectsUseTheirOwnScopeAndEncodeTheUriInTheQuery() {
+    String view =
+        "{\"clientId\":\"web\",\"redirectUris\":[\"https://a.example.test/cb\"],\"postLogoutRedirectUris\":[]}";
+    expectToken("clients.redirects", "c", 300);
+    server.expect(requestTo(BASE + "/clients/web/redirects"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(content().string(org.hamcrest.Matchers.allOf(
+            org.hamcrest.Matchers.containsString("\"uri\":\"https://a.example.test/cb\""),
+            org.hamcrest.Matchers.containsString("\"kind\":\"login\""))))
+        .andRespond(withSuccess(view, MediaType.APPLICATION_JSON));
+    server.expect(requestTo(
+            BASE + "/clients/web/redirects?uri=https%3A%2F%2Fb.example.test%2Fa%26b%3D1&kind=logout"))
+        .andExpect(method(HttpMethod.DELETE))
+        .andRespond(withSuccess(view, MediaType.APPLICATION_JSON));
+    server.expect(requestTo(BASE + "/clients/web/redirects"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(view, MediaType.APPLICATION_JSON));
+
+    assertEquals(
+        List.of("https://a.example.test/cb"),
+        client.addRedirect("web", "https://a.example.test/cb", false).redirectUris());
+    client.removeRedirect("web", "https://b.example.test/a&b=1", true);
+    assertEquals("web", client.getRedirects("web").clientId());
+    server.verify();
+  }
+
+  @Test
   void errorsKeepTheStableCodeAndRetryAfterAndA401ForgetsTheToken() {
     expectToken("roles.write", "r", 300);
     server.expect(requestTo(BASE + "/roles/sync"))

@@ -10,7 +10,7 @@ Resumen vigente reconciliado el **27-11-2026**. El alcance es el monorepo: `apps
 - **ASVS:** referencia ASVS 5.0.0. La matriz tiene **345** controles: **229** con aplicabilidad por determinar, **18** exclusiones propuestas y **98** aplicables al leer `asvs-controls.csv` el 27-11. Los estados son 229 pendientes de verificación completa, 20 pendientes de revisión, 48 parciales, 42 implementados con evidencia local y 6 brechas; no equivalen a conformidad. La [revisión L3 fechada](REVISION_ASVS_L3.md) y el [inventario V16](INVENTARIO_DE_REGISTROS.md) conservan sus resultados y alcance originales.
 - **Panel ASVS:** estimación por global, aplicación y cliente con la configuración efectiva (P1.4-A, DA-35): política MFA unificada, métodos de inicio y las tres capas de sesión con el techo del servidor. El mapa `asvs-ajustes.csv` tiene 16 propuestas sin evidencia completa; la clasificación interna de factores y perfiles no acredita un nivel ASVS. La revisión de controles/exclusiones es P1.4-B y la vista de la matriz es P2.5. No hay un nivel que Cons deba declarar a mano ni se afirma conformidad L2/L3.
 - **Decisiones de acceso:** MFA externo nunca aceptado; SAML fuera del alcance inicial por decisión de seguridad, reconsiderable solo con necesidad concreta y autorización de Cons. MFA propio por ámbito y rol integrado en #222; los recorridos P2.25-A están implementados en `codex/mfa-evidencia-factores`, pendientes de CI e integración. La prevención de dejar cuentas sin método sigue pendiente en P2.25-B. Sesiones/BFF y transferencia de sesiones integrados en `main` `a4f9605` (#227); este chat no los ha desplegado.
-- **Dependencias:** la excepción SUP-01 de `picomatch` está aceptada hasta el 17-12-2026 en `config/security/advisory-exceptions.json`; los resultados de SCA antiguos que aparecen abajo son evidencia fechada, no una auditoría actual de dependencias.
+- **Dependencias:** sin excepciones vigentes; SUP-01 (`picomatch`) se cerró el 03-12-2026 al retirarse el aviso; los resultados de SCA antiguos que aparecen abajo son evidencia fechada, no una auditoría actual de dependencias.
 - **OIDC:** las suites locales de servidor, portal y consumidor comprueban contratos y flujos
   seleccionados. No se ejecutó certificación oficial de OpenID ni retest independiente.
 ## Evidencia de la revisión del 30 de octubre de 2026
@@ -312,6 +312,31 @@ completo en local (el contenedor no tiene JDK 25), así que la regeneración del
 deben confirmar estos cambios; y esto resuelve el triage del análisis estático, no sustituye la
 revisión manual de las áreas sensibles.
 
+## Revisión manual de áreas sensibles (P1.5), 03-12-2026 (evidencia **local**, lectura de código)
+
+Primera área cerrada de la revisión manual: **recuperación de contraseña**
+(`PasswordRecoveryRequests`, `PasswordRecoveryService`). Comprobado:
+
+- La petición pública no busca la cuenta: guarda una intención cifrada (`SecretEnvelope`, contexto
+  ligado a la clave del evento) y responde igual exista o no; la cuenta la resuelve el proceso de
+  fondo. Sin enumeración por tiempo ni por respuesta.
+- Solo se envía a cuentas activas con correo verificado (la verificación exige fecha), nunca si la
+  contraseña o la época de seguridad cambiaron después de la petición; ventana máxima de 30 min,
+  reenvío espaciado y tope por hora; una petición nueva anula el enlace anterior.
+- El enlace lleva 256 bits aleatorios con formato estricto; un intento fallido se audita y se
+  confirma (no se deshace con el error de política). El cambio pasa por fortaleza e historial,
+  revoca sesiones y accesos (`revokeForRecovery`), anula códigos de correo pendientes, limpia los
+  fallos y avisa por correo; auditoría `PASSWORD_RECOVERED`.
+- El segundo factor sigue exigiéndose en el siguiente inicio de sesión: recuperar la contraseña no
+  quita el MFA.
+
+Sin hallazgos. Riesgos residuales aceptados: quien controle el buzón controla la recuperación (por
+diseño; el MFA lo limita) y el enlace no está atado al navegador que lo pidió (permite abrirlo en
+otro dispositivo). Superficies nuevas de esta tanda revisadas con STRIDE en DA-48 (redirecciones por
+máquina) y DA-49 (marcas de entidad). Quedan por revisar a mano: emisión y validación de tokens,
+sesiones, BFF y MFA. El inventario SpotBugs no se regeneró en local; lo hace el job `security` de la
+CI.
+
 ## Hito de estabilización del 17-11-2026 (evidencia **local**)
 
 Rama `claude/entrada-stargold-t3` (P2.13, P2.14 portal y correcciones del hito), revisada desde
@@ -393,6 +418,8 @@ distinto, otro paquete, una versión mayor o una fecha vencida siguen haciendo f
 | Aviso | Paquete | Hasta | Decisión | Motivo |
 |---|---|---|---|---|
 | GHSA-fc5q-39xc-vjpf | `picomatch` ≤ 4.0.7 | 17-12-2026 | SUP-01, Cons, 17-11-2026 | ReDoS sin versión corregida publicada; solo dependencia de desarrollo (vite, vitest, eslint, Angular CLI), no llega a la imagen ni al portal servido. |
+
+**Sin excepciones vigentes desde el 03-12-2026.** SUP-01 se cierra: GHSA-fc5q-39xc-vjpf fue **retirado** el 18-11-2026 (OSV: «no es un problema de seguridad», picomatch PR #235) y `npm audit --package-lock-only` del 03-12-2026 da 0 avisos con `picomatch` 4.0.7. Se retira la entrada de `config/security/advisory-exceptions.json`; si OSV volviera a listarlo, la auditoría fallaría y habría que decidir de nuevo.
 
 ## Hito de estabilización del 28-11-2026 (evidencia **local** y **CI**)
 

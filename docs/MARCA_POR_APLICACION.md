@@ -46,6 +46,33 @@ Para que el login se parezca a la aplicación, además del color se puede dar un
 - Portal: aplicación › **Marca**, «Pie de página» y «Colores del tema claro/oscuro».
 - Columnas `branding_palette` (JSON validado) y `branding_footer` (migración aditiva `2026-12-08_branding_palette.sql`). Tras un rollback (`volver`), la versión anterior no las ve ni las toca.
 
+## Marcas de entidad (P2.30)
+
+Una aplicación que sirve a varias entidades (AFORIA: un club, una cofradía o una asociación en cada
+dominio propio) puede tener, además de su marca, **una marca por entidad**. La registra la propia
+aplicación por máquina (scope `brands.write`, [API](ADMINISTRACION_POR_MAQUINAS.md#marcas-de-entidad-en-el-login-p230)):
+un nombre corto (`slug`), de 1 a 10 dominios y los mismos campos que la marca de la aplicación
+(título, color, mensaje, logo, textos por idioma, paleta y pie), con las mismas reglas.
+
+- **Cómo se elige:** por el dominio de la `redirect_uri` de la transacción de login. Esa dirección ya
+  la comprobó `/authorize` contra las redirecciones exactas del cliente, así que nadie puede pedir
+  la marca de otra entidad con un parámetro: para ver la marca del club A hay que volver al dominio
+  del club A, que es quien recibe el código. Solo cuentan las marcas de la aplicación del cliente;
+  la de otra aplicación con el mismo dominio no se mira nunca.
+- **Qué se ve:** cada campo que da la entidad sustituye al de la aplicación; lo que no da, se hereda
+  (por ejemplo, el idioma por defecto). Si la entidad da título, mensaje o textos, los textos por
+  idioma de la aplicación no se usan (si no, un título de la aplicación en español taparía el de la
+  entidad). Si da color o paleta, la paleta de la aplicación no se usa. El contraste lo sigue
+  garantizando la página igual que con la marca de la aplicación (3:1 y 4,5:1 en claro y oscuro).
+- **Dónde:** login y consentimiento (las páginas que piden `GET /login/branding`). El cierre de
+  sesión y el correo del código siguen con la marca de la aplicación (límite conocido).
+- **Apagado por defecto:** sin marcas registradas, el login es exactamente el de antes. El portal
+  aún no las muestra; se ven y cambian por la API.
+- Tablas `oidc_app_brand` y `oidc_app_brand_host` (migración aditiva
+  `2026-12-09_marcas_por_entidad.sql`; un dominio es único dentro de la aplicación). Tras un
+  rollback (`volver`) la versión anterior no las usa y el login vuelve a la marca de la aplicación.
+  No viajan en exportar/importar: son datos de la aplicación, como sus personas.
+
 ## Correos
 
 El correo con el código de inicio de sesión (MFA por correo) usa la marca de la aplicación que inició el login: el nombre (título) en el asunto y en la cabecera, y el color como franja superior. El cliente de origen se guarda en la sesión del flujo (`origin.client`) al empezar el login. El logo no se incrusta en los correos porque muchos clientes de correo bloquean imágenes `data:`. Los correos de verificación de dirección y de recuperación de contraseña son de la cuenta, no de una aplicación, y mantienen la marca de la plataforma.

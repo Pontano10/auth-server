@@ -7,6 +7,11 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- **Marcas de entidad en el login** (P2.30, AFORIA AF-2): una aplicación registra por máquina (scope `brands.write`, `GET/PUT/DELETE /provision/apps/{app}/brands`) la marca de cada entidad con sus dominios; el login y el consentimiento la eligen por el dominio de la redirección ya validada, nunca por parámetro. Sin marcas, todo igual. Migración aditiva `2026-12-09_marcas_por_entidad.sql`.
+- **Redirecciones por máquina** (P2.31, AFORIA AF-6): scope `clients.redirects` para añadir, listar y quitar redirecciones y vueltas de cierre de sesión de los clientes de la propia aplicación; solo HTTPS exacto con dominio, tope por lista, nunca la última ni en clientes `pairwise`, auditado. SDK: `MachineAdminClient.getRedirects/addRedirect/removeRedirect`.
+- Pruebas de navegador nuevas: «Aceptar el acceso» de una invitación por máquina a una cuenta existente (P2.29) y el selector de grupo con teclado (P2.22).
+- Límites del login y la recuperación sin Cloudflare Access (Gestión AS-G1): documentados en `LIMITES_POR_AMBITO.md` y cubiertos por pruebas (cabeceras reenviadas falsas no reinician el presupuesto).
+- Seguridad: sin excepciones de avisos de dependencias vigentes (SUP-01 cerrada: el aviso de `picomatch` se retiró).
 - Marca por aplicación: **paleta de colores** para el tema claro y el oscuro (franja del logo, fondos, bordes, botones y enlaces) y **pie** propio («© 2026 Acme»), en la API (`palette`, `footer`), en el portal y en exportar/importar. La página descarta los colores con los que el texto no se leería. `config/apps/marketplace.json` lleva la paleta y el pie de STARGOLD, su dorado y la estrella sin fondo. **Requiere la migración** `2026-12-08_branding_palette.sql` (aditiva: dos columnas opcionales).
 - Marca por aplicación: el logo también es el **icono de la pestaña**, y las páginas con marca esperan a tenerla aplicada antes de mostrarse (sin destello del aspecto por defecto; máximo 3 s).
 - Marca por aplicación también en las páginas de **cierre de sesión** («Cerrar sesión» y «Sesión cerrada») cuando la aplicación envía `id_token_hint` (nuevo `GET /logout/branding`); sin pista, el aspecto por defecto. Textos de la confirmación de cierre en inglés.
