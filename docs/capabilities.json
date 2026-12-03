@@ -928,7 +928,7 @@
     },
     {
       "id": "machine-admin-api",
-      "title": "API de administración por máquina: personas, roles, catálogo de roles, atributos, invitaciones y grupos propios (P2.23, P2.27)",
+      "title": "API de administración por máquina: personas, roles, catálogo de roles, atributos, invitaciones, grupos propios, redirecciones de sus clientes y marcas de entidad (P2.23, P2.27, P2.30, P2.31)",
       "controllers": [
         "MachineAdminController"
       ],
@@ -938,7 +938,9 @@
       "tests": [
         "apps/auth-server/src/test/java/es/construk/authserver/MachineAdminGeneralApiTest.java",
         "apps/auth-server/src/test/java/es/construk/authserver/controller/MachineApiErrorHandlerTest.java",
-        "apps/auth-server/src/test/java/es/construk/authserver/MachineRoleCatalogApiTest.java"
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineRoleCatalogApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineClientRedirectApiTest.java",
+        "apps/auth-server/src/test/java/es/construk/authserver/MachineBrandApiTest.java"
       ],
       "documents": [
         "docs/ADMINISTRACION_POR_MAQUINAS.md",
@@ -2590,6 +2592,42 @@
     {
       "method": "DELETE",
       "path": "/provision/apps/{appCode}/groups/{slug}/roles/{role}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/clients/{clientId}/redirects",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/clients/{clientId}/redirects",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/clients/{clientId}/redirects",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/brands",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "PUT",
+      "path": "/provision/apps/{appCode}/brands/{slug}",
+      "controller": "MachineAdminController",
+      "capability": "machine-admin-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/provision/apps/{appCode}/brands/{slug}",
       "controller": "MachineAdminController",
       "capability": "machine-admin-api"
     },

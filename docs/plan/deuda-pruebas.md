@@ -9,7 +9,7 @@ Hito del 26-11-2026: cerradas las migraciones `2026-11-17/18/19` y `2026-11-26` 
 Hito del 17-11-2026: cerradas la sección `selfRegistration` de exportar/importar, el recorrido HTTP del step-up por riesgo sin MFA de política (`StepUpAcrTest.aRiskSignalAsksForTheMailedCodeAndTheFlowEndsWithACode`) y `OperationsEndpointsTest` ejecutada sola. Lo que sigue necesita navegador, PostgreSQL real o k6, y se valida en la CI del PR o en staging; nada es crítico.
 
 - Portal — login e2e inestable bajo carga de CI — se relanza una vez y se documenta; pendiente buscar la causa.
-- P2.13 (registro abierto) — sin e2e de navegador del recorrido completo (solicitud → correo → confirmación) ni prueba automática de accesibilidad de `register.html`; sin carga k6 de `/register/request`. La CI (`browser`) ejecuta las e2e existentes; el recorrido nuevo necesita una spec.
+- P2.13 (registro abierto) — el recorrido completo de navegador ya lo cubre `tests/e2e/specs/email-smtp/register-continue.spec.ts` (revisado 03-12). Falta la prueba automática de accesibilidad (axe) de `register.html` y la carga k6 de `/register/request`.
 - P2.14 (pantalla del portal) — sin e2e de navegador de Aplicación → Seguridad → webhook; cubierto con pruebas de componente y de servicio.
 - Webhook — sin prueba de HTTPS real al receptor (`postJson` con cliente simulado) ni de rotaciones concurrentes (el bloqueo de fila de la aplicación se añadió en el hito; sin prueba de concurrencia).
 - Tanda 2 — falta medir con k6 el coste de `isBlocked` en `/authorize` (una consulta por petición).

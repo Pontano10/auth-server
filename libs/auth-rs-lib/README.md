@@ -78,6 +78,7 @@ admin.syncRoles(List.of(new MachineAdminClient.Role("socio", "Socio de la tienda
 var page = admin.listUsers("ana", 50, 0);   // page.total() = X-Total-Count
 admin.block(page.items().getFirst().userId());
 for (var group : admin.listGroups()) { /* un pool por grupo (multigrupo) */ }
+admin.addRedirect("cliente-web", "https://entradas.club.example/callback", false); // P2.31
 ```
 
 El cliente de máquina no debe tener «Exigir DPoP» si usa este ayudante (no firma pruebas). Una instancia por aplicación; es segura entre hilos.

@@ -78,6 +78,10 @@ public final class MachineAdminClient {
   public record ExtraRole(String name, String description, boolean inUse) {}
 
   /** Result of {@link #syncRoles}. */
+  /** P2.31: the exact redirect and post-logout URIs of one client of the application. */
+  public record Redirects(
+      String clientId, List<String> redirectUris, List<String> postLogoutRedirectUris) {}
+
   public record RoleSync(
       boolean dryRun,
       List<String> created,
@@ -199,6 +203,37 @@ public final class MachineAdminClient {
   /** {@code groups.members}. */
   public void removeGroupMember(String slug, String userId) {
     send("groups.members", HttpMethod.DELETE, uri("/groups/{slug}/members/{id}", slug, userId), null);
+  }
+
+  // ===== Client redirects (P2.31) =====
+
+  /** {@code clients.redirects}: redirect and post-logout URIs of a client of the application. */
+  public Redirects getRedirects(String clientId) {
+    return exchange("clients.redirects", HttpMethod.GET, uri("/clients/{id}/redirects", clientId), null,
+        new ParameterizedTypeReference<Redirects>() {}).getBody();
+  }
+
+  /**
+   * {@code clients.redirects}: adds an exact HTTPS URI; {@code logout} chooses the post-logout
+   * list. Idempotent.
+   */
+  public Redirects addRedirect(String clientId, String redirectUri, boolean logout) {
+    return exchange("clients.redirects", HttpMethod.POST, uri("/clients/{id}/redirects", clientId),
+        Map.of("uri", requireText(redirectUri, "redirectUri"), "kind", logout ? "logout" : "login"),
+        new ParameterizedTypeReference<Redirects>() {}).getBody();
+  }
+
+  /** {@code clients.redirects}: removes an exact URI. Idempotent; never the last login redirect. */
+  public Redirects removeRedirect(String clientId, String redirectUri, boolean logout) {
+    URI target =
+        UriComponentsBuilder.fromUri(uri("/clients/{id}/redirects", clientId))
+            .queryParam("uri", "{uri}")
+            .queryParam("kind", logout ? "logout" : "login")
+            .encode()
+            .buildAndExpand(requireText(redirectUri, "redirectUri"))
+            .toUri();
+    return exchange("clients.redirects", HttpMethod.DELETE, target, null,
+        new ParameterizedTypeReference<Redirects>() {}).getBody();
   }
 
   /** Forgets the cached tokens, e.g. after rotating the client secret. */

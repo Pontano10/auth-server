@@ -28,6 +28,7 @@ public class AppBrandingController {
   private final AppRepository apps;
   private final ClientRepository clients;
   private final AuditLogService audit;
+  private final es.construk.authserver.service.MachineBrandService entityBrands;
 
   public record BrandingBody(
       String title,
@@ -63,10 +64,15 @@ public class AppBrandingController {
   public Map<String, Object> loginBranding(HttpServletRequest request) {
     var flow = PreAuthContext.get(request);
     if (flow == null) return Map.of();
+    // P2.30: the entity brand comes from the transaction's own, already validated redirect URI.
+    String redirectUri = flow.getReq().getRedirectUri();
     return clients
         .findById(flow.getClientId())
         .map(c -> c.getApp())
-        .map(AppBrandingController::publicView)
+        .map(
+            app ->
+                es.construk.authserver.service.MachineBrandService.overlay(
+                    publicView(app), entityBrands.forRedirect(app, redirectUri)))
         .orElse(Map.of());
   }
 

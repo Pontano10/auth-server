@@ -78,7 +78,7 @@ class AppBrandingTest {
     var apps = mock(AppRepository.class);
     var clients = mock(ClientRepository.class);
     var audit = mock(AuditLogService.class);
-    var controller = new AppBrandingController(apps, clients, audit);
+    var controller = new AppBrandingController(apps, clients, audit, mock(es.construk.authserver.service.MachineBrandService.class));
     var app = new App();
     app.setCode("A1");
     when(apps.findByCode("A1")).thenReturn(Optional.of(app));
@@ -107,7 +107,7 @@ class AppBrandingTest {
   void loginBrandingReadsTheClientOfTheCallersOwnTransaction() {
     var apps = mock(AppRepository.class);
     var clients = mock(ClientRepository.class);
-    var controller = new AppBrandingController(apps, clients, mock(AuditLogService.class));
+    var controller = new AppBrandingController(apps, clients, mock(AuditLogService.class), mock(es.construk.authserver.service.MachineBrandService.class));
     var session = new org.springframework.mock.web.MockHttpSession();
     var authorize =
         new es.construk.authserver.data.request.AuthorizeRequest(
@@ -143,7 +143,7 @@ class AppBrandingTest {
   void perLanguageTextsAreValidatedStoredAndShownOnlyWhenSet() {
     var apps = mock(AppRepository.class);
     var audit = mock(AuditLogService.class);
-    var controller = new AppBrandingController(apps, mock(ClientRepository.class), audit);
+    var controller = new AppBrandingController(apps, mock(ClientRepository.class), audit, mock(es.construk.authserver.service.MachineBrandService.class));
     var app = new App();
     app.setCode("A1");
     when(apps.findByCode("A1")).thenReturn(Optional.of(app));
@@ -198,7 +198,7 @@ class AppBrandingTest {
   @Test
   void paletteAndFooterAreValidatedStoredAndShownOnlyWhenSet() {
     var apps = mock(AppRepository.class);
-    var controller = new AppBrandingController(apps, mock(ClientRepository.class), mock(AuditLogService.class));
+    var controller = new AppBrandingController(apps, mock(ClientRepository.class), mock(AuditLogService.class), mock(es.construk.authserver.service.MachineBrandService.class));
     var app = new App();
     app.setCode("A1");
     when(apps.findByCode("A1")).thenReturn(Optional.of(app));

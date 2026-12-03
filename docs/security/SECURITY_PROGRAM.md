@@ -312,6 +312,31 @@ completo en local (el contenedor no tiene JDK 25), así que la regeneración del
 deben confirmar estos cambios; y esto resuelve el triage del análisis estático, no sustituye la
 revisión manual de las áreas sensibles.
 
+## Revisión manual de áreas sensibles (P1.5), 03-12-2026 (evidencia **local**, lectura de código)
+
+Primera área cerrada de la revisión manual: **recuperación de contraseña**
+(`PasswordRecoveryRequests`, `PasswordRecoveryService`). Comprobado:
+
+- La petición pública no busca la cuenta: guarda una intención cifrada (`SecretEnvelope`, contexto
+  ligado a la clave del evento) y responde igual exista o no; la cuenta la resuelve el proceso de
+  fondo. Sin enumeración por tiempo ni por respuesta.
+- Solo se envía a cuentas activas con correo verificado (la verificación exige fecha), nunca si la
+  contraseña o la época de seguridad cambiaron después de la petición; ventana máxima de 30 min,
+  reenvío espaciado y tope por hora; una petición nueva anula el enlace anterior.
+- El enlace lleva 256 bits aleatorios con formato estricto; un intento fallido se audita y se
+  confirma (no se deshace con el error de política). El cambio pasa por fortaleza e historial,
+  revoca sesiones y accesos (`revokeForRecovery`), anula códigos de correo pendientes, limpia los
+  fallos y avisa por correo; auditoría `PASSWORD_RECOVERED`.
+- El segundo factor sigue exigiéndose en el siguiente inicio de sesión: recuperar la contraseña no
+  quita el MFA.
+
+Sin hallazgos. Riesgos residuales aceptados: quien controle el buzón controla la recuperación (por
+diseño; el MFA lo limita) y el enlace no está atado al navegador que lo pidió (permite abrirlo en
+otro dispositivo). Superficies nuevas de esta tanda revisadas con STRIDE en DA-48 (redirecciones por
+máquina) y DA-49 (marcas de entidad). Quedan por revisar a mano: emisión y validación de tokens,
+sesiones, BFF y MFA. El inventario SpotBugs no se regeneró en local; lo hace el job `security` de la
+CI.
+
 ## Hito de estabilización del 17-11-2026 (evidencia **local**)
 
 Rama `claude/entrada-stargold-t3` (P2.13, P2.14 portal y correcciones del hito), revisada desde

@@ -2,6 +2,8 @@ package es.construk.authserver.controller;
 
 import es.construk.authserver.service.InvitationService;
 import es.construk.authserver.service.MachineAdminService;
+import es.construk.authserver.service.MachineBrandService;
+import es.construk.authserver.service.MachineClientRedirectService;
 import es.construk.authserver.service.RoleCatalogService;
 import es.construk.authserver.web.MachineWriteLimiter;
 import java.util.List;
@@ -28,9 +30,13 @@ public class MachineAdminController {
 
   public record GroupRequest(String slug, String name, Boolean enabled) {}
 
+  public record RedirectRequest(String uri, String kind) {}
+
   private final MachineAdminService admin;
   private final MachineWriteLimiter limiter;
   private final RoleCatalogService catalog;
+  private final MachineClientRedirectService redirects;
+  private final MachineBrandService brands;
 
   // === Personas ===
 
@@ -284,6 +290,80 @@ public class MachineAdminController {
       @PathVariable String userId,
       Authentication auth) {
     return write(auth, appCode, () -> admin.removeMember(appCode, slug, userId));
+  }
+
+  // === Redirecciones de los clientes de la aplicación (P2.31, AFORIA AF-6) ===
+
+  @GetMapping("/clients/{clientId}/redirects")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'clients.redirects')")
+  public MachineClientRedirectService.RedirectsView redirects(
+      @PathVariable String appCode, @PathVariable String clientId) {
+    return redirects.view(appCode, clientId);
+  }
+
+  @PostMapping("/clients/{clientId}/redirects")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'clients.redirects')")
+  public ResponseEntity<MachineClientRedirectService.RedirectsView>
+      addRedirect(
+          @PathVariable String appCode,
+          @PathVariable String clientId,
+          @RequestBody RedirectRequest request,
+          Authentication auth) {
+    var kind = redirectKind(request.kind());
+    return limiter.run(
+        auth,
+        appCode,
+        () -> ResponseEntity.ok(redirects.add(appCode, clientId, kind, request.uri())));
+  }
+
+  @DeleteMapping("/clients/{clientId}/redirects")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'clients.redirects')")
+  public ResponseEntity<MachineClientRedirectService.RedirectsView>
+      removeRedirect(
+          @PathVariable String appCode,
+          @PathVariable String clientId,
+          @RequestParam String uri,
+          @RequestParam(required = false) String kind,
+          Authentication auth) {
+    var parsed = redirectKind(kind);
+    return limiter.run(
+        auth, appCode, () -> ResponseEntity.ok(redirects.remove(appCode, clientId, parsed, uri)));
+  }
+
+  // === Marcas de entidad en el login (P2.30, AFORIA AF-2) ===
+
+  @GetMapping("/brands")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'brands.write')")
+  public List<MachineBrandService.BrandView> brands(@PathVariable String appCode) {
+    return brands.list(appCode);
+  }
+
+  @PutMapping("/brands/{slug}")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'brands.write')")
+  public ResponseEntity<MachineBrandService.BrandView> putBrand(
+      @PathVariable String appCode,
+      @PathVariable String slug,
+      @RequestBody MachineBrandService.BrandRequest request,
+      Authentication auth) {
+    return limiter.run(auth, appCode, () -> ResponseEntity.ok(brands.put(appCode, slug, request)));
+  }
+
+  @DeleteMapping("/brands/{slug}")
+  @PreAuthorize("@machineAccess.can(authentication, #appCode, 'brands.write')")
+  public ResponseEntity<Void> deleteBrand(
+      @PathVariable String appCode, @PathVariable String slug, Authentication auth) {
+    return write(auth, appCode, () -> brands.delete(appCode, slug));
+  }
+
+  /** {@code login} (por defecto) o {@code logout}; cualquier otro valor es un 400 con código. */
+  private static MachineClientRedirectService.Kind redirectKind(
+      String kind) {
+    if (kind == null || kind.isBlank() || "login".equals(kind))
+      return MachineClientRedirectService.Kind.LOGIN;
+    if ("logout".equals(kind))
+      return MachineClientRedirectService.Kind.LOGOUT;
+    throw new org.springframework.web.server.ResponseStatusException(
+        HttpStatus.BAD_REQUEST, "invalid_kind");
   }
 
   private ResponseEntity<Void> write(Authentication auth, String appCode, Runnable operation) {

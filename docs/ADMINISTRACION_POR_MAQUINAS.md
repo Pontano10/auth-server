@@ -39,6 +39,8 @@ Es un bloqueo **en la aplicación**, no de la cuenta global (decisión DA-08):
 | `groups.read` | Listar los grupos de la aplicación con sus atributos y los miembros de los propios |
 | `groups.write` | Crear grupos propios y cambiar su nombre, estado, roles y atributos |
 | `groups.members` | Añadir o quitar personas de la aplicación en sus grupos |
+| `brands.write` | Registrar, listar y borrar las marcas de entidad del login de la aplicación (P2.30) |
+| `clients.redirects` | Añadir o quitar redirecciones de inicio y de cierre de sesión de los clientes de la aplicación (P2.31) |
 
 ## Uso
 
@@ -173,6 +175,58 @@ DELETE /provision/apps/MI_APP/groups/{slug}/members/{userId}      groups.members
 - Cada aplicación puede ser propietaria de 200 grupos como mucho (`409 too_many_groups`).
 - No se borran grupos por máquina: se desactivan (`"enabled": false`).
 - **En los atributos van referencias, no secretos** (nada de cadenas de conexión ni contraseñas).
+
+## Redirecciones de los clientes (P2.31)
+
+Para que cada cliente de la aplicación (por ejemplo, cada entidad de AFORIA con su dominio propio)
+tenga su dirección de vuelta sin pasar por el portal:
+
+```http
+GET    /provision/apps/MI_APP/clients/{clientId}/redirects                  clients.redirects
+POST   /provision/apps/MI_APP/clients/{clientId}/redirects                  clients.redirects  {"uri":"https://…","kind":"login"|"logout"}
+DELETE /provision/apps/MI_APP/clients/{clientId}/redirects?uri=…&kind=…     clients.redirects
+```
+
+Las tres responden `200` con `{"clientId","redirectUris":[…],"postLogoutRedirectUris":[…]}`.
+`kind` es `login` (redirección del inicio de sesión, por defecto) o `logout` (vuelta tras cerrar
+sesión); otro valor da `400 invalid_kind`.
+
+Una redirección ajena desviaría el inicio de sesión, así que las reglas son más estrictas que en el
+portal:
+
+- **Solo URL exactas HTTPS** con un nombre de dominio en minúsculas y ASCII (sin IP, sin usuario, sin
+  `?` ni `#`, puerto válido, ≤ 512 caracteres). Lo demás da `422 invalid_redirect_uri`. Un dominio
+  internacional se escribe en su forma `xn--…`.
+- **Solo clientes de su aplicación:** uno ajeno o inexistente da el mismo `404 client_not_found`.
+- **Tope por lista:** 50 por cliente y lista (`409 too_many_redirects`); se ajusta con
+  `oidc.machine-redirects-per-client` (1–500).
+- **Nunca la última** redirección de un cliente que inicia sesión de personas (`409 last_redirect`).
+- **Nunca en un cliente con sujeto por pares** (`pairwise`): un dominio nuevo cambiaría los
+  identificadores que entrega (`409 pairwise_client`). Esos se siguen gestionando en el portal.
+- Añadir una que ya está o quitar una que no está no cambia nada (idempotente, sin auditar de nuevo).
+- Cuenta en el límite de escrituras de la máquina y se audita con el `client_id` como actor:
+  `MACHINE_ADD_REDIRECT_URI`, `MACHINE_REMOVE_REDIRECT_URI`, `MACHINE_ADD_POST_LOGOUT_URI` y
+  `MACHINE_REMOVE_POST_LOGOUT_URI`, con la dirección en el detalle. No emite evento de webhook.
+- El cambio vale al momento en todas las instancias (se lee de la base en cada autorización).
+
+## Marcas de entidad en el login (P2.30)
+
+Una aplicación con varias entidades (por ejemplo, los clubes de AFORIA) puede mostrar en el login la
+marca de cada una. La regla y el detalle están en
+[Marca por aplicación › Marcas de entidad](MARCA_POR_APLICACION.md#marcas-de-entidad-p230).
+
+```http
+GET    /provision/apps/MI_APP/brands            brands.write  → [{"slug","hosts","branding"}]
+PUT    /provision/apps/MI_APP/brands/{slug}     brands.write  {"hosts":["entradas.club.example"],"title"?,"color"?,"message"?,"logo"?,"texts"?,"palette"?,"footer"?}
+DELETE /provision/apps/MI_APP/brands/{slug}     brands.write  → 204 (idempotente)
+```
+
+Errores: `422 invalid_brand_slug` (minúsculas, números y guiones, hasta 64), `422
+invalid_brand_host` (de 1 a 10 dominios en minúsculas y ASCII, sin IP), `422 invalid_branding`
+(mismas reglas de formato que la marca de la aplicación), `409 host_in_use` (el dominio ya es de
+otra marca de la aplicación) y `409 too_many_brands` (1000 por aplicación;
+`oidc.machine-brands-per-app`). Auditoría: `MACHINE_PUT_BRAND` (con los dominios) y
+`MACHINE_DELETE_BRAND`.
 
 ## Errores
 
