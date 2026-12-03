@@ -291,6 +291,85 @@ class ConfigTransferApiTest {
             .asBoolean());
   }
 
+  /**
+   * custodia (gestión documental, su Q-11): la aplicación {@code CUSTODIA} con clientes de máquina
+   * que reciben un JWT {@code at+jwt} con audiencia {@code CUSTODIA}, scope {@code custodia} y el
+   * client_id como sujeto, que es lo que valida custodia; y el cliente de su consola, con login de
+   * personas (PKCE) y token de máquina.
+   */
+  @Test
+  void theOfficialCustodiaDocumentImportsWithMachineClientsAndConsole() throws Exception {
+    var document =
+        json.readTree(
+            java.nio.file.Files.readString(
+                java.nio.file.Path.of("..", "..", "config", "apps", "custodia.json")));
+    var secrets = new LinkedHashMap<String, String>();
+    for (String id :
+        List.of(
+            "custodia-admin",
+            "custodia-consola",
+            "custodia-humo-a",
+            "custodia-humo-b",
+            "custodia-residencia"))
+      secrets.put(id, id + "-test-secret-0123456789");
+    var body = new LinkedHashMap<String, Object>();
+    body.put("documento", document);
+    body.put("secretos", secrets);
+    var preview =
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=false", body));
+    assertTrue(preview.get("ok").asBoolean(), preview.toString());
+    var applied = json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body));
+    assertTrue(applied.get("ok").asBoolean(), applied.toString());
+
+    var exported =
+        json.readTree(call("GET", "/admin/superadmin/config/export?app=CUSTODIA", null))
+            .get("apps")
+            .get(0);
+    assertEquals("JWT", exported.get("accessTokenFormat").asString());
+    assertEquals(5, exported.get("clients").size());
+    var console = clients.findById("custodia-consola").orElseThrow();
+    assertTrue(console.isConfidential());
+    assertTrue(console.isRequirePkce());
+    var consoleExported = clientOf(exported, "custodia-consola");
+    assertEquals(
+        "[\"authorization_code\",\"client_credentials\"]",
+        consoleExported.get("grantTypes").toString());
+    assertEquals(
+        "[\"https://custodia.construk.es/consola/login/oauth2/code/consola\"]",
+        consoleExported.get("redirectUris").toString());
+
+    for (String id : List.of("custodia-residencia", "custodia-consola")) {
+      var machine = clientOf(exported, id);
+      assertEquals("[\"CUSTODIA\"]", machine.get("audiences").toString());
+      String token = machineToken(id, id + "-test-secret-0123456789", "custodia");
+      String[] parts = token.split("\\.");
+      var header = json.readTree(Base64.getUrlDecoder().decode(parts[0]));
+      var claims = json.readTree(Base64.getUrlDecoder().decode(parts[1]));
+      assertEquals("at+jwt", header.get("typ").asString());
+      assertEquals(id, claims.get("sub").asString());
+      assertEquals(id, claims.get("client_id").asString());
+      assertEquals("custodia", claims.get("scope").asString());
+      assertTrue(claims.get("aud").toString().contains("\"CUSTODIA\""), claims.toString());
+    }
+    // A machine client never gets user scopes or another scope it was not given.
+    for (String scope : List.of("openid", "users.read"))
+      mvc.perform(
+              post("/auth-server/token")
+                  .contextPath("/auth-server")
+                  .contentType("application/x-www-form-urlencoded")
+                  .header(
+                      "Authorization",
+                      basic("custodia-residencia", "custodia-residencia-test-secret-0123456789"))
+                  .param("grant_type", "client_credentials")
+                  .param("scope", scope))
+          .andExpect(status().isBadRequest());
+
+    assertTrue(
+        json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=true", body))
+            .get("ok")
+            .asBoolean());
+  }
+
   private static tools.jackson.databind.JsonNode clientOf(
       tools.jackson.databind.JsonNode app, String clientId) {
     for (var client : app.get("clients"))

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Copias de seguridad de los proyectos del VPS (infra-db, auth-server, gestion, residencia, aforia). Lo llama el
+# Copias de seguridad de los proyectos del VPS (infra-db, auth-server, gestion, residencia, aforia, custodia). Lo llama el
 # trabajo nocturno de copias del servidor (~/infraestructura-ia, 03:15 Europe/Madrid, poco uso).
 #
 #   deploy/vps/respaldar.sh db          volcado verificado de las bases `auth`, `consgest`, `residencia` y, si existe,
-#                                       `aforia` en ~/infra-db/copias
+#                                       `aforia` y `custodia` en ~/infra-db/copias; con custodia desplegada, además
+#                                       su copia de SeaweedFS (~/custodia/despliegue/vps/respaldar.sh s3)
 #   deploy/vps/respaldar.sh manifiesto  imprime, uno por línea, los ficheros que la copia externa debe subir
 #   deploy/vps/respaldar.sh estado      sale con error si el último volcado correcto tiene más de 26 h
 #   deploy/vps/respaldar.sh verificar-ficheros <carpeta> [inventario]
@@ -28,9 +29,11 @@ auth_home="${AUTH_HOME:-$HOME/auth-server-datos}"
 gestion="${GESTION_DIR:-$HOME/consbonela-gestion}"
 residencia="${RESIDENCIA_DIR:-$HOME/residencia-gestion}"
 aforia="${AFORIA_DIR:-$HOME/aforia/despliegue/pruebas-vps}"
+custodia="${CUSTODIA_DIR:-$HOME/custodia/despliegue/vps}"
+custodia_datos="${CUSTODIA_DATOS:-$HOME/custodia-datos}"
 # Bases que deben existir siempre, y las que se copian solo si están creadas en este servidor.
 obligatorias="auth consgest residencia"
-opcionales="${BASES_OPCIONALES:-aforia}"
+opcionales="${BASES_OPCIONALES:-aforia custodia}"
 ficheros="${RESIDENCIA_FICHEROS_DIR:-$residencia/despliegue/ficheros}"
 bd="${DB_CONTAINER:-infra-db-postgres-1}"
 retencion="${RETENCION:-14}"
@@ -63,6 +66,10 @@ volcar() {
     echo "Copia verificada: $destino"
     ls -1t "$db_home/copias/$base"-2*.dump | tail -n +$((retencion + 1)) | xargs -r rm --
   done
+  # custodia: un .tar con los objetos de su SeaweedFS (inmutables por SHA-256). Si falla, no hay ULTIMA_OK.
+  if [ -x "$custodia/respaldar.sh" ] && [ -f "$custodia/.env" ]; then
+    "$custodia/respaldar.sh" s3 || { echo "Falló la copia de SeaweedFS de custodia." >&2; exit 1; }
+  fi
   date -u +%Y-%m-%dT%H:%M:%SZ >"$db_home/copias/ULTIMA_OK"
   # ConsGest (UID 10002) solo necesita leer esta fecha; los volcados siguen privados.
   chmod 0644 "$db_home/copias/ULTIMA_OK"
@@ -135,6 +142,15 @@ manifiesto() {
   for f in .env compose.yaml; do
     [ -e "$aforia/$f" ] && echo "$aforia/$f"
   done
+  # custodia: secretos y compose (el código está en Git), la clave maestra cifrada (Q-17 de custodia) y el
+  # último .tar de SeaweedFS con su SHA-256 (un solo fichero aunque haya millones de objetos).
+  for f in .env compose.yaml clamd.conf; do
+    [ -e "$custodia/$f" ] && echo "$custodia/$f"
+  done
+  [ -s "$db_home/copias/custodia-clave-maestra.enc" ] && echo "$db_home/copias/custodia-clave-maestra.enc"
+  local tar_s3
+  tar_s3="$(ls -1t "$custodia_datos/copias"/s3-2*.tar 2>/dev/null | head -n1 || true)"
+  if [ -n "$tar_s3" ] && [ -s "$tar_s3.sha256" ]; then echo "$tar_s3"; echo "$tar_s3.sha256"; fi
   # Residencia: escaneados del expediente, uno por línea, y su inventario. La copia externa solo
   # acepta ficheros regulares no vacíos (no carpetas): una carpeta o un inventario vacío abortan
   # toda la copia nocturna (incidente del 28-11-2026). Mientras no haya escaneados no se lista nada.

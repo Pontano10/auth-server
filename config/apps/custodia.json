@@ -1,0 +1,186 @@
+{
+  "formato": 1,
+  "generadoEn": "2026-12-03T00:00:00Z",
+  "apps": [
+    {
+      "code": "CUSTODIA",
+      "name": "custodia",
+      "description": "Gestión documental de construk: guarda, indexa y protege los ficheros de las aplicaciones",
+      "accessTokenFormat": "JWT",
+      "roles": [],
+      "audiences": [
+        {
+          "aud": "CUSTODIA",
+          "description": "API de custodia (gRPC y REST)",
+          "endpoints": []
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "custodia-admin",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "custodia"
+          ],
+          "grantTypes": [
+            "client_credentials"
+          ],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "CUSTODIA"
+          ]
+        },
+        {
+          "clientId": "custodia-consola",
+          "confidential": true,
+          "requirePkce": true,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [
+            "https://custodia.construk.es/consola/login/oauth2/code/consola"
+          ],
+          "postLogoutRedirectUris": [
+            "https://custodia.construk.es/consola/"
+          ],
+          "scopes": [
+            "custodia",
+            "openid",
+            "profile"
+          ],
+          "grantTypes": [
+            "authorization_code",
+            "client_credentials"
+          ],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "CUSTODIA"
+          ],
+          "firstParty": true
+        },
+        {
+          "clientId": "custodia-humo-a",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "custodia"
+          ],
+          "grantTypes": [
+            "client_credentials"
+          ],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "CUSTODIA"
+          ]
+        },
+        {
+          "clientId": "custodia-humo-b",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "custodia"
+          ],
+          "grantTypes": [
+            "client_credentials"
+          ],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "CUSTODIA"
+          ]
+        },
+        {
+          "clientId": "custodia-residencia",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "custodia"
+          ],
+          "grantTypes": [
+            "client_credentials"
+          ],
+          "accessTokenFormat": "JWT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "CUSTODIA"
+          ]
+        }
+      ],
+      "attributes": []
+    }
+  ]
+}
