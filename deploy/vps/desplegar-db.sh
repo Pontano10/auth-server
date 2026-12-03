@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Arranca o actualiza el PostgreSQL compartido (proyecto `infra-db`). Casi nunca hace falta.
 #
-#   deploy/vps/desplegar-db.sh            copia las dos bases y aplica el compose (recrea postgres si cambió)
+#   deploy/vps/desplegar-db.sh            copia las bases que existan y aplica el compose (recrea postgres si cambió)
 #   deploy/vps/desplegar-db.sh --sin-copia
 #
 # Datos y secretos en DB_HOME (por defecto ~/infra-db): .env, crear-bases.sh y tls/ (server.crt, server.key,
@@ -28,6 +28,7 @@ crear_red red-db-gestion 172.31.2
 crear_red red-db-residencia 172.31.3
 crear_red red-db-stargold 172.31.4
 crear_red red-db-aforia 172.31.5
+crear_red red-db-custodia 172.31.6
 crear_red red-db-admin 172.31.9
 
 compose config --quiet
@@ -43,7 +44,8 @@ docker run --rm -u 0 -v "$home/tls:/tls" --entrypoint sh "$imagen" \
 if [ "$copia" = 1 ] && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
   umask 077
   mkdir -p "$home/copias"
-  for base in auth consgest residencia marketplace aforia; do
+  for base in auth consgest residencia marketplace aforia custodia; do
+    compose exec -T --user postgres postgres psql -Atc "select 1 from pg_database where datname='$base'" | grep -q 1 || continue
     destino="$home/copias/$base-$(date -u +%Y%m%dT%H%M%SZ).dump"
     compose exec -T --user postgres postgres pg_dump -U postgres -d "$base" -Fc >"$destino.parcial"
     mv "$destino.parcial" "$destino"
