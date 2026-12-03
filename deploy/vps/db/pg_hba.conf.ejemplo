@@ -10,6 +10,7 @@ hostssl consgest    consgest                           172.31.2.0/24  scram-sha-
 hostssl residencia  residencia                         172.31.3.0/24  scram-sha-256
 hostssl marketplace marketplace_app,marketplace_migrator 172.31.4.0/24 scram-sha-256
 hostssl aforia      aforia_app,aforia_migrador         172.31.5.0/24  scram-sha-256
+hostssl custodia    custodia                           172.31.6.0/24  scram-sha-256
 # Puente de administración (HeidiSQL por túnel SSH): servicio `puente` de infra-db en red-db-admin, solo en el loopback del VPS.
 hostssl all         all                                172.31.9.0/24  scram-sha-256
 # Scripts de despliegue: psql dentro del propio contenedor por TCP a 127.0.0.1.

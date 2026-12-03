@@ -22,7 +22,7 @@ En el VPS hay **tres proyectos Docker independientes**. Cada uno tiene un único
 | PostgreSQL compartido | `infra-db` | este repo, `deploy/vps/db/compose.yaml`; datos y secretos en `~/infra-db` | `deploy/vps/desplegar-db.sh` (casi nunca) | este repo |
 | ConsBonela Gestión | `gestion` | repo de Gestión, `despliegue/compose.yaml` | `despliegue/actualizar.sh` | repo de Gestión |
 
-Cada aplicación (auth-server, Gestión, Residencia, STARGOLD, AFORIA) llega a la base por **su propia red** `red-db-<aplicación>` (subred fija `172.31.N.0/24`, la crea `desplegar-db.sh`), donde solo están ella y `postgres`: una aplicación no ve a las demás. Además `~/infra-db/tls/pg_hba.conf` solo deja entrar a cada usuario a su base y desde su subred. El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
+Cada aplicación (auth-server, Gestión, Residencia, STARGOLD, AFORIA, custodia) llega a la base por **su propia red** `red-db-<aplicación>` (subred fija `172.31.N.0/24`, la crea `desplegar-db.sh`), donde solo están ella y `postgres`: una aplicación no ve a las demás. Además `~/infra-db/tls/pg_hba.conf` solo deja entrar a cada usuario a su base y desde su subred. El volumen de datos de Postgres es `consbonela-gestion_datos`, el de siempre.
 
 | Red | Subred | Usuario y base admitidos |
 | --- | --- | --- |
@@ -31,7 +31,10 @@ Cada aplicación (auth-server, Gestión, Residencia, STARGOLD, AFORIA) llega a l
 | `red-db-residencia` | 172.31.3.0/24 | `residencia` → `residencia` |
 | `red-db-stargold` | 172.31.4.0/24 | `marketplace_app`, `marketplace_migrator` → `marketplace` |
 | `red-db-aforia` | 172.31.5.0/24 | `aforia_app`, `aforia_migrador` → `aforia` |
+| `red-db-custodia` | 172.31.6.0/24 | `custodia` → `custodia` |
 | `red-db-admin` | 172.31.9.0/24 | cualquiera (solo el puente de administración) |
+
+**Añadir una red a postgres sin reiniciarlo:** crear la red como en `desplegar-db.sh` y conectarla en caliente con `docker network connect --alias postgres red-db-<app> infra-db-postgres-1` (el compose ya la lista para el siguiente recreado). **`pg_hba.conf` se edita en el sitio** (`cat nuevo > ~/infra-db/tls/pg_hba.conf` o un editor que escriba sobre el mismo fichero), nunca con `sed -i` ni `mv`: el contenedor monta ese fichero suelto y, si cambia el inodo, sigue viendo el antiguo hasta que se recrea; después, `select pg_reload_conf()` y comprobar `pg_hba_file_rules` dentro del contenedor. Así ocurrió con la línea de custodia el 03-12-2026, que entra en el siguiente reinicio de `infra-db`.
 
 **IP real del cliente.** cloudflared entra por el puerto publicado, así que Tomcat ve como origen la pasarela de la red (`172.31.1.1` para auth-server). `AUTH_TRUSTED_PROXIES` confía solo en ella; con `(?!)` todos los clientes compartirían esa IP y los límites por IP serían globales.
 
@@ -100,12 +103,12 @@ Se hace una sola vez con `deploy/vps/migrar-a-tres-proyectos.sh preparar` (copia
 
 Qué se recupera desde Git: código, compose, Dockerfiles, scripts, esquema y documentación. Qué solo se recupera con copia: los datos de las bases `auth`, `consgest` y `residencia`, los secretos (`.env` de cada proyecto, entre ellos `AUTH_KEY_ENCRYPTION_KEY`, sin la cual no se descifran las claves de firma), los certificados de la base (incluida `ca.key`) y `auth-server-local.yml`. Los secretos críticos también deben estar en el gestor de contraseñas, fuera del servidor.
 
-`deploy/vps/respaldar.sh` es el único punto de copia de los proyectos (infra-db, auth-server, Gestión, Residencia y AFORIA):
+`deploy/vps/respaldar.sh` es el único punto de copia de los proyectos (infra-db, auth-server, Gestión, Residencia, AFORIA y custodia):
 
 | Orden | Qué hace |
 | --- | --- |
-| `respaldar.sh db` | Volcado de `auth`, `consgest`, `residencia` y, si existe en el servidor, `aforia` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
-| `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server, Gestión y Residencia (`~/residencia-gestion/despliegue/.env` y `compose.yaml`). |
+| `respaldar.sh db` | Volcado de `auth`, `consgest`, `residencia` y, si existen en el servidor, `aforia` y `custodia` en `~/infra-db/copias`, verificado con `pg_restore --list`, con retención (14 por base). Con custodia desplegada (`~/custodia/despliegue/vps/.env`), llama además a su `respaldar.sh s3`, que deja en `~/custodia-datos/copias` un `.tar` con los objetos de su SeaweedFS y su SHA-256. Escribe `copias/ULTIMA_OK` solo si todo salió bien; esa marca, que solo contiene la fecha UTC, queda legible por el usuario no privilegiado de Gestión. |
+| `respaldar.sh manifiesto` | Lista los ficheros a subir fuera del servidor: último volcado de cada base, `.env`, certificados y configuración de infra-db, auth-server, Gestión y Residencia (`~/residencia-gestion/despliegue/.env` y `compose.yaml`); de custodia, su `.env`, `compose.yaml` y `clamd.conf`, la clave maestra cifrada (`~/infra-db/copias/custodia-clave-maestra.enc`) y el último `.tar` de SeaweedFS con su `.sha256`. |
 | `respaldar.sh estado` | Falla si el último volcado verificado tiene más de 26 h. Lo usa la monitorización. |
 | `respaldar.sh verificar-ficheros <carpeta> [inventario]` | Comprueba con SHA-256 que una copia restaurada de los ficheros de Residencia coincide con su inventario (por defecto, `~/infra-db/copias/ficheros-residencia.sha256`). |
 

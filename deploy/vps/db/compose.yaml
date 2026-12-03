@@ -40,6 +40,7 @@ services:
       red-db-residencia: { aliases: [postgres] }
       red-db-stargold: { aliases: [postgres] }
       red-db-aforia: { aliases: [postgres] }
+      red-db-custodia: { aliases: [postgres] }
       red-db-admin: { aliases: [postgres] }
     # Sin puertos publicados: solo llegan las aplicaciones (cada una por su red) y el puente de administración.
     healthcheck:
@@ -88,4 +89,5 @@ networks:
   red-db-residencia: { external: true }
   red-db-stargold: { external: true }
   red-db-aforia: { external: true }
+  red-db-custodia: { external: true }
   red-db-admin: { external: true }
