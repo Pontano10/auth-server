@@ -64,8 +64,34 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
     // ASVS 3.4.8 and 3.5.8: no shared window with other origins, no cross-site embedding.
     response.setHeader("Cross-Origin-Opener-Policy", openerPolicy);
     response.setHeader("Cross-Origin-Resource-Policy", "same-site");
-    response.setHeader("Cache-Control", "no-store");
-    response.setHeader("Pragma", "no-cache");
+    String cache = staticCachePolicy(request);
+    if (cache == null) {
+      response.setHeader("Cache-Control", "no-store");
+      response.setHeader("Pragma", "no-cache");
+    } else {
+      response.setHeader("Cache-Control", cache);
+    }
     chain.doFilter(request, response);
   }
+
+  /**
+   * The login pages' public files (styles, scripts, fonts, logo) may be kept by the browser, so a
+   * returning user does not download them again on every sign-in. Fonts never change under the same
+   * name: one year. Scripts, styles and the deployment branding keep their names across releases,
+   * so the browser must ask first ({@code no-cache}); {@link StaticEtagConfig} answers 304 when the
+   * content is the same. Everything else (pages, API answers, tokens) stays {@code no-store}.
+   */
+  static String staticCachePolicy(HttpServletRequest request) {
+    String method = request.getMethod();
+    if (!"GET".equals(method) && !"HEAD".equals(method)) return null;
+    String path = request.getRequestURI().substring(request.getContextPath().length());
+    if (path.contains("..") || path.contains("//")) return null;
+    if (path.startsWith("/assets/fonts/") && path.endsWith(".woff2"))
+      return "public, max-age=31536000, immutable";
+    if (STATIC_FILE.matcher(path).matches()) return "no-cache";
+    return null;
+  }
+
+  private static final java.util.regex.Pattern STATIC_FILE =
+      java.util.regex.Pattern.compile("/assets/[a-z0-9-]+\\.(js|css|json)|/construk\\.svg");
 }

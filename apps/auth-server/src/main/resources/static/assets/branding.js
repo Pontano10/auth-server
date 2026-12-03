@@ -1,6 +1,9 @@
 // Deployment branding remains separate from protocol and authentication state.
 const brandingBase = new URL('../', document.currentScript.src);
-const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cache: 'no-store' })
+// brand-wait.js (in <head>) has usually asked for both brandings already; otherwise ask now.
+const brandingEarly = window.brandingEarly || {};
+const deploymentBranding = (brandingEarly.deployment
+    || fetch(new URL('assets/branding.json', brandingBase), { credentials: 'omit', cache: 'no-cache' }))
     .then(response => response.ok ? response.json() : Promise.reject())
     .then(brand => {
         if (typeof brand.name !== 'string' || !brand.name.trim() || brand.name.length > 128) return;
@@ -26,8 +29,11 @@ const deploymentBranding = fetch(new URL('assets/branding.json', brandingBase), 
     if (!transaction && !signOut) { reveal(); return; }
     const source = transaction ? 'login/branding?transaction_id=' + encodeURIComponent(transaction) : 'logout/branding';
     // After the deployment branding, so the application's title and logo are the ones that stay.
-    deploymentBranding.then(() => fetch(new URL(source, brandingBase),
-        { credentials: 'same-origin', cache: 'no-store' }))
+    // Both requests are already on their way in parallel; only the order in which they apply is kept.
+    const request = transaction && brandingEarly.app ? brandingEarly.app
+        : fetch(new URL(source, brandingBase), { credentials: 'same-origin', cache: 'no-store' });
+    request.catch(() => { /* Handled below, after the deployment branding. */ });
+    deploymentBranding.then(() => request)
         .then(response => response.ok ? response.json() : Promise.reject())
         .then(brand => {
             // The application's default language first: if it reloads the page, nothing is painted twice.
