@@ -47,7 +47,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Eventos de usuario por webhook (P2.14):** `user.blocked`, `user.unblocked`, `user.deleted`, `user.email_changed`, `user.email_verified`, firmados con HMAC y desde la outbox; apagado por defecto. Opcionalmente (P2.27) eventos de roles: `role.created`/`updated`/`deleted`, `user.roles_changed` y `group.roles_changed`. Véase [Eventos de usuario](EVENTOS_DE_USUARIO.md).
 - **Registro abierto por aplicación (P2.13):** correo primero, enlace de 24 h, rol por defecto, límites por IP/correo/aplicación y respuesta uniforme; apagado por defecto. En el mismo navegador, la persona vuelve ya autenticada a su aplicación (P2.19). Véase [Registro abierto](REGISTRO_ABIERTO.md).
 - **Cliente propio sin pantalla de consentimiento:** marca por cliente, apagada por defecto y reservada al superadministrador global; el consentimiento se registra igualmente. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
-- **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto.
+- **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto. Tras el alta o la aceptación se muestra la confirmación y un enlace de vuelta si la aplicación tiene una sola portada HTTPS entre las URLs de vuelta de cierre de sesión. Si no hay una portada inequívoca, se ofrece el portal de cuenta.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).
 
 ## Administración y Portal Admin

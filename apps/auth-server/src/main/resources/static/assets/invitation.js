@@ -13,7 +13,9 @@
   const joinSubmit = joinForm.querySelector("button[type=submit]");
   const title = document.getElementById("invitationTitle");
   const intro = document.getElementById("invitationIntro");
+  const continueLink = document.getElementById("invitationContinue");
   const params = new URLSearchParams(location.search);
+  let applicationUrl = applicationHome(history.state?.applicationUrl);
   // The secret lives in the fragment, so it never reaches a server log or a Referer header.
   // It is kept in this page's memory: a rejected username or password is corrected here,
   // without opening the e-mail link again.
@@ -46,13 +48,42 @@
     password:
       "La contraseña no cumple los requisitos o aparece en filtraciones públicas. Elige otra.",
   };
-  function finished() {
-    form.hidden = true;
-    announce("Cuenta creada. Ya puedes iniciar sesión.", "success");
-    message.focus();
+  function applicationHome(value) {
+    if (typeof value !== "string") return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && url.pathname === "/" && !url.search && !url.hash
+        && !url.username && !url.password ? url.href : null;
+    } catch (_) {
+      return null;
+    }
   }
-  if (params.has("created")) {
-    finished();
+
+  function finished(outcome) {
+    history.replaceState({ applicationUrl }, "", location.pathname + "?" + outcome);
+    form.hidden = true;
+    joinForm.hidden = true;
+    intro.hidden = true;
+    const created = outcome === "created";
+    const outcomeTitle = t(created ? "Cuenta creada" : "Acceso aceptado");
+    title.textContent = outcomeTitle;
+    document.title = outcomeTitle;
+    announce(
+      created
+        ? "Vuelve a tu aplicación e inicia sesión con la cuenta que acabas de crear."
+        : "Vuelve a tu aplicación e inicia sesión con tu cuenta habitual.",
+      "success",
+    );
+    if (applicationUrl) {
+      continueLink.href = applicationUrl;
+      continueLink.textContent = t("Volver a la aplicación");
+    }
+    continueLink.hidden = false;
+    title.tabIndex = -1;
+    title.focus();
+  }
+  if (params.has("created") || params.has("joined")) {
+    finished(params.has("created") ? "created" : "joined");
     return;
   }
   if (!valid) {
@@ -89,6 +120,7 @@
     .then((response) => (response.ok ? response.json() : Promise.reject()))
     .then((details) => {
       defaultsLoaded = true;
+      applicationUrl = applicationHome(details.applicationUrl);
       if (details.existing === true) {
         offerJoin();
         return;
@@ -129,9 +161,7 @@
         cache: "no-store",
       });
       if (response.status === 200) {
-        joinForm.hidden = true;
-        announce("Acceso aceptado. Ya puedes iniciar sesión.", "success");
-        message.focus();
+        finished("joined");
       } else if (response.status === 422) {
         joinForm.hidden = true;
         announce(errors.credential, "error");
@@ -262,7 +292,7 @@
         response.status === 200 || response.status === 422 ? await response.json() : null;
       if (result && result.outcome === "created") {
         password.value = confirmation.value = "";
-        finished();
+        finished("created");
       } else if (result && result.outcome === "username") {
         announce("Revisa el nombre de usuario.", "error");
         fieldError(username, errors.username);

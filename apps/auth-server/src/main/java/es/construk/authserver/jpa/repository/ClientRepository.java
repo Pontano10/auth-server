@@ -29,4 +29,9 @@ public interface ClientRepository extends JpaRepository<Client, String> {
       "select u.uri from ClientPostLogoutRedirectUri u where u.client.clientId = :clientId")
   List<String> findPostLogoutRedirectUris(
       @org.springframework.data.repository.query.Param("clientId") String clientId);
+
+  @org.springframework.data.jpa.repository.Query(
+      "select distinct u.uri from ClientPostLogoutRedirectUri u where u.client.app.code = :appCode")
+  List<String> findAppPostLogoutRedirectUris(
+      @org.springframework.data.repository.query.Param("appCode") String appCode);
 }

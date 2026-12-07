@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import es.construk.authserver.config.SecurityUser;
 import es.construk.authserver.jpa.entity.*;
+import es.construk.authserver.jpa.entity.client.ClientPostLogoutRedirectUri;
 import es.construk.authserver.jpa.repository.*;
 import es.construk.authserver.service.InvitationService;
 import es.construk.authserver.service.mail.MailNotifier;
@@ -58,6 +59,7 @@ class InvitationTest {
   @Autowired MockMvc mvc;
   @Autowired UserRepository users;
   @Autowired AppRepository apps;
+  @Autowired ClientRepository clients;
   @Autowired RoleRepository roles;
   @Autowired UserRoleRepository userRoles;
   @Autowired AppAdminUserRepository appAdmins;
@@ -126,6 +128,38 @@ class InvitationTest {
   }
 
   @Autowired UserProfileRepository profiles;
+
+  @Test
+  void offersOnlyAnUnambiguousHttpsHomeFromTheInvitedApplication() throws Exception {
+    var app = newAppWithRole("staff");
+    var otherApp = newAppWithRole("staff");
+    registerLogoutReturns(otherApp, "https://other.example.test/");
+    actAs("superadmin", newUser());
+    String credential = invite("home-" + UUID.randomUUID() + "@example.test", app.getCode(), "staff");
+    assertNull(service.details(credential).applicationUrl());
+
+    registerLogoutReturns(app, "https://residence.example.test/?salida",
+        "https://residence.example.test/", "http://localhost:4200/", "https://other.example.test/logout");
+    mvc.perform(post("/invitation/options").with(csrf())
+            .param("credential", credential).contentType("application/x-www-form-urlencoded"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.applicationUrl").value("https://residence.example.test/"));
+
+    registerLogoutReturns(app, "https://another-home.example.test/");
+    assertNull(service.details(credential).applicationUrl());
+  }
+
+  private void registerLogoutReturns(App app, String... urls) {
+    var client = new Client("invite-" + UUID.randomUUID());
+    client.setApp(app);
+    for (String url : urls) {
+      var redirect = new ClientPostLogoutRedirectUri();
+      redirect.setClient(client);
+      redirect.setUri(url);
+      client.getPostLogoutRedirectUris().add(redirect);
+    }
+    clients.saveAndFlush(client);
+  }
 
   @Test
   void anInvitationKeepsTheLoginNameSeparateFromThePersonalName() throws Exception {

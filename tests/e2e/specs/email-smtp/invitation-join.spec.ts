@@ -54,7 +54,8 @@ test('una invitación por máquina a un correo con cuenta se acepta sin crear ot
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aceptar el acceso');
 
   await accept.click();
-  await expect(page.locator('#invitationMessage')).toContainText('Acceso aceptado');
+  await expect(page.getByRole('heading', { name: 'Acceso aceptado' })).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('inicia sesión con tu cuenta habitual');
   await expect(accept).toBeHidden();
   expect(rejected).toEqual([]);
 

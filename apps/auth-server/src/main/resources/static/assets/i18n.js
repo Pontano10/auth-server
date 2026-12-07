@@ -157,6 +157,12 @@
         'Te han invitado. Elige tu nombre de usuario y una contraseña; tu correo queda verificado al usar este enlace.': 'You have been invited. Choose a username and a password; your email is verified by using this link.',
         'Letras, números, punto, guion y guion bajo.': 'Letters, numbers, dot, hyphen and underscore.',
         'Cuenta creada. Ya puedes iniciar sesión.': 'Account created. You can now sign in.',
+        'Cuenta creada': 'Account created',
+        'Acceso aceptado': 'Access accepted',
+        'Vuelve a tu aplicación e inicia sesión con la cuenta que acabas de crear.': 'Go back to your app and sign in with the account you just created.',
+        'Vuelve a tu aplicación e inicia sesión con tu cuenta habitual.': 'Go back to your app and sign in with your existing account.',
+        'Abrir el portal de cuenta': 'Open the account portal',
+        'Volver a la aplicación': 'Back to the app',
         // Invitation for an address that already has an account (P2.29)
         'Aceptar el acceso': 'Accept the access', 'Aceptando el acceso…': 'Accepting the access…',
         'Ya tienes una cuenta con este correo. Acepta el acceso y entra después con tu usuario y tu contraseña de siempre.': 'You already have an account with this email. Accept the access, then sign in with your usual username and password.',

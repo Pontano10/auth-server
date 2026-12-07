@@ -10,6 +10,7 @@ import es.construk.authserver.security.PasswordStrengthService;
 import es.construk.authserver.service.mail.IdentityMailService;
 import es.construk.authserver.service.mail.InvitationMail;
 import es.construk.authserver.service.mail.MailNotifier;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -20,6 +21,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -57,6 +59,7 @@ public class InvitationService {
   private final UserRepository users;
   private final RoleRepository roles;
   private final AppRepository apps;
+  private final ClientRepository clients;
   private final UserRoleRepository userRoles;
   private final AppManagementAccessService access;
   private final PasswordStrengthService strength;
@@ -290,11 +293,7 @@ public class InvitationService {
    * {@code existing}: the address already has an account, so the page offers to add the access
    * to it instead of creating one. Only the holder of the link (the mailbox) ever sees it.
    */
-  public record Details(String username, String displayName, boolean existing) {
-    public Details(String username, String displayName) {
-      this(username, displayName, false);
-    }
-  }
+  public record Details(String username, String displayName, boolean existing, String applicationUrl) {}
 
   /** Proof stays in a POST body; reading these defaults never consumes the invitation. */
   @Transactional(readOnly = true)
@@ -304,8 +303,29 @@ public class InvitationService {
     if (invitation == null || !invitation.pending(Instant.now()) || !MessageDigest.isEqual(
         invitation.getSecretHash().getBytes(StandardCharsets.UTF_8),
         hash(credential.substring(37)).getBytes(StandardCharsets.UTF_8))) throw bad("credential");
-    if (joinable(invitation) != null) return new Details(null, null, true);
-    return new Details(invitation.getUsername(), invitation.getDisplayName());
+    String applicationUrl = applicationHome(invitation.getAppCode());
+    if (joinable(invitation) != null) return new Details(null, null, true, applicationUrl);
+    return new Details(invitation.getUsername(), invitation.getDisplayName(), false, applicationUrl);
+  }
+
+  /** Offer a home page only when the app has a single HTTPS root among its logout returns. */
+  private String applicationHome(String appCode) {
+    if (appCode == null) return null;
+    var homes = clients.findAppPostLogoutRedirectUris(appCode).stream()
+        .map(InvitationService::httpsHome)
+        .filter(Objects::nonNull)
+        .distinct()
+        .limit(2)
+        .toList();
+    return homes.size() == 1 ? homes.getFirst() : null;
+  }
+
+  private static String httpsHome(String value) {
+    String origin = AccountActionService.webOrigin(value);
+    if (origin == null || !origin.startsWith("https://")) return null;
+    String path = URI.create(value).getRawPath();
+    // Drop the logout query, such as ?salida, when returning after registration.
+    return path.isEmpty() || "/".equals(path) ? origin + "/" : null;
   }
 
   /**

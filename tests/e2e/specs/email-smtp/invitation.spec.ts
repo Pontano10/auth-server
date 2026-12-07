@@ -61,7 +61,14 @@ test('una invitación enviada desde el portal crea la cuenta y deja corregir sin
   // Same page, same link: correcting the field creates the account.
   await guest.getByLabel('Nombre de usuario', { exact: true }).fill(username);
   await guest.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(guest.locator('#invitationMessage')).toContainText('Cuenta creada');
+  const completed = guest.getByRole('heading', { name: 'Cuenta creada' });
+  await expect(completed).toBeFocused();
+  await expect(guest.getByRole('status')).toContainText('inicia sesión con la cuenta que acabas de crear');
+  await expect(guest.getByRole('link', { name: 'Abrir el portal de cuenta' }))
+    .toHaveAttribute('href', 'portal-admin/');
+  await guest.reload();
+  await expect(completed).toBeVisible();
+  await expect(guest.getByText('El enlace no es válido', { exact: false })).toBeHidden();
   expect(rejected).toEqual([]);
 
   // The link is spent. A new tab: going to the same address with only the fragment changed
