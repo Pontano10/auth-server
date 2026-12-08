@@ -19,6 +19,18 @@
 | --- | --- | --- |
 | 1 | **Verificación y adopción** | Cerrar las pruebas aplazadas de los recorridos anteriores y P1.6 con consumidores; atender matriz P1.4, remates P2.21/P2.24 y medición P2.12 según sus dependencias. Las acciones en el VPS requieren orden de Cons. |
 
+### Prioridad por importancia (Cons, 08-12-2026)
+
+Orden entre proyectos (Cons, 08-12-2026, por importancia y **sin tener en cuenta los plazos**): 1) auth-server, 2) Residencia, 3) Gestión, 4) AFORIA, 5) STARGOLD, 6) SendMail y remote-fs. Criterio: valor para quien ya usa cada aplicación, riesgo para datos y dinero, y lo que desbloquea a otros proyectos. Lo que pida Cons en un hilo va por delante.
+
+1. **Desplegar lo acumulado** (#259 a #266, migraciones `2026-12-06` a `2026-12-09`) con copia previa, cuando Cons escriba «Despliega».
+2. **P1.5**: revisión manual de emisión y validación de tokens, sesiones, BFF y MFA (protege a todos los consumidores).
+3. **P1.8**: recuperación completa solo desde Drive en un servidor vacío, cronometrada (orden de Cons para el VPS).
+4. **AF-10** (rol `ROLE_AFORIA_CUMPLIMIENTO`): pequeño y desbloquea S-35b de AFORIA.
+5. **Remates** P2.21, P2.28 y P2.29 (`MachineAdminClient` con `allowExisting`), P2.30 en el portal si se pide.
+6. **P1.4-B** (matriz ASVS) y P1.3 (SDK con consumidor independiente).
+7. P2.4 a P2.12 según sus dependencias; P2.8 a P2.10 y P3 siguen parados hasta que haya un caso real.
+
 Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo demostrado. Cada unidad puede agrupar cambios relacionados en un único PR. Las nuevas decisiones estructurales se documentan antes de implementar; los pendientes de proveedor no bloquean las tres primeras unidades.
 
 ## Estado de entrega y evidencia
