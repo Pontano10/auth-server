@@ -189,8 +189,14 @@ input:focus {
     transition: box-shadow .12s;
 }
 
+/* Edge draws its own reveal eye inside password fields: it duplicates ours, is covered by
+   password-manager icons and vanishes once the field is shown as text. We keep only ours. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; }
+
 .control:has(.toggle-pass) input {
     flex: 1;
+    padding-right: 36px; /* room for a password manager's icon, so it never covers the text */
     min-width: 0;
     border-right: 0;
     border-top-right-radius: 0;
@@ -219,6 +225,9 @@ input:focus {
 }
 
 .toggle-pass svg { display: block; width: 18px; height: 18px; }
+.toggle-pass .eye-hide,
+.toggle-pass[aria-pressed="true"] .eye-show { display: none; }
+.toggle-pass[aria-pressed="true"] .eye-hide { display: block; }
 .toggle-pass:hover,
 .toggle-pass[aria-pressed="true"] { color: var(--text); }
 .toggle-pass:focus-visible { outline-offset: -3px; }

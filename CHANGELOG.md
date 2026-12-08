@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- **Ojo de la contraseña sin duplicados (08-12-2026):** se oculta el ojo propio de Edge, que aparecía bajo el icono de Bitwarden y desaparecía al mostrar la contraseña; el ojo del login cambia a «ojo tachado» cuando la contraseña está visible.
 - **Ojo de la contraseña dentro del campo (08-12-2026):** en el login, el botón para mostrar la contraseña salía fuera del recuadro (le afectaba el estilo del icono del candado). Ahora queda centrado dentro del campo junto al campo, sin solaparse con el icono de gestores de contraseñas como Bitwarden, en tema claro, oscuro y con la marca de cada aplicación.
 - **Más control para las aplicaciones (08-12-2026):** los clientes de máquina oficiales de Residencia, AFORIA y el marketplace (cliente nuevo `marketplace-machine` con su audiencia) pueden crear y editar personas, dar y quitar roles, mantener el catálogo de roles y fijar atributos. Guía del patrón «roles gestionados por la aplicación» en `ADMINISTRACION_POR_MAQUINAS.md`. Sin código de servidor nuevo.
 - **Invitaciones:** la confirmación de alta o de acceso se conserva al recargar. Si hay una sola portada HTTPS registrada para la aplicación, la pantalla enlaza con ella para iniciar sesión. En los demás casos indica cómo continuar y ofrece el portal de cuenta.
