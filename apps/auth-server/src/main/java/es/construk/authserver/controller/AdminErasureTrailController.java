@@ -119,7 +119,6 @@ public class AdminErasureTrailController {
       @PathVariable String requestId,
       @RequestBody ResolveRequest request) {
     access.requireCanManageApp(appCode);
-    return trail.resolveRequest(
-        appCode, requestId, request == null ? null : request.status(), request == null ? null : request.note());
+    return trail.resolveRequest(appCode, requestId, request.status(), request.note());
   }
 }

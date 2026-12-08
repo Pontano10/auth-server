@@ -86,6 +86,7 @@ class ErasureTrailTest extends SecurityFlowTestSupport {
   @Autowired OutboxEventRepository outbox;
   @Autowired RetentionService retention;
   @Autowired ObjectMapper json;
+  @Autowired org.springframework.transaction.support.TransactionTemplate txTemplate;
 
   record Side(App app, Client client, Role role, User admin) {}
 
@@ -693,6 +694,225 @@ class ErasureTrailTest extends SecurityFlowTestSupport {
     assertEquals(1, count("SELECT COUNT(*) FROM oidc_erased_account WHERE user_id = ? AND origin = 'ADMIN'", worker.getUserId()));
   }
 
+  int statusOf(org.junit.jupiter.api.function.Executable call) {
+    return assertThrows(ResponseStatusException.class, call).getStatusCode().value();
+  }
+
+  @Test
+  void thePolicyRejectsWhatItCannotKeepAndDefaultsToTheCurrentErasure() {
+    Side a = side();
+    String app = a.app().getCode();
+    var none = trail.policy(app);
+    assertFalse(none.keepTrail());
+    assertEquals("ERASE", none.selfEraseMode());
+    assertEquals(422, statusOf(() -> trail.setPolicy("GLOBAL", null)));
+    assertEquals(404, statusOf(() -> trail.setPolicy("NO-APP-" + UUID.randomUUID(), null)));
+    assertEquals(404, statusOf(() -> trail.policy(null)));
+    assertEquals(
+        422, statusOf(() -> trail.setPolicy(app, new ErasureTrailService.PolicyRequest(true, 29, null))));
+    assertEquals(
+        422,
+        statusOf(() -> trail.setPolicy(app, new ErasureTrailService.PolicyRequest(true, 3651, null))));
+    assertEquals(
+        422,
+        statusOf(() -> trail.setPolicy(app, new ErasureTrailService.PolicyRequest(true, 60, "MAYBE"))));
+    var off = trail.setPolicy(app, null);
+    assertFalse(off.keepTrail());
+    assertEquals("ERASE", off.selfEraseMode());
+    var kept = trail.setPolicy(app, new ErasureTrailService.PolicyRequest(true, 90, null));
+    assertTrue(kept.keepTrail());
+    assertEquals(90, kept.trailDays());
+    assertEquals("ERASE", kept.selfEraseMode());
+  }
+
+  @Test
+  void aHoldNeedsAPersonOfTheAppAndAClearReason() {
+    Side a = side();
+    Side b = side();
+    String app = a.app().getCode();
+    User worker = member(a);
+    String id = worker.getUserId();
+    assertEquals(422, statusOf(() -> trail.hold(app, null)));
+    assertEquals(
+        422, statusOf(() -> trail.hold(app, new ErasureTrailService.HoldRequest(null, "x", null, null))));
+    assertEquals(
+        422, statusOf(() -> trail.hold(app, new ErasureTrailService.HoldRequest(" ", "x", null, null))));
+    assertEquals(
+        422, statusOf(() -> trail.hold(app, new ErasureTrailService.HoldRequest(id, null, null, null))));
+    assertEquals(
+        422, statusOf(() -> trail.hold(app, new ErasureTrailService.HoldRequest(id, "  ", null, null))));
+    assertEquals(
+        422,
+        statusOf(
+            () -> trail.hold(app, new ErasureTrailService.HoldRequest(id, "x".repeat(501), null, null))));
+    assertEquals(
+        422,
+        statusOf(
+            () -> trail.hold(app, new ErasureTrailService.HoldRequest(id, "Bell\u0007", null, null))));
+    // Not a person of app B: neither linked nor with accesses through its clients.
+    assertEquals(
+        404,
+        statusOf(
+            () ->
+                trail.hold(
+                    b.app().getCode(), new ErasureTrailService.HoldRequest(id, "Ajena", null, null))));
+    assertEquals(
+        404,
+        statusOf(
+            () ->
+                trail.hold(
+                    "GLOBAL",
+                    new ErasureTrailService.HoldRequest("no-such-user", "Nadie", null, null))));
+    // Signing in through a client of app B relates the person to B without a link.
+    signIn(worker, b, "203.0.113.91", "sid-b");
+    assertNotNull(
+        trail
+            .hold(b.app().getCode(), new ErasureTrailService.HoldRequest(id, "Accesos", null, null))
+            .get("id"));
+    var since =
+        trail.hold(
+            app,
+            new ErasureTrailService.HoldRequest(
+                id, "Denuncia\nsegunda línea", Instant.now().minus(Duration.ofDays(3)), null));
+    assertNotNull(since.get("id"));
+    // A superadmin holds anybody who exists, and releases any hold.
+    var global =
+        trail.hold("GLOBAL", new ErasureTrailService.HoldRequest(id, "Requerimiento", null, null));
+    assertEquals(422, statusOf(() -> trail.release(app, (String) since.get("id"), null)));
+    assertEquals(404, statusOf(() -> trail.release(app, "no-such-hold", "Fin")));
+    assertEquals(404, statusOf(() -> trail.release(app, (String) global.get("id"), "Fin")));
+    assertNotNull(trail.release("GLOBAL", (String) since.get("id"), "Archivado").get("liberada"));
+
+    // The global hold sets the account aside for the superadmin even with every policy off.
+    eraseAs("bootstrap", id);
+    assertNotNull(
+        jdbc.queryForObject(
+            "SELECT keep_until FROM oidc_erased_account WHERE user_id = ?", Timestamp.class, id));
+    assertTrue(trail.erasedAccounts("GLOBAL").stream().anyMatch(r -> id.equals(r.get("userId"))));
+  }
+
+  @Test
+  void theSuperadminReadsAndExportsTheTrailOfAnyPersonThatExists() throws Exception {
+    Side a = side();
+    User worker = member(a);
+    String id = worker.getUserId();
+    signIn(worker, a, "203.0.113.90", "sid-g");
+    // The app admin needs a hold of their app; the superadmin does not (live login history).
+    assertEquals(404, statusOf(() -> trail.detail(a.app().getCode(), id, 0, 10)));
+    assertEquals(404, statusOf(() -> trail.detail("GLOBAL", "no-such-user", 0, 10)));
+    var page = trail.detail("GLOBAL", id, -5, 0);
+    assertEquals(0, page.get("desde"));
+    assertEquals(2L, ((Number) page.get("accesosTotal")).longValue());
+    assertEquals(1, ((java.util.List<?>) trail.detail("GLOBAL", id, 1, 100_000).get("accesos")).size());
+    var export = trail.export("GLOBAL", id, 0, 10);
+    assertTrue(export.content().contains("\"aplicacion\":\"GLOBAL\""));
+    assertTrue(export.content().contains("\"exportadoPor\":\"SYSTEM\""));
+  }
+
+  @Test
+  void requestsAreResolvedOnceAndTheSuperadminCanResolveAny() {
+    Side a = side();
+    keepTrail(a, null, "REQUEST");
+    User worker = member(a);
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(worker.getUserId(), null, java.util.List.of()));
+    var first = accountData.eraseOrRequest(worker.getUserId());
+    var again = accountData.eraseOrRequest(worker.getUserId());
+    SecurityContextHolder.clearContext();
+    assertFalse(first.erased());
+    assertEquals(first.requestedApps(), again.requestedApps());
+    assertEquals(
+        1,
+        count(
+            "SELECT COUNT(*) FROM oidc_erasure_request WHERE user_id = ? AND status = 'PENDING'",
+            worker.getUserId()));
+    String requestId =
+        jdbc.queryForObject(
+            "SELECT id FROM oidc_erasure_request WHERE user_id = ?", String.class, worker.getUserId());
+    assertEquals(404, statusOf(() -> trail.resolveRequest("GLOBAL", "no-such-request", "DONE", null)));
+    var done = trail.resolveRequest("GLOBAL", requestId, "CANCELLED", "  ");
+    assertEquals("CANCELLED", done.get("estado"));
+    assertNull(done.get("nota"));
+    User other = member(a);
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(other.getUserId(), null, java.util.List.of()));
+    accountData.eraseOrRequest(other.getUserId());
+    SecurityContextHolder.clearContext();
+    String otherRequest =
+        jdbc.queryForObject(
+            "SELECT id FROM oidc_erasure_request WHERE user_id = ?", String.class, other.getUserId());
+    assertNull(trail.resolveRequest(a.app().getCode(), otherRequest, "DONE", null).get("nota"));
+    assertEquals(404, statusOf(() -> accountData.eraseOrRequest("no-such-user")));
+  }
+
+  @Test
+  void selfErasureWithoutRequestAppsErasesAtOnce() {
+    Side a = side();
+    Side off = side();
+    Side none = side();
+    keepTrail(a, 30, "ERASE");
+    trail.setPolicy(off.app().getCode(), null);
+    User worker = member(a, off, none);
+    var preview = trail.preview(worker.getUserId());
+    assertEquals("ERASE", preview.get("modo"));
+    assertEquals(30, preview.get("conservarDias"));
+    assertEquals(java.util.List.of(a.app().getName()), preview.get("aplicacionesRastro"));
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(worker.getUserId(), null, java.util.List.of()));
+    assertTrue(accountData.eraseOrRequest(worker.getUserId()).erased());
+    SecurityContextHolder.clearContext();
+    assertEquals(
+        1,
+        count(
+            "SELECT COUNT(*) FROM oidc_erased_account WHERE user_id = ? AND origin = 'SELF'",
+            worker.getUserId()));
+    // Capturing again keeps the first copy.
+    txTemplate.executeWithoutResult(
+        s -> trail.capture(worker.getUserId(), java.util.List.of(a.app()), "ADMIN"));
+    assertEquals(
+        1,
+        count(
+            "SELECT COUNT(*) FROM oidc_erased_account WHERE user_id = ? AND origin = 'SELF'",
+            worker.getUserId()));
+    // Never signed in: nothing set aside for the app, so the detail shows no accesses.
+    var detail = trail.detail(a.app().getCode(), worker.getUserId(), 0, 10);
+    assertNotNull(detail.get("cuentaBorrada"));
+    assertEquals(0L, ((Number) detail.get("accesosTotal")).longValue());
+  }
+
+  @Test
+  void releasingWithoutABodyAsksForTheReason() throws Exception {
+    Side a = side();
+    User worker = member(a);
+    String holdId =
+        (String)
+            trail
+                .hold(
+                    a.app().getCode(),
+                    new ErasureTrailService.HoldRequest(worker.getUserId(), "Incidente", null, null))
+                .get("id");
+    mvc.perform(
+            post("/admin/apps/" + a.app().getCode() + "/trail-holds/" + holdId + "/release")
+                .with(superadmin()))
+        .andExpect(status().isUnprocessableEntity());
+    String token = machineToken(a, "users.trail");
+    mvc.perform(
+            machine(
+                HttpMethod.POST, "/" + a.app().getCode() + "/trail-holds/" + holdId + "/release", token))
+        .andExpect(status().isUnprocessableEntity());
+  }
+
+  @Test
+  void onlyRoleAndGroupEventsDependOnTheRoleSwitch() {
+    assertFalse(es.construk.authserver.service.UserLifecycleEvents.isRoleEvent(null));
+    assertFalse(es.construk.authserver.service.UserLifecycleEvents.isRoleEvent("user.deleted"));
+    assertTrue(es.construk.authserver.service.UserLifecycleEvents.isRoleEvent("role.granted"));
+    assertTrue(es.construk.authserver.service.UserLifecycleEvents.isRoleEvent("group.roles_changed"));
+  }
+
   @Test
   void theGlobalTermsAreBounded() {
     assertThrows(
@@ -701,6 +921,12 @@ class ErasureTrailTest extends SecurityFlowTestSupport {
     assertThrows(
         IllegalArgumentException.class,
         () -> new es.construk.authserver.ops.ErasureTrailProperties(true, null, 0));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new es.construk.authserver.ops.ErasureTrailProperties(true, Duration.ofDays(3651), null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new es.construk.authserver.ops.ErasureTrailProperties(true, null, 50_001));
     var defaults = new es.construk.authserver.ops.ErasureTrailProperties(null, null, null);
     assertFalse(defaults.enabled());
     assertEquals(365, defaults.retentionDays());

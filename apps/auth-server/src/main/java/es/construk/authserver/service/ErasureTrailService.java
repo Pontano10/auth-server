@@ -19,6 +19,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -146,10 +147,7 @@ public class ErasureTrailService {
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public void capture(String userId, Collection<App> linkedApps, String origin) {
-    Long already =
-        jdbc.queryForObject(
-            "SELECT COUNT(*) FROM oidc_erased_account WHERE user_id = ?", Long.class, userId);
-    if (already != null && already > 0) return;
+    if (count("SELECT COUNT(*) FROM oidc_erased_account WHERE user_id = ?", userId) > 0) return;
     Instant now = Instant.now();
     Map<String, Instant> keepByApp = new LinkedHashMap<>();
     for (App app : linkedApps) {
@@ -367,19 +365,12 @@ public class ErasureTrailService {
   }
 
   private long countVault(String erasedId, String code) {
-    Long n =
-        code == null
-            ? jdbc.queryForObject(
-                "SELECT COUNT(*) FROM oidc_erased_account_access WHERE erased_id = ?",
-                Long.class,
-                erasedId)
-            : jdbc.queryForObject(
-                "SELECT COUNT(*) FROM oidc_erased_account_access WHERE erased_id = ?"
-                    + " AND app_code = ?",
-                Long.class,
-                erasedId,
-                code);
-    return n == null ? 0 : n;
+    return code == null
+        ? count("SELECT COUNT(*) FROM oidc_erased_account_access WHERE erased_id = ?", erasedId)
+        : count(
+            "SELECT COUNT(*) FROM oidc_erased_account_access WHERE erased_id = ? AND app_code = ?",
+            erasedId,
+            code);
   }
 
   private List<Map<String, Object>> vaultAccesses(String erasedId, String code, int from, int size) {
@@ -425,11 +416,8 @@ public class ErasureTrailService {
             + " WHERE x.user_id = ?"
             + (code == null ? "" : " AND a.code = ?");
     Object[] args = code == null ? new Object[] {userId} : new Object[] {userId, code};
-    Long s =
-        jdbc.queryForObject("SELECT COUNT(*) FROM oidc_auth_success_login x" + join, Long.class, args);
-    Long e =
-        jdbc.queryForObject("SELECT COUNT(*) FROM oidc_auth_login_event x" + join, Long.class, args);
-    return (s == null ? 0 : s) + (e == null ? 0 : e);
+    return count("SELECT COUNT(*) FROM oidc_auth_success_login x" + join, args)
+        + count("SELECT COUNT(*) FROM oidc_auth_login_event x" + join, args);
   }
 
   private static Map<String, Object> accessRow(ResultSet rs) throws SQLException {
@@ -590,15 +578,14 @@ public class ErasureTrailService {
   public List<String> requestErasure(String userId, Collection<App> requestApps) {
     List<String> codes = new ArrayList<>();
     for (App app : requestApps) {
-      Long pending =
-          jdbc.queryForObject(
+      long pending =
+          count(
               "SELECT COUNT(*) FROM oidc_erasure_request WHERE user_id = ? AND app_code = ?"
                   + " AND status = 'PENDING'",
-              Long.class,
               userId,
               app.getCode());
       codes.add(app.getCode());
-      if (pending != null && pending > 0) continue;
+      if (pending > 0) continue;
       jdbc.update(
           "INSERT INTO oidc_erasure_request (id, user_id, app_code, status, created_at)"
               + " VALUES (?, ?, ?, 'PENDING', ?)",
@@ -717,28 +704,21 @@ public class ErasureTrailService {
    */
   private boolean related(String code, String userId) {
     if (code == null) {
-      Long n =
-          jdbc.queryForObject("SELECT COUNT(*) FROM oidc_user WHERE user_id = ?", Long.class, userId);
-      return n != null && n > 0;
+      return count("SELECT COUNT(*) FROM oidc_user WHERE user_id = ?", userId) > 0;
     }
     if (links.appsOf(userId).values().stream().anyMatch(a -> code.equals(a.getCode()))) return true;
     return countLive(userId, code) > 0;
   }
 
   private boolean held(String userId, String code) {
-    Long n =
-        code == null
-            ? jdbc.queryForObject(
-                "SELECT COUNT(*) FROM oidc_trail_hold WHERE user_id = ? AND released_at IS NULL",
-                Long.class,
-                userId)
-            : jdbc.queryForObject(
-                "SELECT COUNT(*) FROM oidc_trail_hold WHERE user_id = ? AND released_at IS NULL"
-                    + " AND app_code = ?",
-                Long.class,
-                userId,
-                code);
-    return n != null && n > 0;
+    String active = "SELECT COUNT(*) FROM oidc_trail_hold WHERE user_id = ? AND released_at IS NULL";
+    return (code == null ? count(active, userId) : count(active + " AND app_code = ?", userId, code))
+        > 0;
+  }
+
+  /** {@code SELECT COUNT(*)} siempre devuelve una fila. */
+  private long count(String sql, Object... args) {
+    return Objects.requireNonNull(jdbc.queryForObject(sql, Long.class, args));
   }
 
   private Map<String, Object> policyRow(Long appId) {
@@ -769,12 +749,12 @@ public class ErasureTrailService {
   }
 
   private static int rows(Map<String, Object> trail) {
-    return trail.get("accesos") instanceof List<?> list ? list.size() : 0;
+    return ((List<?>) trail.get("accesos")).size();
   }
 
   private static String actor() {
     var auth = SecurityContextHolder.getContext().getAuthentication();
-    return auth == null || auth.getName() == null ? "SYSTEM" : auth.getName();
+    return auth == null ? "SYSTEM" : auth.getName();
   }
 
   private static Timestamp ts(Instant instant) {

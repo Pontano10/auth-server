@@ -107,10 +107,6 @@ public class MachineErasureTrailController {
         appCode,
         () ->
             ResponseEntity.ok(
-                trail.resolveRequest(
-                    appCode,
-                    requestId,
-                    request == null ? null : request.status(),
-                    request == null ? null : request.note())));
+                trail.resolveRequest(appCode, requestId, request.status(), request.note())));
   }
 }
