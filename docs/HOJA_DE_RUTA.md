@@ -23,7 +23,7 @@
 
 Orden entre proyectos (Cons, 08-12-2026, por importancia y **sin tener en cuenta los plazos**): 1) auth-server, 2) Residencia, 3) Gestión, 4) AFORIA, 5) STARGOLD, 6) SendMail y remote-fs. Criterio: valor para quien ya usa cada aplicación, riesgo para datos y dinero, y lo que desbloquea a otros proyectos. Lo que pida Cons en un hilo va por delante.
 
-1. **Desplegar lo acumulado** (#259 a #266, migraciones `2026-12-06` a `2026-12-09`) con copia previa, cuando Cons escriba «Despliega».
+1. **Desplegar lo acumulado** con copia previa, cuando Cons escriba «Despliega». #259 a #265 corren en el VPS desde el 06-12 (`6fb8019`); el 08-12 a las 15:29 el VPS se vio al día. Sin desplegar con seguridad: #271 (ojo de la contraseña) y #272 (AR-8, migración `2026-12-10`). Comprobar el commit del VPS antes.
 2. **P1.5**: revisión manual de emisión y validación de tokens, sesiones, BFF y MFA (protege a todos los consumidores).
 3. **P1.8**: recuperación completa solo desde Drive en un servidor vacío, cronometrada (orden de Cons para el VPS).
 4. **AF-10** (rol `ROLE_AFORIA_CUMPLIMIENTO`): pequeño y desbloquea S-35b de AFORIA.
@@ -43,7 +43,7 @@ Este orden dirige `/siguiente-slice` salvo petición concreta de Cons o bloqueo 
 
 - **STARGOLD:** AS-1…AS-5 y AS-7 tienen capacidad en main (#202–#206); quedan adopción y pruebas pendientes del [registro](plan/entradas/stargold.md), sin reabrir las capacidades entregadas. **AS-6 / P2.12:** repetido el 28-11 con la caché de P2.20, pool 20 y 9 cerrojos: 2 500 personas con 3 instancias sin fallos; falta la latencia del login, que requiere CPU dedicada.
 - **Residencia:** AR-8 (borrado con rastro conservado, P2.32) hecha el 08-12 en [#272](https://github.com/construk/auth-server/pull/272), pendiente de CI, despliegue y adopción. AR-1 y AR-3…AR-6 integradas (#224; AR-1 anterior). Quedan importar `residencia.json`, entregar el secreto por canal seguro y restaurar una copia de escaneados en el VPS, por orden de Cons. AR-2 es una nota de diseño hasta que se solicite el cliente nativo. [Registro](plan/entradas/residencia.md).
-- **AFORIA:** AF-1 y AF-3 entregadas con `config/apps/aforia.json` (sin código nuevo); AF-9 entregada (P2.23 y P2.29); AF-7 existía y AF-8 está respondida. AF-6 (P2.31) y AF-2 (P2.30) entregadas el 03-12 (pendientes de desplegar); AF-4 y AF-5 dependen de Cons (P2.9, P2.6). Configuración aplicada en el VPS el 30-11 por orden de Cons; falta desplegar P2.29. [Registro](plan/entradas/aforia.md).
+- **AFORIA:** AF-1 y AF-3 entregadas con `config/apps/aforia.json` (sin código nuevo); AF-9 entregada (P2.23 y P2.29); AF-7 existía y AF-8 está respondida. AF-6 (P2.31) y AF-2 (P2.30) entregadas el 03-12 y desplegadas el 06-12; AF-4 y AF-5 dependen de Cons (P2.9, P2.6). Configuración aplicada en el VPS el 30-11 por orden de Cons; P2.29 desplegada el 06-12. AF-10 pendiente. [Registro](plan/entradas/aforia.md).
 - **Gestión/ConsGest:** AS-G1 entregada el 03-12 (límites del login sin Cloudflare Access, [registro](plan/entradas/gestion.md)). P1.6/P1.7 conservan la validación del consumidor y el ciclo de credenciales. Las pruebas del monorepo no sustituyen sus recorridos reales.
 
 ## Prioridades
