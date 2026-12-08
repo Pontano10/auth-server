@@ -145,6 +145,43 @@ POST   /provision/apps/MI_APP/roles/sync             roles.write  {"roles":[{"na
 - Para enterarse de los cambios de roles hechos en el portal, activar los
   [eventos de roles del webhook](EVENTOS_DE_USUARIO.md#eventos-de-roles-p227).
 
+## Roles gestionados por la aplicación (espejo, 08-12-2026)
+
+Patrón recomendado cuando la aplicación decide sus propios roles y permisos (Residencia D-148, Gestión):
+la aplicación es la **única fuente de verdad** y Auth Server guarda una copia para que el portal y los
+tokens muestren los roles de verdad en lugar de un rol genérico de acceso.
+
+1. Al arrancar y tras cada cambio, `POST …/roles/sync` con el catálogo de la aplicación (nombre =
+   código estable del rol, descripción = nombre legible). La sincronización nunca borra.
+2. `GET …/users` devuelve los roles directos de cada persona; la aplicación da con
+   `PUT …/roles/{rol}` los que falten y quita con `DELETE …/roles/{rol}` los suyos que ya no tiene.
+   **Primero dar, después quitar**, para que nadie pase por un momento sin roles.
+3. El rol genérico de acceso (p. ej. `usuario`) se quita solo a quien ya tiene un rol de verdad. Quien
+   no tiene ningún rol en la aplicación no tiene roles aquí y no entra.
+4. Las invitaciones llevan uno de los roles elegidos; si el correo puede tener cuenta de otra
+   aplicación, con `allowExisting: true`.
+5. Los cambios hechos en el portal sobre roles de la aplicación se deshacen en el siguiente repaso: se
+   cambian en la aplicación. Los roles creados solo en el portal no se tocan.
+
+Scopes: `users.read`, `users.roles` y `roles.write` (más `users.invite` para invitar). Con el
+[webhook de roles](EVENTOS_DE_USUARIO.md#eventos-de-roles-p227) la aplicación puede además enterarse
+al momento de un cambio hecho en el portal.
+
+### Clientes de máquina oficiales
+
+| Aplicación | Cliente | Scopes |
+| --- | --- | --- |
+| `RESIDENCIA` | `residencia-gestion-maquina` ([residencia.json](../config/apps/residencia.json)) | `users.read`, `users.write`, `users.roles`, `roles.write`, `users.attributes`, `users.block`, `users.sessions.revoke`, `users.recovery`, `users.invite` |
+| `AFORIA` | `aforia-maquina` ([aforia.json](../config/apps/aforia.json)) | los mismos |
+| `MARKETPLACE` | `marketplace-machine` ([marketplace.json](../config/apps/marketplace.json)), audiencia `auth-server-machine:MARKETPLACE` | los mismos |
+| Gestión (`CONSGEST`) | `consbonela-gestion-maquina`, se crea en el portal (no hay documento oficial de Gestión) | los mismos |
+
+Una configuración ya importada no cambia sola: en el portal, Clientes › *cliente* › Permisos, marcar
+los scopes nuevos (o volver a importar el documento, que nunca toca secretos). **`users.write` no
+sirve para dar acceso a una persona nueva**: la máquina nunca fija contraseñas y la recuperación solo
+se envía a correos verificados, así que una cuenta creada así no puede entrar hasta que use una
+invitación o un proveedor federado. Para personas nuevas, invitación.
+
 ## Grupos (P2.23)
 
 Un superadministrador puede nombrar una **aplicación propietaria** de un grupo (Grupos › Aplicación

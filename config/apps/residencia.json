@@ -72,11 +72,15 @@
           "redirectUris": [],
           "postLogoutRedirectUris": [],
           "scopes": [
+            "roles.write",
+            "users.attributes",
             "users.block",
             "users.invite",
             "users.read",
             "users.recovery",
-            "users.sessions.revoke"
+            "users.roles",
+            "users.sessions.revoke",
+            "users.write"
           ],
           "grantTypes": [
             "client_credentials"

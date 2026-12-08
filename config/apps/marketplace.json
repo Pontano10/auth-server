@@ -9,7 +9,12 @@
       "accessTokenFormat": "JWT",
       "roles": ["platform-admin", "platform-support", "user"],
       "audiences": [
-        { "aud": "marketplace-api", "description": "API del marketplace", "endpoints": [] }
+        { "aud": "marketplace-api", "description": "API del marketplace", "endpoints": [] },
+        {
+          "aud": "auth-server-machine:MARKETPLACE",
+          "description": "Personas y roles desde el backend del marketplace (API de máquina)",
+          "endpoints": []
+        }
       ],
       "clients": [
         {
@@ -37,6 +42,41 @@
           "allowedClaims": [],
           "audiences": ["marketplace-api"],
           "firstParty": true
+        },
+        {
+          "clientId": "marketplace-machine",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "roles.write",
+            "users.attributes",
+            "users.block",
+            "users.invite",
+            "users.read",
+            "users.recovery",
+            "users.roles",
+            "users.sessions.revoke",
+            "users.write"
+          ],
+          "grantTypes": ["client_credentials"],
+          "accessTokenFormat": "INHERIT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "tokenEndpointAuthSigningAlg": null,
+          "clientJwks": null,
+          "subjectType": "public",
+          "sectorIdentifierUri": null,
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": ["auth-server-machine:MARKETPLACE"]
         }
       ],
       "branding": {

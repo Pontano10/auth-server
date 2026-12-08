@@ -64,7 +64,11 @@ class ConfigTransferApiTest {
                 java.nio.file.Path.of("..", "..", "config", "apps", "marketplace.json")));
     var body = new LinkedHashMap<String, Object>();
     body.put("documento", document);
-    body.put("secretos", Map.of("marketplace-bff", "marketplace-bff-test-secret-0123456789"));
+    body.put(
+        "secretos",
+        Map.of(
+            "marketplace-bff", "marketplace-bff-test-secret-0123456789",
+            "marketplace-machine", "marketplace-machine-test-secret-0123456789"));
 
     var preview =
         json.readTree(call("POST", "/admin/superadmin/config/import?aplicar=false", body));
@@ -103,6 +107,13 @@ class ConfigTransferApiTest {
     assertEquals(3, exported.get("roles").size());
     assertEquals("marketplace-api", exported.get("clients").get(0).get("audiences").get(0).asString());
     assertTrue(exported.get("clients").get(0).get("firstParty").asBoolean());
+    // The machine client lets the marketplace backend manage its people and roles (08-12-2026).
+    var machine = exported.get("clients").get(1);
+    assertEquals("marketplace-machine", machine.get("clientId").asString());
+    assertEquals("auth-server-machine:MARKETPLACE", machine.get("audiences").get(0).asString());
+    var scopes = new java.util.ArrayList<String>();
+    machine.get("scopes").forEach(scope -> scopes.add(scope.asString()));
+    assertTrue(scopes.containsAll(java.util.List.of("users.write", "users.roles", "roles.write", "users.invite")), scopes.toString());
 
     // Importing it again changes nothing that matters and still succeeds.
     assertTrue(
@@ -170,7 +181,8 @@ class ConfigTransferApiTest {
                 .contextPath("/auth-server")
                 .header("Authorization", "Bearer " + accessToken))
         .andExpect(status().isOk());
-    // Never a scope it was not given (for instance, creating accounts directly).
+    // Never a scope it was not given (for instance, groups; 08-12-2026 it gained users.write, users.roles and
+    // roles.write to mirror its roles).
     mvc.perform(
             post("/auth-server/token")
                 .contextPath("/auth-server")
@@ -183,7 +195,7 @@ class ConfigTransferApiTest {
                                 "residencia-gestion-maquina:residencia-machine-test-secret-0123456789"
                                     .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
                 .param("grant_type", "client_credentials")
-                .param("scope", "users.write"))
+                .param("scope", "groups.write"))
         .andExpect(status().isBadRequest());
 
     // Importing it again succeeds and changes nothing that matters.
@@ -273,8 +285,8 @@ class ConfigTransferApiTest {
                 .contextPath("/auth-server")
                 .header("Authorization", "Bearer " + rolesToken))
         .andExpect(status().isForbidden());
-    // Never a scope it was not given (creating accounts directly, or the role catalogue).
-    for (String scope : List.of("users.write", "roles.write"))
+    // Never a scope it was not given (groups or redirects; 08-12-2026 it gained users.write and roles.write).
+    for (String scope : List.of("groups.write", "clients.redirects"))
       mvc.perform(
               post("/auth-server/token")
                   .contextPath("/auth-server")
