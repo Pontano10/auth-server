@@ -1021,6 +1021,50 @@
         "docs/EVENTOS_DE_USUARIO.md",
         "docs/HOJA_DE_RUTA.md"
       ]
+    },
+    {
+      "id": "erasure-trail",
+      "title": "Borrado de cuenta con rastro conservado y retención por incidente (AR-8, P2.32)",
+      "controllers": [
+        "AdminErasureTrailController"
+      ],
+      "portalCoverage": "portal",
+      "uiRoutes": [
+        {
+          "path": "/app/apps/:code",
+          "guard": "admin-or-superadmin"
+        }
+      ],
+      "roles": [
+        "ROLE_GLOBAL_admin",
+        "ROLE_GLOBAL_superadmin"
+      ],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/ErasureTrailTest.java",
+        "apps/portal-admin/src/app/pages/apps/sections/app-detail-erasure.component.spec.ts",
+        "apps/portal-admin/src/app/pages/shared/privacy-actions.component.spec.ts"
+      ],
+      "documents": [
+        "docs/PRIVACIDAD.md",
+        "docs/EVENTOS_DE_USUARIO.md"
+      ]
+    },
+    {
+      "id": "machine-erasure-trail",
+      "title": "Rastro de cuentas borradas por máquina (scope users.trail, AR-8)",
+      "controllers": [
+        "MachineErasureTrailController"
+      ],
+      "portalCoverage": "api-only",
+      "roles": [],
+      "tests": [
+        "apps/auth-server/src/test/java/es/construk/authserver/ErasureTrailTest.java"
+      ],
+      "documents": [
+        "docs/ADMINISTRACION_POR_MAQUINAS.md",
+        "docs/PRIVACIDAD.md"
+      ],
+      "apiOnlyReason": "API para procesos de máquina (token client_credentials con el scope users.trail); en el portal se usa la sección «Bajas y rastro»."
     }
   ],
   "roleContracts": [
@@ -3059,6 +3103,126 @@
       "path": "/provision/apps/{appCode}/roles/sync",
       "controller": "MachineAdminController",
       "capability": "machine-admin-api"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/erasure-policy",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/{appCode}/erasure-policy",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/erased-accounts",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/erased-accounts/{userId}",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/trail/{userId}/export",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/trail-holds",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/trail-holds",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/trail-holds/{holdId}/release",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/{appCode}/erasure-requests",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/{appCode}/erasure-requests/{requestId}/resolve",
+      "controller": "AdminErasureTrailController",
+      "capability": "erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/user/{userId}/erasure-preview",
+      "controller": "AdminPersonalDataController",
+      "capability": "user-profile-and-sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/erasure-policy",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/erased-accounts",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/erased-accounts/{userId}",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/trail/{userId}/export",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/trail-holds",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/trail-holds",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/trail-holds/{holdId}/release",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "GET",
+      "path": "/provision/apps/{appCode}/erasure-requests",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
+    },
+    {
+      "method": "POST",
+      "path": "/provision/apps/{appCode}/erasure-requests/{requestId}/resolve",
+      "controller": "MachineErasureTrailController",
+      "capability": "machine-erasure-trail"
     }
   ]
 }

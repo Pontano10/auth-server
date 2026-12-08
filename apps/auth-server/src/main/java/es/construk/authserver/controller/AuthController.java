@@ -383,7 +383,8 @@ public class AuthController {
           ua(httpReq),
           httpReq.getHeader("X-Device-Id"),
           httpReq.getHeader("X-IMEI"),
-          httpReq.getHeader("X-App-Version"));
+          httpReq.getHeader("X-App-Version"),
+          opSessions.sid(opSessionId, clientId));
       var location = OAuthUris.response(redirectUri, "code", code, state);
 
       // limpiar contexto

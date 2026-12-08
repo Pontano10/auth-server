@@ -41,6 +41,7 @@ Es un bloqueo **en la aplicación**, no de la cuenta global (decisión DA-08):
 | `groups.members` | Añadir o quitar personas de la aplicación en sus grupos |
 | `brands.write` | Registrar, listar y borrar las marcas de entidad del login de la aplicación (P2.30) |
 | `clients.redirects` | Añadir o quitar redirecciones de inicio y de cierre de sesión de los clientes de la aplicación (P2.31) |
+| `users.trail` | Consultar y exportar el rastro conservado de sus cuentas borradas, retener el de un incidente y atender peticiones de borrado (AR-8) |
 
 ## Uso
 
@@ -264,6 +265,38 @@ invalid_brand_host` (de 1 a 10 dominios en minúsculas y ASCII, sin IP), `422 in
 otra marca de la aplicación) y `409 too_many_brands` (1000 por aplicación;
 `oidc.machine-brands-per-app`). Auditoría: `MACHINE_PUT_BRAND` (con los dominios) y
 `MACHINE_DELETE_BRAND`.
+
+## Rastro de cuentas borradas (AR-8)
+
+Scope `users.trail`. Solo lo de la propia aplicación: su parte del apartado de cuentas borradas y
+los accesos por sus clientes; cualquier otra persona, el mismo `404`. Cada consulta queda en la
+auditoría con el cliente como autor. Contexto y plazos en [PRIVACIDAD.md](PRIVACIDAD.md#borrado-con-rastro-conservado-ar-8).
+
+```text
+GET  /provision/apps/MI_APP/erasure-policy                       → {keepTrail, trailDays, effectiveDays, selfEraseMode, …}
+GET  /provision/apps/MI_APP/erased-accounts                      → [{userId, usuario, nombre, ultimoCorreo, origen, borrada, conservarHasta, retenida}]
+GET  /provision/apps/MI_APP/erased-accounts/{userId}?offset=0&limit=100
+     → {userId, cuentaBorrada, accesosTotal, desde, accesos:[{cuando, origen, paso, correcto, motivo, cliente, aplicacion, ip, navegador, sid}], retenciones}
+GET  /provision/apps/MI_APP/trail/{userId}/export?offset=0&limit=1000
+     → {algorithm:"SHA-256", sha256, generated, content}   (content = texto JSON exacto; cabecera X-Trail-SHA256)
+GET  /provision/apps/MI_APP/trail-holds
+POST /provision/apps/MI_APP/trail-holds                          {"userId","reason","factsFrom"?,"factsUntil"?} → 201
+POST /provision/apps/MI_APP/trail-holds/{id}/release             {"reason"} → 200 (409 si ya estaba liberada)
+GET  /provision/apps/MI_APP/erasure-requests
+POST /provision/apps/MI_APP/erasure-requests/{id}/resolve        {"status":"DONE"|"CANCELLED","note"?}
+```
+
+- `origen` de un acceso: `SIGN_IN` (inicio de sesión completo, con el `sid` que recibió la
+  aplicación en el token de identidad) o `STEP` (paso de contraseña o segundo factor, con
+  `correcto` y `motivo`). `cuando` en UTC con precisión de microsegundos.
+- Para una persona viva o una cuenta borrada sin apartado, la ficha y la exportación solo se abren
+  si la aplicación tiene una **retención activa** sobre ella (si no, `404`), y muestran los accesos
+  por sus clientes aún guardados (180 días); la retención los conserva hasta liberarla.
+- `limit` como mucho 1000 por llamada; `accesosTotal` dice cuántos hay para pedir el resto.
+- Las retenciones y las peticiones son escrituras: comparten el límite de frecuencia de la API.
+- Requiere que el superadministrador marque `users.trail` en el cliente (portal › Clientes ›
+  Permisos). La política de la aplicación (conservar el rastro, plazo, modo petición) solo la
+  cambia la superadministración desde el portal.
 
 ## Errores
 

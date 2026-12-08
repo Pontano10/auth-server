@@ -387,6 +387,9 @@ lote en su propia transacción. Si un pase se corta, el siguiente continúa; rep
 | Outbox entregado / muerto | 7 días / 30 días tras terminar (`retention.outbox-delivered`, `retention.outbox-dead`); los pendientes nunca |
 | Eventos de login | 180 días (`retention.login-events`) |
 | Auditoría | 365 días (`retention.audit-log`, mínimo 30); en PostgreSQL el borrado activa `auth.audit_purge` solo en esa transacción |
+| Apartado de cuentas borradas (AR-8) | Al vencer el plazo de cada aplicación (política de borrado) o el global (`IDENTITY_ERASURE_TRAIL_RETENTION`, `P365D`); la copia global solo con `IDENTITY_ERASURE_TRAIL_ENABLED=true` (apagada). Retenciones liberadas y peticiones resueltas, con el plazo de la auditoría |
+
+Lo cubierto por una **retención por incidente** activa (AR-8: eventos de login, IP/navegador/`sid` de los inicios, auditoría sobre la persona y su parte del apartado) no se borra hasta liberarla. `IDENTITY_ERASURE_TRAIL_MAX_ROWS` (5000) limita los accesos copiados al borrar una cuenta. Ver [PRIVACIDAD.md](PRIVACIDAD.md#borrado-con-rastro-conservado-ar-8).
 
 Mientras una familia está dentro del periodo de gracia, un refresh repetido la sigue encontrando y se
 rechaza como reutilización. Métricas: `auth_retention_deleted_total{table}` y

@@ -38,6 +38,7 @@ public class AdminPersonalDataController {
   private final PersonalDataService personalData;
   private final AccountDataService accountData;
   private final PrivilegedStepUp stepUp;
+  private final es.construk.authserver.service.ErasureTrailService trail;
 
   @GetMapping("/personal-data")
   @PreAuthorize(OWNER_OR_ADMIN)
@@ -90,14 +91,23 @@ public class AdminPersonalDataController {
     return accountData.export(userId);
   }
 
-  /** Anonymizes the account; needs a recent sign-in like any privileged change. */
+  /**
+   * Anonymizes the account; needs a recent sign-in like any privileged change. When the owner asks
+   * and a linked app treats it as a request (AR-8, off by default), nothing is erased: the answer
+   * says {@code erased: false, requested: true} and names those apps.
+   */
   @PostMapping("/erase")
   @PreAuthorize(OWNER_OR_ADMIN)
-  public Map<String, Boolean> erase(@PathVariable String userId) {
-    stepUp.execute("ERASE_ACCOUNT", () -> {
-      accountData.erase(userId);
-      return null;
-    });
-    return Map.of("erased", true);
+  public Map<String, Object> erase(@PathVariable String userId) {
+    var outcome = stepUp.execute("ERASE_ACCOUNT", () -> accountData.eraseOrRequest(userId));
+    if (outcome.erased()) return Map.of("erased", true);
+    return Map.of("erased", false, "requested", true, "apps", outcome.requestedApps());
+  }
+
+  /** AR-8: what erasing would do and keep, so the person is told before deciding (D-166). */
+  @GetMapping("/erasure-preview")
+  @PreAuthorize(OWNER_OR_ADMIN)
+  public Map<String, Object> erasurePreview(@PathVariable String userId) {
+    return trail.preview(userId);
   }
 }

@@ -131,6 +131,16 @@ public class OpSessionManager {
     return bindings.save(binding);
   }
 
+  /** AR-8: el {@code sid} que lleva el token de identidad de este cliente en esta sesión. */
+  @Transactional(readOnly = true)
+  public String sid(String sessionId, String clientId) {
+    if (sessionId == null || clientId == null) return null;
+    return bindings
+        .findBySession_IdAndClient_ClientId(sessionId, clientId)
+        .map(OpClientBinding::getId)
+        .orElse(null);
+  }
+
   @Transactional
   public OpSession requireActive(String id, String userId) {
     if (users.findByUserIdForUpdate(userId).filter(User::isEnabled).isEmpty())

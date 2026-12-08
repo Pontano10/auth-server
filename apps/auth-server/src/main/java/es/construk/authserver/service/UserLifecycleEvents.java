@@ -28,6 +28,17 @@ public class UserLifecycleEvents {
   public static final String EMAIL_VERIFIED = "user.email_verified";
 
   /**
+   * AR-8: «Eliminar mi cuenta» quedó como petición a la administración de la aplicación (solo se
+   * envía a aplicaciones que activaron ese modo en su política de borrado).
+   */
+  public static final String ERASURE_REQUESTED = "user.erasure_requested";
+
+  /** AR-8: quién pidió el borrado en {@code user.deleted}: la propia persona o la administración. */
+  public static final String ORIGIN_SELF = "self";
+
+  public static final String ORIGIN_ADMIN = "admin";
+
+  /**
    * Eventos de roles (P2.27). Solo se encolan si la aplicación los activó en su webhook
    * ({@code roleEvents}): un receptor anterior no recibe tipos que no conoce.
    */
@@ -53,7 +64,8 @@ public class UserLifecycleEvents {
    * para ordenar dos cambios del mismo segundo), persona, aplicación y, en bloqueos, el alcance.
    * Campos aditivos respecto a la primera versión: {@code timeMs} y {@code scope}; en eventos de
    * roles (P2.27), {@code role}, {@code previousRole} (renombrado) y {@code group} (slug), sin
-   * {@code sub} cuando el cambio no es de una persona.
+   * {@code sub} cuando el cambio no es de una persona; en {@code user.deleted} (AR-8),
+   * {@code origin} ({@code self} o {@code admin}).
    */
   @com.fasterxml.jackson.annotation.JsonInclude(
       com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -67,7 +79,8 @@ public class UserLifecycleEvents {
       String scope,
       String role,
       String previousRole,
-      String group) {}
+      String group,
+      String origin) {}
 
   private final AppWebhookRepository webhooks;
   private final es.construk.authserver.jpa.repository.AppRepository appRepository;
@@ -93,12 +106,26 @@ public class UserLifecycleEvents {
     publish(userId, type, apps, null);
   }
 
+  /** AR-8: borrado de la cuenta, con quién lo pidió, a las aplicaciones vinculadas antes de borrar. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishDeleted(String userId, Collection<App> apps, String origin) {
+    Map<Long, App> distinct = new LinkedHashMap<>();
+    apps.forEach(a -> distinct.put(a.getId(), a));
+    for (App app : distinct.values()) enqueue(app, DELETED, userId, null, null, null, null, origin);
+  }
+
+  /** AR-8: la persona pidió eliminar su cuenta y la aplicación lo trata como petición. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publishErasureRequested(String userId, App app) {
+    enqueue(app, ERASURE_REQUESTED, userId, null, null, null, null, ORIGIN_SELF);
+  }
+
   /** A las aplicaciones indicadas, con el alcance del bloqueo cuando lo hay. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void publish(String userId, String type, Collection<App> apps, String scope) {
     Map<Long, App> distinct = new LinkedHashMap<>();
     apps.forEach(a -> distinct.put(a.getId(), a));
-    for (App app : distinct.values()) enqueue(app, type, userId, scope, null, null, null);
+    for (App app : distinct.values()) enqueue(app, type, userId, scope, null, null, null, null);
   }
 
   /**
@@ -107,7 +134,7 @@ public class UserLifecycleEvents {
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public void publishRolesChanged(String userId, App app) {
-    enqueue(app, ROLES_CHANGED, userId, null, null, null, null);
+    enqueue(app, ROLES_CHANGED, userId, null, null, null, null, null);
   }
 
   /** Igual, por código de aplicación (servicios que no tienen la entidad a mano). */
@@ -127,17 +154,24 @@ public class UserLifecycleEvents {
   /** P2.27: alta, cambio o baja de un rol del catálogo de la aplicación. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void publishRole(App app, String type, String role, String previousRole) {
-    enqueue(app, type, null, null, role, previousRole, null);
+    enqueue(app, type, null, null, role, previousRole, null, null);
   }
 
   /** P2.27: cambiaron los roles de esta aplicación que da un grupo (afecta a todos sus miembros). */
   @Transactional(propagation = Propagation.MANDATORY)
   public void publishGroupRoles(App app, String groupSlug) {
-    enqueue(app, GROUP_ROLES_CHANGED, null, null, null, null, groupSlug);
+    enqueue(app, GROUP_ROLES_CHANGED, null, null, null, null, groupSlug, null);
   }
 
   private void enqueue(
-      App app, String type, String userId, String scope, String role, String previousRole, String group) {
+      App app,
+      String type,
+      String userId,
+      String scope,
+      String role,
+      String previousRole,
+      String group,
+      String origin) {
     if (app == null) return;
     var hook = webhooks.findById(app.getId()).orElse(null);
     if (hook == null || !hook.isEnabled() || hook.getUrl() == null) return;
@@ -155,7 +189,8 @@ public class UserLifecycleEvents {
             scope,
             role,
             previousRole,
-            group);
+            group,
+            origin);
     outbox.enqueue(TYPE + ":" + id, TYPE, json.writeValueAsString(payload), true);
   }
 }

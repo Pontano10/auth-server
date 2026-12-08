@@ -5,7 +5,7 @@ import { AdminApiService } from '../../services/admin-api.service';
 import { PrivacyActionsComponent } from './privacy-actions.component';
 
 describe('Privacidad', () => {
-  const api = { dataExport: vi.fn(), eraseAccount: vi.fn() };
+  const api = { dataExport: vi.fn(), eraseAccount: vi.fn(), erasurePreview: vi.fn() };
   const auth = { sessionRevoked: vi.fn() };
   beforeEach(() => {
     vi.resetAllMocks();
@@ -18,7 +18,17 @@ describe('Privacidad', () => {
   });
   afterEach(() => TestBed.resetTestingModule());
 
-  function setup() {
+  const plain = {
+    modo: 'ERASE',
+    aplicacionesPeticion: [],
+    conservaRastro: false,
+    conservarDias: 0,
+    aplicacionesRastro: [],
+    pendiente: [],
+  };
+
+  function setup(preview: object = plain) {
+    api.erasurePreview.mockReturnValue(of(preview));
     const fixture = TestBed.createComponent(PrivacyActionsComponent);
     fixture.componentRef.setInput('userId', 'u-1');
     fixture.detectChanges();
@@ -42,6 +52,28 @@ describe('Privacidad', () => {
     api.eraseAccount.mockReturnValue(throwError(() => ({ status: 409 })));
     f.componentInstance.erase();
     expect(f.componentInstance.error()).toContain('rol de administración');
+  });
+
+  it('avisa de lo que se conserva y, en una cuenta de trabajo, envía la petición sin cerrar la sesión', () => {
+    const f = setup({
+      ...plain,
+      modo: 'REQUEST',
+      aplicacionesPeticion: ['Residencia'],
+      conservaRastro: true,
+      conservarDias: 365,
+    });
+    const text = (f.nativeElement as HTMLElement).textContent ?? '';
+    expect(api.erasurePreview).toHaveBeenCalledWith('u-1');
+    expect(text).toContain('365 días');
+    expect(text).toContain('cuenta es de trabajo en Residencia');
+
+    api.eraseAccount.mockReturnValue(of({ erased: false, requested: true, apps: ['RESIDENCIA'] }));
+    f.componentInstance.confirmation = 'ELIMINAR';
+    f.componentInstance.erase();
+    f.detectChanges();
+    expect(auth.sessionRevoked).not.toHaveBeenCalled();
+    expect(f.componentInstance.requested()).toBe('Residencia');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('petición se ha enviado');
   });
 
   it('descarga la copia de los datos', () => {

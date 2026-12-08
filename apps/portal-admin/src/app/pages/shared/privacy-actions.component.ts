@@ -1,8 +1,8 @@
-import { Component, DestroyRef, Input, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../auth/auth.service';
-import { AdminApiService } from '../../services/admin-api.service';
+import { AdminApiService, ErasurePreview } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
 
 /** The person's data rights: a copy of their data and the erasure of the account. */
@@ -32,11 +32,33 @@ import { humanizeError } from '../../utils/humanize-error';
         </li>
         <li>Registro de actividad de administración: 1 año.</li>
         <li>Datos personales opcionales y foto: hasta que los quites o borres la cuenta.</li>
+        @if (preview()?.conservaRastro) {
+          <li>
+            Si eliminas la cuenta: tu nombre, usuario, último correo y tus accesos (IP, navegador y
+            sesión) se guardan aparte, con acceso restringido, durante
+            {{ preview()?.conservarDias }} días, para que la organización pueda defenderse ante una
+            reclamación (RGPD art. 17.3.e).
+          </li>
+        }
       </ul>
     </div>
 
     <div class="card danger-zone">
       <h3>Eliminar mi cuenta</h3>
+      @if (requested()) {
+        <p role="status">
+          Tu petición se ha enviado a la administración de {{ requested() }}. Te contactarán para
+          completarla.
+        </p>
+      } @else if (preview()?.modo === 'REQUEST') {
+        <p class="muted">
+          Tu cuenta es de trabajo en {{ preview()?.aplicacionesPeticion?.join(', ') }}: al
+          confirmar, se envía una petición de borrado a su administración en lugar de borrarla.
+        </p>
+      }
+      @if (preview()?.pendiente?.length) {
+        <p class="muted">Ya hay una petición pendiente.</p>
+      }
       <p class="muted">
         Se cierran todas tus sesiones y se borran tus datos personales, factores de acceso, permisos
         y roles. La cuenta queda anonimizada y no se puede recuperar. Los accesos con IP se
@@ -99,7 +121,7 @@ import { humanizeError } from '../../utils/humanize-error';
     `,
   ],
 })
-export class PrivacyActionsComponent {
+export class PrivacyActionsComponent implements OnChanges {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -108,7 +130,19 @@ export class PrivacyActionsComponent {
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  /** AR-8: what erasing would do and keep; null while unknown (the old text still applies). */
+  readonly preview = signal<ErasurePreview | null>(null);
+  /** Apps that received the request, when erasing became a request. */
+  readonly requested = signal<string | null>(null);
   confirmation = '';
+
+  ngOnChanges(): void {
+    if (!this.userId) return;
+    this.api
+      .erasurePreview(this.userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (p) => this.preview.set(p), error: () => this.preview.set(null) });
+  }
 
   download(): void {
     if (this.busy()) return;
@@ -143,8 +177,15 @@ export class PrivacyActionsComponent {
       .eraseAccount(this.userId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.busy.set(false);
+          if (result.requested) {
+            this.confirmation = '';
+            this.requested.set(
+              this.preview()?.aplicacionesPeticion?.join(', ') || (result.apps ?? []).join(', '),
+            );
+            return;
+          }
           this.auth.sessionRevoked();
         },
         error: (err) => {

@@ -8,7 +8,8 @@ ella. Origen: STARGOLD AS-2. **Apagado por defecto**; sin configurarlo no se enc
 | `type` | Cuándo |
 |---|---|
 | `user.blocked` / `user.unblocked` | Bloqueo o desbloqueo global (administrador) o en la aplicación (cliente de máquina) |
-| `user.deleted` | Cuenta anonimizada por derecho de supresión (RGPD) |
+| `user.deleted` | Cuenta anonimizada por derecho de supresión (RGPD); `origin`: `self` (la propia persona) o `admin` (AR-8) |
+| `user.erasure_requested` | «Eliminar mi cuenta» quedó como **petición** a la administración de la aplicación (AR-8); solo para aplicaciones que activaron ese modo en su política de borrado |
 | `user.email_changed` | Cambio de correo (tras la autenticación reciente exigida) |
 | `user.email_verified` | Verificación del correo |
 
@@ -32,6 +33,24 @@ Solo se avisa a las aplicaciones a las que la persona estaba vinculada (rol dire
   funcionando. Los demás eventos no llevan `scope`. **Corrección (28-11-2026):** hasta P2.27 la
   entrega omitía `timeMs` y `scope` aunque se guardaban; ahora el cuerpo enviado es el evento
   completo (campos nulos omitidos).
+
+### Borrado de una cuenta (AR-8, 08-12-2026)
+
+```json
+{"id":"<uuid>","type":"user.deleted","time":1790000000,"sub":"<userId>","app":"MI_APP","timeMs":1790000000123,"origin":"self"}
+```
+
+- Llega a cada aplicación vinculada antes del borrado con webhook activo (en la misma transacción
+  que la anonimización, por la outbox, con reintentos). `origin` es aditivo: un receptor anterior
+  lo ignora. Con `sub` la aplicación da de baja sola a la persona y aparta su propio rastro.
+- Si la aplicación conserva el rastro (política de borrado), la identificación y los accesos
+  quedan consultables con `GET /provision/apps/{app}/erased-accounts/{sub}` (scope `users.trail`,
+  ver [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md#rastro-de-cuentas-borradas-ar-8)).
+- `user.erasure_requested` lleva `origin: "self"` y no borra nada: la persona sigue activa hasta
+  que la administración la bloquee o pida el borrado. Las peticiones se listan con
+  `GET /provision/apps/{app}/erasure-requests` y se cierran con `.../{id}/resolve`.
+- **Para Residencia (W-33 parte 4):** activar el webhook de `RESIDENCIA` hacia su receptor
+  (W-32), verificar la firma y, al recibir `user.deleted`, dar de baja a la persona con ese `sub`.
 
 `sub` es el identificador interno (el mismo de la API de máquina), no el subject *pairwise*
 (DA-09). Nombres y forma pensados para mapearse a CAEP (P3.7).

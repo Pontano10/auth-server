@@ -8,5 +8,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties({RetentionProperties.class, AuditForwardProperties.class})
+@EnableConfigurationProperties({
+  RetentionProperties.class,
+  AuditForwardProperties.class,
+  es.construk.authserver.ops.ErasureTrailProperties.class
+})
 public class OutboxScheduling {}

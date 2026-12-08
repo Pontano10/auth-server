@@ -135,6 +135,20 @@ public class AuthLoginEventService {
       String deviceId,
       String imei,
       String appVersion) {
+    logSuccessLogin(userId, clientId, ip, ua, deviceId, imei, appVersion, null);
+  }
+
+  /** AR-8: con el {@code sid} del token de identidad, para cruzarlo con lo que anota la aplicación. */
+  @Transactional
+  public void logSuccessLogin(
+      String userId,
+      String clientId,
+      String ip,
+      String ua,
+      String deviceId,
+      String imei,
+      String appVersion,
+      String sid) {
     byte[] uaHash = hash(ua);
     // Only a user who has signed in before and now shows an unseen browser gets an alert; a
     // first sign-in is the account being set up, not a surprise.
@@ -152,7 +166,8 @@ public class AuthLoginEventService {
         hash(imei),
         clip(appVersion, 64),
         clip(ip, 45),
-        clip(ua, 256));
+        clip(ua, 256),
+        clip(sid, 36));
     if (unseen)
       users
           .findById(userId)

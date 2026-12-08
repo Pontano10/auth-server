@@ -116,6 +116,13 @@ class BackchannelLogoutTest extends BrowserSessionTestSupport {
     var initial = SignedJWT.parse((String) first.get("id_token")).getJWTClaimsSet();
     assertEquals(bindingFor(family(first)), initial.getStringClaim("sid"));
     assertNotEquals(opFor(family(first)), initial.getStringClaim("sid"));
+    // AR-8: the sign-in is recorded with the same sid the application receives.
+    assertEquals(
+        initial.getStringClaim("sid"),
+        jdbc.queryForObject(
+            "select sid from oidc_auth_success_login where client_id = ? order by id desc limit 1",
+            String.class,
+            f.client().getClientId()));
     var renewed = refresh(f, first);
     assertEquals(
         initial.getStringClaim("sid"),
