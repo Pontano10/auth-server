@@ -73,3 +73,6 @@ datos-k6.json
 
 # Claude Code: ajustes personales
 .claude/settings.local.json
+
+# Configuración local de arranque del editor
+.claude/launch.json
