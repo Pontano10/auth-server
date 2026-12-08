@@ -49,6 +49,7 @@ La hoja de ruta contiene exclusivamente trabajo pendiente y decisiones abiertas.
 - **Cliente propio sin pantalla de consentimiento:** marca por cliente, apagada por defecto y reservada al superadministrador global; el consentimiento se registra igualmente. Véase [Configuración OIDC](OIDC_CONFIGURATION.md).
 - **Registro por invitación:** enlace de alta y controles del flujo de invitación; no se habilita registro abierto por defecto. Tras el alta o la aceptación se muestra la confirmación y un enlace de vuelta si la aplicación tiene una sola portada HTTPS entre las URLs de vuelta de cierre de sesión. Si no hay una portada inequívoca, se ofrece el portal de cuenta.
 - **Derechos de datos personales:** descarga de datos y solicitud de borrado/anonimización con aprobación y auditoría. Véase [Privacidad y RGPD](PRIVACIDAD.md).
+- **Borrado con rastro conservado (AR-8, P2.32):** por aplicación, al borrar una cuenta se aparta su identificación mínima y sus accesos (IP, navegador, aplicación, `sid`) durante un plazo configurable, visible solo para quien la administra (portal «Bajas y rastro» o scope de máquina `users.trail`) y con cada consulta auditada; retención por incidente con motivo, exportación con fecha y huella SHA-256, `sid` en cada inicio de sesión, `origin` en `user.deleted` y «Eliminar mi cuenta» como petición a la aplicación. Todo apagado por defecto. Véase [Privacidad](PRIVACIDAD.md#borrado-con-rastro-conservado-ar-8).
 
 ## Administración y Portal Admin
 

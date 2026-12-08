@@ -91,6 +91,11 @@ export const MACHINE_SCOPES = [
     help: 'Envía invitaciones a esta aplicación con uno de sus roles.',
   },
   {
+    value: 'users.trail',
+    note: 'Máquina: rastro de bajas',
+    help: 'Consulta y exporta el rastro conservado de las cuentas borradas, retiene el de un incidente y atiende peticiones de borrado (AR-8).',
+  },
+  {
     value: 'clients.redirects',
     note: 'Máquina: redirecciones',
     help: 'Añade o quita direcciones de vuelta (solo HTTPS exactas) de los clientes de esta aplicación.',

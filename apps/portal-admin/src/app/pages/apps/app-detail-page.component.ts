@@ -14,6 +14,7 @@ import { AppDetailRolesComponent } from './sections/app-detail-roles.component';
 import { AppDetailSecurityComponent } from './sections/app-detail-security.component';
 import { AppDetailUsersComponent } from './sections/app-detail-users.component';
 import { AppDetailSettingsComponent } from './sections/app-detail-settings.component';
+import { AppDetailErasureComponent } from './sections/app-detail-erasure.component';
 import { ScopeLadderComponent } from '../shared/scope-ladder.component';
 
 interface TabItem {
@@ -21,7 +22,15 @@ interface TabItem {
   label: string;
 }
 type Tab =
-  'clients' | 'roles' | 'audiences' | 'attributes' | 'branding' | 'security' | 'users' | 'settings';
+  | 'clients'
+  | 'roles'
+  | 'audiences'
+  | 'attributes'
+  | 'branding'
+  | 'security'
+  | 'users'
+  | 'erasure'
+  | 'settings';
 const TABS: readonly Tab[] = [
   'clients',
   'roles',
@@ -30,6 +39,7 @@ const TABS: readonly Tab[] = [
   'branding',
   'security',
   'users',
+  'erasure',
   'settings',
 ];
 function toTab(value: string | null): Tab {
@@ -49,6 +59,7 @@ function toTab(value: string | null): Tab {
     AppDetailSecurityComponent,
     AppDetailUsersComponent,
     AppDetailSettingsComponent,
+    AppDetailErasureComponent,
     RouterLink,
     ScopeLadderComponent,
   ],
@@ -125,6 +136,9 @@ function toTab(value: string | null): Tab {
               @case ('users') {
                 <app-detail-users [appCode]="appCode()" />
               }
+              @case ('erasure') {
+                <app-detail-erasure [appCode]="appCode()" />
+              }
               @case ('settings') {
                 @if (isSuperadmin()) {
                   <app-detail-settings [app]="current" (changed)="app.set($event)" />
@@ -161,6 +175,7 @@ export class AppDetailPageComponent {
     ...(this.isSuperadmin() ? [{ id: 'branding' as Tab, label: 'Marca' }] : []),
     ...(this.isSuperadmin() ? [{ id: 'security' as Tab, label: 'Seguridad' }] : []),
     { id: 'users', label: 'Usuarios' },
+    { id: 'erasure', label: 'Bajas y rastro' },
     ...(this.isSuperadmin() ? [{ id: 'settings' as Tab, label: 'Ajustes' }] : []),
   ]);
   /** ?client=<id|new> shows that client as its own page. */

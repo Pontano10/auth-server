@@ -42,6 +42,8 @@ public class AccountDataService {
   private final PasswordEncoder encoder;
   private final AppUserLinks appLinks;
   private final UserLifecycleEvents events;
+  private final ErasureTrailService trail;
+  private final AppManagementAccessService currentUsers;
 
   @Transactional(readOnly = true)
   public Map<String, Object> export(String userId) {
@@ -115,12 +117,32 @@ public class AccountDataService {
     return out;
   }
 
+  /** Lo que respondió «Eliminar»: borrada, o petición anotada en esas aplicaciones (AR-8). */
+  public record Outcome(boolean erased, List<String> requestedApps) {}
+
+  /**
+   * «Eliminar mi cuenta» o el borrado por la superadministración. Si es la propia persona y alguna
+   * aplicación vinculada trata el borrado como petición (AR-8, apagado por defecto), no se borra:
+   * se anota la petición en esas aplicaciones y se les avisa. En el resto de casos, se borra.
+   */
+  @Transactional
+  public Outcome eraseOrRequest(String userId) {
+    if (!users.existsById(userId)) throw notFound();
+    if (self(userId)) {
+      var requestApps = trail.requestApps(appLinks.appsOf(userId).values());
+      if (!requestApps.isEmpty()) return new Outcome(false, trail.requestErasure(userId, requestApps));
+    }
+    erase(userId);
+    return new Outcome(true, List.of());
+  }
+
   /** Anonymizes the account. Refused while the person still holds an administration role. */
   @Transactional
   public void erase(String userId) {
     if (!users.existsById(userId)) throw notFound();
     // Los vínculos desaparecen al borrar los roles: se anotan antes para avisar a sus aplicaciones.
     var linkedApps = appLinks.appsOf(userId).values();
+    boolean self = self(userId);
     Long admin =
         jdbc.queryForObject(
             "SELECT COUNT(*) FROM oidc_user_role ur JOIN oidc_role r ON r.id = ur.role_id"
@@ -131,6 +153,10 @@ public class AccountDataService {
     if (admin != null && admin > 0)
       throw new ResponseStatusException(HttpStatus.CONFLICT, "admin_role_must_be_removed_first");
 
+    // AR-8: antes de borrar nada, apartar la identificación y los accesos si alguien debe
+    // conservarlos (política de una aplicación vinculada, copia global o retención por incidente).
+    trail.capture(
+        userId, linkedApps, self ? ErasureTrailService.SELF : ErasureTrailService.ADMIN);
     revocations.revokeAllSessions(userId);
     for (String table :
         List.of(
@@ -167,8 +193,19 @@ public class AccountDataService {
     user.setMfaMethod(null);
     user.setPasskeyHandle(null);
     users.save(user);
-    audit.record("ERASE_ACCOUNT", "USER", userId, null, null);
-    events.publish(userId, UserLifecycleEvents.DELETED, linkedApps);
+    audit.record("ERASE_ACCOUNT", "USER", userId, null, self ? "origin=self" : "origin=admin");
+    trail.completeRequests(userId);
+    events.publishDeleted(
+        userId,
+        linkedApps,
+        self ? UserLifecycleEvents.ORIGIN_SELF : UserLifecycleEvents.ORIGIN_ADMIN);
+  }
+
+  /** Whether the signed-in person is the account owner (not a superadmin acting on it). */
+  private boolean self(String userId) {
+    var auth = org.springframework.security.core.context.SecurityContextHolder.getContext()
+        .getAuthentication();
+    return auth != null && userId.equals(currentUsers.currentUserId(auth));
   }
 
   private static ResponseStatusException notFound() {

@@ -433,6 +433,95 @@ export interface ReturnTarget {
   branding: { title?: string; color?: string; logo?: string };
 }
 
+/** AR-8: política de borrado de una aplicación (apagada por defecto). */
+export interface ErasurePolicy {
+  app: string;
+  keepTrail: boolean;
+  trailDays: number | null;
+  effectiveDays: number;
+  selfEraseMode: 'ERASE' | 'REQUEST';
+  globalTrail: boolean;
+  globalDays: number;
+}
+
+export interface ErasedAccount {
+  userId: string;
+  usuario: string | null;
+  nombre: string | null;
+  ultimoCorreo: string | null;
+  origen: 'SELF' | 'ADMIN';
+  borradaPor: string | null;
+  borrada: string;
+  conservarHasta: string | null;
+  retenida?: boolean;
+}
+
+export interface TrailAccess {
+  cuando: string;
+  origen: 'SIGN_IN' | 'STEP';
+  paso: string | null;
+  correcto: boolean;
+  motivo: string | null;
+  cliente: string | null;
+  aplicacion: string | null;
+  ip: string | null;
+  navegador: string | null;
+  sid: string | null;
+}
+
+export interface TrailHold {
+  id: string;
+  userId: string;
+  aplicacion: string | null;
+  motivo: string;
+  hechosDesde: string | null;
+  hechosHasta: string | null;
+  creada: string;
+  creadaPor: string;
+  liberada: string | null;
+  liberadaPor: string | null;
+  motivoLiberacion: string | null;
+}
+
+export interface TrailDetail {
+  userId: string;
+  cuentaBorrada: ErasedAccount | null;
+  accesosTotal: number;
+  desde: number;
+  accesos: TrailAccess[];
+  retenciones: TrailHold[];
+}
+
+/** Una parte de la exportación: el texto exacto y su SHA-256 (también en la auditoría). */
+export interface TrailExport {
+  algorithm: string;
+  sha256: string;
+  generated: string;
+  content: string;
+}
+
+export interface ErasureRequestRow {
+  id: string;
+  userId: string;
+  usuario: string | null;
+  correo: string | null;
+  aplicacion: string;
+  estado: 'PENDING' | 'DONE' | 'CANCELLED';
+  creada: string;
+  resuelta: string | null;
+  resueltaPor: string | null;
+  nota: string | null;
+}
+
+export interface ErasurePreview {
+  modo: 'ERASE' | 'REQUEST';
+  aplicacionesPeticion: string[];
+  conservaRastro: boolean;
+  conservarDias: number;
+  aplicacionesRastro: string[];
+  pendiente: string[];
+}
+
 export interface AppWebhookRotation {
   secret: string;
   previousValidUntil: string | null;
@@ -1398,9 +1487,91 @@ export class AdminApiService {
     );
   }
 
-  /** Anonymizes the account; the server asks for a recent sign-in. */
-  eraseAccount(userId: string): Observable<{ erased: boolean }> {
-    return this.http.post<{ erased: boolean }>(`/user/${encodeURIComponent(userId)}/erase`, {});
+  /**
+   * Anonymizes the account; the server asks for a recent sign-in. When an app treats the owner's
+   * erasure as a request (AR-8), nothing is erased and `requested` names those apps.
+   */
+  eraseAccount(
+    userId: string,
+  ): Observable<{ erased: boolean; requested?: boolean; apps?: string[] }> {
+    return this.http.post<{ erased: boolean; requested?: boolean; apps?: string[] }>(
+      `/user/${encodeURIComponent(userId)}/erase`,
+      {},
+    );
+  }
+
+  /** AR-8: what erasing would do and keep, to tell the person before they decide. */
+  erasurePreview(userId: string): Observable<ErasurePreview> {
+    return this.http.get<ErasurePreview>(`/user/${encodeURIComponent(userId)}/erasure-preview`);
+  }
+
+  erasurePolicy(appCode: string): Observable<ErasurePolicy> {
+    return this.http.get<ErasurePolicy>(`/apps/${encodeURIComponent(appCode)}/erasure-policy`);
+  }
+
+  /** Superadmin only, with a recent sign-in. */
+  setErasurePolicy(
+    appCode: string,
+    body: { keepTrail: boolean; trailDays: number | null; selfEraseMode: 'ERASE' | 'REQUEST' },
+  ): Observable<ErasurePolicy> {
+    return this.http.put<ErasurePolicy>(
+      `/apps/${encodeURIComponent(appCode)}/erasure-policy`,
+      body,
+    );
+  }
+
+  erasedAccounts(appCode: string): Observable<ErasedAccount[]> {
+    return this.http.get<ErasedAccount[]>(`/apps/${encodeURIComponent(appCode)}/erased-accounts`);
+  }
+
+  trailDetail(appCode: string, userId: string, offset = 0, limit = 100): Observable<TrailDetail> {
+    return this.http.get<TrailDetail>(
+      `/apps/${encodeURIComponent(appCode)}/erased-accounts/${encodeURIComponent(userId)}`,
+      { params: { offset, limit } },
+    );
+  }
+
+  trailExport(appCode: string, userId: string, offset = 0, limit = 100): Observable<TrailExport> {
+    return this.http.get<TrailExport>(
+      `/apps/${encodeURIComponent(appCode)}/trail/${encodeURIComponent(userId)}/export`,
+      { params: { offset, limit } },
+    );
+  }
+
+  trailHolds(appCode: string): Observable<TrailHold[]> {
+    return this.http.get<TrailHold[]>(`/apps/${encodeURIComponent(appCode)}/trail-holds`);
+  }
+
+  holdTrail(
+    appCode: string,
+    body: { userId: string; reason: string; factsFrom: string | null; factsUntil: string | null },
+  ): Observable<TrailHold> {
+    return this.http.post<TrailHold>(`/apps/${encodeURIComponent(appCode)}/trail-holds`, body);
+  }
+
+  releaseTrailHold(appCode: string, holdId: string, reason: string): Observable<TrailHold> {
+    return this.http.post<TrailHold>(
+      `/apps/${encodeURIComponent(appCode)}/trail-holds/${encodeURIComponent(holdId)}/release`,
+      { reason },
+    );
+  }
+
+  erasureRequests(appCode: string): Observable<ErasureRequestRow[]> {
+    return this.http.get<ErasureRequestRow[]>(
+      `/apps/${encodeURIComponent(appCode)}/erasure-requests`,
+    );
+  }
+
+  resolveErasureRequest(
+    appCode: string,
+    requestId: string,
+    status: 'DONE' | 'CANCELLED',
+    note: string | null,
+  ): Observable<ErasureRequestRow> {
+    return this.http.post<ErasureRequestRow>(
+      `/apps/${encodeURIComponent(appCode)}/erasure-requests/${encodeURIComponent(requestId)}/resolve`,
+      { status, note },
+    );
   }
 
   exportConfig(): Observable<ConfigDocument> {

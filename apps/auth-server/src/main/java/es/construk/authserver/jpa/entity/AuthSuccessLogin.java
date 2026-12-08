@@ -50,4 +50,8 @@ public class AuthSuccessLogin {
 
     @Column(name="user_agent", length = 256)
     private String userAgent;
+
+    /** AR-8: sid del token de identidad (vinculación sesión-cliente); se vacía con la IP. */
+    @Column(name="sid", length = 36)
+    private String sid;
 }

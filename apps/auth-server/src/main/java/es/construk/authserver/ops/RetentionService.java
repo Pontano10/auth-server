@@ -179,18 +179,24 @@ public class RetentionService {
         sessionCutoff);
 
     // Records kept for a purpose, then removed.
+    // AR-8: what an incident hold covers (the person, or the facts in its window, for its app or
+    // for every app) is skipped until the hold is released.
     batched(deleted, "oidc_auth_login_event",
-        "DELETE FROM oidc_auth_login_event WHERE id IN (SELECT id FROM oidc_auth_login_event"
-            + " WHERE created_at < ? ORDER BY created_at LIMIT ?)",
+        "DELETE FROM oidc_auth_login_event WHERE id IN (SELECT e.id FROM oidc_auth_login_event e"
+            + " WHERE e.created_at < ? AND " + notHeld("e.user_id", "e.created_at", "e.client_id")
+            + " ORDER BY e.created_at LIMIT ?)",
         now.minus(props.loginEvents()));
-    // The IP and browser text of successful logins go with the events; the hashes that detect a
-    // new browser stay.
+    // The IP, browser text and sid of successful logins go with the events; the hashes that
+    // detect a new browser stay.
     batched(deleted, "oidc_auth_success_login.ip",
-        "UPDATE oidc_auth_success_login SET ip_address = NULL, user_agent = NULL WHERE id IN"
-            + " (SELECT id FROM oidc_auth_success_login WHERE \"at\" < ? AND (ip_address IS NOT NULL"
-            + " OR user_agent IS NOT NULL) ORDER BY \"at\" LIMIT ?)",
+        "UPDATE oidc_auth_success_login SET ip_address = NULL, user_agent = NULL, sid = NULL"
+            + " WHERE id IN (SELECT s.id FROM oidc_auth_success_login s WHERE s.\"at\" < ? AND"
+            + " (s.ip_address IS NOT NULL OR s.user_agent IS NOT NULL OR s.sid IS NOT NULL) AND "
+            + notHeld("s.user_id", "s.\"at\"", "s.client_id")
+            + " ORDER BY s.\"at\" LIMIT ?)",
         now.minus(props.loginEvents()));
     auditLog(deleted, now.minus(props.auditLog()));
+    erasureTrail(deleted, now);
 
     deleted.forEach(
         (table, count) -> Metrics.counter("auth.retention.deleted", "table", table).increment(count));
@@ -239,9 +245,14 @@ public class RetentionService {
                         .getDatabaseProductName()
                         .toLowerCase(java.util.Locale.ROOT)
                         .contains("postgres")));
+    // AR-8: the activity about a held person stays while the hold lasts.
     String sql =
-        "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log WHERE created_at < ?"
-            + " ORDER BY created_at LIMIT ?)";
+        "DELETE FROM audit_log WHERE id IN (SELECT l.id FROM audit_log l WHERE l.created_at < ?"
+            + " AND NOT (l.target_type = 'USER' AND EXISTS (SELECT 1 FROM oidc_trail_hold h"
+            + " WHERE h.user_id = l.target_id AND h.released_at IS NULL"
+            + " AND (h.facts_from IS NULL OR l.created_at >= h.facts_from)"
+            + " AND (h.facts_until IS NULL OR l.created_at <= h.facts_until)))"
+            + " ORDER BY l.created_at LIMIT ?)";
     for (int i = 0; i < props.maxBatchesPerRun(); i++) {
       Integer n =
           tx.execute(
@@ -253,6 +264,85 @@ public class RetentionService {
       deleted.merge("audit_log", n, Integer::sum);
       if (n < props.batchSize()) break;
     }
+  }
+
+  /**
+   * AR-8: no active incident hold covers this row: none for the person, for every app or for the
+   * app of the row's client, whose window (if any) contains the row's instant.
+   */
+  static String notHeld(String user, String at, String client) {
+    return "NOT EXISTS (SELECT 1 FROM oidc_trail_hold h WHERE h.user_id = " + user
+        + " AND h.released_at IS NULL"
+        + " AND (h.facts_from IS NULL OR " + at + " >= h.facts_from)"
+        + " AND (h.facts_until IS NULL OR " + at + " <= h.facts_until)"
+        + " AND (h.app_code IS NULL OR h.app_code IN (SELECT a.code FROM oidc_client c"
+        + " JOIN oidc_app a ON a.id = c.app_id WHERE c.client_id = " + client + ")))";
+  }
+
+  /**
+   * AR-8: what was set aside when an account was erased goes when its terms end, unless an
+   * incident hold keeps it: first each app's part, then the accesses no part keeps any more,
+   * then the identity once nothing keeps it. Released holds and resolved erasure requests go with
+   * the audit log window.
+   */
+  private void erasureTrail(Map<String, Integer> deleted, Instant now) {
+    Timestamp cutoff = Timestamp.from(now);
+    String globalHold =
+        "EXISTS (SELECT 1 FROM oidc_trail_hold h WHERE h.user_id = e.user_id"
+            + " AND h.released_at IS NULL AND h.app_code IS NULL)";
+    String expiredIdentity =
+        "SELECT e.id FROM oidc_erased_account e WHERE (e.keep_until IS NULL OR e.keep_until < ?)"
+            + " AND NOT EXISTS (SELECT 1 FROM oidc_erased_account_app p WHERE p.erased_id = e.id)"
+            + " AND NOT EXISTS (SELECT 1 FROM oidc_trail_hold h WHERE h.user_id = e.user_id"
+            + " AND h.released_at IS NULL)";
+    Integer apps =
+        tx.execute(
+            status ->
+                jdbc.update(
+                    "DELETE FROM oidc_erased_account_app WHERE keep_until < ? AND NOT EXISTS"
+                        + " (SELECT 1 FROM oidc_trail_hold h JOIN oidc_erased_account e"
+                        + " ON e.user_id = h.user_id WHERE e.id = oidc_erased_account_app.erased_id"
+                        + " AND h.released_at IS NULL AND (h.app_code IS NULL"
+                        + " OR h.app_code = oidc_erased_account_app.app_code))",
+                    cutoff));
+    deleted.merge("oidc_erased_account_app", apps, Integer::sum);
+    Integer accesses =
+        tx.execute(
+            status ->
+                jdbc.update(
+                    "DELETE FROM oidc_erased_account_access WHERE erased_id IN (SELECT e.id FROM"
+                        + " oidc_erased_account e WHERE (e.keep_until IS NULL OR e.keep_until < ?)"
+                        + " AND NOT " + globalHold + ") AND NOT EXISTS (SELECT 1 FROM"
+                        + " oidc_erased_account_app p WHERE p.erased_id ="
+                        + " oidc_erased_account_access.erased_id"
+                        + " AND p.app_code = oidc_erased_account_access.app_code)",
+                    cutoff));
+    deleted.merge("oidc_erased_account_access", accesses, Integer::sum);
+    Integer identities =
+        tx.execute(
+            status -> {
+              jdbc.update(
+                  "DELETE FROM oidc_erased_account_access WHERE erased_id IN (" + expiredIdentity + ")",
+                  cutoff);
+              return jdbc.update(
+                  "DELETE FROM oidc_erased_account WHERE id IN (" + expiredIdentity + ")", cutoff);
+            });
+    deleted.merge("oidc_erased_account", identities, Integer::sum);
+    Timestamp old = Timestamp.from(now.minus(props.auditLog()));
+    Integer holds =
+        tx.execute(
+            status ->
+                jdbc.update(
+                    "DELETE FROM oidc_trail_hold WHERE released_at IS NOT NULL AND released_at < ?",
+                    old));
+    deleted.merge("oidc_trail_hold", holds, Integer::sum);
+    Integer requests =
+        tx.execute(
+            status ->
+                jdbc.update(
+                    "DELETE FROM oidc_erasure_request WHERE status <> 'PENDING' AND resolved_at < ?",
+                    old));
+    deleted.merge("oidc_erasure_request", requests, Integer::sum);
   }
 
   private void batched(Map<String, Integer> deleted, String table, String sql, Instant... cutoffs) {

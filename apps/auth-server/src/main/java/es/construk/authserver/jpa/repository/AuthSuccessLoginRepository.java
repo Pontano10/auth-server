@@ -16,9 +16,9 @@ public interface AuthSuccessLoginRepository extends JpaRepository<AuthSuccessLog
     @Modifying
     @Query(value = """
         INSERT INTO oidc_auth_success_login
-            (user_id, client_id, ip_hash, ua_hash, device_id_hash, imei_hash, app_version, ip_address, user_agent, "at")
+            (user_id, client_id, ip_hash, ua_hash, device_id_hash, imei_hash, app_version, ip_address, user_agent, sid, "at")
         VALUES
-            (:userId, :clientId, :ipHash, :uaHash, :deviceIdHash, :imeiHash, :appVersion, :ipAddress, :userAgent, CURRENT_TIMESTAMP)
+            (:userId, :clientId, :ipHash, :uaHash, :deviceIdHash, :imeiHash, :appVersion, :ipAddress, :userAgent, :sid, CURRENT_TIMESTAMP)
         """, nativeQuery = true)
     int insertNative(@Param("userId") String userId,
                      @Param("clientId") String clientId,
@@ -28,5 +28,6 @@ public interface AuthSuccessLoginRepository extends JpaRepository<AuthSuccessLog
                      @Param("imeiHash") byte[] imeiHash,
                      @Param("appVersion") String appVersion,
                      @Param("ipAddress") String ipAddress,
-                     @Param("userAgent") String userAgent);
+                     @Param("userAgent") String userAgent,
+                     @Param("sid") String sid);
 }
