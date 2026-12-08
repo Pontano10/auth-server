@@ -145,7 +145,7 @@ h1 {
 
 .control { position: relative; }
 
-.control svg {
+.control > svg {
     position: absolute;
     left: 11px;
     top: 50%;
@@ -180,19 +180,48 @@ input:focus {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.toggle-pass {
-    position: absolute;
-    right: 4px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: 0;
-    background: transparent;
-    padding: 6px 8px;
+/* The eye is a button joined to the right of the field, not drawn over it: password managers
+   (Bitwarden, 1Password…) put their own icon inside the field's right edge, and the two must
+   not overlap. Field and button share one border so they still read as a single box. */
+.control:has(.toggle-pass) {
+    display: flex;
     border-radius: var(--radius-sm);
+    transition: box-shadow .12s;
+}
+
+.control:has(.toggle-pass) input {
+    flex: 1;
+    min-width: 0;
+    border-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.control:has(.toggle-pass) input:focus { box-shadow: none; }
+.control:has(.toggle-pass):focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
+.control:has(.toggle-pass):focus-within input,
+.control:has(.toggle-pass):focus-within .toggle-pass { border-color: var(--accent); }
+
+.toggle-pass {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    border: 1px solid var(--border-strong);
+    border-left: 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--surface);
+    padding: 0;
     cursor: pointer;
     color: var(--muted);
-    font: 500 13px var(--sans);
+    transition: border-color .12s;
 }
+
+.toggle-pass svg { display: block; width: 18px; height: 18px; }
+.toggle-pass:hover,
+.toggle-pass[aria-pressed="true"] { color: var(--text); }
+.toggle-pass:focus-visible { outline-offset: -3px; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
