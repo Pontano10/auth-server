@@ -206,7 +206,7 @@ class ConfigTransferApiTest {
   }
 
   /**
-   * AFORIA AF-1, AF-3 y AF-9: su documento oficial da de alta la aplicación sin SQL a mano, con el
+   * AFORIA AF-1, AF-3, AF-9 y AF-10: su documento oficial da de alta la aplicación sin SQL a mano, con el
    * BFF que AFORIA ya usa (token de acceso JWT con la audiencia {@code AFORIA}), el registro
    * abierto con un rol sin privilegios y un cliente de máquina que da y quita roles e invita, solo
    * en su aplicación.
@@ -238,7 +238,9 @@ class ConfigTransferApiTest {
             .get("apps")
             .get(0);
     assertEquals("JWT", exported.get("accessTokenFormat").asString());
-    assertEquals(9, exported.get("roles").size());
+    assertEquals(10, exported.get("roles").size());
+    // AF-10: privacy and audit consultation without management powers.
+    assertTrue(exported.get("roles").toString().contains("\"CUMPLIMIENTO\""), exported.toString());
     assertEquals("AFORIA", exported.get("branding").get("title").asString());
     assertTrue(exported.get("branding").get("logo").asString().startsWith("data:image/png;base64,"));
     assertEquals(
