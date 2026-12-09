@@ -68,34 +68,4 @@ class OneTimeCodeMailTest {
     app.setBrandingTitleEs("Otra ES");
     assertEquals(new MailBrand("Otra ES", "#000000", "Other"), MailBrand.of(app));
   }
-
-  @Test
-  void englishCopyAndTheTimeZoneOfThePerson() {
-    var mail =
-        OneTimeCodeMail.numericEnglish("sign-in", "123456", "Soon.", "Ignore it.", MailBrand.DEFAULT);
-    assertEquals("123456 is your sign-in code for construk.es", mail.subject());
-    assertTrue(mail.text().startsWith("Your verification code is: 123456\n"));
-
-    var profile = new es.construk.authserver.jpa.entity.UserProfile("u");
-    profile.setLocale("en-GB");
-    profile.setTimeZone("Europe/Madrid");
-    var locale = MailLocale.of(profile);
-    assertTrue(locale.english());
-    assertFalse(locale.spanishPart());
-    var recovery =
-        OneTimeCodeMail.recovery(
-            "c", "https://auth.example.test/r#credential=c", Instant.parse("2026-11-05T21:15:00Z"), locale);
-    assertTrue(recovery.text().contains("It expires on 05/11/2026 22:15 (Europe/Madrid)"));
-    assertTrue(recovery.html().contains(">Recover password</a>"));
-
-    // Nothing chosen: previous behaviour (Spanish, or both where the mail had both; UTC).
-    assertSame(MailLocale.DEFAULT, MailLocale.of(null));
-    var unknown = MailLocale.of(new es.construk.authserver.jpa.entity.UserProfile("v"));
-    assertTrue(unknown.spanishPart() && unknown.englishPart());
-    assertEquals("05/11/2026 21:15 (UTC)", unknown.dateTime(Instant.parse("2026-11-05T21:15:00Z")));
-    profile.setLocale("es");
-    profile.setTimeZone("Not/AZone");
-    assertFalse(MailLocale.of(profile).englishPart());
-    assertEquals("05/11/2026 (UTC)", MailLocale.of(profile).date(Instant.parse("2026-11-05T21:15:00Z")));
-  }
 }

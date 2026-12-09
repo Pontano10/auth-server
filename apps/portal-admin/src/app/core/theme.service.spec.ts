@@ -70,34 +70,22 @@ describe('ThemeService', () => {
     set.mockRestore();
   });
 
-  it('the picker opens from its button and switches mode and theme', async () => {
+  it('the picker switches mode and theme', async () => {
     const fixture = TestBed.createComponent(ThemePickerComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    const trigger = element.querySelector<HTMLButtonElement>(
-      'button[aria-controls="theme-panel"]',
-    )!;
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(element.querySelectorAll('input[type=radio]').length).toBe(0);
-    trigger.click();
-    await fixture.whenStable();
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     // Native radios: one Tab stop per group and arrow keys come from the browser.
     const radios = [...element.querySelectorAll<HTMLInputElement>('input[type=radio]')];
     expect(radios.length).toBe(7);
     expect(new Set(radios.map((radio) => radio.name)).size).toBe(2);
 
-    const byLabel = (text: string) =>
-      radios.find((radio) => radio.parentElement?.textContent?.trim() === text)!;
-    byLabel('Noche').click();
-    byLabel('Granado').click();
+    radios.find((radio) => radio.parentElement?.textContent?.trim() === 'Noche')!.click();
+    element.querySelector<HTMLInputElement>('input[aria-label="Granado"]')!.click();
     await fixture.whenStable();
     expect(root()['mode']).toBe('dark');
     expect(root()['theme']).toBe('granado');
-    expect(byLabel('Granado').checked).toBe(true);
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await fixture.whenStable();
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector<HTMLInputElement>('input[aria-label="Granado"]')!.checked).toBe(
+      true,
+    );
   });
 });

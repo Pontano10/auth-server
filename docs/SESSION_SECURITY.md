@@ -85,22 +85,6 @@ En `/authorize`, antes de emitir nada, el servidor mira la sesión del navegador
 - Si pasó más que la **duración máxima** desde el último login con contraseña, o más que la **inactividad** desde la última actividad de esa sesión, no se reutiliza: se pide un login nuevo (como con `max_age`). Con `prompt=none` el cliente recibe `login_required`.
 - La inactividad se mide entre peticiones a `/authorize` (y demás actividad que renueva la sesión del OP); cada cliente se evalúa con su propio valor, así que una sesión puede valer para un cliente y no para otro más estricto.
 
-## Cuentas de este navegador (selector de cuentas)
-
-Como en Google, la página de inicio muestra **tarjetas** con las cuentas que ya entraron en ese navegador (5 por defecto; `auth.browser-accounts.max`, entre 1 y 10). Cada tarjeta lleva la foto de la persona o, si no tiene, sus iniciales; la foto se sirve desde `GET /login/accounts/photo` solo al navegador que recuerda esa cuenta:
-
-- **Sesión iniciada:** un clic y se entra sin contraseña, siempre que la sesión del servidor siga viva y no supere la duración ni la inactividad del cliente que pide el acceso.
-- **Pide la contraseña:** la sesión caducó; el clic abre el formulario con el usuario ya escrito.
-- «Usar otra cuenta» abre el formulario vacío; «Quitar de este navegador» borra la tarjeta solo en ese navegador.
-
-Funcionamiento: la cookie `__Host-auth-accounts` (HttpOnly, Secure, SameSite=Lax, 180 días) guarda un identificador aleatorio del navegador; en la base (`oidc_browser_account`, migración `2026-12-06_cuentas_del_navegador.sql`) solo se guarda su huella, el usuario y la sesión del servidor. Sobrevive a cerrar el navegador, a diferencia de las cookies de sesión. `prompt=login`, `max_age=0` y cerrar sesión siguen pidiendo la contraseña. Endpoints: `GET /login/accounts`, `POST /login/accounts/continue`, `POST /login/accounts/forget` (solo dentro de un inicio de sesión en curso). Borrar una cuenta (RGPD) borra sus tarjetas.
-
-**Aviso antes de caducar (portal):** dos minutos antes de que la sesión del portal se cierre, aparece un aviso. Si es por inactividad, «Seguir conectado» la renueva con un clic; si es por la duración máxima, solo informa de la hora y ofrece volver a entrar. Cuenta la actividad de todas las pestañas del navegador y, al llegar la hora, pregunta al servidor antes de cerrar.
-
-**Nombre de cada sesión:** en «Mis sesiones» (y en la ficha del usuario) cada sesión de navegador puede llevar un nombre libre de hasta 80 caracteres («Portátil de casa», «Móvil del trabajo») para reconocerla y cerrar las que no se reconozcan. `PUT /admin/user/{userId}/op-sessions/{sessionId}/description` (dueño o superadministrador, auditado como `DESCRIBE_OP_SESSION`); columna `description` en `oidc_op_session` (migración `2026-12-07_descripcion_de_sesiones.sql`).
-
-La renovación de tokens de una aplicación (refresh) cuenta como actividad de la sesión del servidor, así que usar una aplicación ya no deja caducar por inactividad la sesión única.
-
 ## Límites del servidor
 
 La precedencia cliente, aplicación y global resuelve los ajustes de sesión. La duración real también está limitada por la caducidad máxima de la sesión del servidor:

@@ -227,61 +227,6 @@ class SessionManagementApiTest extends BrowserSessionTestSupport {
   }
 
   @Test
-  void theOwnerNamesABrowserSessionAndNobodyElseCan() throws Exception {
-    var f = fixture(false);
-    var issued = redeem(f, webCode(f, new MockHttpSession(), false));
-    var stranger = fixture(false);
-    String raw = (String) issued.get("access_token");
-    String op = opFor(family(issued));
-    String url = path(f) + "/op-sessions/" + op + "/description";
-    mvc.perform(
-            put(url)
-                .with(actor(f, f.user().getUserId(), "user", raw))
-                .contentType("application/json")
-                .content("{\"description\":\"  Portátil de casa  \"}"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.description").value("Portátil de casa"));
-    assertEquals(
-        "Portátil de casa",
-        sessions.devices(f.user().getUserId(), 0, 10, null).items().getFirst().description());
-    assertEquals(
-        1,
-        jdbc.queryForObject(
-            "select count(*) from audit_log where action='DESCRIBE_OP_SESSION' and target_id=?",
-            Integer.class,
-            op));
-    // Too long, or with control characters: rejected.
-    for (String bad : List.of("x".repeat(81), "a\\u0007b"))
-      mvc.perform(
-              put(url)
-                  .with(actor(f, f.user().getUserId(), "user", raw))
-                  .contentType("application/json")
-                  .content("{\"description\":\"" + bad + "\"}"))
-          .andExpect(status().isBadRequest());
-    // Another user (even naming the session under their own account) cannot.
-    mvc.perform(
-            put(url)
-                .with(actor(f, stranger.user().getUserId(), "admin", raw))
-                .contentType("application/json")
-                .content("{\"description\":\"x\"}"))
-        .andExpect(status().isForbidden());
-    mvc.perform(
-            put(path(stranger) + "/op-sessions/" + op + "/description")
-                .with(actor(f, stranger.user().getUserId(), "user", raw))
-                .contentType("application/json")
-                .content("{\"description\":\"x\"}"))
-        .andExpect(status().isNotFound());
-    // Blank removes the name.
-    mvc.perform(
-            put(url)
-                .with(actor(f, f.user().getUserId(), "user", raw))
-                .contentType("application/json")
-                .content("{\"description\":\" \"}"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.nullValue()));
-  }
-
-  @Test
   void paginationRejectsInvalidInputWithoutLeakingRecords() throws Exception {
     var f = fixture(false);
     for (String endpoint : List.of("/sessions", "/op-sessions")) {

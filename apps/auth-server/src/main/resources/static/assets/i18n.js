@@ -18,9 +18,7 @@
         // Login
         'Iniciar sesión': 'Sign in', 'Introduce tus credenciales para continuar.': 'Enter your credentials to continue.',
         'Entrar': 'Sign in', 'Entrar con passkey': 'Sign in with a passkey', 'Elige una cuenta': 'Choose an account',
-        'Usar otra cuenta': 'Use another account', 'Sesión iniciada': 'Signed in', 'Pide la contraseña': 'Password needed',
-        'Quitar de este navegador': 'Remove from this browser',
-        'No se ha podido continuar. Inténtalo de nuevo o usa tu contraseña.': 'Could not continue. Try again or use your password.', 'He olvidado mi contraseña': 'I forgot my password',
+        'Usar otra cuenta': 'Use another account', 'He olvidado mi contraseña': 'I forgot my password',
         'Recordar mi usuario en este navegador': 'Remember my username in this browser',
         'Mostrar u ocultar contraseña': 'Show or hide password', 'tu.usuario': 'your.username',
         'Usuario o contraseña incorrectos.': 'Incorrect username or password.',

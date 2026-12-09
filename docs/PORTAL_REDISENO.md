@@ -99,14 +99,3 @@ Pidió Cons un portal menos «de juguete»: formularios que no se apilen junto a
 - Nueva página **Cómo se aplica** (`/app/configuration`, superadmin): los cinco niveles, una matriz de quién decide cada ajuste y un simulador que, eligiendo aplicación, cliente, grupo y persona, muestra el valor que se aplica, el de cada nivel y el que gana. Solo lee: el servidor sigue siendo la autoridad y los cálculos del portal (`pages/configuration/effective-config.ts`) se limitan a poner al lado lo que define cada nivel.
 
 La precedencia es la de siempre: límites, MFA y sesión **cliente > aplicación > global** con topes globales ([LIMITES_POR_AMBITO.md](LIMITES_POR_AMBITO.md)); atributos **usuario > grupo activo > cliente > valor por defecto de la aplicación** ([ATRIBUTOS_E_INVITACIONES.md](ATRIBUTOS_E_INVITACIONES.md)); grupos complementarios salvo scope `group:<slug>` ([GRUPOS.md](GRUPOS.md)). El MFA lo puede pedir además la propia persona, y basta con que lo pida un nivel.
-
-## 9. Cabecera, menú de cuenta y Seguridad del usuario (02/12/2026)
-
-- Barra superior a lo ancho: logo, buscador (Ctrl K) a su derecha, y a la derecha el selector de modo y colores y el **menú de la cuenta** con el nombre (Mi perfil, Mis sesiones, Cerrar sesión). Las migas de pan van justo debajo, encima del contenido. En móvil el menú lateral se abre con un botón.
-- Ficha de usuario: el superadministrador edita nombre, cargo, teléfono, idioma y zona horaria (la foto solo la cambia su dueño). La pestaña **Seguridad** se rehace con un resumen (cuenta, verificación en dos pasos, correo, bloqueos), contraseña, recuperación de factores, tarjeta de coordenadas, bloqueos por aplicación y actividad.
-- Foto o iniciales de la persona en la barra superior, en su perfil y en las tarjetas del login. El superadministrador también puede cambiar la foto desde la ficha.
-- Buscador (Ctrl K) con páginas, aplicaciones, grupos y usuarios.
-- Todas las fechas del portal se muestran en la zona horaria que la persona eligió en sus datos (la del navegador si no eligió ninguna). El portal sigue en español; el idioma elegido se aplica a los correos (ver abajo).
-- Aviso antes de que caduque la sesión y nombre editable de cada sesión de navegador ([SESSION_SECURITY.md](SESSION_SECURITY.md)).
-- Correos a una persona con cuenta (códigos, recuperación y avisos de seguridad): en el idioma de sus datos (español o inglés; sin elegir, como antes) y con las fechas en su zona horaria (UTC si no eligió ninguna).
-- El portal reintenta hasta 3 veces la comprobación de sesión ante un fallo de red o 5xx al recargar (Ctrl+F5), en lugar de tratarlo como sesión cerrada.

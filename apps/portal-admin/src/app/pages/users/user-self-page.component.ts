@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { PermissionsService } from '../../core/permissions.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -25,8 +26,6 @@ import { PrivacyActionsComponent } from '../shared/privacy-actions.component';
 import { PasskeyManagementComponent } from '../shared/passkey-management.component';
 import { AccountReviewComponent } from '../shared/account-review.component';
 import { humanizeError, recoveryError } from '../../utils/humanize-error';
-import { AppDatePipe } from '../../core/app-date.pipe';
-import { MeService } from '../../core/me.service';
 
 type SelfTab =
   'summary' | 'personal' | 'email' | 'security' | 'passkeys' | 'sessions' | 'consents' | 'privacy';
@@ -40,7 +39,7 @@ type SelfTab =
     FormsModule,
     FactorRecoveryComponent,
     TotpComponent,
-    AppDatePipe,
+    DatePipe,
     PersonalDataComponent,
     PrivacyActionsComponent,
     PasskeyManagementComponent,
@@ -76,13 +75,7 @@ type SelfTab =
       }
 
       <div class="card identity">
-        <div class="avatar" aria-hidden="true">
-          @if (me.photo(); as src) {
-            <img [src]="src" alt="" />
-          } @else {
-            {{ me.initials() }}
-          }
-        </div>
+        <div class="avatar" aria-hidden="true">{{ initial() }}</div>
         <div class="who">
           <p class="name">{{ profile()?.username || auth.username() || 'Usuario' }}</p>
           @if (profile()?.email; as email) {
@@ -379,7 +372,7 @@ type SelfTab =
               </dd>
               @if (auth.sessionExpiresAt(); as expires) {
                 <dt>Esta sesión termina</dt>
-                <dd>{{ expires | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+                <dd>{{ expires | date: 'dd/MM/yyyy HH:mm' }}</dd>
               }
             </dl>
           </div>
@@ -414,7 +407,7 @@ type SelfTab =
                         <strong>{{ c.clientId }}</strong>
                       </td>
                       <td class="muted">{{ c.scopes.join(', ') || 'N/A' }}</td>
-                      <td class="muted nowrap">{{ c.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td class="muted nowrap">{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                       <td class="end">
                         <button
                           class="btn danger sm"
@@ -540,12 +533,6 @@ type SelfTab =
         font-size: 1.5rem;
         display: grid;
         place-items: center;
-        overflow: hidden;
-      }
-      .avatar img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
       }
       .who {
         flex: 1;
@@ -748,8 +735,9 @@ export class UserSelfPageComponent {
   }
 
   readonly isStaff = computed(() => this.perms.isAdmin() || this.perms.isSuperadmin());
-  protected readonly me = inject(MeService);
-  readonly initial = computed(() => this.me.initials());
+  readonly initial = computed(() =>
+    (this.profile()?.username || this.auth.username() || '?').charAt(0).toUpperCase(),
+  );
 
   readonly verification = signal<EmailVerificationStatus | null>(null);
   verificationCode = '';

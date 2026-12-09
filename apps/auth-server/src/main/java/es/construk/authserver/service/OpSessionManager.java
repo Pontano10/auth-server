@@ -86,33 +86,6 @@ public class OpSessionManager {
     return sessions.findById(reference.id()).map(OpSession::getLastSeenAt).orElse(null);
   }
 
-  /**
-   * The browser takes over an OP session it already had (account chooser): same evidence, no new
-   * authentication. The caller has checked that the browser owns the session and that it is live.
-   */
-  public void adopt(HttpSession browser, OpSession op, String userId) {
-    browser.setAttribute(ATTRIBUTE, new Reference(op.getId(), userId, op.getAuthenticatedAt()));
-  }
-
-  /** The live OP session with this id for this user, without locking or changing it. */
-  @Transactional(readOnly = true)
-  public java.util.Optional<OpSession> live(String id, String userId) {
-    if (id == null) return java.util.Optional.empty();
-    Instant now = Instant.now();
-    return sessions
-        .findById(id)
-        .filter(op -> op.getUser().getUserId().equals(userId) && active(op, now));
-  }
-
-  /**
-   * Activity in an application signed in through this OP session (a token refresh) keeps the
-   * single sign-on alive: its inactivity counts from the last use, not from the last login.
-   */
-  @Transactional
-  public void touch(String id, Instant now) {
-    if (id != null) sessions.touch(id, now);
-  }
-
   @Transactional
   public OpClientBinding bind(String sessionId, String userId, Client client) {
     OpSession op = requireActive(sessionId, userId);

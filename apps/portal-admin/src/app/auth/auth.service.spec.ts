@@ -60,28 +60,19 @@ describe('Sesión del portal a través del BFF', () => {
 
   it('una sesión ausente, incompleta o un fallo de red dejan el portal sin sesión', async () => {
     for (const result of [
-      [respond({ authenticated: false })],
-      [respond({ authenticated: true, sub: 'user-1' })],
-      [respond({}, 500), respond({}, 500), respond({}, 500)],
+      respond({ authenticated: false }),
+      respond({ authenticated: true, sub: 'user-1' }),
+      respond({}, 500),
     ]) {
-      for (const one of result) fetchMock.mockResolvedValueOnce(one);
+      fetchMock.mockResolvedValueOnce(result);
       const auth = TestBed.inject(AuthService);
       await expect(auth.reload()).resolves.toBe(false);
       expect(auth.isAuthenticated()).toBe(false);
     }
-    for (let i = 0; i < 3; i++) fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
     const auth = TestBed.inject(AuthService);
     await expect(auth.reload()).resolves.toBe(false);
     expect(auth.error()).toContain('comprobar la sesión');
-  });
-
-  it('un fallo pasajero al recargar (Ctrl+F5) se reintenta y no cierra la sesión', async () => {
-    fetchMock.mockResolvedValueOnce(respond({}, 503));
-    fetchMock.mockRejectedValueOnce(new TypeError('reset'));
-    const auth = TestBed.inject(AuthService);
-    await expect(auth.reload()).resolves.toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(auth.error()).toBeNull();
   });
 
   it('las cargas concurrentes comparten una sola petición', async () => {
@@ -213,55 +204,6 @@ describe('Sesión del portal a través del BFF', () => {
     expect(auth.isAuthenticated()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login');
     expect(() => auth.sessionRevoked()).not.toThrow();
-  });
-
-  it('comparte la actividad entre pestañas sin guardar nada en el navegador', () => {
-    let channel: { onmessage: ((event: MessageEvent<unknown>) => void) | null } | null = null;
-    const sent: unknown[] = [];
-    vi.stubGlobal(
-      'BroadcastChannel',
-      class {
-        onmessage: ((event: MessageEvent<unknown>) => void) | null = null;
-        constructor() {
-          // eslint-disable-next-line @typescript-eslint/no-this-alias
-          channel = this;
-        }
-        close() {}
-        postMessage(data: unknown) {
-          sent.push(data);
-        }
-      },
-    );
-    const auth = TestBed.inject(AuthService);
-    const start = auth.sharedActivity();
-    auth.noteActivity(start + 1000);
-    auth.noteActivity(start + 500);
-    expect(sent).toEqual([{ activity: start + 1000 }]);
-    channel!.onmessage!({ data: { activity: start + 5000 } } as MessageEvent<unknown>);
-    expect(auth.sharedActivity()).toBe(start + 5000);
-    channel!.onmessage!({ data: { activity: start } } as MessageEvent<unknown>);
-    channel!.onmessage!({ data: { activity: 'x' } } as MessageEvent<unknown>);
-    channel!.onmessage!({ data: null } as MessageEvent<unknown>);
-    expect(auth.sharedActivity()).toBe(start + 5000);
-    expect(auth.isAuthenticated()).toBe(false);
-    expect(localStorage.length + sessionStorage.length).toBe(0);
-  });
-
-  it('cuenta su propia actividad aunque el aviso a otras pestañas falle', () => {
-    vi.stubGlobal(
-      'BroadcastChannel',
-      class {
-        onmessage = null;
-        close() {}
-        postMessage() {
-          throw new DOMException('Channel is closed', 'InvalidStateError');
-        }
-      },
-    );
-    const auth = TestBed.inject(AuthService);
-    const at = auth.sharedActivity() + 1000;
-    expect(() => auth.noteActivity(at)).not.toThrow();
-    expect(auth.sharedActivity()).toBe(at);
   });
 
   it('conserva en login el motivo de una revocación de sesión', () => {

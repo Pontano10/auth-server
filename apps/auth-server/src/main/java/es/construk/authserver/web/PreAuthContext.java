@@ -27,8 +27,6 @@ public final class PreAuthContext implements java.io.Serializable {
   private volatile String userId;
   private volatile boolean passwordRequired;
   private volatile boolean reauthenticated;
-  /** The person picked a signed-in account on the chooser: answers prompt=select_account. */
-  private volatile boolean accountChosen;
   private volatile boolean mfaOk;
   private volatile boolean riskStepUp;
   private volatile Instant passkeyRecoveryAt;
@@ -230,27 +228,6 @@ public final class PreAuthContext implements java.io.Serializable {
       reauthenticated = true;
       session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(transactions(session)));
     }
-  }
-
-  /**
-   * The account chooser resumed a live OP session: no new credentials, so the session limits of
-   * the client are still checked by /authorize (not a re-authentication), but the account choice
-   * answers {@code prompt=select_account}.
-   */
-  public void resumedAs(HttpSession session, String subject) {
-    synchronized (session) {
-      resetGates(session);
-      userId = Objects.requireNonNull(subject);
-      passwordRequired = false;
-      reauthenticated = false;
-      accountChosen = true;
-      session.setAttribute(TRANSACTIONS, new LinkedHashMap<>(transactions(session)));
-    }
-  }
-
-  /** Whether this transaction can be resumed with a live session (no forced fresh sign-in). */
-  public boolean resumable() {
-    return !req.hasPrompt("login") && (req.getMaxAge() == null || req.getMaxAge() > 0);
   }
 
   private static void resetGates(HttpSession session) {

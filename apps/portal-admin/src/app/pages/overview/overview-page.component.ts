@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -12,7 +12,6 @@ import {
 } from '../../services/admin-api.service';
 import { actionLabel, auditTargetLink } from '../audit/audit-target';
 import { UserRefComponent } from '../shared/user-ref.component';
-import { AppDatePipe } from '../../core/app-date.pipe';
 
 export const ATTENTION_TEXT: Record<ActivityAttention['code'], string> = {
   OUTBOX_DEAD: 'eventos de la cola sin entregar (agotaron los reintentos)',
@@ -37,7 +36,7 @@ interface Kpi {
 @Component({
   standalone: true,
   selector: 'app-overview-page',
-  imports: [AppDatePipe, DecimalPipe, RouterLink, UserRefComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, UserRefComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -116,7 +115,7 @@ interface Kpi {
                 [attr.height]="(b.loginsOk / maxBucket()) * 76"
               >
                 <title>
-                  {{ b.start | appDate: 'dd/MM HH:mm' }}: {{ b.loginsOk }} correctos,
+                  {{ b.start | date: 'dd/MM HH:mm' }}: {{ b.loginsOk }} correctos,
                   {{ b.failures }} fallidos
                 </title>
               </rect>
@@ -132,8 +131,8 @@ interface Kpi {
             }
           </svg>
           <p class="muted axis">
-            <span>{{ d.from | appDate: 'dd/MM HH:mm' }}</span><span>{{
-              d.to | appDate: 'dd/MM HH:mm'
+            <span>{{ d.from | date: 'dd/MM HH:mm' }}</span><span>{{
+              d.to | date: 'dd/MM HH:mm'
             }}</span>
           </p>
           <p class="muted legend">
@@ -157,7 +156,7 @@ interface Kpi {
           <tbody>
             @for (e of recent(); track e.id) {
               <tr>
-                <td class="nowrap">{{ e.createdAt | appDate: 'dd/MM HH:mm' }}</td>
+                <td class="nowrap">{{ e.createdAt | date: 'dd/MM HH:mm' }}</td>
                 <td><app-user-ref [id]="e.actor" fallback="Sistema" /></td>
                 <td>{{ label(e.action) }}</td>
                 <td>

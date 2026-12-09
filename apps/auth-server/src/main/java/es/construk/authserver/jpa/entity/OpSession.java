@@ -40,9 +40,5 @@ public class OpSession extends RevocableEntity {
   @Column(name = "device_label", length = 64, nullable = false)
   private String deviceLabel = "Navegador";
 
-  /** Name the person gives this session to recognise it (device, place...); optional. */
-  @Column(name = "description", length = 80)
-  private String description;
-
   @Embedded private FactorProof factorProof;
 }

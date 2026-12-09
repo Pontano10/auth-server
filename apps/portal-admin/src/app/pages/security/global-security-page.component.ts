@@ -23,13 +23,11 @@ import { ScopeLadderComponent } from '../shared/scope-ladder.component';
 import { MfaPolicyPanelComponent } from '../shared/mfa-policy-panel.component';
 import { LoginMethodsPanelComponent } from '../shared/login-methods-panel.component';
 import { MfaRolePolicyPanelComponent } from '../shared/mfa-role-policy-panel.component';
-import { AppDatePipe } from '../../core/app-date.pipe';
 
 @Component({
   standalone: true,
   selector: 'app-global-security-page',
   imports: [
-    AppDatePipe,
     RouterLink,
     CommonModule,
     FormsModule,
@@ -481,7 +479,7 @@ import { AppDatePipe } from '../../core/app-date.pipe';
                 <div class="keys-row">
                   <div class="mono" title="{{ k.kid }}">{{ k.kid }}</div>
                   <div>{{ k.alg }}</div>
-                  <div class="muted small">{{ k.createdAt | appDate: 'yyyy-MM-dd HH:mm' }}</div>
+                  <div class="muted small">{{ k.createdAt | date: 'yyyy-MM-dd HH:mm' }}</div>
                   <div>
                     <button
                       class="toggle key-toggle"
@@ -607,7 +605,7 @@ import { AppDatePipe } from '../../core/app-date.pipe';
               </label>
               @if (p.updatedAt) {
                 <p class="muted small span-two">
-                  Última actualización: {{ p.updatedAt | appDate: 'yyyy-MM-dd HH:mm' }}
+                  Última actualización: {{ p.updatedAt | date: 'yyyy-MM-dd HH:mm' }}
                 </p>
               }
             </div>

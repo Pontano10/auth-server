@@ -58,9 +58,6 @@ public class TokenService {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   private DpopProofService dpop;
 
-  @org.springframework.beans.factory.annotation.Autowired(required = false)
-  private OpSessionManager opSessions;
-
   /** RFC 9449: key the new tokens are bound to, or null for bearer tokens. */
   private String dpopKey(Client client, DpopProofService.Proofs proofs, boolean force) {
     if (dpop == null) {
@@ -740,10 +737,6 @@ public class TokenService {
     old.setReplacedByRefreshId(neo.getId());
     tokenRepo.save(old);
     grants.rotated(family, now, neo.getExpiresAt());
-    // Using the application keeps the single sign-on alive (inactivity counts from the last use).
-    var binding = family.getGrant().getBinding();
-    if (opSessions != null && binding != null && binding.getRevokedAt() == null)
-      opSessions.touch(binding.getSession().getId(), now);
 
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("token_type", tokenType(jkt));

@@ -12,7 +12,6 @@ describe('Llamadas al proxy del BFF', () => {
   const auth = {
     csrfToken: signal<string | null>('csrf-fixture'),
     invalidate: vi.fn(),
-    noteActivity: vi.fn(),
     revision: signal(0),
     reauthenticationRequired: signal(false),
   };

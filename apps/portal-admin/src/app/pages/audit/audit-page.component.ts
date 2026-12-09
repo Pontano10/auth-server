@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -14,7 +15,6 @@ import {
 import { MultiOption, MultiSelectComponent } from '../shared/multi-select.component';
 import { UserNamesService } from '../../services/user-names.service';
 import { UserRefComponent } from '../shared/user-ref.component';
-import { AppDatePipe } from '../../core/app-date.pipe';
 
 export type RangeMode = 'relative' | 'absolute';
 export type RangeUnit = 'minutes' | 'hours' | 'days' | 'weeks';
@@ -52,7 +52,7 @@ export function resolveRange(
 @Component({
   standalone: true,
   selector: 'app-audit-page',
-  imports: [AppDatePipe, RouterLink, UserRefComponent, MultiSelectComponent],
+  imports: [DatePipe, RouterLink, UserRefComponent, MultiSelectComponent],
   template: `
     <section class="page">
       <header class="page-head">
@@ -198,7 +198,7 @@ export function resolveRange(
             <tbody>
               @for (e of filtered(); track e.id) {
                 <tr>
-                  <td class="nowrap">{{ e.createdAt | appDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="nowrap">{{ e.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
                   <td><app-user-ref [id]="e.actor" fallback="Sistema" /></td>
                   <td>
                     <span [title]="e.action">{{ label(e.action) }}</span>

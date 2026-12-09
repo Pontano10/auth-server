@@ -542,43 +542,6 @@
       ]
     },
     {
-      "id": "browser-account-chooser",
-      "title": "Selector de cuentas del navegador en el login",
-      "controllers": [
-        "BrowserAccountController"
-      ],
-      "portalCoverage": "hosted-and-api",
-      "screenFiles": [
-        "apps/auth-server/src/main/resources/static/login.html"
-      ],
-      "apiOnlyReason": "Contrato de la pantalla de login alojada: tarjetas de las cuentas que ya entraron en ese navegador.",
-      "apiOnlyEndpoints": [
-        {
-          "method": "GET",
-          "path": "/login/accounts"
-        },
-        {
-          "method": "POST",
-          "path": "/login/accounts/continue"
-        },
-        {
-          "method": "POST",
-          "path": "/login/accounts/forget"
-        },
-        {
-          "method": "GET",
-          "path": "/login/accounts/photo"
-        }
-      ],
-      "tests": [
-        "apps/auth-server/src/test/java/es/construk/authserver/BrowserAccountChooserTest.java",
-        "tests/e2e/specs/browser-fixture/authentication.spec.cjs"
-      ],
-      "documents": [
-        "docs/SESSION_SECURITY.md"
-      ]
-    },
-    {
       "id": "federated-login",
       "title": "Login federado con proveedores OIDC externos",
       "controllers": [
@@ -2079,12 +2042,6 @@
       "capability": "user-profile-and-sessions"
     },
     {
-      "method": "PUT",
-      "path": "/admin/user/{userId}/op-sessions/{sessionId}/description",
-      "controller": "AdminUserSelfController",
-      "capability": "user-profile-and-sessions"
-    },
-    {
       "method": "POST",
       "path": "/admin/user/{userId}/sessions/revoke-all",
       "controller": "AdminUserSelfController",
@@ -2344,30 +2301,6 @@
       "path": "/login/email/verify",
       "controller": "EmailLoginController",
       "capability": "email-login"
-    },
-    {
-      "method": "GET",
-      "path": "/login/accounts",
-      "controller": "BrowserAccountController",
-      "capability": "browser-account-chooser"
-    },
-    {
-      "method": "POST",
-      "path": "/login/accounts/continue",
-      "controller": "BrowserAccountController",
-      "capability": "browser-account-chooser"
-    },
-    {
-      "method": "POST",
-      "path": "/login/accounts/forget",
-      "controller": "BrowserAccountController",
-      "capability": "browser-account-chooser"
-    },
-    {
-      "method": "GET",
-      "path": "/login/accounts/photo",
-      "controller": "BrowserAccountController",
-      "capability": "browser-account-chooser"
     },
     {
       "method": "GET",

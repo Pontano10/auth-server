@@ -8,6 +8,7 @@ import { InvitationsComponent } from './invitations.component';
 import { DialogComponent } from '../shared/dialog.component';
 import { UserAttributesComponent } from '../shared/user-attributes.component';
 import { PersonalDataComponent } from '../shared/personal-data.component';
+import { DatePipe } from '@angular/common';
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { UserSessionsComponent } from '../shared/user-sessions.component';
 import { LoginHistoryComponent } from '../shared/login-history.component';
@@ -26,11 +27,8 @@ import {
   AdminUserUpdateRequest,
   AppResponse,
   RoleResponse,
-  UserAppStateResponse,
   UserProfileResponse,
 } from '../../services/admin-api.service';
-import { AppDatePipe } from '../../core/app-date.pipe';
-import { initialsOf } from '../../core/me.service';
 
 export type UserTab = 'perfil' | 'roles' | 'seguridad' | 'sesiones' | 'historial';
 
@@ -60,7 +58,7 @@ export function toUserTab(value: string | null): UserTab {
     PersonalDataComponent,
     UserAttributesComponent,
     InvitationsComponent,
-    AppDatePipe,
+    DatePipe,
     FormsModule,
     CoordinateCardComponent,
     PasswordChangeComponent,
@@ -263,7 +261,7 @@ export function toUserTab(value: string | null): UserTab {
                     Cambiar el correo elimina su verificación y cierra todas las sesiones del
                     usuario.
                     @if (d.profile.emailVerified && d.profile.emailVerifiedAt) {
-                      Verificado el {{ d.profile.emailVerifiedAt | appDate: 'dd/MM/yyyy HH:mm' }}.
+                      Verificado el {{ d.profile.emailVerifiedAt | date: 'dd/MM/yyyy HH:mm' }}.
                     }
                   </p>
                   <div class="row gap">
@@ -286,15 +284,22 @@ export function toUserTab(value: string | null): UserTab {
                 </fieldset>
               </form>
               <div class="card-surface panel">
-                <h2>Datos personales</h2>
+                <h2>Autenticación en dos pasos</h2>
                 <p class="muted">
-                  Opcionales. Los puede cambiar la propia persona o un superadministrador, también
-                  la foto.
+                  {{
+                    d.profile.requireMfa
+                      ? 'Método: ' + mfaLabel(d.profile.mfaMethod)
+                      : 'Este usuario no tiene MFA obligatorio.'
+                  }}
+                  Los factores se reponen y generan desde la pestaña Seguridad.
                 </p>
+              </div>
+              <div class="card-surface panel">
+                <h2>Datos personales</h2>
+                <p class="muted">Los ha rellenado la propia persona; es opcional.</p>
                 <app-personal-data
                   [userId]="d.profile.userId"
-                  [editable]="true"
-                  [initial]="initialsOf(d.profile.username)"
+                  [initial]="d.profile.username.charAt(0).toUpperCase()"
                 />
               </div>
               <div class="card-surface panel">
@@ -389,162 +394,69 @@ export function toUserTab(value: string | null): UserTab {
                   </div>
                 }
               </div>
+              <div class="card-surface panel">
+                <h2>Bloqueos por aplicación</h2>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Aplicación</th>
+                        <th>Fallos de contraseña</th>
+                        <th>Fallos de MFA</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (st of d.appStates; track st.appCode) {
+                        <tr>
+                          <td>
+                            <a class="entity mono" [routerLink]="['/app/apps', st.appCode]">{{
+                              st.appCode
+                            }}</a>
+                          </td>
+                          <td>{{ st.pwdAttempts }}</td>
+                          <td>{{ st.mfaAttempts }}</td>
+                          <td>
+                            @if (st.lockPwdUntil || st.lockMfaUntil) {
+                              <span class="badge danger"
+                                >Bloqueado hasta
+                                {{ st.lockPwdUntil || st.lockMfaUntil | date: 'dd/MM HH:mm' }}</span
+                              >
+                            } @else {
+                              <span class="badge ok">Sin bloqueo</span>
+                            }
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="4" class="muted">Sin estado por aplicación.</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             }
             @case ('seguridad') {
-              <section class="sec-overview" aria-label="Estado de seguridad">
-                <div
-                  class="sec-tile"
-                  [class.ok]="d.profile.enabled"
-                  [class.danger]="!d.profile.enabled"
-                >
-                  <span class="sec-label">Cuenta</span>
-                  <strong>{{ d.profile.enabled ? 'Activa' : 'Bloqueada' }}</strong>
-                  <span class="sec-note">{{
-                    d.profile.enabled
-                      ? 'Puede iniciar sesión.'
-                      : 'No puede entrar hasta que la desbloquees.'
-                  }}</span>
-                </div>
-                <div
-                  class="sec-tile"
-                  [class.ok]="d.profile.requireMfa"
-                  [class.warn]="!d.profile.requireMfa"
-                >
-                  <span class="sec-label">Verificación en dos pasos</span>
-                  <strong>{{
-                    d.profile.requireMfa ? mfaLabel(d.profile.mfaMethod) : 'No obligatoria'
-                  }}</strong>
-                  <span class="sec-note">{{
-                    d.profile.requireMfa
-                      ? 'Obligatoria para esta cuenta.'
-                      : 'Solo si la pide la aplicación.'
-                  }}</span>
-                </div>
-                <div
-                  class="sec-tile"
-                  [class.ok]="d.profile.emailVerified"
-                  [class.warn]="!d.profile.emailVerified"
-                >
-                  <span class="sec-label">Correo</span>
-                  <strong>{{
-                    !d.profile.email
-                      ? 'Sin correo'
-                      : d.profile.emailVerified
-                        ? 'Verificado'
-                        : 'Sin verificar'
-                  }}</strong>
-                  <span class="sec-note">{{
-                    d.profile.emailVerified
-                      ? 'Sirve para recuperar la contraseña.'
-                      : 'No sirve aún para recuperar el acceso.'
-                  }}</span>
-                </div>
-                <div
-                  class="sec-tile"
-                  [class.ok]="lockedApps(d) === 0"
-                  [class.danger]="lockedApps(d) > 0"
-                >
-                  <span class="sec-label">Bloqueos por intentos</span>
-                  <strong>{{
-                    lockedApps(d) === 0
-                      ? 'Sin bloqueos'
-                      : 'En ' +
-                        lockedApps(d) +
-                        (lockedApps(d) === 1 ? ' aplicación' : ' aplicaciones')
-                  }}</strong>
-                  <span class="sec-note">Detalle más abajo.</span>
-                </div>
-              </section>
-
-              <div class="sec-grid">
-                <section class="card-surface panel" aria-labelledby="sec-password">
-                  <h2 id="sec-password">Contraseña</h2>
-                  <p class="muted">
-                    Pon una contraseña nueva. Si la marcas como temporal, tendrá que cambiarla al
-                    entrar. La política que se comprueba es la global o la de la aplicación que
-                    elijas.
-                  </p>
-                  <app-password-change
-                    [busy]="busy()"
-                    [disabled]="!selected()"
-                    [showPolicySelect]="true"
-                    [policyOptions]="apps()"
-                    (submitChange)="changePasswordSelected($event)"
-                  />
-                </section>
-                <section class="card-surface panel" aria-label="Recuperación de factores">
-                  <app-factor-recovery [userId]="d.profile.userId" [admin]="true" />
-                </section>
-                <section class="card-surface panel wide" aria-label="Tarjeta de coordenadas">
-                  <app-coordinate-card
-                    [userId]="d.profile.userId"
-                    [userLabel]="d.profile.username"
-                    [busy]="busy()"
-                    (busyChange)="busy.set($event)"
-                  />
-                </section>
-                <section class="card-surface panel wide" aria-labelledby="sec-locks">
-                  <h2 id="sec-locks">Bloqueos por aplicación</h2>
-                  <p class="muted">
-                    Intentos fallidos de contraseña y de verificación en cada aplicación. El bloqueo
-                    se levanta solo al vencer.
-                  </p>
-                  <div class="table-scroll">
-                    <table class="data-table">
-                      <thead>
-                        <tr>
-                          <th>Aplicación</th>
-                          <th>Fallos de contraseña</th>
-                          <th>Fallos de MFA</th>
-                          <th>Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (st of d.appStates; track st.appCode) {
-                          <tr>
-                            <td>
-                              <a class="entity mono" [routerLink]="['/app/apps', st.appCode]">{{
-                                st.appCode
-                              }}</a>
-                            </td>
-                            <td>{{ st.pwdAttempts }}</td>
-                            <td>{{ st.mfaAttempts }}</td>
-                            <td>
-                              @if (lockedUntil(st); as until) {
-                                <span class="badge danger"
-                                  >Bloqueado hasta {{ until | appDate: 'dd/MM HH:mm' }}</span
-                                >
-                              } @else {
-                                <span class="badge ok">Sin bloqueo</span>
-                              }
-                            </td>
-                          </tr>
-                        } @empty {
-                          <tr>
-                            <td colspan="4" class="muted">Sin estado por aplicación.</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-                <section
-                  class="card-surface panel wide sec-activity"
-                  aria-labelledby="sec-activity"
-                >
-                  <div>
-                    <h2 id="sec-activity">Actividad</h2>
-                    <p class="muted">Dónde tiene la sesión abierta y cuándo ha entrado.</p>
-                  </div>
-                  <div class="row gap">
-                    <button class="btn secondary" type="button" (click)="selectTab('sesiones')">
-                      Ver sesiones abiertas
-                    </button>
-                    <button class="btn secondary" type="button" (click)="selectTab('historial')">
-                      Ver historial de accesos
-                    </button>
-                  </div>
-                </section>
+              <div class="card-surface panel">
+                <app-password-change
+                  [busy]="busy()"
+                  [disabled]="!selected()"
+                  [showPolicySelect]="true"
+                  [policyOptions]="apps()"
+                  (submitChange)="changePasswordSelected($event)"
+                />
+              </div>
+              <div class="card-surface panel">
+                <app-factor-recovery [userId]="d.profile.userId" [admin]="true" />
+              </div>
+              <div class="card-surface panel">
+                <app-coordinate-card
+                  [userId]="d.profile.userId"
+                  [userLabel]="d.profile.username"
+                  [busy]="busy()"
+                  (busyChange)="busy.set($event)"
+                />
               </div>
             }
             @case ('sesiones') {
@@ -868,61 +780,6 @@ export function toUserTab(value: string | null): UserTab {
         padding: 20px;
         border-radius: var(--radius);
       }
-      /* Seguridad: the state at a glance, then one card per task. */
-      .sec-overview {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 12px;
-        margin: 16px 0;
-      }
-      .sec-tile {
-        display: grid;
-        gap: 4px;
-        padding: 14px 16px;
-        border: 1px solid var(--border);
-        border-left: 4px solid var(--border-strong);
-        border-radius: var(--radius);
-        background: var(--surface);
-      }
-      .sec-tile.ok {
-        border-left-color: var(--ok);
-      }
-      .sec-tile.warn {
-        border-left-color: var(--warn, #b7791f);
-      }
-      .sec-tile.danger {
-        border-left-color: var(--danger, #c0392b);
-      }
-      .sec-label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .sec-note {
-        font-size: 0.85rem;
-        color: var(--muted);
-      }
-      .sec-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-        gap: 16px;
-        align-items: start;
-      }
-      .sec-grid > .panel {
-        margin: 0;
-      }
-      .sec-grid > .wide {
-        grid-column: 1 / -1;
-      }
-      .sec-activity {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
       .grid-two {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -967,7 +824,6 @@ export function toUserTab(value: string | null): UserTab {
   ],
 })
 export class UsersPageComponent {
-  readonly initialsOf = initialsOf;
   readonly inviting = signal(false);
   private selectionRequest?: Subscription;
   private rolesRequest?: Subscription;
@@ -1231,20 +1087,6 @@ export class UsersPageComponent {
 
   initials(username: string): string {
     return (username.trim().slice(0, 2) || '?').toUpperCase();
-  }
-
-  /** Applications where the person is locked out right now (password or second step). */
-  lockedApps(d: AdminUserDetailsResponse): number {
-    return d.appStates.filter((st) => this.lockedUntil(st) !== null).length;
-  }
-
-  /** The later of the two locks while it has not expired, or null. */
-  lockedUntil(st: UserAppStateResponse): string | null {
-    const now = Date.now();
-    const active = [st.lockPwdUntil, st.lockMfaUntil].filter(
-      (until): until is string => !!until && Date.parse(until) > now,
-    );
-    return active.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
   }
 
   mfaLabel(method?: string | null): string {

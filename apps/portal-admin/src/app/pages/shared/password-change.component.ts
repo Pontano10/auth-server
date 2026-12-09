@@ -22,11 +22,11 @@ export type PasswordChangePayload = {
         aria-label="Nueva contraseña"
         [(ngModel)]="password"
         [ngModelOptions]="{ standalone: true }"
-        placeholder="Nueva contraseña"
+        placeholder="Nueva password"
         minlength="8"
       />
       <button class="btn secondary" type="button" (click)="submit()" [disabled]="isDisabled()">
-        Cambiar contraseña
+        Cambiar password
       </button>
     </div>
     <div class="toggle-row wrap">
@@ -41,11 +41,10 @@ export type PasswordChangePayload = {
         <label class="inline-select no-label">
           <select
             class="select"
-            aria-label="Aplicación cuya política de contraseñas se aplica"
             [(ngModel)]="selectedPolicyAppCode"
             [ngModelOptions]="{ standalone: true }"
           >
-            <option value="">Política de contraseñas: global</option>
+            <option value="">-- Seleccionar app --</option>
             @for (app of policyOptions; track app.code) {
               <option [value]="app.code">{{ app.code }}</option>
             }

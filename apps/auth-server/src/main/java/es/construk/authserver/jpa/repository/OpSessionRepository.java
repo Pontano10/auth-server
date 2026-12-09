@@ -18,10 +18,4 @@ public interface OpSessionRepository extends JpaRepository<OpSession, String> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from OpSession s where s.id = :id")
   Optional<OpSession> findForUpdate(@Param("id") String id);
-
-  @Modifying
-  @Query(
-      "update OpSession s set s.lastSeenAt = :now where s.id = :id and s.revokedAt is null"
-          + " and s.lastSeenAt < :now and s.expiresAt > :now")
-  int touch(@Param("id") String id, @Param("now") java.time.Instant now);
 }

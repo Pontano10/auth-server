@@ -11,33 +11,24 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, of, switchMap, catchError } from 'rxjs';
-import {
-  AdminApiService,
-  AppResponse,
-  GroupSummary,
-  UserProfileResponse,
-} from '../services/admin-api.service';
+import { AdminApiService, AppResponse, UserProfileResponse } from '../services/admin-api.service';
 import { PermissionsService } from './permissions.service';
 
 export interface PaletteItem {
-  kind: 'Página' | 'Aplicación' | 'Grupo' | 'Usuario';
+  kind: 'Página' | 'Aplicación' | 'Usuario';
   label: string;
   detail?: string;
   link: string;
   query?: Record<string, string>;
 }
 
-/** Ctrl+K / Cmd+K quick jump to any page, application, group or user the admin can reach. */
+/** Ctrl+K / Cmd+K quick jump to any page, application or user the admin can reach. */
 @Component({
   standalone: true,
   selector: 'app-command-palette',
   template: `
-    <button class="trigger" type="button" (click)="show()" aria-keyshortcuts="Control+K Meta+K">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14M20 20l-4-4" />
-      </svg>
-      <span class="trigger-text">Buscar aplicación, grupo, usuario o página…</span>
-      <kbd aria-hidden="true">Ctrl K</kbd>
+    <button class="trigger" type="button" (click)="show()" aria-keyshortcuts="Control+K">
+      <span>Ir a…</span><kbd>Ctrl K</kbd>
     </button>
     @if (open()) {
       <button
@@ -52,8 +43,8 @@ export interface PaletteItem {
           #search
           class="input"
           type="search"
-          placeholder="Buscar aplicación, grupo, usuario o página"
-          aria-label="Buscar aplicación, grupo, usuario o página"
+          placeholder="Buscar aplicación, usuario o página"
+          aria-label="Buscar aplicación, usuario o página"
           role="combobox"
           aria-expanded="true"
           aria-controls="palette-results"
@@ -89,53 +80,22 @@ export interface PaletteItem {
   `,
   styles: [
     `
-      :host {
-        display: block;
-        min-width: 0;
-      }
       .trigger {
         display: flex;
         width: 100%;
-        min-height: 40px;
         align-items: center;
-        gap: 10px;
-        padding: 6px 12px;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
         border: 1px solid var(--border);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.06);
+        border-radius: var(--radius);
+        background: transparent;
         color: var(--muted);
         cursor: pointer;
         font: inherit;
       }
       .trigger:hover {
         color: var(--text);
-        background: rgba(255, 255, 255, 0.1);
-      }
-      .trigger:focus-visible {
-        outline: 2px solid #ffffff;
-        outline-offset: 2px;
-      }
-      .trigger svg {
-        flex: none;
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-      }
-      .trigger-text {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-align: left;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      @media (max-width: 640px) {
-        .trigger kbd {
-          display: none;
-        }
       }
       kbd {
         font-family: var(--mono);
@@ -153,10 +113,6 @@ export interface PaletteItem {
         z-index: 50;
       }
       .palette {
-        /* Page colours, also when opened from the dark bar. */
-        --text: var(--panel-text);
-        --muted: var(--panel-muted);
-        --border: var(--panel-border);
         position: fixed;
         top: 12vh;
         left: 50%;
@@ -228,7 +184,6 @@ export class CommandPaletteComponent {
   readonly query = signal('');
   readonly active = signal(0);
   readonly apps = signal<AppResponse[]>([]);
-  readonly groups = signal<GroupSummary[]>([]);
   readonly users = signal<UserProfileResponse[]>([]);
 
   readonly pages = computed<PaletteItem[]>(() => {
@@ -263,14 +218,6 @@ export class CommandPaletteComponent {
         detail: a.code,
         link: `/app/apps/${a.code}`,
       }));
-    const groups = this.groups()
-      .filter((g) => matches(g.slug, g.name))
-      .map((g) => ({
-        kind: 'Grupo' as const,
-        label: g.name,
-        detail: g.slug,
-        link: `/app/groups/${g.id}`,
-      }));
     const users = this.users().map((u) => ({
       kind: 'Usuario' as const,
       label: u.username,
@@ -278,10 +225,7 @@ export class CommandPaletteComponent {
       link: '/app/users',
       query: { user: u.userId },
     }));
-    return [...this.pages().filter((p) => matches(p.label)), ...apps, ...groups, ...users].slice(
-      0,
-      30,
-    );
+    return [...this.pages().filter((p) => matches(p.label)), ...apps, ...users].slice(0, 30);
   });
 
   constructor() {
@@ -318,10 +262,6 @@ export class CommandPaletteComponent {
         .listApps()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({ next: (apps) => this.apps.set(apps), error: () => (this.appsLoaded = false) });
-      this.api
-        .groups()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (groups) => this.groups.set(groups), error: () => this.groups.set([]) });
     }
     setTimeout(() => this.searchInput()?.nativeElement.focus());
   }

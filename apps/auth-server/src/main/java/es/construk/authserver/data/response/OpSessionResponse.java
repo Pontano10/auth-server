@@ -14,5 +14,4 @@ public record OpSessionResponse(
     String state,
     Instant revokedAt,
     String revocationReason,
-    boolean current,
-    String description) {}
+    boolean current) {}

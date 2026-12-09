@@ -89,9 +89,7 @@ test("Con varias cuentas recordadas el login ofrece elegir una, como en Google",
   await expect(page.locator("#username")).toHaveValue("bob");
   await expect(page.locator("#password")).toBeFocused();
   await page.goto(currentFlow.url);
-  await page
-    .getByRole("button", { name: "Quitar de este navegador: alice" })
-    .click();
+  await page.getByRole("button", { name: "Olvidar alice" }).click();
   await expect(page.locator("#username")).toHaveValue("bob");
   await expect(page.locator("#accountChooser")).toBeHidden();
   expect(

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -9,13 +10,12 @@ import {
   RoleResponse,
 } from '../../services/admin-api.service';
 import { humanizeError } from '../../utils/humanize-error';
-import { AppDatePipe } from '../../core/app-date.pipe';
 
 /** Invite a person by email: the link lets them choose username and password. */
 @Component({
   standalone: true,
   selector: 'app-invitations',
-  imports: [FormsModule, AppDatePipe],
+  imports: [FormsModule, DatePipe],
   template: `
     <div class="invitations" [class.card-surface]="!embedded()">
       @if (!embedded()) {
@@ -92,7 +92,7 @@ import { AppDatePipe } from '../../core/app-date.pipe';
                 <tr>
                   <td>{{ i.email }}</td>
                   <td>{{ i.appCode ? i.appCode + ' · ' + i.roleName : 'Sin rol' }}</td>
-                  <td>{{ i.expiresAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ i.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td>
                     <button
                       class="btn danger"

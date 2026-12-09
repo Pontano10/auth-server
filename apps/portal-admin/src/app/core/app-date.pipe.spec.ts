@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { AppDatePipe, formatInZone } from './app-date.pipe';
-import { initialsOf } from './me.service';
 import { TimeZoneService } from './time-zone.service';
 
 describe('Fechas en la zona horaria de la persona', () => {
@@ -21,13 +20,5 @@ describe('Fechas en la zona horaria de la persona', () => {
     expect(pipe.transform(at, 'HH:mm')).toBe('00:30');
     zones.zone.set('Asia/Tokyo');
     expect(pipe.transform(at, 'HH:mm')).toBe('07:30');
-  });
-
-  it('las iniciales salen de las primeras palabras del nombre', () => {
-    expect(initialsOf('ana  lópez garcía')).toBe('AL');
-    expect(initialsOf('juan')).toBe('J');
-    expect(initialsOf('juan.perez@example.test')).toBe('JP');
-    expect(initialsOf('  ')).toBe('?');
-    expect(initialsOf(null)).toBe('?');
   });
 });
