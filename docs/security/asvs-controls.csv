@@ -1,207 +1,207 @@
 ﻿control_id,nivel,capitulo,familias_candidatas,aplicabilidad,estado,responsable,evidencia,justificacion
-v5.0.0-1.1.1,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.1.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.1,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.2,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.3,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.4,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.5,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.6,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.7,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.8,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.2.9,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.1.1,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Spring MVC decodifica una vez; OAuthParameterFilter rechaza parámetros repetidos,Sin decodificaciones adicionales tras validar; falta prueba dirigida (clasificado el 09-12-2026)
+v5.0.0-1.1.2,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Plantillas estáticas + textContent en login.js; Jackson para JSON; SQL parametrizado,Codificación en el intérprete final; falta revisión de cada salida (clasificado el 09-12-2026)
+v5.0.0-1.2.1,1,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Páginas alojadas estáticas (resources/static) que pintan con textContent; cabeceras fijas,Sin plantillas de servidor; revisar los textos de marca insertados (clasificado el 09-12-2026)
+v5.0.0-1.2.2,1,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,BffOidcClient.enc y UriComponentsBuilder; safeReturnTo; redirect_uri exacta,URLs construidas con codificación; esquemas limitados a https en redirecciones registradas (clasificado el 09-12-2026)
+v5.0.0-1.2.3,1,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,JSON solo con Jackson; sin JavaScript generado en servidor,Sin construcción manual de JSON ni JS (clasificado el 09-12-2026)
+v5.0.0-1.2.4,1,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,JdbcTemplate/JdbcClient con ? y JPA; AccountDataService y SecurityInsightsService usan String.format solo con fragmentos constantes,Revisar que ningún fragmento formateado venga de entrada (clasificado el 09-12-2026)
+v5.0.0-1.2.5,1,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep sin ProcessBuilder ni Runtime.exec en apps/auth-server/src/main (09-12-2026),El servidor no ejecuta comandos del sistema (clasificado el 09-12-2026)
+v5.0.0-1.2.6,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep sin javax.naming ni LDAP (09-12-2026),Sin LDAP; federación solo OIDC (clasificado el 09-12-2026)
+v5.0.0-1.2.7,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep sin XPath ni parsers XML (09-12-2026),Sin XML; SAML fuera de alcance (clasificado el 09-12-2026)
+v5.0.0-1.2.8,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin LaTeX,No se procesa LaTeX (clasificado el 09-12-2026)
+v5.0.0-1.2.9,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Búsquedas con LIKE parametrizado; expresiones regulares literales (RegexBacktrackingTest),Comprobar el escape de % y _ en búsquedas de usuarios (clasificado el 09-12-2026)
 v5.0.0-1.2.10,3,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep text/csv y exportaciones (sin resultados),"No se exporta CSV ni hojas de cálculo; si se añade una exportación, aplicar RFC 4180 y escapar =+-@ tab y nulo"
-v5.0.0-1.3.1,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.2,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.3,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.4,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.5,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.6,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.7,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.8,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.9,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.10,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.3.11,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.3.1,1,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin editores WYSIWYG ni HTML de usuario,Los textos de marca se pintan como texto (clasificado el 09-12-2026)
+v5.0.0-1.3.2,1,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,grep sin SpEL ni eval en el servidor; CSP script-src self,Aplica como prohibición; falta revisión del portal Angular (clasificado el 09-12-2026)
+v5.0.0-1.3.3,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,StringUtils/OAuthScopes con longitudes máximas; nombres de usuario con patrón,"Revisar contextos peligrosos (cabeceras de correo, rutas) (clasificado el 09-12-2026)"
+v5.0.0-1.3.4,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,"AppBranding solo admite data:image/png, jpeg o webp (sin SVG)",No se aceptan SVG de usuarios (clasificado el 09-12-2026)
+v5.0.0-1.3.5,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,"Sin Markdown, CSS ni XSL aportados por usuarios",Los textos de marca son texto plano (clasificado el 09-12-2026)
+v5.0.0-1.3.6,2,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,"BackchannelDestinationPolicy, SectorIdentifierDocumentFetcher, ClientJwksValidator","Política de destinos para logout y sector; revisar webhooks, federación y descubrimiento (clasificado el 09-12-2026)"
+v5.0.0-1.3.7,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin motor de plantillas de servidor,Páginas estáticas (clasificado el 09-12-2026)
+v5.0.0-1.3.8,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep sin JNDI (09-12-2026),Sin JNDI (clasificado el 09-12-2026)
+v5.0.0-1.3.9,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin memcache; estado compartido en PostgreSQL,No se usa memcache (clasificado el 09-12-2026)
+v5.0.0-1.3.10,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Mensajes con String.format y plantillas de correo con valores escapados,Revisar formatos con entrada de usuario (clasificado el 09-12-2026)
+v5.0.0-1.3.11,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,IdentityMailService con InternetAddress (jakarta.mail) y SendMail,Validación de direcciones; revisar asunto y cabeceras con datos de usuario (clasificado el 09-12-2026)
 v5.0.0-1.3.12,3,V1,INPUT;FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,RegexBacktrackingTest (todas las expresiones literales del servidor contra entradas hostiles de 2 KB con tope de tiempo y pila); OAuthParameterFilter y límites de cuerpo,"Longitud acotada antes de cada expresión; corregido el dominio de alta automática (longitud antes del patrón, etiquetas DNS de 63)"
-v5.0.0-1.4.1,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.4.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.4.3,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.5.1,1,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-1.5.2,2,V1,INPUT;FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-1.4.1,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Java sin código nativo propio,Gestión de memoria segura por la JVM (clasificado el 09-12-2026)
+v5.0.0-1.4.2,2,V1,INPUT;FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Límites de tamaño en parámetros, cuerpos y paginación (limit 1–500)",Revisar aritmética de cuotas y contadores (clasificado el 09-12-2026)
+v5.0.0-1.4.3,2,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Java sin código nativo propio,Sin punteros ni liberación manual (clasificado el 09-12-2026)
+v5.0.0-1.5.1,1,V1,INPUT;FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,"grep sin DocumentBuilderFactory, SAXParser ni XMLInputFactory (09-12-2026)",No se procesa XML (clasificado el 09-12-2026)
+v5.0.0-1.5.2,2,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,SharedSessionConfiguration: ObjectInputStream con ObjectInputFilter y tamaño máximo; Jackson sin tipado polimórfico,Lista de clases permitidas; falta prueba de rechazo de clases fuera de la lista (clasificado el 09-12-2026)
 v5.0.0-1.5.3,3,V1,INPUT;FILES,APLICA,PARCIAL,Responsable seguridad,Jackson 3 como único parser JSON; java.net.URI en redirect_uri; UTF-8 en todo,Un solo parser por tipo y comparación exacta de redirect_uri; sin prueba de diferencias entre parsers
-v5.0.0-2.1.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.1.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.1.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.2.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.2.2,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.2.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.3.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.3.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.3.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-2.3.4,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-2.1.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Guías funcionales (USUARIOS, OIDC_CONFIGURATION, LIMITES_POR_AMBITO)",Reglas repartidas; falta un índice de validación de entradas (clasificado el 09-12-2026)
+v5.0.0-2.1.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,docs/LIMITES_POR_AMBITO.md,Coherencia de datos combinados documentada en parte (clasificado el 09-12-2026)
+v5.0.0-2.1.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,"docs/LIMITES_POR_AMBITO.md, docs/OPERATIONS.md (límites de abuso)",Límites por usuario y globales documentados; revisar completitud (clasificado el 09-12-2026)
+v5.0.0-2.2.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Validación en controladores y servicios (Bean Validation, patrones)",Aplica a toda entrada en L2; falta revisión endpoint a endpoint (clasificado el 09-12-2026)
+v5.0.0-2.2.2,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,Validación en el servidor; el portal solo ayuda,Revisión de que ningún control se apoye en el portal (clasificado el 09-12-2026)
+v5.0.0-2.2.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,Topes globales frente a valores por cliente y aplicación (LIMITES_POR_AMBITO),Combinaciones de ajustes validadas por la jerarquía cliente > aplicación > global (clasificado el 09-12-2026)
+v5.0.0-2.3.1,1,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Estado del inicio de sesión en sesión del OP (MFA antes de emitir código); transacciones del BFF de un solo uso,"Orden de pasos forzado en login, MFA, recuperación e invitación; falta prueba de saltos en todos (clasificado el 09-12-2026)"
+v5.0.0-2.3.2,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Límites de invitaciones (50 pendientes), reenvíos, cupo de sesiones del BFF",Comprobar cada límite documentado frente al código (clasificado el 09-12-2026)
+v5.0.0-2.3.3,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,@Transactional en servicios; auditoría en la misma transacción,Revisar operaciones con efectos externos (outbox) (clasificado el 09-12-2026)
+v5.0.0-2.3.4,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,No hay recursos de cantidad limitada que reservar,"Los cupos (sesiones, invitaciones) se cubren en 2.3.2 (clasificado el 09-12-2026)"
 v5.0.0-2.3.5,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Cons,docs/FACTOR_RECOVERY.md (recuperación de superadmin con dos superadmins),Solo la recuperación de factores de un superadmin pide dos personas; el resto de acciones críticas usa step-up de una persona. Cons decide qué flujos piden doble aprobación
-v5.0.0-2.4.1,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-2.4.1,2,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,"JdbcRateLimitStore, límites del login, del BFF y de la API de máquina",Límites amplios; revisar exportaciones y descargas costosas (clasificado el 09-12-2026)
 v5.0.0-2.4.2,3,V2,INPUT;AUTHN;OAUTH;AUTHZ;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Límites por IP y cliente; docs/TOTP.md (ráfagas y navegadores automatizados),Las ráfagas y los scripts provocan límite o step-up; no hay un tiempo mínimo humano por formulario
 v5.0.0-3.1.1,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Requisitos del navegador),"Documentado qué necesita el navegador (HTTPS, HSTS, CSP, cookies SameSite, WebAuthn opcional) y qué pasa si falta"
-v5.0.0-3.2.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.2.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.2.1,1,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,"X-Content-Type-Options nosniff, CORP same-site, CSP en SecurityHeadersFilter",Revisar descargas (exportaciones) con Content-Disposition attachment (clasificado el 09-12-2026)
+v5.0.0-3.2.2,1,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,login.js y páginas alojadas usan textContent; Angular interpola como texto,Revisar usos de innerHTML (clasificado el 09-12-2026)
 v5.0.0-3.2.3,3,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,Portal Angular en TypeScript estricto; páginas alojadas con JS propio en static/assets,El portal no usa globales del documento; el JS de las páginas alojadas no tiene revisión específica de DOM clobbering
-v5.0.0-3.3.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.3.2,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.3.3,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.3.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.3.1,1,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,BffCookies con __Host-; JSESSIONID secure pero sin prefijo (application.yml),La cookie de sesión del servidor no lleva __Host- ni __Secure- por defecto (AUTH_SESSION_COOKIE_NAME configurable) (clasificado el 09-12-2026)
+v5.0.0-3.3.2,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,BFF SameSite=Strict; sesión del OP SameSite=Lax (necesario para volver del login),Lax justificado por la navegación de vuelta (clasificado el 09-12-2026)
+v5.0.0-3.3.3,2,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,BffCookies __Host-; JSESSIONID con path /auth-server,Falta __Host- en la sesión del servidor (exige path /) (clasificado el 09-12-2026)
+v5.0.0-3.3.4,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,http-only en sesión y BFF,"Revisar cookies auxiliares (idioma, tema) (clasificado el 09-12-2026)"
 v5.0.0-3.3.5,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Cookies de sesión y BFF con identificador aleatorio de 32 bytes,"Todas las cookies son identificadores cortos, muy por debajo de 4096 bytes"
-v5.0.0-3.4.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.3,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.5,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.4.6,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.4.1,1,V3,SESSION;BROWSER,APLICA,PARCIAL,Cons,deploy/staging/Caddyfile: max-age=31536000 sin includeSubDomains; VPS detrás de Cloudflare,L2 pide includeSubDomains; comprobar la cabecera en el VPS (decisión de infraestructura) (clasificado el 09-12-2026)
+v5.0.0-3.4.2,1,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,CorsRejectionFilter y orígenes permitidos por cliente,Lista de orígenes; revisar respuestas con comodín (clasificado el 09-12-2026)
+v5.0.0-3.4.3,2,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,"SecurityHeadersFilter: object-src none, base-uri self, script-src self","ASVS pide base-uri none; el portal Angular necesita <base>, desviación a documentar (clasificado el 09-12-2026)"
+v5.0.0-3.4.4,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecurityHeadersFilter: nosniff en todas las respuestas,Comprobar respuestas de error tempranas (clasificado el 09-12-2026)
+v5.0.0-3.4.5,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecurityHeadersFilter: Referrer-Policy strict-origin,Política global (clasificado el 09-12-2026)
+v5.0.0-3.4.6,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecurityHeadersFilter: frame-ancestors none,Sin incrustación permitida (clasificado el 09-12-2026)
 v5.0.0-3.4.7,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityHeadersFilter (report-uri); CspReportController; AsvsL3HardeningTest; apps/portal-admin/docker/nginx.conf,La CSP del servidor y del portal informa a /csp-report; se cuentan en auth.csp.violations
 v5.0.0-3.4.8,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityHeadersFilter; AsvsL3HardeningTest; nginx.conf,Cross-Origin-Opener-Policy same-origin por defecto (AUTH_CROSS_ORIGIN_OPENER_POLICY para popups)
-v5.0.0-3.5.1,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.2,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.3,1,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.4,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.5.5,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.5.1,1,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,CSRF de Spring Security; BffApiProxyController exige cabecera CSRF,Revisar endpoints excluidos del CSRF (clasificado el 09-12-2026)
+v5.0.0-3.5.2,1,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,CorsRejectionFilter,Comprobar Content-Type en endpoints JSON sin CSRF (clasificado el 09-12-2026)
+v5.0.0-3.5.3,1,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,Operaciones sensibles por POST/PUT/DELETE,Revisar GET con efectos (enlaces de correo de un solo uso) (clasificado el 09-12-2026)
+v5.0.0-3.5.4,2,V3,SESSION;BROWSER,APLICA,PARCIAL,Cons,auth.construk.es separado de las aplicaciones; portal en el mismo origen que el OP,Portal y OP comparten origen (/auth-server); decisión de despliegue (clasificado el 09-12-2026)
+v5.0.0-3.5.5,2,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,"Portal: BroadcastChannel (solo mismo origen) con validación de la forma del mensaje (auth.service.ts, isActivity)",Sin postMessage entre ventanas; mensajes con forma no válida se descartan (clasificado el 09-12-2026)
 v5.0.0-3.5.6,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Spring MVC sin soporte JSONP; sin parámetro callback,No hay JSONP en ningún endpoint
 v5.0.0-3.5.7,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Scripts estáticos compilados; datos solo por API JSON con Cache-Control no-store,Ningún script lleva datos que requieran autorización
 v5.0.0-3.5.8,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"Cross-Origin-Resource-Policy same-site (SecurityHeadersFilter, nginx.conf); Sec-Fetch en BasicApiRequestFilter y BffCsrf; AsvsL3HardeningTest",CORP restrictivo y comprobación de Sec-Fetch en las API con cookie
 v5.0.0-3.6.1,3,V3,SESSION;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,CSP script-src self en servidor y portal; sin recursos externos en static/ ni index.html,Todo se sirve desde el propio origen; no hace falta SRI
-v5.0.0-3.7.1,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-3.7.2,2,V3,SESSION;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-3.7.1,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,Angular y JavaScript estándar,Sin tecnologías de cliente obsoletas (clasificado el 09-12-2026)
+v5.0.0-3.7.2,2,V3,SESSION;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,redirect_uri y post_logout exactas por cliente; safeReturnTo,Redirecciones solo a destinos registrados (clasificado el 09-12-2026)
 v5.0.0-3.7.3,3,V3,SESSION;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Validación exacta de redirect_uri registradas; proveedores federados configurados por un administrador,Solo se redirige a destinos registrados por un administrador (clientes y federación); no hay redirecciones abiertas
 v5.0.0-3.7.4,3,V3,SESSION;BROWSER,APLICA,BRECHA,Cons,HSTS por defecto de Spring Security en HTTPS (forward-headers-strategy native); deploy/staging/Caddyfile,La inclusión en la lista de precarga HSTS afecta a todo construk.es y es difícil de deshacer: decide Cons
 v5.0.0-3.7.5,3,V3,SESSION;BROWSER,APLICA,PARCIAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Requisitos del navegador); passkeys ocultas si no hay WebAuthn,Comportamiento documentado; no hay prueba automatizada con navegadores sin esas funciones
-v5.0.0-4.1.1,1,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.1.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.1.3,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-4.1.1,1,V4,INPUT;AUTHZ;BROWSER,APLICA,PENDIENTE_REVISION,Responsable seguridad,Spring añade Content-Type con charset en JSON; estáticos servidos por Spring,Revisar charset en respuestas de texto (clasificado el 09-12-2026)
+v5.0.0-4.1.2,2,V4,INPUT;AUTHZ;BROWSER,APLICA,PENDIENTE_REVISION,Cons,TLS terminado en Cloudflare/Caddy,Depende de la configuración del proxy (clasificado el 09-12-2026)
+v5.0.0-4.1.3,2,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Cons,forward-headers-strategy native; ClientAddressKey,Depende de que el proxy sobrescriba X-Forwarded-*; ver 15.3.4 (clasificado el 09-12-2026)
 v5.0.0-4.1.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,UnsupportedHttpMethodsTest (recorre todas las rutas con cada método no declarado); TRACE desactivado en Tomcat,Ninguna ruta ejecuta un método no declarado ni da 5xx: 405 o rechazo previo de los filtros (400/401/403/404/415 o envío al login)
 v5.0.0-4.1.5,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,"private_key_jwt, pruebas DPoP, logout tokens firmados, firma HMAC de webhooks (docs/EVENTOS_DE_USUARIO.md)",Las operaciones entre sistemas van firmadas; las llamadas de administración por máquina usan solo el token
-v5.0.0-4.2.1,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-4.2.1,2,V4,INPUT;AUTHZ;BROWSER,APLICA,PENDIENTE_REVISION,Cons,Tomcat embebido detrás de Caddy/Cloudflare,Depende de la cadena de proxies (clasificado el 09-12-2026)
 v5.0.0-4.2.2,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,Tomcat y java.net.http calculan el framing; el proxy BFF no copia Content-Length,Sin prueba específica de request smuggling
 v5.0.0-4.2.3,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Cons,HTTP/2 termina en Cloudflare; Tomcat recibe HTTP/1.1 por el túnel,"Depende de la configuración de Cloudflare, que gestiona Cons"
 v5.0.0-4.2.4,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Cons,Cloudflare y Tomcat rechazan CR/LF en cabeceras,Depende de Cloudflare y del contenedor; sin prueba propia
 v5.0.0-4.2.5,3,V4,INPUT;AUTHZ;BROWSER,APLICA,PARCIAL,Responsable seguridad,"Destinos salientes validados al registrarlos (back-channel, webhooks, federación); BffHttp con límites",Las URL salientes se validan al configurarlas; no hay tope explícito de longitud de cabeceras
-v5.0.0-4.3.1,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.3.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.4.1,1,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.4.2,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.4.3,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-4.4.4,2,V4,INPUT;AUTHZ;BROWSER,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.1.1,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.1,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.2,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.2.3,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-4.3.1,2,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin GraphQL,No hay API GraphQL (clasificado el 09-12-2026)
+v5.0.0-4.3.2,2,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin GraphQL,No hay API GraphQL (clasificado el 09-12-2026)
+v5.0.0-4.4.1,1,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,grep sin WebSocket (09-12-2026),No hay WebSocket (clasificado el 09-12-2026)
+v5.0.0-4.4.2,2,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin WebSocket,No hay WebSocket (clasificado el 09-12-2026)
+v5.0.0-4.4.3,2,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin WebSocket,No hay WebSocket (clasificado el 09-12-2026)
+v5.0.0-4.4.4,2,V4,INPUT;AUTHZ;BROWSER,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin WebSocket,No hay WebSocket (clasificado el 09-12-2026)
+v5.0.0-5.1.1,2,V5,FILES,APLICA,PARCIAL,Responsable seguridad,"AppBranding: png, jpeg o webp, 64 KB, sin metadatos",Documentado en el código; falta en la guía de marca (clasificado el 09-12-2026)
+v5.0.0-5.2.1,1,V5,FILES,APLICA,PARCIAL,Responsable seguridad,AppBranding.MAX_LOGO_BYTES = 64 KB antes de decodificar; AppBrandingTest,Único fichero subido: el logo (clasificado el 09-12-2026)
+v5.0.0-5.2.2,1,V5,FILES,APLICA,PARCIAL,Responsable seguridad,AppBranding.magicMatches (bytes mágicos frente al tipo declarado) y reescritura sin metadatos; AppBrandingTest,Único fichero subido: el logo (clasificado el 09-12-2026)
+v5.0.0-5.2.3,2,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,No se aceptan ficheros comprimidos,Solo logos png/jpeg/webp (clasificado el 09-12-2026)
 v5.0.0-5.2.4,3,V5,FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"PersonalDataService (una foto por usuario, 40 KB); AppBranding (un logo por app, 64 KB)",No hay otras subidas de ficheros
 v5.0.0-5.2.5,3,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin subida de ficheros comprimidos,"Solo se suben imágenes PNG, JPEG y WebP"
 v5.0.0-5.2.6,3,V5,FILES,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,ImageSafety (máx. 4096 px por lado); ImageSafetyTest; PersonalDataTest; AppBrandingTest,Se leen las cabeceras sin decodificar y se rechaza la imagen gigante con 422
-v5.0.0-5.3.1,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.3.2,1,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-5.3.1,1,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,"El logo se guarda en la base de datos como data URL, no en una carpeta pública",Sin ficheros servidos desde disco subidos por usuarios (clasificado el 09-12-2026)
+v5.0.0-5.3.2,1,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin rutas de fichero a partir de nombres de usuario,El servidor no escribe ficheros por petición (clasificado el 09-12-2026)
 v5.0.0-5.3.3,3,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin descompresión de ficheros; la importación de configuración es JSON,No se procesan rutas de ficheros del usuario
-v5.0.0-5.4.1,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.4.2,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-5.4.3,2,V5,FILES,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.1.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.1.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.1.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.3,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.4,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.5,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.6,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.7,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.8,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.9,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.10,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.11,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.2.12,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.3.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-5.4.1,2,V5,FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Exportaciones (configuración, rastro de cuentas, datos personales) con nombre fijo",Revisar Content-Disposition de cada exportación (clasificado el 09-12-2026)
+v5.0.0-5.4.2,2,V5,FILES,APLICA,PENDIENTE_REVISION,Responsable seguridad,Nombres de descarga generados por el servidor,Revisar codificación RFC 6266 si incluyen el código de la aplicación (clasificado el 09-12-2026)
+v5.0.0-5.4.3,2,V5,FILES,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,El único contenido subido es un logo reescrito sin metadatos,No se sirven ficheros arbitrarios de terceros (clasificado el 09-12-2026)
+v5.0.0-6.1.1,1,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"docs/LIMITES_POR_AMBITO.md, riesgo P2.11 (step-up ante ráfagas y navegadores automatizados)",Documentado; revisar que cubra relleno de credenciales (clasificado el 09-12-2026)
+v5.0.0-6.1.2,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Cons,PasswordStrengthService,"Falta una lista documentada de palabras del contexto (construk, nombres de aplicación) (clasificado el 09-12-2026)"
+v5.0.0-6.1.3,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"docs/OIDC_CONFIGURATION.md, FEDERACION.md, passkeys, código por correo",Varias vías de entrada documentadas por separado; falta una tabla común con su fuerza (clasificado el 09-12-2026)
+v5.0.0-6.2.1,1,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,PasswordStrengthService: mínimo configurable (minLength),Comprobar que el mínimo global no baje de 8 (clasificado el 09-12-2026)
+v5.0.0-6.2.2,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Cambio de contraseña desde la cuenta,Disponible para la persona (clasificado el 09-12-2026)
+v5.0.0-6.2.3,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Cambio de contraseña con la actual,Verificar en el endpoint de cambio (clasificado el 09-12-2026)
+v5.0.0-6.2.4,1,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,BreachedPasswordChecker (contraseñas filtradas) y PasswordStrengthService,Revisar lista local de las más comunes cuando el servicio externo no responde (clasificado el 09-12-2026)
+v5.0.0-6.2.5,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Cons,PasswordStrengthService,Comprobar que no se exigen clases de caracteres por defecto (clasificado el 09-12-2026)
+v5.0.0-6.2.6,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,login.html y páginas alojadas con type=password y botón de mostrar,Cumple por diseño (clasificado el 09-12-2026)
+v5.0.0-6.2.7,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Sin bloqueo de pegado; autocomplete adecuado,Revisión de páginas alojadas (clasificado el 09-12-2026)
+v5.0.0-6.2.8,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Comparación con Argon2 de la contraseña tal cual,Sin truncar ni cambiar mayúsculas (clasificado el 09-12-2026)
+v5.0.0-6.2.9,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,maxLength configurable,Comprobar que el máximo por defecto es al menos 64 (clasificado el 09-12-2026)
+v5.0.0-6.2.10,2,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,Caducidad de contraseña configurable por ámbito (LIMITES_POR_AMBITO),"Debe quedar apagada por defecto; si un cliente la activa, se aparta de ASVS (clasificado el 09-12-2026)"
+v5.0.0-6.2.11,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Cons,PasswordStrengthService,Depende de 6.1.2 (clasificado el 09-12-2026)
+v5.0.0-6.2.12,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,BreachedPasswordChecker,Consulta de contraseñas filtradas; revisar el comportamiento si falla el servicio (clasificado el 09-12-2026)
+v5.0.0-6.3.1,1,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"AccountSecurityService (bloqueo), límites del login, step-up por riesgo",Implementado; falta prueba de relleno de credenciales distribuido (clasificado el 09-12-2026)
+v5.0.0-6.3.2,1,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Alta inicial del superadmin por herramienta, sin cuentas por defecto",Verificar que el arranque no crea cuentas fijas (clasificado el 09-12-2026)
 v5.0.0-6.3.3,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"MfaFactor (niveles), MfaPolicyService, oidc_mfa_policy (nivel mínimo y factores por ámbito y rol), MfaPolicyServiceTest, CumulativeMfaFlowTest; docs/MFA.md","Un ámbito puede exigir nivel 3 (solo FIDO2/passkey) y varios factores; el valor por defecto sigue en nivel 1 para no romper a los consumidores: se cumple solo donde se configura"
-v5.0.0-6.3.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.3.4,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecurityConfig: rutas de autenticación,"Inventario de vías (contraseña, código por correo, passkey, federación, invitación) (clasificado el 09-12-2026)"
 v5.0.0-6.3.5,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Correos NEW_SIGN_IN y SECOND_FACTOR_FAILED; avisos de bloqueo; NewSignInAlertTest; docs/TOTP.md,"Se avisa del inicio desde un navegador nuevo, de la contraseña correcta con segundo paso fallido (una vez por serie) y de los bloqueos; evidencia local (H2), sin staging"
 v5.0.0-6.3.6,3,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,Interruptor del código por correo como segundo paso (PR #219); portal ASVS,Depende del ajuste: por defecto el correo sigue valiendo como segundo factor. Cons decide si cambia el valor por defecto
 v5.0.0-6.3.7,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"Avisos PASSWORD_CHANGED, EMAIL_CHANGED y FACTOR_CHANGED; PasswordRecoveryTest; FactorRecoveryTest; AdminUserServiceTest","Se avisa al cambiar contraseña, correo o factores"
 v5.0.0-6.3.8,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,DaoAuthenticationProvider (tiempo para usuarios inexistentes); PasswordRecoveryTest y SelfRegistrationTest (mismas respuestas y tiempos medidos),"Mediana local 30-11-2026 (H2, MockMvc): recuperación 7,25 ms existente / 6,94 ms desconocida; alta 12,36 / 11,93 ms. La cuenta solo se resuelve tras encolar"
-v5.0.0-6.4.1,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.2,1,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.4.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.4.1,1,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,Invitaciones y recuperación con 256 bits aleatorios y caducidad,Sin contraseñas iniciales: la persona elige la suya (clasificado el 09-12-2026)
+v5.0.0-6.4.2,1,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin pistas ni preguntas secretas,No existen en el producto (clasificado el 09-12-2026)
+v5.0.0-6.4.3,2,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Revisión manual P1.5 del 03-12-2026 (SECURITY_PROGRAM.md): la recuperación no quita el MFA,Verificado por lectura de código (clasificado el 09-12-2026)
+v5.0.0-6.4.4,2,V6,AUTHN;MFA,APLICA,PARCIAL,Cons,docs/FACTOR_RECOVERY.md,Recuperación de factores por administración; el nivel de prueba de identidad lo decide Cons (clasificado el 09-12-2026)
 v5.0.0-6.4.5,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,AccountSecurityService.remindPasswordExpiry; NewSignInAlertTest; docs/LIMITES_POR_AMBITO.md,"Con caducidad activa, un inicio de sesión en los 7 días previos envía un aviso por contraseña; quien no entra en ese plazo cambia la contraseña al entrar"
 v5.0.0-6.4.6,3,V6,AUTHN;MFA,APLICA,BRECHA,Cons,"AdminUserController POST /apps/{appCode}/users/{userId}/password (superadmin, step-up)",Un superadmin puede fijar la contraseña (temporal o no). Quitarlo cambia un contrato: decide Cons
-v5.0.0-6.5.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.5.5,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.5.1,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"TotpService.verifyLogin (lastStep), códigos por correo de un solo uso, códigos de recuperación consumidos",Revisado en P1.5 (09-12-2026) (clasificado el 09-12-2026)
+v5.0.0-6.5.2,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Códigos de recuperación guardados con hash,Comprobar entropía y algoritmo del hash (clasificado el 09-12-2026)
+v5.0.0-6.5.3,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecureRandom en códigos y semillas TOTP,Verificar todas las fuentes (clasificado el 09-12-2026)
+v5.0.0-6.5.4,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Código por correo de 6 dígitos o más,Comprobar longitud (clasificado el 09-12-2026)
+v5.0.0-6.5.5,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Caducidad de códigos por correo y ventana TOTP,Comprobar los plazos frente a ASVS (10 min OOB) (clasificado el 09-12-2026)
 v5.0.0-6.5.6,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/WEBAUTHN.md; docs/TOTP.md; docs/FACTOR_RECOVERY.md; tarjetas de coordenadas revocables,Cada factor se puede retirar por la persona o por recuperación administrada
 v5.0.0-6.5.7,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/WEBAUTHN.md (passkeys),La biometría solo desbloquea el autenticador (algo que se tiene)
 v5.0.0-6.5.8,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,TotpService (Instant.now del servidor); Totp.match,"El TOTP se comprueba con la hora del servidor, nunca con la del cliente"
-v5.0.0-6.6.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.6.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.6.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.6.1,2,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin SMS ni llamadas (push o SMS dependen de Cons),No hay OTP por red telefónica (clasificado el 09-12-2026)
+v5.0.0-6.6.2,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Código por correo ligado al reto de MFA del inicio en curso,Verificar en MfaService (clasificado el 09-12-2026)
+v5.0.0-6.6.3,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,MfaService: 5 intentos por reto y bloqueo de cuenta,Revisado en P1.5 (09-12-2026) (clasificado el 09-12-2026)
 v5.0.0-6.6.4,3,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Push preparado en el catálogo (MfaFactor.PUSH) pero no disponible hasta elegir proveedor (MFA-01),No se usa MFA por push; al añadir el proveedor hará falta límite de avisos
 v5.0.0-6.7.1,3,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"Claves públicas de passkeys y JWKS de clientes en BD, editables solo por administración auditada",Protegidas por permisos y auditoría; sin sellado contra modificación en la BD
 v5.0.0-6.7.2,3,V6,AUTHN;MFA,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,PasskeyService (reto de 32 bytes con SecureRandom),"Reto de 256 bits, único por ceremonia"
-v5.0.0-6.8.1,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.8.2,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.8.3,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-6.8.4,2,V6,AUTHN;MFA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.1.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.1.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.1.3,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.2.1,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.2.2,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.2.3,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.2.4,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.3.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.3.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.4.1,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.4.2,1,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.4.3,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.4.4,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.4.5,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.5.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.5.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-6.8.1,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,"docs/FEDERACION.md: vinculación por iss+sub, correo plegado (corregido en P1.5)",Revisar enlace automático por correo (clasificado el 09-12-2026)
+v5.0.0-6.8.2,2,V6,AUTHN;MFA,APLICA,PENDIENTE_REVISION,Responsable seguridad,Validación de firma de ID tokens federados con JWKS del proveedor,Verificar rechazo de alg none (clasificado el 09-12-2026)
+v5.0.0-6.8.3,2,V6,AUTHN;MFA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Cons,SAML fuera del alcance inicial (decisión firme de Cons),Sin SAML (clasificado el 09-12-2026)
+v5.0.0-6.8.4,2,V6,AUTHN;MFA,APLICA,PARCIAL,Responsable seguridad,"MFA externo nunca cuenta (decisión firme); BFF comprueba acr (P2.21, 09-12-2026)",El servidor exige su propio MFA (clasificado el 09-12-2026)
+v5.0.0-7.1.1,2,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,docs/LIMITES_POR_AMBITO.md y DA-33 (perfiles de sesión),Documentado; revisar coherencia con valores por defecto (clasificado el 09-12-2026)
+v5.0.0-7.1.2,2,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,BffSessionStore.MAX_SESSIONS_PER_SUBJECT = 10 (09-12-2026),Documentar el límite del OP (sin tope por cuenta) (clasificado el 09-12-2026)
+v5.0.0-7.1.3,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,"docs/OIDC_CONFIGURATION.md (back-channel logout, sid)",Documentar coordinación de sesiones con cada consumidor (clasificado el 09-12-2026)
+v5.0.0-7.2.1,1,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Sesiones del OP y del BFF verificadas en el servidor,Sin validación en el navegador (clasificado el 09-12-2026)
+v5.0.0-7.2.2,1,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Tokens de sesión aleatorios por sesión,Sin secretos estáticos (clasificado el 09-12-2026)
+v5.0.0-7.2.3,1,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,InMemoryBffSessionStore.newId con SecureRandom (256 bits); sesión del servidor de Spring,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-7.2.4,1,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,formLogin cambia el id de sesión; el BFF no promociona sesiones previas (BffLoginFlowTest),Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-7.3.1,2,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,Inactividad del BFF por sesión (2026-12-04) y del OP,Valores configurables por cliente con tope (clasificado el 09-12-2026)
+v5.0.0-7.3.2,2,V7,MFA;SESSION,APLICA,PARCIAL,Responsable seguridad,Duración absoluta del BFF y del refresh,Valores configurables por cliente con tope (clasificado el 09-12-2026)
+v5.0.0-7.4.1,1,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Logout revoca la sesión y el refresh,Comprobar uso tras logout en todos los caminos (clasificado el 09-12-2026)
+v5.0.0-7.4.2,1,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Bloqueo y borrado revocan sesiones (securityEpoch),Revisar el borrado con rastro (AR-8) (clasificado el 09-12-2026)
+v5.0.0-7.4.3,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Cambio de contraseña revoca sesiones (revokeForRecovery),Revisar cambio de factores (clasificado el 09-12-2026)
+v5.0.0-7.4.4,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Portal y cuenta con cierre de sesión visible,Revisión visual (clasificado el 09-12-2026)
+v5.0.0-7.4.5,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Revocación de sesiones de un usuario desde el portal y por máquina (users.sessions.revoke),Falta «todas las personas» salvo rotación de claves (clasificado el 09-12-2026)
+v5.0.0-7.5.1,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Step-up en cambios de correo y factores,Comprobar cada atributo sensible (clasificado el 09-12-2026)
+v5.0.0-7.5.2,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Lista y cierre de sesiones en la cuenta (P2.27),Comprobar reautenticación (clasificado el 09-12-2026)
 v5.0.0-7.5.3,3,V7,MFA;SESSION,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Step-up en operaciones privilegiadas; docs/STEP_UP_PARA_CLIENTES.md; StepUpAcrTest,Las operaciones sensibles piden reautenticación
-v5.0.0-7.6.1,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-7.6.2,2,V7,MFA;SESSION,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.1.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.1.2,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-7.6.1,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Back-channel logout y sid; max_age,Documentar comportamiento por consumidor (clasificado el 09-12-2026)
+v5.0.0-7.6.2,2,V7,MFA;SESSION,APLICA,PENDIENTE_REVISION,Responsable seguridad,Pantalla de consentimiento para clientes no propios (firstParty),"Las propias inician sesión sin pantalla, por diseño (clasificado el 09-12-2026)"
+v5.0.0-8.1.1,1,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,"docs/ADMINISTRACION_POR_MAQUINAS.md, roles por aplicación, SecurityConfig",Reglas por función y por aplicación (clasificado el 09-12-2026)
+v5.0.0-8.1.2,2,V8,AUTHZ,APLICA,PENDIENTE_REVISION,Responsable seguridad,Respuestas con DTO propios,Documentar campos visibles por rol (clasificado el 09-12-2026)
 v5.0.0-8.1.3,3,V8,AUTHZ,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/TOTP.md (Acceso inusual); docs/security/REVISION_ASVS_L3.md,"Atributos documentados: navegador e IP (como hash), ráfagas de fallos y User-Agent automatizado"
 v5.0.0-8.1.4,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,"docs/TOTP.md (umbrales IDENTITY_RISK_*, acción step-up)",Umbrales y acción documentados para el inicio de sesión; la autorización no usa contexto
-v5.0.0-8.2.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.2.2,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-8.2.3,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.2.1,1,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,SecurityConfig: la ausencia de regla deniega (#184),Pruebas de acceso cruzado entre aplicaciones (clasificado el 09-12-2026)
+v5.0.0-8.2.2,1,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,Acceso cruzado entre aplicaciones probado en la API de máquina y el portal,Revisar todos los identificadores directos (clasificado el 09-12-2026)
+v5.0.0-8.2.3,2,V8,AUTHZ,APLICA,PENDIENTE_REVISION,Responsable seguridad,DTO por respuesta,Revisión campo a campo pendiente (clasificado el 09-12-2026)
 v5.0.0-8.2.4,3,V8,AUTHZ,APLICA,PARCIAL,Cons,Step-up por riesgo (P2.11),"Solo al iniciar sesión, no durante la sesión; sin GeoIP (decisión de Cons P2.11 opción C)"
-v5.0.0-8.3.1,1,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.3.1,1,V8,AUTHZ,APLICA,PENDIENTE_REVISION,Responsable seguridad,Autorización en el servidor; el portal solo oculta,Por diseño (clasificado el 09-12-2026)
 v5.0.0-8.3.2,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,Tokens de acceso de vida corta; introspección; back-channel logout al bloquear,Los cambios de permisos valen en el siguiente token; un token ya emitido vive hasta caducar
 v5.0.0-8.3.3,3,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,docs/TOKEN_EXCHANGE.md (RFC 8693 conserva el sujeto),El servidor permite propagar el sujeto; que cada servicio consumidor lo use es cosa suya
-v5.0.0-8.4.1,2,V8,AUTHZ,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-8.4.1,2,V8,AUTHZ,APLICA,PARCIAL,Responsable seguridad,Aplicaciones como inquilinos: scopes de máquina limitados a su aplicación,Pruebas de acceso cruzado en la API de máquina (clasificado el 09-12-2026)
 v5.0.0-8.4.2,3,V8,AUTHZ,APLICA,PARCIAL,Cons,MFA y step-up de administradores; step-up por riesgo; límites de sesión del portal,Sin evaluación de postura del dispositivo; requiere decisión de Cons
-v5.0.0-9.1.1,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.1.2,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.1.3,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.2.1,1,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.2.2,2,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.2.3,2,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-9.2.4,2,V9,OAUTH;CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.1.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.1.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-9.1.1,1,V9,OAUTH;CRYPTO,APLICA,PARCIAL,Responsable seguridad,SDK JwtBearerTokenValidator; BffOidcClient valida firma,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-9.1.2,1,V9,OAUTH;CRYPTO,APLICA,PARCIAL,Responsable seguridad,Algoritmos fijos (RS256/ES256/EdDSA) en validadores,Revisar lista en el SDK (clasificado el 09-12-2026)
+v5.0.0-9.1.3,1,V9,OAUTH;CRYPTO,APLICA,PARCIAL,Responsable seguridad,JWKS del emisor configurado; BffOidcClient,Sin jku/x5u de la cabecera (clasificado el 09-12-2026)
+v5.0.0-9.2.1,1,V9,OAUTH;CRYPTO,APLICA,PARCIAL,Responsable seguridad,exp/nbf/iat validados en SDK y BFF,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-9.2.2,2,V9,OAUTH;CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,typ at+jwt y tipos de logout token,Comprobar en el SDK (clasificado el 09-12-2026)
+v5.0.0-9.2.3,2,V9,OAUTH;CRYPTO,APLICA,PARCIAL,Responsable seguridad,Audiencia obligatoria en introspección y SDK,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-9.2.4,2,V9,OAUTH;CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,Audiencias por aplicación; audiencias reservadas,Comprobar tokens con varias audiencias (clasificado el 09-12-2026)
+v5.0.0-10.1.1,2,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,BFF del portal: tokens solo en el servidor (BffSessionStore cifrado),Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-10.1.2,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"BffLoginController: state, nonce y PKCE de la transacción; BffLoginFlowTest",Revisado en P1.5 (09-12-2026) (clasificado el 09-12-2026)
 v5.0.0-10.2.1,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BffLoginFlowTest.loginRedirectsWithPkceStateAndNonceThenTheCallbackCreatesASession; FederationTest.aTamperedSignatureOrUnknownStateFails,"El BFF y la federación, como clientes, atan state, nonce y PKCE a la transacción (revisado 03-12-2026)"
-v5.0.0-10.2.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.2.2,2,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,Un solo servidor de autorización en el BFF; iss comprobado si llega,Sin riesgo de mezcla con un único proveedor (clasificado el 09-12-2026)
 v5.0.0-10.2.3,3,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BFF y federación piden scopes fijos mínimos,"El servidor, como cliente, pide solo lo necesario"
-v5.0.0-10.3.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.3.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.3.3,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.3.4,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.3.1,2,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,SDK: audiencia obligatoria (auth.server.bearer.*),Revisar configuración por defecto (clasificado el 09-12-2026)
+v5.0.0-10.3.2,2,V10,MFA;OAUTH,APLICA,PENDIENTE_REVISION,Responsable seguridad,AuthorityResolver del SDK (scopes y roles de la aplicación),Revisión del SDK pendiente (clasificado el 09-12-2026)
+v5.0.0-10.3.3,2,V10,MFA;OAUTH,APLICA,PENDIENTE_REVISION,Responsable seguridad,SDK usa sub e iss,Revisión del SDK pendiente (clasificado el 09-12-2026)
+v5.0.0-10.3.4,2,V10,MFA;OAUTH,APLICA,PENDIENTE_REVISION,Responsable seguridad,VerifiedBearer expone acr y auth_time,El consumidor decide; documentado en STEP_UP_PARA_CLIENTES.md (clasificado el 09-12-2026)
 v5.0.0-10.3.5,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,SDK DpopBearerTokenResolver; DPoP por cliente (PR #219),Disponible por cliente; el SDK Java 8 rechaza tokens ligados; depende de que cada consumidor lo active
 v5.0.0-10.4.1,1,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,service/AuthorizationServiceTest.untrustedRedirectNeverProducesARedirect y unknownClientNeverProducesARedirect; OidcComplianceTest.pushedAuthorizationRequestRequiresRegisteredRedirectAndRejectsMalformedBodies; MachineClientRedirectApiTest (P2.31),Comparación exacta con la lista del cliente; la API de máquina solo admite HTTPS exacto (revisado 03-12-2026)
 v5.0.0-10.4.2,1,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,AuthorizationCodeReplayTest (reutilización revoca la familia; canje concurrente emite una vez),Código de un solo uso; la reutilización revoca lo emitido (revisado 03-12-2026)
 v5.0.0-10.4.3,1,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,service/AuthorizationService (caducidad del código: 2 min); AuthorizationCodeReplayTest.replayRevokesTheDerivedFamilyIncludingRotatedTokensAfterCodeExpiry,2 minutos: dentro del máximo de L1/L2; no alcanza el de L3 si se exige 1 min (revisado 03-12-2026)
-v5.0.0-10.4.4,1,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.4.4,1,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,grantTypes por cliente en la configuración; sin implicit ni password,Comprobar el rechazo de grants no asignados (clasificado el 09-12-2026)
 v5.0.0-10.4.5,1,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,service/TokenExchangeCoverageTest.refreshRotationEnforcesOwnershipExpiryAndReuseDetection; SecurityFlowTest; DPoP por cliente,Rotación de refresh con detección de reutilización para todos los clientes; DPoP opcional por cliente (revisado 03-12-2026)
 v5.0.0-10.4.6,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,service/AuthorizationServiceTest.plainPkceIsRejected,PKCE S256 obligatorio en clientes públicos; plain rechazado (revisado 03-12-2026)
 v5.0.0-10.4.7,2,V10,MFA;OAUTH,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,docs/OIDC_CONFIGURATION.md (el registro dinámico no se implementa),"Sin registro dinámico de clientes; si se añade, revisar este control"
@@ -215,102 +215,102 @@ v5.0.0-10.4.14,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,DPoP por cli
 v5.0.0-10.4.15,3,V10,MFA;OAUTH,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin soporte de authorization_details (RFC 9396),"No se admite authorization_details; si se añade, exigir PAR"
 v5.0.0-10.4.16,3,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,private_key_jwt por cliente; panel ASVS,Disponible; los clientes con secreto compartido no cumplen L3
 v5.0.0-10.5.1,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BffLoginFlowTest.loginRedirectsWithPkceStateAndNonceThenTheCallbackCreatesASession,El BFF envía y comprueba nonce (revisado 03-12-2026)
-v5.0.0-10.5.2,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.5.3,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-10.5.4,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.5.2,2,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,BFF identifica por sub,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-10.5.3,2,V10,MFA;OAUTH,APLICA,PARCIAL,Responsable seguridad,BffOidcClient compara el issuer del discovery con el configurado,Revisado en P1.5 (clasificado el 09-12-2026)
+v5.0.0-10.5.4,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BffOidcClient.validateIdToken comprueba aud = client_id; BffOidcClientTest,Revisado en P1.5 (09-12-2026) (clasificado el 09-12-2026)
 v5.0.0-10.5.5,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,BffLogoutTest.invalidLogoutTokensAreRejected; service/FederationServiceTest.logoutTokensThatAreNotExactlyRightAreIgnored,Logout tokens validados estrictamente en BFF y federación (revisado 03-12-2026)
-v5.0.0-10.6.1,2,V10,MFA;OAUTH,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-10.6.1,2,V10,MFA;OAUTH,APLICA,PENDIENTE_REVISION,Responsable seguridad,response_type code (y modos admitidos en discovery),Comprobar response_mode admitidos (clasificado el 09-12-2026)
 v5.0.0-10.6.2,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityFlowTest.logoutRequiresConfirmationAndCsrf; OidcComplianceTest.oidcLogoutRejectsForeignIssuerSubjectClientAndInvalidSignatures,"Sin id_token_hint válido, el cierre de sesión pide confirmación con CSRF (revisado 03-12-2026)"
 v5.0.0-10.7.1,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,controller/InteractiveFlowCoverageTest.consentListsClaimsAndAcceptsOnlyExplicitDecisions,Consentimiento explícito por cliente salvo first-party autorizado (DA-03) (revisado 03-12-2026)
 v5.0.0-10.7.2,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,controller/InteractiveFlowCoverageTest.consentListsClaimsAndAcceptsOnlyExplicitDecisions,"La pantalla muestra aplicación, scopes y claims (revisado 03-12-2026)"
 v5.0.0-10.7.3,2,V10,MFA;OAUTH,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecurityFlowTest.consentRevocationInvalidatesCredentials,La persona revisa y retira permisos en su perfil; retirar invalida credenciales (revisado 03-12-2026)
-v5.0.0-11.1.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.1.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.1.1,2,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,"docs/security/INVENTARIO_CRIPTOGRAFICO.md, rotación de claves de firma",Ciclo de vida descrito; falta referencia explícita a NIST SP 800-57 (clasificado el 09-12-2026)
+v5.0.0-11.1.2,2,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,docs/security/INVENTARIO_CRIPTOGRAFICO.md,Inventario mantenido a mano; revisar fecha (clasificado el 09-12-2026)
 v5.0.0-11.1.3,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,docs/security/INVENTARIO_CRIPTOGRAFICO.md (método de búsqueda),Descubrimiento por búsqueda en el código; sin herramienta automática (CBOM)
 v5.0.0-11.1.4,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/INVENTARIO_CRIPTOGRAFICO.md,Inventario con plan de migración a criptografía post-cuántica
-v5.0.0-11.2.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.2.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.2.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.2.1,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,"JCA del JDK, Nimbus JOSE, Spring Security (Argon2)",Bibliotecas reconocidas (clasificado el 09-12-2026)
+v5.0.0-11.2.2,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,SecretEnvelope con versión; algoritmos de firma por clave,Agilidad por versión del sobre; revisar (clasificado el 09-12-2026)
+v5.0.0-11.2.3,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,"AES-256-GCM, RSA 2048+/EC P-256, SHA-256",Comprobar tamaños mínimos de clave RSA (clasificado el 09-12-2026)
 v5.0.0-11.2.4,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,MessageDigest.isEqual en 13 comparaciones de secretos; JCA y Nimbus para firmas,Comparaciones propias en tiempo constante; el resto depende de las bibliotecas
 v5.0.0-11.2.5,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"SecretEnvelope (AES-GCM, error genérico al descifrar)",Cifrado autenticado sin relleno; un fallo cierra sin dar detalle
-v5.0.0-11.3.1,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.3.2,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.3.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.3.1,1,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Solo AES/GCM (SecretEnvelope, EncryptedJsonCodec); RSA para firma",Sin ECB; revisar cifrado RSA si existe (clasificado el 09-12-2026)
+v5.0.0-11.3.2,1,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,AES/GCM/NoPadding,Único cifrado simétrico (clasificado el 09-12-2026)
+v5.0.0-11.3.3,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,GCM autenticado con contexto (AAD),Por diseño (clasificado el 09-12-2026)
 v5.0.0-11.3.4,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecretEnvelope (nonce aleatorio de 96 bits por cifrado),Nonce nuevo por mensaje con SecureRandom
 v5.0.0-11.3.5,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecretEnvelope (AES/GCM/NoPadding),Solo cifrado autenticado (AEAD); no hay combinaciones cifrado + MAC
-v5.0.0-11.4.1,1,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.4.2,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.4.3,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.4.4,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-11.5.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.4.1,1,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,SHA-256 y superiores; TokenDigests,Revisar usos de SHA-1 (p. ej. TOTP por RFC 6238) (clasificado el 09-12-2026)
+v5.0.0-11.4.2,2,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,"Argon2 (SecurityConfig, ArgonTool)",Comprobar parámetros frente a OWASP (clasificado el 09-12-2026)
+v5.0.0-11.4.3,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,SHA-256 en huellas e integridad,Por diseño (clasificado el 09-12-2026)
+v5.0.0-11.4.4,2,V11,CRYPTO,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,No se derivan claves a partir de contraseñas,Las claves vienen de configuración (clasificado el 09-12-2026)
+v5.0.0-11.5.1,2,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,SecureRandom en identificadores y secretos (256 bits),Revisar todas las fuentes (clasificado el 09-12-2026)
 v5.0.0-11.5.2,3,V11,CRYPTO,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,SecureRandom del JDK en todos los valores secretos,"Generador no bloqueante del JDK, seguro con mucha carga"
-v5.0.0-11.6.1,2,V11,CRYPTO,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-11.6.1,2,V11,CRYPTO,APLICA,PENDIENTE_REVISION,Responsable seguridad,"Generación de claves con JCA (RSA, EC, Ed25519)",Revisar parámetros (clasificado el 09-12-2026)
 v5.0.0-11.6.2,3,V11,CRYPTO,APLICA,PARCIAL,Cons,TLS en Cloudflare; PostgreSQL con verify-full,El intercambio de claves lo negocian Cloudflare y el JDK; revisar la configuración TLS de Cloudflare
 v5.0.0-11.7.1,3,V11,CRYPTO,APLICA,BRECHA,Cons,VPS sin cifrado de memoria,Necesita un servidor con cifrado de memoria (AMD SEV o Intel TDX): decisión de infraestructura de Cons
 v5.0.0-11.7.2,3,V11,CRYPTO,APLICA,PARCIAL,Responsable seguridad,docs/PRIVACIDAD.md; IP y navegador como HMAC; OTP cifrado; secretos con hash,Minimización aplicada; algunos datos siguen en claro en memoria durante la petición
-v5.0.0-12.1.1,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.1.2,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.1.3,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-12.1.1,1,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en Cloudflare y Caddy,Configuración del proveedor; verificar en el VPS (clasificado el 09-12-2026)
+v5.0.0-12.1.2,2,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en Cloudflare y Caddy,Configuración del proveedor (clasificado el 09-12-2026)
+v5.0.0-12.1.3,2,V12,INFRA,NO_APLICA_PROPUESTO,PENDIENTE_REVISION,Responsable seguridad,Sin autenticación de clientes por certificado (tls_client_auth no admitido),No hay mTLS (clasificado el 09-12-2026)
 v5.0.0-12.1.4,3,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en el borde de Cloudflare,Cloudflare grapa OCSP por defecto; Cons debe comprobarlo en su panel
 v5.0.0-12.1.5,3,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,TLS en el borde de Cloudflare,ECH se activa en Cloudflare; Cons debe comprobarlo en su panel
-v5.0.0-12.2.1,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.2.2,1,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.3.1,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.3.2,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.3.3,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-12.3.4,2,V12,INFRA,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-12.2.1,1,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,HTTPS obligatorio en el dominio público,Depende del proxy (clasificado el 09-12-2026)
+v5.0.0-12.2.2,1,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,Certificados de Cloudflare,Públicamente confiables (clasificado el 09-12-2026)
+v5.0.0-12.3.1,2,V12,INFRA,APLICA,PARCIAL,Cons,Conexión a PostgreSQL en red Docker interna,TLS interno no siempre activo; decisión de infraestructura (clasificado el 09-12-2026)
+v5.0.0-12.3.2,2,V12,INFRA,APLICA,PENDIENTE_REVISION,Responsable seguridad,HttpClient de Java valida certificados por defecto,Sin TrustManager permisivo (revisar) (clasificado el 09-12-2026)
+v5.0.0-12.3.3,2,V12,INFRA,APLICA,PARCIAL,Cons,Servicios internos en red Docker sin TLS,Decisión de infraestructura (clasificado el 09-12-2026)
+v5.0.0-12.3.4,2,V12,INFRA,APLICA,PENDIENTE_REVISION,Cons,Sin TLS interno,Ver 12.3.3 (clasificado el 09-12-2026)
 v5.0.0-12.3.5,3,V12,INFRA,APLICA,PARCIAL,Cons,PostgreSQL con TLS verify-full y contraseña; túnel de Cloudflare con token,Sin autenticación mutua con certificado entre servicios; requiere decisión de Cons
-v5.0.0-13.1.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.1.1,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,"docs/OPERATIONS.md (correo, Drive, proveedores OIDC, webhooks)",Falta una lista única de comunicaciones (clasificado el 09-12-2026)
 v5.0.0-13.1.2,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"docs/OPERATIONS.md (Tiempos y reintentos por sistema externo)","Tabla única de conexiones y tiempos de BD, SMTP, HTTP saliente y colector de auditoría"
 v5.0.0-13.1.3,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"docs/OPERATIONS.md (Tiempos y reintentos por sistema externo); docs/IDENTITY_NOTIFICATIONS.md",Reintentos solo por la outbox con backoff exponencial y tope; resto sin reintento automático y con comportamiento ante fallo documentado
 v5.0.0-13.1.4,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Cons,docs/OPERATIONS.md (OPS-03: rotación de claves de firma y cifrado),"Secretos y procedimientos documentados; falta el calendario de rotación, que fija Cons"
-v5.0.0-13.2.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.2.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.2.3,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.2.4,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.2.5,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.2.1,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Responsable seguridad,Base de datos con usuario y contraseña propios,Credenciales por servicio (clasificado el 09-12-2026)
+v5.0.0-13.2.2,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Cons,Usuario de base de datos propio de auth,Revisar privilegios mínimos (clasificado el 09-12-2026)
+v5.0.0-13.2.3,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Cons,Secretos generados por despliegue (.env),Sin credenciales por defecto en producción (clasificado el 09-12-2026)
+v5.0.0-13.2.4,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,BackchannelDestinationPolicy; lista de proveedores federados,Falta lista común de destinos salientes (clasificado el 09-12-2026)
+v5.0.0-13.2.5,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Cons,Ver 13.2.4,Sin cortafuegos de salida en el contenedor (clasificado el 09-12-2026)
 v5.0.0-13.2.6,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,"application.yml (pool, timeouts); docs/OPERATIONS.md",La configuración sigue la guía; sin prueba que lo verifique
-v5.0.0-13.3.1,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.3.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.3.1,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Cons,Secretos en .env del VPS y Bitwarden de Cons; secretos de clientes cifrados en BD,Sin almacén de secretos dedicado (clasificado el 09-12-2026)
+v5.0.0-13.3.2,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Cons,Acceso al VPS limitado a Cons,Revisar (clasificado el 09-12-2026)
 v5.0.0-13.3.3,3,V13,FILES;INFRA;SUPPLY,APLICA,BRECHA,Cons,Claves en variables de entorno y en BD cifradas con AUTH_KEY_ENCRYPTION_KEY,Sin HSM ni vault: decisión y coste de Cons
 v5.0.0-13.3.4,3,V13,FILES;INFRA;SUPPLY,APLICA,BRECHA,Cons,docs/OPERATIONS.md (OPS-03),Los secretos no caducan solos; depende del calendario de 13.1.4
-v5.0.0-13.4.1,1,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.2,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.3,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.4,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-13.4.5,2,V13,FILES;INFRA;SUPPLY,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-13.4.1,1,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Responsable seguridad,apps/auth-server/.dockerignore y Dockerfile multietapa,Comprobar que .git no entra en la imagen (clasificado el 09-12-2026)
+v5.0.0-13.4.2,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Responsable seguridad,Perfiles de Spring; sin devtools en la imagen,Comprobar perfil de producción (clasificado el 09-12-2026)
+v5.0.0-13.4.3,2,V13,FILES;INFRA;SUPPLY,APLICA,PENDIENTE_REVISION,Responsable seguridad,Recursos estáticos de Spring sin listado de directorios,Por diseño (clasificado el 09-12-2026)
+v5.0.0-13.4.4,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,CorsRejectionFilter trata TRACE; Tomcat lo deshabilita por defecto,Prueba explícita pendiente (clasificado el 09-12-2026)
+v5.0.0-13.4.5,2,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,Actuator solo health y prometheus (application.yml); sin documentación de API publicada,Comprobar que prometheus no es público (clasificado el 09-12-2026)
 v5.0.0-13.4.6,3,V13,FILES;INFRA;SUPPLY,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,nginx server_tokens off; errores sin traza; actuator en puerto aparte solo con health y prometheus,No se expone la versión de los componentes
 v5.0.0-13.4.7,3,V13,FILES;INFRA;SUPPLY,APLICA,PARCIAL,Responsable seguridad,Imágenes con solo ficheros compilados; nginx.conf con try_files,No hay lista blanca de extensiones; el riesgo es bajo porque la imagen no lleva código fuente ni configuración
-v5.0.0-14.1.1,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.1.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.1,1,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.3,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.2.4,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-14.1.1,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Responsable seguridad,docs/PRIVACIDAD.md,Clasificación de datos parcial (clasificado el 09-12-2026)
+v5.0.0-14.1.2,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,docs/PRIVACIDAD.md,Requisitos por nivel por completar (clasificado el 09-12-2026)
+v5.0.0-14.2.1,1,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,Tokens en cabeceras y cuerpo; códigos de un solo uso en enlaces de correo,Los enlaces de invitación y recuperación llevan el secreto en la URL (un solo uso) (clasificado el 09-12-2026)
+v5.0.0-14.2.2,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,Cache-Control no-store en respuestas dinámicas (SecurityHeadersFilter),Revisar cachés del proxy (clasificado el 09-12-2026)
+v5.0.0-14.2.3,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,Sin rastreadores de terceros,Por diseño (clasificado el 09-12-2026)
+v5.0.0-14.2.4,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,"docs/PRIVACIDAD.md, retención y registros sin datos personales",Revisar (clasificado el 09-12-2026)
 v5.0.0-14.2.5,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Cons,Cache-Control no-store en el servidor; nginx.conf devuelve index.html en rutas del SPA,El portal devuelve index.html en rutas desconocidas; revisar que Cloudflare no cachee HTML
 v5.0.0-14.2.6,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Responsable seguridad,Correo enmascarado en logs; respuestas de API por campos,Las API devuelven solo lo necesario; los administradores ven el correo completo
 v5.0.0-14.2.7,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,RetentionService; docs/PRIVACIDAD.md,Borrado automático por clases de retención
 v5.0.0-14.2.8,3,V14,BROWSER;CRYPTO;AUDIT,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,"ImageSafety (quita EXIF, XMP, IPTC, comentarios y textos); ImageSafetyTest",Las fotos y logos se guardan sin metadatos
-v5.0.0-14.3.1,1,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.3.2,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-14.3.3,2,V14,BROWSER;CRYPTO;AUDIT,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.1.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.1.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.1.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-14.3.1,1,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,Logout del portal limpia la sesión del BFF,Sin Clear-Site-Data (clasificado el 09-12-2026)
+v5.0.0-14.3.2,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PARCIAL,Responsable seguridad,SecurityHeadersFilter: no-store en respuestas no estáticas,Comprobar todas las rutas (clasificado el 09-12-2026)
+v5.0.0-14.3.3,2,V14,BROWSER;CRYPTO;AUDIT,APLICA,PENDIENTE_REVISION,Responsable seguridad,localStorage solo para idioma y tema,Revisar login.js (clasificado el 09-12-2026)
+v5.0.0-15.1.1,1,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,"SECURITY_PROGRAM.md (excepciones de avisos de dependencias), Dependabot y job security",Plazos de corrección por gravedad por documentar (clasificado el 09-12-2026)
+v5.0.0-15.1.2,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,cyclonedx en pom.xml,SBOM del servidor; falta del portal (clasificado el 09-12-2026)
+v5.0.0-15.1.3,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,"docs/PRUEBAS_DE_CARGA.md, Argon2 y exportaciones",Documentado en parte (clasificado el 09-12-2026)
 v5.0.0-15.1.4,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Componentes de riesgo),Bibliotecas de riesgo señaladas
 v5.0.0-15.1.5,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,docs/security/REVISION_ASVS_L3.md (Funcionalidad peligrosa),Zonas peligrosas señaladas
-v5.0.0-15.2.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.2.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.2.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-15.2.1,1,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Job security (OSV) en la CI,Bloquea avisos altos (clasificado el 09-12-2026)
+v5.0.0-15.2.2,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,"Límites de tasa, pool propio para escrituras (PERF-02) y cupos",Revisar exportaciones (clasificado el 09-12-2026)
+v5.0.0-15.2.3,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,test-apps y tests fuera de la imagen,Comprobar el contenido de la imagen (clasificado el 09-12-2026)
 v5.0.0-15.2.4,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,pom.xml sin repositorios adicionales (solo Maven Central); package-lock.json con npm ci,Sin repositorios privados ni nombres internos que puedan suplantarse
 v5.0.0-15.2.5,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Contenedor propio; imágenes sin decodificar (ImageSafety); límites de cuerpo,Aislamiento por contenedor; sin sandbox específico para las zonas peligrosas
-v5.0.0-15.3.1,1,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.2,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.3,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.4,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.5,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.6,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
-v5.0.0-15.3.7,2,V15,INFRA;SUPPLY;RESILIENCE,POR_DETERMINAR,PENDIENTE_VERIFICACION_COMPLETA,Responsable seguridad,,
+v5.0.0-15.3.1,1,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,DTO de respuesta en lugar de entidades,Revisión pendiente (clasificado el 09-12-2026)
+v5.0.0-15.3.2,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,HttpClient de Java no sigue redirecciones por defecto; BffHttp y AuditForwardService con Redirect.NEVER,Revisar RestTemplate de federación (clasificado el 09-12-2026)
+v5.0.0-15.3.3,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,Records de petición con campos explícitos,Sin vinculación directa a entidades (clasificado el 09-12-2026)
+v5.0.0-15.3.4,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Cons,forward-headers-strategy native; ClientAddressKey,Depende de que el proxy limpie las cabeceras (clasificado el 09-12-2026)
+v5.0.0-15.3.5,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,Java tipado; comparaciones con equals y MessageDigest.isEqual,Por diseño (clasificado el 09-12-2026)
+v5.0.0-15.3.6,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PENDIENTE_REVISION,Responsable seguridad,Portal Angular y login.js,Revisar objetos indexados por entrada (clasificado el 09-12-2026)
+v5.0.0-15.3.7,2,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,OAuthParameterFilter rechaza parámetros OAuth repetidos,Revisar el resto de endpoints (clasificado el 09-12-2026)
 v5.0.0-15.4.1,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Estado compartido en BD (P2.12); cachés con ConcurrentHashMap,Estado entre peticiones en BD; sin revisión formal de las cachés en memoria
 v5.0.0-15.4.2,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,IMPLEMENTADO_EVIDENCIA_LOCAL,Responsable seguridad,Consumo atómico de códigos y tokens con UPDATE condicional; restricciones de BD,Comprobar y actuar en una sola operación
 v5.0.0-15.4.3,3,V15,INFRA;SUPPLY;RESILIENCE,APLICA,PARCIAL,Responsable seguridad,Cerrojos de sesión en BD con espera máxima (AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT),Los cerrojos caducan y devuelven 503; sin revisión formal de todos

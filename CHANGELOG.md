@@ -7,6 +7,7 @@ El proceso está en [docs/RELEASES.md](docs/RELEASES.md).
 
 Primera versión numerada. Se publicará cuando el proyecto esté más pulido; de momento recoge:
 
+- **Matriz ASVS clasificada (P1.4-B, 09-12-2026):** los 212 controles que quedaban por determinar tienen aplicabilidad, evidencia localizada y lo que falta comprobar (297 aplicables, 48 exclusiones propuestas). Es una clasificación, no una declaración de conformidad.
 - **El portal comprueba la clase de autenticación (P2.21, 09-12-2026):** cuando el BFF del portal pide `acr_values`, la vuelta del login exige un `acr` igual o más fuerte; si falta o es más débil, no se crea sesión. El SDK añade `MachineAdminClient.invite(email, role, allowExisting)` (P2.29). Sin migración.
 - **Rol de cumplimiento para AFORIA (AF-10, 09-12-2026):** `config/apps/aforia.json` trae el rol `CUMPLIMIENTO` (llega como `ROLE_AFORIA_CUMPLIMIENTO`) para consultar protección de datos y auditoría sin poder de gestión. Sin código ni migración.
 - **Revisión manual de seguridad del BFF (P1.5, 09-12-2026):** cada cuenta conserva como máximo 10 sesiones del portal (un inicio más cierra la más antigua), para que una sola cuenta no agote el cupo global; y los tokens de logout falsificados ya no provocan descargas repetidas de las claves (una recarga cada 60 s como mucho). Sin migración.
