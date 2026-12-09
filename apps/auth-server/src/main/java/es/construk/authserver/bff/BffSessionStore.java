@@ -9,7 +9,17 @@ import java.util.function.UnaryOperator;
  */
 public interface BffSessionStore {
 
-  /** Stores a new session and returns the raw identifier for the cookie. */
+  /**
+   * Live portal sessions one account may keep (P1.5, 09-12-2026). A new sign-in beyond it closes
+   * that account's oldest session, so one account cannot fill the global capacity and lock everyone
+   * else out of the portal.
+   */
+  int MAX_SESSIONS_PER_SUBJECT = 10;
+
+  /**
+   * Stores a new session and returns the raw identifier for the cookie. The subject's oldest
+   * sessions beyond {@link #MAX_SESSIONS_PER_SUBJECT} end first.
+   */
   String create(BffSession session);
 
   /** Returns the live session and refreshes its idle timer; expired sessions are removed. */

@@ -48,8 +48,9 @@ public class InMemoryBffSessionStore implements BffSessionStore {
   }
 
   @Override
-  public String create(BffSession session) {
+  public synchronized String create(BffSession session) {
     purgeExpired();
+    evictOldest(session.sub());
     if (sessions.size() >= MAX_SESSIONS)
       throw new IllegalStateException("Too many BFF sessions");
     String rawId = newId();
@@ -99,6 +100,18 @@ public class InMemoryBffSessionStore implements BffSessionStore {
   public int deleteBySub(String sub) {
     if (sub == null) return 0;
     return removeIf(s -> sub.equals(s.sub()));
+  }
+
+  /** Leaves room for one more session of this subject (oldest first). */
+  private void evictOldest(String sub) {
+    if (sub == null) return;
+    var own =
+        sessions.entrySet().stream()
+            .filter(e -> sub.equals(e.getValue().sub()))
+            .sorted(java.util.Comparator.comparing(e -> e.getValue().createdAt()))
+            .map(Map.Entry::getKey)
+            .toList();
+    for (int i = 0; i <= own.size() - MAX_SESSIONS_PER_SUBJECT; i++) sessions.remove(own.get(i));
   }
 
   @Scheduled(fixedDelay = 60_000)

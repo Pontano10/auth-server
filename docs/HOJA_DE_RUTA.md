@@ -24,7 +24,7 @@
 Orden entre proyectos (Cons, 08-12-2026, por importancia y **sin tener en cuenta los plazos**): 1) auth-server, 2) Residencia, 3) Gestión, 4) AFORIA, 5) STARGOLD, 6) SendMail y remote-fs. Criterio: valor para quien ya usa cada aplicación, riesgo para datos y dinero, y lo que desbloquea a otros proyectos. Lo que pida Cons en un hilo va por delante.
 
 1. **Desplegar lo acumulado** con copia previa, cuando Cons escriba «Despliega». #259 a #265 corren en el VPS desde el 06-12 (`6fb8019`); el 08-12 a las 15:29 el VPS se vio al día. Sin desplegar con seguridad: #271 (ojo de la contraseña) y #272 (AR-8, migración `2026-12-10`). Comprobar el commit del VPS antes.
-2. **P1.5**: revisión manual de emisión y validación de tokens, sesiones, BFF y MFA (protege a todos los consumidores).
+2. ~~P1.5~~ cerrada el 09-12-2026 (revisión manual completa, dos arreglos en el BFF).
 3. **P1.8**: recuperación completa solo desde Drive en un servidor vacío, cronometrada (orden de Cons para el VPS).
 4. **AF-10** (rol `ROLE_AFORIA_CUMPLIMIENTO`): pequeño y desbloquea S-35b de AFORIA.
 5. **Remates** P2.21, P2.28 y P2.29 (`MachineAdminClient` con `allowExisting`), P2.30 en el portal si se pide.
@@ -78,7 +78,7 @@ Sin contexto de persona, el panel de un ámbito no puede suponer que todos sus u
 
 **Qué debe hacerse:** revisar las áreas de emisión y validación de tokens, sesiones, recuperación de cuenta, BFF y MFA, y resolver contextualmente las observaciones SAST del [inventario de seguridad](security/static-findings.csv). El inventario tiene 662 filas (regenerado el 30-11-2026); ninguna queda como `REVISION_DIFERIDA`, no hay prioridad 1 ni errores de análisis.
 
-**Pendiente:** el inventario se regeneró con SpotBugs el 30-11-2026 desde `scripts/export_static_findings.py` (662 observaciones, ninguna diferida; DA-43) y la revisión corrigió dos fallos reales (correo federado con plegado Unicode y ruta sin sanear en el registro de CORS). Recuperación de contraseña revisada a mano el 03-12-2026 sin hallazgos ([evidencia](security/SECURITY_PROGRAM.md#revisión-manual-de-áreas-sensibles-p15-03-12-2026-evidencia-local-lectura-de-código)). Falta completar la revisión manual de las demás áreas sensibles (emisión y validación de tokens, sesiones, BFF y MFA) con hallazgos y riesgos residuales; la evidencia de los retests sigue en [SECURITY_PROGRAM.md](security/SECURITY_PROGRAM.md). No cerrar hallazgos solo por su antigüedad ni por estar fuera del umbral automático.
+**Hecho (09-12-2026):** inventario SpotBugs regenerado el 30-11-2026 (662 observaciones, ninguna diferida; DA-43) con dos fallos reales corregidos; revisión manual de recuperación de contraseña (03-12) y de tokens, sesiones, BFF y MFA (09-12) con dos arreglos en el BFF (cupo de sesiones por cuenta y recarga espaciada del JWKS) y riesgos residuales documentados ([evidencia](security/SECURITY_PROGRAM.md#revisión-manual-de-áreas-sensibles-p15-09-12-2026-evidencia-local-lectura-de-código-y-pruebas)). Queda solo mantener el triage del inventario cuando la CI lo regenere; no cerrar hallazgos solo por su antigüedad.
 
 **Cierre:** todas las observaciones tienen una resolución trazable y la revisión de áreas sensibles deja hallazgos y riesgos residuales documentados.
 

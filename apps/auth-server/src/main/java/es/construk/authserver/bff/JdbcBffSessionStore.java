@@ -50,6 +50,12 @@ public class JdbcBffSessionStore implements BffSessionStore {
     jdbc.queryForObject(
         "SELECT capacity_name FROM auth_bff_capacity_guard WHERE capacity_name = 'sessions' FOR UPDATE",
         String.class);
+    // P1.5: one account keeps at most MAX_SESSIONS_PER_SUBJECT sessions; the oldest end first.
+    jdbc.update(
+        "DELETE FROM auth_bff_session WHERE session_hash IN (SELECT session_hash FROM auth_bff_session "
+            + "WHERE sub_hash = ? ORDER BY created_at DESC, session_hash OFFSET ?)",
+        keyHasher.bffSubject(session.sub()),
+        MAX_SESSIONS_PER_SUBJECT - 1);
     Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM auth_bff_session", Integer.class);
     if (count != null && count >= MAX_SESSIONS)
       throw new IllegalStateException("Too many BFF sessions");

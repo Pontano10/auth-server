@@ -152,6 +152,34 @@ class BffOidcClientTest {
   }
 
   @Test
+  void forgedTokensDoNotDownloadTheKeysAgainBeforeTheInterval() throws Exception {
+    var now = new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.parse("2026-12-09T10:00:00Z"));
+    var clock =
+        new java.time.Clock() {
+          public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+          public java.time.Clock withZone(java.time.ZoneId zone) { return this; }
+          public java.time.Instant instant() { return now.get(); }
+        };
+    var limited = new BffOidcClient(properties(), http, clock);
+    discovery(doc(ISSUER, ISSUER + "/token"));
+    URI jwks = URI.create(ISSUER + "/jwks");
+    when(http.get(jwks)).thenReturn(new BffHttp.Response(200, "{\"keys\":[]}", Map.of()));
+    var other = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("x").generate();
+    var forged =
+        new com.nimbusds.jwt.SignedJWT(
+            new com.nimbusds.jose.JWSHeader.Builder(com.nimbusds.jose.JWSAlgorithm.RS256)
+                .type(new com.nimbusds.jose.JOSEObjectType("logout+jwt")).keyID("x").build(),
+            new com.nimbusds.jwt.JWTClaimsSet.Builder().issuer(ISSUER).build());
+    forged.sign(new com.nimbusds.jose.crypto.RSASSASigner(other));
+    for (int i = 0; i < 20; i++)
+      assertThrows(BffOidcClient.OidcException.class, () -> limited.validateLogoutToken(forged.serialize()));
+    verify(http, times(1)).get(jwks);
+    now.set(now.get().plus(BffOidcClient.JWKS_RELOAD_INTERVAL));
+    assertThrows(BffOidcClient.OidcException.class, () -> limited.validateLogoutToken(forged.serialize()));
+    verify(http, times(2)).get(jwks);
+  }
+
+  @Test
   void unsignedOrUnknownTokensAreRejected() throws Exception {
     discovery(doc(ISSUER, ISSUER + "/token"));
     when(http.get(URI.create(ISSUER + "/jwks")))

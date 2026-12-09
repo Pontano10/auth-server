@@ -28,6 +28,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class BffOidcClient {
   static final long CLOCK_SKEW_SECONDS = 60;
+
+  /**
+   * Shortest wait between two JWKS downloads triggered by a token that does not verify (P1.5): the
+   * back-channel logout endpoint is public, so a stream of forged tokens must not turn into a stream
+   * of requests to the OP.
+   */
+  static final java.time.Duration JWKS_RELOAD_INTERVAL = java.time.Duration.ofSeconds(60);
   private static final Set<JWSAlgorithm> ALGORITHMS =
       Set.of(JWSAlgorithm.RS256, JWSAlgorithm.ES256, JWSAlgorithm.PS256);
 
@@ -76,6 +83,7 @@ public class BffOidcClient {
   private final Clock clock;
   private volatile Discovery discovery;
   private volatile JWKSet jwks;
+  private volatile Instant jwksLoadedAt;
 
   @Autowired
   public BffOidcClient(BffPortalAdminProperties properties, BffHttp http) {
@@ -245,15 +253,20 @@ public class BffOidcClient {
     return processor.process(jwt, null);
   }
 
-  private JWKSet keys(boolean reload) throws OidcException {
+  private synchronized JWKSet keys(boolean reload) throws OidcException {
     JWKSet current = jwks;
     if (current != null && !reload) return current;
+    Instant now = clock.instant();
+    if (current != null
+        && jwksLoadedAt != null
+        && now.isBefore(jwksLoadedAt.plus(JWKS_RELOAD_INTERVAL))) return current;
     try {
       current = JWKSet.parse(fetch(discovery().jwks()));
     } catch (ParseException ex) {
       throw new OidcException("Invalid JWKS", ex);
     }
     jwks = current;
+    jwksLoadedAt = now;
     return current;
   }
 

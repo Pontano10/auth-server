@@ -337,6 +337,39 @@ máquina) y DA-49 (marcas de entidad). Quedan por revisar a mano: emisión y val
 sesiones, BFF y MFA. El inventario SpotBugs no se regeneró en local; lo hace el job `security` de la
 CI.
 
+## Revisión manual de áreas sensibles (P1.5), 09-12-2026 (evidencia **local**, lectura de código y pruebas)
+
+Cierre de la revisión manual: **emisión y validación de tokens, sesiones, BFF y MFA**. Revisado:
+
+- Tokens (`TokenService`): código de autorización de un solo uso (su reutilización revoca la
+  familia), PKCE S256 con comparación en tiempo constante, rotación del refresh con detección de
+  reutilización; introspección (`TokenIntrospectionService`, `IntrospectionService`) solo para
+  clientes confidenciales y con audiencia coincidente.
+- Sesiones del servidor: el inicio de sesión cambia el identificador (sin fijación) y
+  `OpSessionManager` invalida por época de seguridad.
+- BFF: `state`, `nonce`, PKCE y `auth_time` en step-up (`BffLoginController`), validación del ID
+  token y del logout token (`BffOidcClient`), CSRF y bloqueo de renovación en el proxy
+  (`BffApiProxyController`), `returnTo` saneado, transacciones y sesiones guardadas por hash.
+- MFA (`MfaService`, `MfaController`, `TotpService`): 5 intentos por reto más bloqueo de la cuenta
+  (`AccountSecurityService.onMfaFailure`) y TOTP sin reutilización del mismo paso.
+
+Dos hallazgos corregidos con prueba:
+
+1. **Una cuenta podía llenar el cupo global de sesiones del BFF** (10.000) y dejar sin portal a los
+   demás. Ahora cada cuenta conserva como máximo 10 sesiones vivas; un inicio más cierra la más
+   antigua (`BffSessionStore.MAX_SESSIONS_PER_SUBJECT`, memoria y PostgreSQL). Pruebas:
+   `InMemoryBffSessionStoreTest`, `SharedStateJdbcTest`.
+2. **Tokens de logout falsificados forzaban descargas del JWKS sin límite** en el endpoint público
+   de back-channel logout. La recarga por clave desconocida queda espaciada a una cada 60 s
+   (`BffOidcClient.JWKS_RELOAD_INTERVAL`). Prueba: `BffOidcClientTest`.
+
+Riesgos residuales aceptados: el BFF no comprueba el `acr` devuelto cuando pide `acr_values` (ya en
+P2.21); el registro de `jti` del logout es por instancia y en memoria (repetirlo solo cierra de nuevo
+sesiones ya cerradas); el refresh de una sesión expulsada por el cupo vive en el servidor hasta su
+caducidad por inactividad (30 min); una rotación de claves menos de 60 s después de la última carga
+retrasa la verificación hasta 1 min; `iss` es opcional en la vuelta del login (un único proveedor, sin
+riesgo de confusión de emisor). Con esto la revisión manual de áreas sensibles de P1.5 queda completa.
+
 ## Hito de estabilización del 17-11-2026 (evidencia **local**)
 
 Rama `claude/entrada-stargold-t3` (P2.13, P2.14 portal y correcciones del hito), revisada desde

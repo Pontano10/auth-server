@@ -20,6 +20,23 @@ class InMemoryBffSessionStoreTest {
   }
 
   @Test
+  void oneAccountKeepsAtMostItsQuotaAndTheOldestSessionEndsFirst() {
+    String first = store.create(session("alice", "s0"));
+    clock.advance(Duration.ofSeconds(1));
+    for (int i = 1; i < BffSessionStore.MAX_SESSIONS_PER_SUBJECT; i++) {
+      store.create(session("alice", "s" + i));
+      clock.advance(Duration.ofSeconds(1));
+    }
+    String bob = store.create(session("bob", "b"));
+    assertTrue(store.find(first).isPresent(), "within the quota nothing ends");
+    String newest = store.create(session("alice", "s-new"));
+    assertTrue(store.find(first).isEmpty(), "the oldest session of the account ends");
+    assertTrue(store.find(newest).isPresent());
+    assertTrue(store.find(bob).isPresent(), "other accounts are untouched");
+    assertEquals(BffSessionStore.MAX_SESSIONS_PER_SUBJECT + 1, store.size());
+  }
+
+  @Test
   void identifiersAreRandomAndOnlyTheHashIsAKey() {
     String a = store.create(session("alice", "s1"));
     String b = store.create(session("alice", "s1"));

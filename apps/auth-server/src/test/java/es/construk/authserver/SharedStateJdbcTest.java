@@ -355,6 +355,33 @@ class SharedStateJdbcTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void oneAccountKeepsAtMostItsQuotaOfBffSessionsAndTheOldestEndsFirst() {
+    Instant now = loginTransactions.now();
+    java.util.function.IntFunction<String> open =
+        i ->
+            bffSessions.create(
+                new BffSession(
+                    "quota-subject", "quota-sid-" + i, null, null, List.of(), now, null, "csrf",
+                    now.minusSeconds(100 - i), now, now.plusSeconds(3600)));
+    String oldest = open.apply(0);
+    for (int i = 1; i < BffSessionStore.MAX_SESSIONS_PER_SUBJECT; i++) open.apply(i);
+    String other =
+        bffSessions.create(
+            new BffSession(
+                "quota-other", "quota-other-sid", null, null, List.of(), now, null, "csrf", now,
+                now, now.plusSeconds(3600)));
+    assertTrue(bffSessions.find(oldest).isPresent());
+    String newest = open.apply(50);
+    assertTrue(bffSessions.find(oldest).isEmpty());
+    assertTrue(bffSessions.find(newest).isPresent());
+    assertTrue(bffSessions.find(other).isPresent());
+    assertEquals(
+        BffSessionStore.MAX_SESSIONS_PER_SUBJECT,
+        bffSessions.deleteBySub("quota-subject"));
+    bffSessions.delete(other);
+  }
+
+  @Test
   void BffSessionAndLoginTransactionAreEncryptedAndSingleUseAcrossInstances() {
     jdbc.update("DELETE FROM auth_bff_login_transaction");
     Instant now = loginTransactions.now();
