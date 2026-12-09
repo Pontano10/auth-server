@@ -16,7 +16,11 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
-      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:18}
+      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:26}
+      # Conexiones abiertas en reposo: el pool crece hasta el máximo con carga y vuelve a este mínimo
+      # cuando una conexión lleva idle-timeout sin usarse (Hikari, por defecto, las mantiene todas).
+      minimum-idle: ${AUTH_DB_POOL_MIN_IDLE:2}
+      idle-timeout: ${AUTH_DB_POOL_IDLE_TIMEOUT_MS:120000}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -49,7 +53,7 @@ auth:
     max-concurrent-secret-verifications: ${AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS:4}
     # Caché por instancia de secretos de cliente ya verificados (PERF-01). 0 la desactiva.
     verified-secret-cache:
-      ttl: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL:5m}
+      ttl: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL:1h}
       max-entries: ${AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES:1000}
   security:
     # ASVS 3.4.8: same-origin (por defecto) o same-origin-allow-popups; unsafe-none solo si un
@@ -82,15 +86,15 @@ app:
   shared-state:
     mode: ${AUTH_SHARED_STATE_MODE:jdbc}
     session-lock:
-      wait-timeout: ${AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT:5s}
-      max-concurrent-locks: ${AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT:9}
+      wait-timeout: ${AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT:20s}
+      max-concurrent-locks: ${AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT:18}
       reserved-connections: ${AUTH_SHARED_STATE_SESSION_LOCK_RESERVED_CONNECTIONS:2}
     rate-limit:
       max-keys: ${AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS:100000}
     # PERF-02: pool propio para contadores de límites y repeticiones de aserciones, que se confirman
-    # aparte mientras la petición tiene su transacción abierta. Sale del total: 18 + 2 = 20.
+    # aparte mientras la petición tiene su transacción abierta. Sale del total: 26 + 4 = 30 (ajuste del 09-12-2026, docs/PRUEBAS_DE_CARGA.md).
     independent-writes:
-      pool-size: ${AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE:2}
+      pool-size: ${AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE:4}
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
   # OPS-03: id of the current key, and id:base64 pairs of retired keys still needed to read
   # values that have not been rewrapped yet (comma separated).

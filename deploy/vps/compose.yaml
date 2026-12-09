@@ -23,7 +23,7 @@ services:
     cpus: 2.0
     pids_limit: 512
     environment:
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70"
       AUTH_DB_URL: "jdbc:postgresql://postgres:5432/auth?sslmode=verify-full&sslrootcert=/run/secrets/postgres-ca.crt"
       AUTH_DB_USERNAME: authserver
       AUTH_DB_PASSWORD: ${AUTH_DB_CLAVE:?Falta AUTH_DB_CLAVE}

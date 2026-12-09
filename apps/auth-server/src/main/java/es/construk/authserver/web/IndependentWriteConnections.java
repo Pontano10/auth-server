@@ -59,8 +59,9 @@ public class IndependentWriteConnections implements DisposableBean {
       // Statements here are one-row upserts and inserts: if they cannot get a connection within a
       // few seconds, failing closed is better than holding the caller's main connection for 30 s.
       config.setConnectionTimeout(Math.min(main.getConnectionTimeout(), 5_000));
-      config.setMetricRegistry(null);
+      // Primero la fábrica: Hikari rechaza setMetricRegistry si ya hay una fábrica (p. ej. Micrometer).
       config.setMetricsTrackerFactory(null);
+      config.setMetricRegistry(null);
       config.setHealthCheckRegistry(null);
       created = new HikariDataSource(config);
       target = created;

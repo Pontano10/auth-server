@@ -23,7 +23,8 @@
 # antes desde un checkout de ese commit: docker build -f deploy/vps/auth-server.Dockerfile -t auth-server:carga .
 set -euo pipefail
 
-repo="$(cd "$(dirname "$0")/../.." && pwd)"
+# En Git Bash (Windows), pwd -W da C:/… para que docker y compose encuentren los ficheros.
+repo="$(cd "$(dirname "$0")/../.." && { pwd -W 2>/dev/null || pwd; })"
 raiz="${CARGA_HOME:-$HOME/carga-auth}"
 trabajo="$raiz/actual"
 proyecto=(docker compose -p auth-carga -f "$repo/deploy/carga/compose.yaml")
@@ -97,6 +98,7 @@ case "$accion" in
  "usuarios": $usuarios,
  "fraccionMfa": $mfa,
  "clientes": $clientes,
+ "ajustes": "$(env | grep -E '^CARGA_(POOL|POOL_MIN|POOL_ESCRITURAS|BD_MAX_CONEXIONES|BD_PRELOAD|CERROJOS|CERROJOS_ESPERA|CERROJOS_RESERVA|VERIFICACIONES_SECRETO|CACHE_SECRETOS|HILOS|HILOS_VIRTUALES|COLA|JAVA)=' | sort | tr '\n' ' ' | sed 's/ $//; s/"/\\"/g')",
  "host": "$(hostname)",
  "vcpuHost": $(nproc),
  "levantado": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"

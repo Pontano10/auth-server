@@ -8,7 +8,8 @@ services:
   db:
     image: ${REGISTRO:-docker.io/library}/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     # Ajustes de durabilidad iguales que en infra-db (fsync activo): se mide el coste real de escribir.
-    command: [postgres, -c, shared_buffers=256MB, -c, max_connections=100, -c, track_io_timing=on]
+    command: [postgres, -c, shared_buffers=256MB, -c, 'max_connections=${CARGA_BD_MAX_CONEXIONES:-200}',
+              -c, 'shared_preload_libraries=${CARGA_BD_PRELOAD:-}', -c, track_io_timing=on]
     environment:
       POSTGRES_DB: auth
       POSTGRES_USER: authserver
@@ -39,7 +40,7 @@ services:
     pids_limit: 512
     env_file: ${CARGA_TRABAJO}/auth-server.env
     environment:
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
+      JAVA_TOOL_OPTIONS: ${CARGA_JAVA:--XX:MaxRAMPercentage=60}
       AUTH_DB_URL: jdbc:postgresql://db:5432/auth
       AUTH_DB_USERNAME: authserver
       OIDC_ISSUER: http://127.0.0.1:${CARGA_PUERTO:-18094}/auth-server
@@ -55,9 +56,17 @@ services:
       # límites por IP se comporten como con usuarios reales. Nunca se publica fuera de loopback.
       AUTH_TRUSTED_PROXIES: '172\.31\.250\.1'
       # Capacidad por instancia (P2.20, docs/OPERATIONS.md): por defecto, los valores del servidor.
-      AUTH_DB_POOL_MAX_SIZE: ${CARGA_POOL:-20}
+      AUTH_DB_POOL_MAX_SIZE: ${CARGA_POOL:-18}
+      AUTH_DB_POOL_MIN_IDLE: ${CARGA_POOL_MIN:-2}
+      AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE: ${CARGA_POOL_ESCRITURAS:-2}
       AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT: ${CARGA_CERROJOS:-9}
+      AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT: ${CARGA_CERROJOS_ESPERA:-5s}
+      AUTH_SHARED_STATE_SESSION_LOCK_RESERVED_CONNECTIONS: ${CARGA_CERROJOS_RESERVA:-2}
+      AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS: ${CARGA_VERIFICACIONES_SECRETO:-4}
       AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL: ${CARGA_CACHE_SECRETOS:-5m}
+      SERVER_TOMCAT_THREADS_MAX: ${CARGA_HILOS:-200}
+      SERVER_TOMCAT_ACCEPT_COUNT: ${CARGA_COLA:-100}
+      SPRING_THREADS_VIRTUAL_ENABLED: ${CARGA_HILOS_VIRTUALES:-false}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
       SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"

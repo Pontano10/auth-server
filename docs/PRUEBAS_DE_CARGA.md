@@ -396,6 +396,135 @@ máquina), perfil `escalonada` (x1, x5, x10, x20, x40, x80 cada 3 min), 4 000 us
   límites de abuso, como debe ser. El siguiente paso útil es verificar el secreto del cliente antes de
   abrir la transacción, para no retener una conexión mientras Argon2 calcula.
 
+### Ajuste en el PC de Cons, 09-12-2026
+
+Evidencia **local** en el PC de Cons (AMD Ryzen 9 5900X, 12 núcleos / 24 hilos, 32 GB; Docker Desktop
+con WSL 2, 24 CPU y 16 GB). Mismos límites que el VPS: auth-server con 2 CPU y 2 GB, base con 1 CPU;
+k6 con 4 CPU en la misma máquina (`CARGA_CPUS_GENERADOR=4`, para que el generador no sea el cuello).
+Perfil `escalonada`, 4 000 usuarios, imagen de `d2ba96a` más el pool con mínimo en reposo de esta
+rama. Se lanza desde Git Bash con `MSYS_NO_PATHCONV=1` (ver «Desde Windows» más abajo).
+
+«Fallos reales» son `0` (sin respuesta o tiempo agotado), `5xx` y cualquier otro estado inesperado;
+los `429` del límite antiabuso son rechazos previstos y se cuentan aparte. CPU en % de un núcleo.
+
+| Ensayo | Configuración (cambio respecto al anterior) | 0 % reales hasta | x20 | x40 | x80 | CPU máx. | Mem. máx. | Conexiones máx. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pc-01-base` | Valores por defecto: pool 18 (mín. 2) + escrituras 2, cerrojos 9 / 5 s, 4 verificaciones, caché 5 min, heap 60 % | **x10** | 0,84 % (503 introspección) | 1,30 % (503 login/authorize) | 2,2 % + 27,8 % de 429 | 211 % | 1 656 MB | 22 |
+| `pc-02-holgura` | Pool 32 + escrituras 4, cerrojos 20 / 10 s, 8 verificaciones | ninguno (x5: 1,05 %) | 1,28 % | 1,31 % | 1,8 % | 217 % | 1 691 MB | 38 |
+| `pc-03-cache1h` | Base + caché de secretos 1 h (+ `pg_stat_statements`) | **x20** | 0 % | 1,61 % (503 login/authorize) | 1,8 % | 203 % | 1 639 MB | 22 |
+| `pc-04-cerrojos` | Caché 1 h, pool 26 + escrituras 4 (30), cerrojos 18 / 20 s | **x40** | 0 % | 0 % (p95 login 13-19 s) | 0,03 %; OutOfMemoryError | 202 % | 1 675 MB | 31 |
+| `pc-05-hilos48` | Como 04 + Tomcat 48 hilos / cola 500 + JFR | x20 | 0 % | 0,14 % (tiempo agotado) | 89,5 % (cola de 60 s) | 209 % | 1 927 MB | 31 |
+| `pc-06-heap75` | Como 04 + heap 75 % | **x40** | 0 % | 0 % (p95 login 4-20 s) | 0,01 % (6 de 56 053) | 201 % | 1 977 MB | 32 |
+| `pc-07-4cpu` | Como 06 con 4 CPU | **x40** | 0 % | 0 % (p95 login 1,4-2,3 s) | 60 %: Docker mata el contenedor por memoria | 342 % | 1 830 MB | 32 |
+| `pc-08-2instancias` | 2 instancias × 2 CPU, como 04 con heap 70 % | **x40** | 0 % (p95 login ~0,4 s) | 0 % (p95 login 6-19 s; la base al 100 %) | 31 % (tiempo agotado) | 307 % (x40) / 407 % | 2 × ~1,8 GB | 62 |
+
+Lo que agota cada escalón, por orden de aparición:
+
+1. **Efecto manada en la caché de secretos (x20, introspección `503`).** Cuando caduca la entrada de un
+   cliente (cada 5 min), todas sus peticiones simultáneas fallan la caché a la vez; solo 4 pasan la
+   puerta de verificaciones y el resto recibe `503` en el acto (`tryAcquire` sin espera). Con la caché
+   de 1 h (máximo permitido) el problema pasa a ocurrir una vez por hora y cliente. Subir la puerta a 8
+   empeora: cada Argon2 reserva 64 MB y la JVM se queda sin memoria (`pc-02`).
+2. **Cerrojo de sesión (x40, login/authorize/consent `503`).** Con la CPU al 200 %, quien tiene el
+   cerrojo tarda más (Argon2) y los demás agotan los 5 s. Con 18 plazas y 20 s de espera no falla
+   nada, a cambio de latencia alta cuando la CPU no da más.
+3. **Memoria (x80).** Los Argon2 del login no tienen límite de concurrencia: con muchas peticiones a la
+   vez, decenas de bloques de 64 MB llenan el heap de 1,2 GB (`OutOfMemoryError`). Con heap del 75 % no
+   pasa con 2 CPU, pero con 4 CPU el proceso supera los 2 GB del contenedor y Docker lo mata: el
+   heap no debe pasar del 70 % con 2 GB.
+4. **Menos hilos no es la solución:** con 48 hilos de Tomcat las peticiones esperan en la cola hasta
+   los 60 s de k6 (`pc-05`).
+5. **La base (1 CPU) llega al 100 % desde x40** en todos los ensayos: ver abajo, casi todo es el
+   límite antiabuso. Con 2 instancias (`pc-08`) es lo que manda: en x40 las instancias usan 307 % de
+   400 % de CPU y la base está al 100 %, así que añadir instancias no mejora la latencia hasta
+   arreglar ese límite. Ninguna instancia se quedó sin memoria con heap del 70 %.
+
+**Qué consume la base** (`pg_stat_statements` de `pc-03`, todo el ensayo): de ~150 s de ejecución,
+~94 s son tres sentencias del alta de un contador nuevo en `JdbcRateLimitStore.prepareBucket`, que se
+ejecutan 72 000 veces: `SELECT … FOR UPDATE` sobre una única fila de guarda (52 s, serializa todas
+las altas de la instancia y de las demás), `SELECT COUNT(*) FROM auth_rate_limit_bucket` (22 s,
+recorre la tabla entera) y `DELETE` de caducados (20 s). El resto de consultas cuestan 0,01-0,03 ms.
+
+**Consultas por petición** (llamadas ÷ peticiones del ensayo; la introspección es el 83 % del tráfico, así que su cifra es fiable; las otras dos se mezclan en las mismas sentencias y son una estimación):
+
+| Petición | Consultas aproximadas | Detalle |
+| --- | --- | --- |
+| Introspección | ~20 + `BEGIN` + 2 `SHOW TRANSACTION ISOLATION LEVEL` | 2 `EXISTS` y 2 altas de contador (IP y cliente), cliente ×2, token, token de servicio (no existe), familia, concesión, usuario, perfil, roles del usuario (2 consultas, ~1,6 veces), audiencia por nombre (~1,6), audiencias del cliente, aplicación |
+| Renovación (`/token` con refresh) | ~25-30 (estimado, no aislado) | lo anterior más escritura del token nuevo, rotación y políticas (MFA, sesión, cliente) |
+| Login completo (authorize + login + consent + código + userinfo) | ~60-80 (estimado, no aislado) | políticas por ámbito (MFA, método de login, sesión, intentos), sesión de Spring, estado por aplicación, auditoría |
+
+No hay N+1 de colecciones grandes: las repeticiones son lecturas de configuración casi estática
+(cliente, aplicación, audiencias, políticas) que se piden varias veces en la misma petición.
+
+**Perfil de CPU y memoria (JFR, `pc-05`, todo el ensayo):**
+
+| | CPU (muestras) | Memoria asignada |
+| --- | --- | --- |
+| Argon2 (login y secretos) | 67 % | 46 % |
+| Hibernate (incluido lo que llama) | 15 % | 21 % |
+| Driver de PostgreSQL y JdbcTemplate | 1,2 % | 2,6 % |
+| Firmas y criptografía de tokens | 1,4 % | — |
+| Resto (Spring, Tomcat, seguridad, JSON) | 15 % | 30 % |
+
+**¿Pasar de JPA a JDBC?** Hibernate se nota (15 % de la CPU y una quinta parte de la memoria
+asignada), pero no es lo que limita: Argon2 pesa cuatro veces más y la base se va en el límite
+antiabuso. Reescribir los caminos frecuentes a JDBC directo ahorraría como mucho ~10 % de CPU; antes
+compensa, de mayor a menor efecto:
+
+1. Contadores antiabuso sin guarda global: quitar el `FOR UPDATE` + `COUNT(*)` + `DELETE` de cada alta
+   (purga periódica en segundo plano y tope aproximado). Libera la mayor parte de la CPU de la base.
+2. Límite de concurrencia con espera corta para Argon2 del login (como la puerta de secretos, pero
+   esperando en vez de fallar), para que la memoria no dependa del número de peticiones.
+3. Verificación de secretos de cliente «una sola vez» por cliente (quien llega mientras otro verifica
+   espera ese resultado) y espera breve en la puerta en vez de `503` inmediato.
+4. Argon2 fuera de la transacción y del cerrojo de sesión, para no retener conexiones mientras calcula.
+5. Caché en memoria, de pocos segundos, de la configuración casi estática (cliente, aplicación,
+   audiencias, políticas): elimina más de la mitad de las consultas de cada introspección y la mayor
+   parte del coste de Hibernate en ese camino.
+6. Solo entonces, si la introspección sigue mandando, una consulta JDBC única (token + concesión +
+   usuario) para ese camino.
+
+Las consultas `SHOW TRANSACTION ISOLATION LEVEL` (2-3 por petición) son idas y vueltas evitables:
+salen de fijar el aislamiento en cada transacción aunque ya es el del pool.
+
+**Hilos virtuales** (`spring.threads.virtual.enabled`, `CARGA_HILOS_VIRTUALES`): no se ensayaron. Sin
+el punto 2, quitar el tope de 200 hilos dejaría entrar más Argon2 a la vez y adelantaría el
+`OutOfMemoryError`. Con ese límite, son la opción natural (Java 25 ya no ancla hilos en `synchronized`).
+Tampoco se activa `hibernate.connection.provider_disables_autocommit` con `auto-commit=false`: retrasa
+la toma de conexión hasta la primera consulta, pero 12 clases escriben con JdbcTemplate fuera de
+transacción y perderían sus escrituras.
+
+**Configuración recomendada para una instancia de 2 CPU y 2 GB** (0 % de fallos reales hasta x40,
+con latencias altas en x40; capacidad cómoda x20):
+
+| Variable | Valor | Por defecto hoy |
+| --- | --- | --- |
+| `AUTH_DB_POOL_MAX_SIZE` | `26` | `18` |
+| `AUTH_DB_POOL_MIN_IDLE` (nuevo) | `2` | `2` |
+| `AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE` | `4` | `2` |
+| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `18` | `9` |
+| `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `20s` | `5s` |
+| `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL` | `1h` | `5m` |
+| `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` (no subir) | `4` |
+| `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=70` | `60` (compose del VPS) |
+
+Son 30 conexiones como máximo por instancia y 3 en reposo. Con 18 cerrojos se rompe la regla
+conservadora `cerrojos ≤ (pool − reservadas) / 2` de [OPERATIONS.md](OPERATIONS.md): en los ensayos no
+hubo esperas de Hikari en el pool principal, pero conviene vigilar `hikaricp_connections_pending`.
+Para pasar de x40 con buena latencia hace falta más CPU: con 4 CPU, x40 va con p95 de login ~2 s.
+
+**Base de datos con `max_connections = 200`** (Cons, 09-12-2026): con los pools en mínimo 2 en reposo,
+lo normal son pocas conexiones abiertas; en los ensayos, la base de carga (shared_buffers 256 MB) no
+pasó de 610 MB con 38 conexiones. En `infra-db` (1 GB, shared_buffers por defecto 128 MB), 200
+conexiones activas a la vez a ~5-10 MB cada una podrían superar el límite: se propone
+`mem_limit: 1536m` si los pools sumados de todas las aplicaciones se acercan a 150.
+
+**Desde Windows:** `carga.sh` funciona en Git Bash con `MSYS_NO_PATHCONV=1`, `CARGA_HOME=C:/Users/<usuario>/carga-auth`
+y, si Docker Hub limita, `REGISTRO=mirror.gcr.io/library` y `REGISTRO_NGINX=mirror.gcr.io`. El
+script usa `pwd -W` para pasar rutas `C:/…` a Docker. Las variables `CARGA_*` de
+[deploy/carga/compose.yaml](../deploy/carga/compose.yaml) cambian cada ajuste y quedan en
+`servidor.ajustes` del JSON del ensayo.
+
 ## Cómo leer los resultados
 
 - **p95 y p99, no la media.** La media esconde a los usuarios que esperan.

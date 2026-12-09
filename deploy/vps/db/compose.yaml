@@ -22,6 +22,10 @@ services:
       - ssl_key_file=/etc/postgresql/tls/server.key
       - -c
       - hba_file=/etc/postgresql/pg_hba.conf
+      # 200 en vez de las 100 por defecto (Cons, 09-12-2026): cada aplicación abre pocas conexiones en
+      # reposo (mínimo del pool) y puede crecer con carga. Requiere recrear postgres (desplegar-db.sh).
+      - -c
+      - max_connections=200
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_CLAVE:?Falta POSTGRES_CLAVE}

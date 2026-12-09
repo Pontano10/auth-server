@@ -250,14 +250,16 @@ El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el
 
 | Variable | Valor por defecto | Qué limita |
 | --- | --- | --- |
-| `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL` | `5m` (`0` la apaga; máximo `1h`) | Cuánto tiempo recuerda la instancia que un secreto de cliente ya coincidió con su hash Argon2. Mientras dura, `/token`, `/introspect` y `/revoke` no repiten Argon2 para ese cliente. |
+| `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL` | `1h` (antes `5m`; `0` la apaga; máximo `1h`) | Cuánto tiempo recuerda la instancia que un secreto de cliente ya coincidió con su hash Argon2. Mientras dura, `/token`, `/introspect` y `/revoke` no repiten Argon2 para ese cliente. Rotar el secreto la invalida al momento (la clave incluye el hash guardado). |
 | `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE` | `60` | Escrituras por minuto que admite la API de máquina de cada aplicación (bloqueos, altas, roles, atributos, grupos…); al pasarlo, `429` con `Retry-After`. Ver [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md). |
 | `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES` | `1000` | Tamaño máximo de esa caché. Si se llena, primero se descartan las entradas caducadas y, si sigue llena, se vacía. |
 | `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` | Verificaciones Argon2 de secretos de cliente a la vez; el resto recibe `503` con reintento. |
-| `AUTH_DB_POOL_MAX_SIZE` | `18` (antes `20`, y antes `10`) | Conexiones del pool principal a PostgreSQL por instancia. Con el pool de escrituras independientes suman 20, como antes. |
-| `AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE` | `2` | Pool propio (PERF-02) para los contadores de límites de abuso y las aserciones de cliente ya usadas, que se confirman aparte mientras la petición tiene su transacción abierta. Antes pedían una segunda conexión al pool principal y, con carga, todas las conexiones se quedaban esperándose entre sí. |
-| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `9` (antes `4`) | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
-| `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `5s` | Espera máxima por ese cerrojo antes de responder `503`. |
+| `AUTH_DB_POOL_MAX_SIZE` | `26` (antes `18`, `20` y `10`) | Conexiones del pool principal a PostgreSQL por instancia. Con el pool de escrituras independientes suman 30 como máximo; en reposo quedan 3. |
+| `AUTH_DB_POOL_MIN_IDLE` | `2` (antes, igual al máximo) | Conexiones que el pool principal mantiene abiertas en reposo. Con carga crece hasta `AUTH_DB_POOL_MAX_SIZE` y vuelve a este mínimo cuando una conexión lleva `AUTH_DB_POOL_IDLE_TIMEOUT_MS` sin usarse. El pool de escrituras independientes mantiene 1. |
+| `AUTH_DB_POOL_IDLE_TIMEOUT_MS` | `120000` (2 min) | Tiempo sin uso tras el que se cierra una conexión por encima del mínimo. |
+| `AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE` | `4` (antes `2`) | Pool propio (PERF-02) para los contadores de límites de abuso y las aserciones de cliente ya usadas, que se confirman aparte mientras la petición tiene su transacción abierta. Antes pedían una segunda conexión al pool principal y, con carga, todas las conexiones se quedaban esperándose entre sí. |
+| `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `18` (antes `9` y `4`) | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
+| `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `20s` (antes `5s`; máximo `30s`) | Espera máxima por ese cerrojo antes de responder `503`. |
 
 **Caché de secretos verificados:**
 - Solo guarda verificaciones correctas: un secreto erróneo paga Argon2 siempre.
@@ -274,9 +276,9 @@ Antes de subir el pool, comprobar `max_connections` de PostgreSQL: el `infra-db`
 
 **Desde el 28-11-2026, por decisión de Cons**, los valores por defecto son pool 20 y 9 cerrojos (antes, 10 y 4). Con 4 cerrojos por instancia, las esperas de 5 s y los timeouts de Hikari se repetían en el ensayo de carga.
 
-En el VPS, `infra-db` usa el `max_connections` por defecto de PostgreSQL, que es 100. Una instancia de auth-server usa 20, y Gestión y el resto de consumidores usan sus propios pools: la suma debe quedar por debajo de 100, con margen para mantenimiento. Para varias instancias hay que hacer de nuevo la cuenta: con 3 instancias de 20 ya son 60.
+En el VPS, `infra-db` pasa a `max_connections = 200` (Cons, 09-12-2026; se aplica al recrear postgres con `desplegar-db.sh`). Antes usaba el valor por defecto de PostgreSQL, 100. La configuración ajustada con carga (30 conexiones como máximo y 3 en reposo por instancia) está en [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md#ajuste-en-el-pc-de-cons-09-12-2026). Una instancia de auth-server usa 20, y Gestión y el resto de consumidores usan sus propios pools: la suma debe quedar por debajo de 100, con margen para mantenimiento. Para varias instancias hay que hacer de nuevo la cuenta: con 3 instancias de 20 ya son 60.
 
-Quien necesite el comportamiento anterior puede fijar `AUTH_DB_POOL_MAX_SIZE=10` y `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT=4`. Cada cambio se valida con el perfil `marketplace` de [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
+Los valores por defecto salen del ajuste del 09-12-2026 (0 % de fallos reales hasta x40 con 2 CPU y 2 GB; ver PRUEBAS_DE_CARGA.md). Quien necesite el comportamiento anterior puede fijar `AUTH_DB_POOL_MAX_SIZE=18`, `AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE=2`, `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT=9`, `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT=5s` y `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_TTL=5m`. Cada cambio se valida con el perfil `marketplace` de [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
 
 ### Restauración de la base de autenticación
 
@@ -321,7 +323,7 @@ Tabla única. Ningún cliente HTTP saliente sigue redirecciones ni reintenta por
 
 | Sistema | Conexión / TLS | Lectura | Reintentos | Si falla |
 |---|---|---|---|---|
-| PostgreSQL | pool `AUTH_DB_POOL_MAX_SIZE` (20); cerrojo de sesión: espera 5 s (máx. 30 s), consulta 2 s | — | No (la petición termina) | `503` con `Retry-After: 1`; nunca pasa a memoria local |
+| PostgreSQL | pool `AUTH_DB_POOL_MAX_SIZE` (26 + 4); cerrojo de sesión: espera 20 s (máx. 30 s), consulta 2 s | — | No (la petición termina) | `503` con `Retry-After: 1`; nunca pasa a memoria local |
 | SMTP (correo) | 5 s | lectura y escritura 10 s | Outbox | El correo se reintenta; códigos de un solo uso caducan con su notificación |
 | Cierre de sesión por canal trasero y eventos de usuario (webhooks) | 3 s / TLS 3 s | 5 s | Outbox | Evento `DEAD` tras 5 intentos; la sesión local ya está cerrada |
 | Proveedor OIDC externo (federación: descubrimiento, JWKS, token) | 4 s / TLS 4 s; espera de pool 1 s | 6 s | No | El inicio con ese proveedor falla con mensaje; la persona puede reintentar o usar otro método |
