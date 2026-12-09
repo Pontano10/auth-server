@@ -24,12 +24,12 @@
     "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e && npm run contract && npm run verify:capabilities && npm run audit"
   },
   "dependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/compiler": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/forms": "22.3.0",
-    "@angular/platform-browser": "22.3.0",
-    "@angular/router": "22.3.0",
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/forms": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "@angular/router": "22.3.2",
     "qrcode-generator": "1.5.2",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
-    "@angular/compiler-cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.2",
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
     "angular-eslint": "22.8.0",
