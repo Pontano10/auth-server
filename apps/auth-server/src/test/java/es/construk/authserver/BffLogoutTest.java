@@ -39,6 +39,7 @@ class BffLogoutTest extends SecurityFlowTestSupport {
 
   @MockitoBean BffHttp http;
   @Autowired BffSessionStore store;
+  @Autowired es.construk.authserver.bff.BffOidcClient oidc;
 
   @BeforeAll
   static void keys() throws Exception {
@@ -47,6 +48,10 @@ class BffLogoutTest extends SecurityFlowTestSupport {
 
   @BeforeEach
   void op() throws Exception {
+    // The context is shared with BffLoginFlowTest, whose OP signs with another key: since P1.5 an
+    // unknown key reloads the JWKS at most once a minute, so start from an empty cache.
+    org.springframework.test.util.ReflectionTestUtils.setField(oidc, "jwks", null);
+    org.springframework.test.util.ReflectionTestUtils.setField(oidc, "jwksLoadedAt", null);
     when(http.get(URI.create(ISSUER + "/.well-known/openid-configuration")))
         .thenReturn(
             new BffHttp.Response(
