@@ -254,7 +254,8 @@ El [ensayo de carga del 25-11-2026](PRUEBAS_DE_CARGA.md#dimensionamiento-para-el
 | `AUTH_MACHINE_ADMIN_WRITES_PER_MINUTE` | `60` | Escrituras por minuto que admite la API de máquina de cada aplicación (bloqueos, altas, roles, atributos, grupos…); al pasarlo, `429` con `Retry-After`. Ver [ADMINISTRACION_POR_MAQUINAS.md](ADMINISTRACION_POR_MAQUINAS.md). |
 | `AUTH_CLIENT_AUTH_VERIFIED_SECRET_CACHE_MAX_ENTRIES` | `1000` | Tamaño máximo de esa caché. Si se llena, primero se descartan las entradas caducadas y, si sigue llena, se vacía. |
 | `AUTH_CLIENT_AUTH_MAX_CONCURRENT_SECRET_VERIFICATIONS` | `4` | Verificaciones Argon2 de secretos de cliente a la vez; el resto recibe `503` con reintento. |
-| `AUTH_DB_POOL_MAX_SIZE` | `20` (antes `10`) | Conexiones a PostgreSQL por instancia. |
+| `AUTH_DB_POOL_MAX_SIZE` | `18` (antes `20`, y antes `10`) | Conexiones del pool principal a PostgreSQL por instancia. Con el pool de escrituras independientes suman 20, como antes. |
+| `AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE` | `2` | Pool propio (PERF-02) para los contadores de límites de abuso y las aserciones de cliente ya usadas, que se confirman aparte mientras la petición tiene su transacción abierta. Antes pedían una segunda conexión al pool principal y, con carga, todas las conexiones se quedaban esperándose entre sí. |
 | `AUTH_SHARED_STATE_SESSION_LOCK_MAX_CONCURRENT` | `9` (antes `4`) | Peticiones de `/authorize`, login y consentimiento a la vez por instancia. Cada una retiene una conexión durante toda la petición. |
 | `AUTH_SHARED_STATE_SESSION_LOCK_WAIT_TIMEOUT` | `5s` | Espera máxima por ese cerrojo antes de responder `503`. |
 

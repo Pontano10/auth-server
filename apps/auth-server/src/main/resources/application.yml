@@ -16,7 +16,7 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
-      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:20}
+      maximum-pool-size: ${AUTH_DB_POOL_MAX_SIZE:18}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -87,6 +87,10 @@ app:
       reserved-connections: ${AUTH_SHARED_STATE_SESSION_LOCK_RESERVED_CONNECTIONS:2}
     rate-limit:
       max-keys: ${AUTH_SHARED_STATE_RATE_LIMIT_MAX_KEYS:100000}
+    # PERF-02: pool propio para contadores de límites y repeticiones de aserciones, que se confirman
+    # aparte mientras la petición tiene su transacción abierta. Sale del total: 18 + 2 = 20.
+    independent-writes:
+      pool-size: ${AUTH_SHARED_STATE_INDEPENDENT_WRITES_POOL_SIZE:2}
   key-encryption-key: ${AUTH_KEY_ENCRYPTION_KEY}
   # OPS-03: id of the current key, and id:base64 pairs of retired keys still needed to read
   # values that have not been rewrapped yet (comma separated).

@@ -17,6 +17,7 @@ Procedimiento y criterios en [docs/PRUEBAS_DE_CARGA.md](../../../docs/PRUEBAS_DE
 | [2026-11-28-humo-x2](2026-11-28-humo-x2.json) | a4f9605 | humo ×2 | capacidad | 1 | 1 | 2.2 | 0 % | 1764.3 | 711.4 | 546.1 | 330 | 192.8 % | min 1: login p95 1764.3 ms, token_codigo p95 711.4 ms, token_refresco p95 546.1 ms, introspeccion p95 330 ms, userinfo p95 541.8 ms | no cumple |
 | [2026-11-28-mkt2500-x2](2026-11-28-mkt2500-x2.json) | a4f9605 | marketplace 2500 ×2 | capacidad | 1 | 1 | 23.7 | 0.7 % | 6050.2 | 393.7 | 824.3 | – | 1104.5 % | min 0: login p95 3869.9 ms, mfa p95 770.8 ms, token_codigo p95 1406.9 ms, token_refresco p95 2546.6 ms, userinfo p95 359.9 ms | no cumple |
 | [2026-11-28-mkt2500-x3](2026-11-28-mkt2500-x3.json) | a4f9605 | marketplace 2500 ×3 | capacidad | 1 | 1 | 25.5 | 0 % | 1959.4 | 247.3 | 303.1 | – | 1212 % | min 0: login p95 1663.8 ms, token_codigo p95 1363.1 ms, token_refresco p95 708.8 ms | no cumple |
+| [perf02-escalonada](perf02-escalonada.json) |  | escalonada | capacidad | 1 | 1 | 140.6 | 34.7 % | 12980.9 | 533.7 | 5771.5 | 7405.2 | 208.1 % | x1: introspeccion p95 632.5 ms | informativo |
 
 Latencias en ms. CPU en % de un núcleo, sumando todas las instancias (200 % = los 2 núcleos de una instancia). «marketplace 2500 ×2»: perfil del marketplace con 2 500 personas simultáneas y 2 instancias.
 
@@ -43,3 +44,4 @@ Latencias en ms. CPU en % de un núcleo, sumando todas las instancias (200 % = l
 - **2026-11-28-humo-x2**: VPS, 2 instancias, pool 20, cerrojos 9
 - **2026-11-28-mkt2500-x2**: VPS, 2 instancias, pool 20, cerrojos 9
 - **2026-11-28-mkt2500-x3**: VPS, 3 instancias, pool 20, cerrojos 9
+- **perf02-escalonada**: PERF-02 pool aparte 18+2

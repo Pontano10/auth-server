@@ -7,8 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** Atomic PostgreSQL fixed-window counters; database errors propagate and never fall back locally. */
 @Component
@@ -36,15 +35,25 @@ public class JdbcRateLimitStore implements RateLimitStore {
           + "AS retry_after_seconds";
 
   private final JdbcTemplate jdbc;
+  private final TransactionOperations ownTransaction;
   private final int maxKeys;
 
+  /**
+   * Counters commit on their own (a rejected request still counts) and run on the independent
+   * write pool, so a caller that already holds a main-pool connection never waits for a second one.
+   */
   @Autowired
   public JdbcRateLimitStore(
-      JdbcTemplate jdbc,
+      IndependentWriteConnections writes,
       @Value("${app.shared-state.rate-limit.max-keys:100000}") int maxKeys) {
     if (maxKeys < 1) throw new IllegalArgumentException("Rate-limit capacity must be positive");
-    this.jdbc = jdbc;
+    this.jdbc = writes.jdbc();
+    this.ownTransaction = writes.transactions();
     this.maxKeys = maxKeys;
+  }
+
+  public JdbcRateLimitStore(JdbcTemplate jdbc, int maxKeys) {
+    this(new IndependentWriteConnections(jdbc), maxKeys);
   }
 
   public JdbcRateLimitStore(JdbcTemplate jdbc) {
@@ -52,9 +61,12 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public boolean allow(String keyDigest, int limit, Duration window) {
     int seconds = validate(keyDigest, limit, window);
+    return Boolean.TRUE.equals(ownTransaction.execute(status -> allowNow(keyDigest, limit, seconds)));
+  }
+
+  private boolean allowNow(String keyDigest, int limit, int seconds) {
     if (!prepareBucket(keyDigest)) return false;
     Integer count =
         jdbc.queryForObject(
@@ -71,9 +83,12 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public Decision check(String keyDigest, int limit, Duration window) {
     int seconds = validate(keyDigest, limit, window);
+    return ownTransaction.execute(status -> checkNow(keyDigest, limit, seconds));
+  }
+
+  private Decision checkNow(String keyDigest, int limit, int seconds) {
     if (!prepareBucket(keyDigest)) return new Decision(false, seconds);
     Decision decision =
         jdbc.queryForObject(
@@ -133,9 +148,9 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void reset(String keyDigest) {
-    jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE bucket_hash = ?", keyDigest);
+    ownTransaction.executeWithoutResult(
+        status -> jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE bucket_hash = ?", keyDigest));
   }
 
   @Override
@@ -145,7 +160,6 @@ public class JdbcRateLimitStore implements RateLimitStore {
   }
 
   @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
-  @Transactional
   public void purgeExpired() {
     jdbc.update("DELETE FROM auth_rate_limit_bucket WHERE expires_at <= CURRENT_TIMESTAMP");
   }

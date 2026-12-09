@@ -369,6 +369,33 @@ Entre paréntesis, el valor del 25-11.
   costaba ~0,5 s de CPU (contraseña, cliente, firma) y llegaban 2 500 en 10 minutos (~4,2/s, más
   las renovaciones), hacían falta unos 4-5 núcleos libres de steal solo para eso.
 
+### Bloqueo del pool (PERF-02, 08-12-2026)
+
+Evidencia **local** (contenedor de 4 vCPU; auth-server con 2 CPU y 2 GB; base con 1 CPU; k6 en la misma
+máquina), perfil `escalonada` (x1, x5, x10, x20, x40, x80 cada 3 min), 4 000 usuarios. Mismo total de
+20 conexiones en los dos ensayos.
+
+| | Antes (`jvm-escalonada`, rama del modo nativo) | Después (`perf02-escalonada`) |
+| --- | --- | --- |
+| x20 | 100 % de fallos desde el minuto 10; CPU ~5-100 % | 2,6-3,7 % de fallos; CPU ~200 % |
+| x40 | 100 % de fallos | 0-2,4 % de fallos |
+| x80 | 100 % | 3-11 % y luego 99-100 % (CPU al límite) |
+| Introspecciones correctas | 15 940 | 79 013 |
+| Logins correctos | 209 | 475 |
+| Fallos totales | 85,1 % | 34,7 % (casi todos en x80) |
+| Memoria máxima | 1 490 MB | 1 643 MB (trabaja más: Argon2) |
+
+- **Causa, vista en un volcado de hilos y en `pg_stat_activity`:** 20 conexiones «idle in
+  transaction» tras leer el cliente y 181 hilos esperando conexión en
+  `JdbcRateLimitStore.allow` (`REQUIRES_NEW`) llamado desde `ClientAuthenticationService` dentro de la
+  transacción de `IntrospectionService`. Cada petición retenía una conexión y esperaba otra.
+- **Arreglo:** `IndependentWriteConnections`, un pool propio para esas escrituras. Quien tiene una de
+  sus conexiones nunca espera al pool principal, así que el ciclo desaparece.
+  `IndependentWriteConnectionsTest` reproduce el bloqueo con un pool de 1 conexión.
+- **Ahora manda la CPU** (Argon2 del login y de los secretos de cliente) y aparecen los `429` de los
+  límites de abuso, como debe ser. El siguiente paso útil es verificar el secreto del cliente antes de
+  abrir la transacción, para no retener una conexión mientras Argon2 calcula.
+
 ## Cómo leer los resultados
 
 - **p95 y p99, no la media.** La media esconde a los usuarios que esperan.
