@@ -106,6 +106,25 @@ class MachineAdminClientTest {
   }
 
   @Test
+  void anInvitationAsksForExistingAccountsOnlyWhenTheCallerSaysSo() {
+    expectToken("users.invite", "i", 300);
+    String invitation =
+        "{\"id\":\"inv1\",\"email\":\"a@b.test\",\"appCode\":\"SHOP\",\"roleName\":\"member\"}";
+    server.expect(requestTo(BASE + "/invitations"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(content().string("{\"email\":\"a@b.test\",\"role\":\"member\"}"))
+        .andRespond(withSuccess(invitation, MediaType.APPLICATION_JSON));
+    server.expect(requestTo(BASE + "/invitations"))
+        .andExpect(content().string(
+            "{\"email\":\"a@b.test\",\"role\":\"member\",\"allowExisting\":true}"))
+        .andRespond(withSuccess(invitation, MediaType.APPLICATION_JSON));
+
+    assertEquals("inv1", client.invite("a@b.test", "member").id());
+    assertEquals("member", client.invite("a@b.test", "member", true).roleName());
+    server.verify();
+  }
+
+  @Test
   void redirectsUseTheirOwnScopeAndEncodeTheUriInTheQuery() {
     String view =
         "{\"clientId\":\"web\",\"redirectUris\":[\"https://a.example.test/cb\"],\"postLogoutRedirectUris\":[]}";

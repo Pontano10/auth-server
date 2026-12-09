@@ -363,8 +363,8 @@ Dos hallazgos corregidos con prueba:
    de back-channel logout. La recarga por clave desconocida queda espaciada a una cada 60 s
    (`BffOidcClient.JWKS_RELOAD_INTERVAL`). Prueba: `BffOidcClientTest`.
 
-Riesgos residuales aceptados: el BFF no comprueba el `acr` devuelto cuando pide `acr_values` (ya en
-P2.21); el registro de `jti` del logout es por instancia y en memoria (repetirlo solo cierra de nuevo
+Riesgos residuales aceptados: el BFF no comprobaba el `acr` devuelto cuando pide `acr_values` (corregido
+el mismo día en P2.21); el registro de `jti` del logout es por instancia y en memoria (repetirlo solo cierra de nuevo
 sesiones ya cerradas); el refresh de una sesión expulsada por el cupo vive en el servidor hasta su
 caducidad por inactividad (30 min); una rotación de claves menos de 60 s después de la última carga
 retrasa la verificación hasta 1 min; `iss` es opcional en la vuelta del login (un único proveedor, sin

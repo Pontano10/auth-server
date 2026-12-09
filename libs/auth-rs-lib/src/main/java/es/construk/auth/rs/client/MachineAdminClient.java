@@ -160,8 +160,22 @@ public final class MachineAdminClient {
 
   /** {@code users.invite}: the person creates the account and sets the password from the e-mail. */
   public Invitation invite(String email, String role) {
-    return exchange("users.invite", HttpMethod.POST, uri("/invitations"),
-        Map.of("email", requireText(email, "email"), "role", requireText(role, "role")),
+    return invite(email, role, false);
+  }
+
+  /**
+   * {@code users.invite} (P2.29): with {@code allowExisting} an address that already has an account
+   * gets the same answer as a new one, and that person accepts the role on their own account from
+   * the e-mail instead of creating another. Without it, an address in use gives {@code 409
+   * email_in_use}. Use it for addresses the application knows nothing about; people already in the
+   * application get roles with {@link #addRole}.
+   */
+  public Invitation invite(String email, String role, boolean allowExisting) {
+    Map<String, Object> body = new java.util.LinkedHashMap<>();
+    body.put("email", requireText(email, "email"));
+    body.put("role", requireText(role, "role"));
+    if (allowExisting) body.put("allowExisting", true);
+    return exchange("users.invite", HttpMethod.POST, uri("/invitations"), body,
         new ParameterizedTypeReference<Invitation>() {}).getBody();
   }
 

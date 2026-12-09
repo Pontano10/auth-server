@@ -302,6 +302,26 @@ class BffLoginFlowTest extends SecurityFlowTestSupport {
   }
 
   @Test
+  void theCallbackRequiresTheRequestedAcrClassOrAStrongerOne() throws Exception {
+    String failure = ISSUER + "/portal-admin/login?error=login_failed";
+    String keys = "https://auth.test/auth-server/portal-admin/keys";
+    Login weaker = login("?acr_values=urn:construk:acr:mfa&returnTo=/auth-server/portal-admin/keys");
+    tokenResponse(idToken(c -> c.claim("nonce", weaker.params().get("nonce"))
+        .claim("acr", "urn:construk:acr:mfa-email")));
+    callback(weaker, "?code=c&state=" + weaker.params().get("state"))
+        .andExpect(header().string("Location", failure));
+    Login missing = login("?acr_values=urn:construk:acr:mfa-email&returnTo=/auth-server/portal-admin/keys");
+    tokenResponse(idToken(c -> c.claim("nonce", missing.params().get("nonce"))));
+    callback(missing, "?code=c&state=" + missing.params().get("state"))
+        .andExpect(header().string("Location", failure));
+    Login stronger = login("?acr_values=urn:construk:acr:mfa-email&returnTo=/auth-server/portal-admin/keys");
+    tokenResponse(idToken(c -> c.claim("nonce", stronger.params().get("nonce"))
+        .claim("acr", "urn:construk:acr:mfa")));
+    callback(stronger, "?code=c&state=" + stronger.params().get("state"))
+        .andExpect(header().string("Location", keys));
+  }
+
+  @Test
   void loginRejectsUnsafeTargetsAndParameters() throws Exception {
     int source = 10;
     for (String query :

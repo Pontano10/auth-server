@@ -96,7 +96,7 @@ public class BffLoginController {
       txId = transactions.start(
             sourceHasher.bffLoginSource(remoteAddress),
             new BffLoginTransactions.Transaction(
-                state, nonce, verifier, target, stepUp, transactions.now()));
+                state, nonce, verifier, target, stepUp, transactions.now(), acrValues));
     } catch (BffLoginTransactions.CapacityExceededException ex) {
       AuthMetrics.rateLimited(BffPortalAdminProperties.PATH + "/login");
       return unavailable(
@@ -157,6 +157,8 @@ public class BffLoginController {
           && (authTime == null
               || authTime.getEpochSecond() < tx.startedAt().getEpochSecond()))
         return failed();
+      // P2.21: the class asked for must come back; `acr_values` is only a request to the OP.
+      if (!acrSatisfied(tx.acrValues(), claims.getStringClaim("acr"))) return failed();
       // A previous session, injected or not, is never promoted: it ends and a new id is issued.
       BffCookies.read(request, BffCookies.SESSION)
           .ifPresent(
@@ -197,6 +199,15 @@ public class BffLoginController {
     } catch (BffOidcClient.OidcException | java.text.ParseException ex) {
       return failed();
     }
+  }
+
+  /** True without a request, or when the asserted class is a known one at least as strong. */
+  static boolean acrSatisfied(String requested, String asserted) {
+    int wanted = es.construk.authserver.service.AcrLevels.requested(requested);
+    if (wanted == 0) return true;
+    if (asserted == null) return false;
+    int got = es.construk.authserver.service.AcrLevels.SUPPORTED.indexOf(asserted) + 1;
+    return got >= wanted;
   }
 
   /** UserInfo first, then the ID token; only non-blank strings of bounded length. */

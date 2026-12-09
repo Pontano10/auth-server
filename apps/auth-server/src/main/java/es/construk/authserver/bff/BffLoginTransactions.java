@@ -39,7 +39,15 @@ public interface BffLoginTransactions {
       String codeVerifier,
       String returnTo,
       boolean stepUp,
-      Instant startedAt) {
+      Instant startedAt,
+      String acrValues) {
+    /** Without an `acr_values` request (the payload of an earlier version reads the same way). */
+    public Transaction(
+        String state, String nonce, String codeVerifier, String returnTo, boolean stepUp,
+        Instant startedAt) {
+      this(state, nonce, codeVerifier, returnTo, stepUp, startedAt, null);
+    }
+
     @Override
     public String toString() {
       return "Transaction[redacted]";
