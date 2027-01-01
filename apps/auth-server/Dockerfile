@@ -1,6 +1,6 @@
 # Runtime image for auth-server. The JAR is built beforehand by Maven (see
 # .github/workflows/image.yml), so this build only adds layers and needs no network.
-FROM eclipse-temurin:25-jre-noble@sha256:3f2223fe04b750aa5a8179e29b5c9a1ddf7665fc9bb08bfe11ad01d143bc13a5
+FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
 
 ARG VERSION=dev
 ARG REVISION=unknown
